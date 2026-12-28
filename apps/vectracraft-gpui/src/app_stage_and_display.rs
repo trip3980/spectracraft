@@ -4,7 +4,10 @@
 
 #![forbid(unsafe_code)]
 
-use super::{HelpAboutTab, LiveStemStreamBundle, VectraCraftGpuiApp};
+use super::{
+    HelpAboutTab, LiveStemStreamBundle, VectraCraftGpuiApp, safe_wrap_index, sanitize_clamped_f32,
+    sanitize_clamped_f64, short_sha_prefix,
+};
 use gpui::Context;
 use std::sync::Arc;
 use vectracraft_mono::app_session::{ArtifactId, AudioArtifact, DisplayTake};
@@ -24,8 +27,7 @@ impl VectraCraftGpuiApp {
 
     pub fn step_source_index(&mut self, delta: isize, cx: &mut Context<Self>) {
         let len = self.session.sources.len().max(1);
-        let next =
-            (self.session.selected_source_idx as isize + delta).rem_euclid(len as isize) as usize;
+        let next = safe_wrap_index(self.session.selected_source_idx, delta, len);
         self.session.set_source_index(next);
         cx.notify();
     }
@@ -57,8 +59,8 @@ impl VectraCraftGpuiApp {
             return;
         }
         let mut voicing = self.session.voicing.clone();
-        voicing.profile_guidance_strength =
-            (voicing.profile_guidance_strength + delta).clamp(0.0, 1.0);
+        let base = sanitize_clamped_f64(voicing.profile_guidance_strength, 0.0, 1.0, 0.5);
+        voicing.profile_guidance_strength = sanitize_clamped_f64(base + delta, 0.0, 1.0, base);
         self.session.set_voicing(voicing);
         cx.notify();
     }
@@ -152,7 +154,8 @@ impl VectraCraftGpuiApp {
         let Some((note, mut patch)) = self.current_selected_note_patch_base() else {
             return;
         };
-        patch.level_scale = Some((note.level_scale * scale).clamp(0.0, 2.0));
+        let base = sanitize_clamped_f64(note.level_scale, 0.0, 2.0, 1.0);
+        patch.level_scale = Some(sanitize_clamped_f64(base * scale, 0.0, 2.0, base));
         self.submit_note_patch(patch, "level refinement", cx);
     }
 
@@ -163,8 +166,13 @@ impl VectraCraftGpuiApp {
         let Some((note, mut patch)) = self.current_selected_note_patch_base() else {
             return;
         };
-        patch.pitch_offset_cents =
-            Some((note.pitch_offset_cents + delta_cents).clamp(-2400.0, 2400.0));
+        let base = sanitize_clamped_f64(note.pitch_offset_cents, -2400.0, 2400.0, 0.0);
+        patch.pitch_offset_cents = Some(sanitize_clamped_f64(
+            base + delta_cents,
+            -2400.0,
+            2400.0,
+            base,
+        ));
         self.submit_note_patch(patch, "pitch offset refinement", cx);
     }
 
@@ -175,7 +183,8 @@ impl VectraCraftGpuiApp {
         let Some((note, mut patch)) = self.current_selected_note_patch_base() else {
             return;
         };
-        patch.pitch_center_blend = Some((note.pitch_center_blend + delta).clamp(0.0, 1.0));
+        let base = sanitize_clamped_f64(note.pitch_center_blend, 0.0, 1.0, 0.0);
+        patch.pitch_center_blend = Some(sanitize_clamped_f64(base + delta, 0.0, 1.0, base));
         self.submit_note_patch(patch, "pitch-center pull refinement", cx);
     }
 
@@ -186,7 +195,8 @@ impl VectraCraftGpuiApp {
         let Some((note, mut patch)) = self.current_selected_note_patch_base() else {
             return;
         };
-        patch.damping_scale = Some((note.damping_scale * factor).clamp(0.25, 4.0));
+        let base = sanitize_clamped_f64(note.damping_scale, 0.25, 4.0, 1.0);
+        patch.damping_scale = Some(sanitize_clamped_f64(base * factor, 0.25, 4.0, base));
         self.submit_note_patch(patch, "sustain/damping refinement", cx);
     }
 
@@ -202,14 +212,15 @@ impl VectraCraftGpuiApp {
         let Some((note, mut patch)) = self.current_selected_note_patch_base() else {
             return;
         };
-        let next_repicks = if note.re_picks.is_empty() && note.duration_s > 0.04 {
-            vec![RepickPatch {
-                offset_s: (note.duration_s * 0.5).clamp(0.02, note.duration_s - 0.01),
-                strength: 0.65,
-            }]
-        } else {
-            Vec::new()
-        };
+        let next_repicks =
+            if note.re_picks.is_empty() && note.duration_s.is_finite() && note.duration_s > 0.04 {
+                vec![RepickPatch {
+                    offset_s: (note.duration_s * 0.5).clamp(0.02, note.duration_s - 0.01),
+                    strength: 0.65,
+                }]
+            } else {
+                Vec::new()
+            };
         patch.re_picks = Some(next_repicks);
         self.submit_note_patch(patch, "additive re-pick toggle", cx);
     }
@@ -295,14 +306,18 @@ impl VectraCraftGpuiApp {
             .get(self.session.rig.selected_mic)
             .map(|m| m.catalog_index)
             .unwrap_or(0);
-        let next = (cur as isize + delta).rem_euclid(len as isize) as usize;
+        let next = safe_wrap_index(cur, delta, len);
         self.session.set_mic_catalog_index(next);
         cx.notify();
     }
 
     pub fn step_preamp_drive(&mut self, delta: f64, cx: &mut Context<Self>) {
+        if !delta.is_finite() {
+            return;
+        }
+        let base = sanitize_clamped_f64(self.session.preamp_drive, 0.0, 1.0, 0.0);
         self.session
-            .set_preamp_drive(self.session.preamp_drive + delta);
+            .set_preamp_drive(sanitize_clamped_f64(base + delta, 0.0, 1.0, base));
         cx.notify();
     }
 
@@ -439,8 +454,7 @@ impl VectraCraftGpuiApp {
         if rig.mics.is_empty() {
             return;
         }
-        let len = rig.mics.len() as isize;
-        rig.selected_mic = (rig.selected_mic as isize + delta).rem_euclid(len) as usize;
+        rig.selected_mic = safe_wrap_index(rig.selected_mic, delta, rig.mics.len());
         if let Err(err) = self.session.set_rig(rig) {
             self.error_banner = Some(err);
         } else {
@@ -529,29 +543,45 @@ impl VectraCraftGpuiApp {
     }
 
     pub fn step_plugin_eq_low(&mut self, delta_db: f64, cx: &mut Context<Self>) {
+        if !delta_db.is_finite() {
+            return;
+        }
         let mut slot = self.session.plugin_slot.clone();
-        slot.eq_low_db = (slot.eq_low_db + delta_db).clamp(-4.0, 4.0);
+        let base = sanitize_clamped_f64(slot.eq_low_db, -4.0, 4.0, 0.0);
+        slot.eq_low_db = sanitize_clamped_f64(base + delta_db, -4.0, 4.0, base);
         self.session.set_plugin_slot(slot);
         cx.notify();
     }
 
     pub fn step_plugin_eq_high(&mut self, delta_db: f64, cx: &mut Context<Self>) {
+        if !delta_db.is_finite() {
+            return;
+        }
         let mut slot = self.session.plugin_slot.clone();
-        slot.eq_high_db = (slot.eq_high_db + delta_db).clamp(-4.0, 4.0);
+        let base = sanitize_clamped_f64(slot.eq_high_db, -4.0, 4.0, 0.0);
+        slot.eq_high_db = sanitize_clamped_f64(base + delta_db, -4.0, 4.0, base);
         self.session.set_plugin_slot(slot);
         cx.notify();
     }
 
     pub fn step_plugin_amount(&mut self, delta: f64, cx: &mut Context<Self>) {
+        if !delta.is_finite() {
+            return;
+        }
         let mut slot = self.session.plugin_slot.clone();
-        slot.amount = (slot.amount + delta).clamp(0.0, 1.0);
+        let base = sanitize_clamped_f64(slot.amount, 0.0, 1.0, 0.5);
+        slot.amount = sanitize_clamped_f64(base + delta, 0.0, 1.0, base);
         self.session.set_plugin_slot(slot);
         cx.notify();
     }
 
     pub fn step_plugin_ceiling_dbfs(&mut self, delta_db: f64, cx: &mut Context<Self>) {
+        if !delta_db.is_finite() {
+            return;
+        }
         let mut slot = self.session.plugin_slot.clone();
-        slot.ceiling_dbfs = (slot.ceiling_dbfs + delta_db).clamp(-6.0, -0.1);
+        let base = sanitize_clamped_f64(slot.ceiling_dbfs, -6.0, -0.1, -1.0);
+        slot.ceiling_dbfs = sanitize_clamped_f64(base + delta_db, -6.0, -0.1, base);
         self.session.set_plugin_slot(slot);
         cx.notify();
     }
@@ -705,16 +735,31 @@ impl VectraCraftGpuiApp {
         if !factor.is_finite() || factor <= 0.0 {
             return;
         }
-        let dur = self
+        let raw_dur = self
             .session
             .active_display_artifact()
             .map(|a| a.duration_s())
-            .unwrap_or(1.0)
-            .max(0.05);
-        let [v0, v1] = self.session.display.view_range;
+            .filter(|d| d.is_finite() && *d > 0.0)
+            .unwrap_or(1.0);
+        let dur = raw_dur.max(0.05);
+        let [rv0, rv1] = self.session.display.view_range;
+        let (v0, v1) = if rv0.is_finite() && rv1.is_finite() {
+            let a = rv0.min(rv1).clamp(0.0, dur);
+            let b = rv0.max(rv1).clamp(a, dur);
+            if b > a { (a, b) } else { (0.0, dur) }
+        } else {
+            (0.0, dur)
+        };
         let center = 0.5 * (v0 + v1);
-        let next_span = ((v1 - v0) * factor).clamp(0.02_f64.min(dur), dur);
-        let lo = (center - next_span * 0.5).clamp(0.0, (dur - next_span).max(0.0));
+        let scaled = (v1 - v0) * factor;
+        let min_span = 0.02_f64.min(dur);
+        let next_span = sanitize_clamped_f64(scaled, min_span, dur, dur);
+        let lo = sanitize_clamped_f64(
+            center - next_span * 0.5,
+            0.0,
+            (dur - next_span).max(0.0),
+            0.0,
+        );
         self.session.display.view_range = [lo, (lo + next_span).min(dur)];
         cx.notify();
     }
@@ -724,6 +769,7 @@ impl VectraCraftGpuiApp {
             .session
             .active_display_artifact()
             .map(|a| a.duration_s())
+            .filter(|d| d.is_finite() && *d > 0.0)
             .unwrap_or(1.0)
             .max(0.05);
         self.session.display.view_range = [0.0, dur];
@@ -748,7 +794,8 @@ impl VectraCraftGpuiApp {
         if !delta.is_finite() {
             return;
         }
-        let next = (self.session.display.wave_spec_blend + delta).clamp(0.0, 1.0);
+        let base = sanitize_clamped_f32(self.session.display.wave_spec_blend, 0.0, 1.0, 0.5);
+        let next = sanitize_clamped_f32(base + delta, 0.0, 1.0, base);
         self.set_wave_spec_blend(next, cx);
     }
 
@@ -766,8 +813,10 @@ impl VectraCraftGpuiApp {
         if !delta_db.is_finite() {
             return;
         }
+        let base =
+            sanitize_clamped_f32(self.session.display.spectrum_floor_db, -120.0, -40.0, -90.0);
         self.session.display.spectrum_floor_db =
-            (self.session.display.spectrum_floor_db + delta_db).clamp(-120.0, -40.0);
+            sanitize_clamped_f32(base + delta_db, -120.0, -40.0, base);
         self.persist_workspace_prefs(cx);
     }
 
@@ -938,18 +987,27 @@ impl VectraCraftGpuiApp {
     }
 
     pub fn scrub_realtime_fullness(&mut self, v: f64, cx: &mut Context<Self>) {
+        if !v.is_finite() {
+            return;
+        }
         let mut next = self.session.realtime_sliders();
         next.fullness_and_depth_0_to_1 = v.clamp(0.0, 1.0);
         self.apply_realtime_slider_scrub(next, cx);
     }
 
     pub fn scrub_realtime_pluck_clarity(&mut self, v: f64, cx: &mut Context<Self>) {
+        if !v.is_finite() {
+            return;
+        }
         let mut next = self.session.realtime_sliders();
         next.pluck_clarity_0_to_1 = v.clamp(0.0, 1.0);
         self.apply_realtime_slider_scrub(next, cx);
     }
 
     pub fn scrub_realtime_floor_cleanliness(&mut self, v: f64, cx: &mut Context<Self>) {
+        if !v.is_finite() {
+            return;
+        }
         let mut next = self.session.realtime_sliders();
         next.floor_cleanliness_0_to_1 = v.clamp(0.0, 1.0);
         self.apply_realtime_slider_scrub(next, cx);
@@ -985,7 +1043,7 @@ impl VectraCraftGpuiApp {
                 self.error_banner = None;
                 self.status_line = format!(
                     "Removed touch-up pin {pin_id} and restored region from locked Stage-1 anchor (SHA {}).",
-                    &restored_dry.sha256[..12.min(restored_dry.sha256.len())]
+                    short_sha_prefix(&restored_dry.sha256, 12)
                 );
             }
             Err(err) => {

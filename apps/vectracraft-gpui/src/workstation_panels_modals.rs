@@ -819,7 +819,7 @@ fn render_mic_picker_modal(
     let total = matches.len();
     let page_size = 12_usize;
     let start = app.hub.mic_page_offset.min(total.saturating_sub(1));
-    let end = (start + page_size).min(total);
+    let end = start.saturating_add(page_size).min(total);
 
     let quick_filters = [
         ("mic-q-all", "All (972)", ""),
@@ -937,7 +937,8 @@ fn render_mic_picker_modal(
                             cx,
                             move |this, cx| {
                                 if end < total {
-                                    this.hub.mic_page_offset += page_size;
+                                    this.hub.mic_page_offset =
+                                        this.hub.mic_page_offset.saturating_add(page_size);
                                 }
                                 cx.notify();
                             },

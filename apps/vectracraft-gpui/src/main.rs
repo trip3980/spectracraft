@@ -17,6 +17,7 @@ mod bridge;
 mod help_about;
 mod inspector;
 mod inspector_pro_spokes;
+mod inspector_stage1_and_review_spokes;
 mod theme;
 mod transport;
 mod volume_v_intent_spokes;

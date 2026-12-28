@@ -269,9 +269,9 @@
         "apps/vectracraft-gpui/src/help_about.rs"
       ],
       "verified_sha256_map": {
-        "apps/vectracraft-gpui/src/audio_canvas.rs": "8a9ba4c386b610639f20cec20bd27b3ebd3e35b55a3b81da5a75b759459e81d5",
-        "apps/vectracraft-gpui/src/transport.rs": "4874b2c9ac9c6e3579c74254ce7717614876875e24452c7dce43fdb3f7da0d21",
-        "apps/vectracraft-gpui/src/bridge.rs": "544c7258f9e87f9ae6ed6eb3bcd9ddd7480ebcfe9d56af1d8b0a423e6aa3ad87",
+        "apps/vectracraft-gpui/src/audio_canvas.rs": "32ffc034752b0efd4195f334fc52c76c13cc41af6a2f15bf0679b84db88dadb3",
+        "apps/vectracraft-gpui/src/transport.rs": "2ad5ab734703599a4102502e50921c5fe6b260af0ead204e819e1d339df182fc",
+        "apps/vectracraft-gpui/src/bridge.rs": "3ea09598f9663d1ace81f08e07bd3c9c840b1aa4bb001084d790394a1738bed8",
         "apps/vectracraft-gpui/src/help_about.rs": "be8965ef74877cf917d0bb98c9f7f0e52f8c4ca24c56922cdd98d9f0ed0a6260"
       },
       "proof_test_symbols": [

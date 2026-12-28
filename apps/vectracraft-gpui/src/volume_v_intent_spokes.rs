@@ -133,16 +133,24 @@ impl WorkstationHubState {
             .map(|entry| entry.wire_88_bytes);
         self.top3_rosetta_204_matches = top3;
 
-        let raw_l_f32: Vec<f32> = raw_l_f64.iter().map(|&v| v as f32).collect();
-        let raw_r_f32: Vec<f32> = raw_r_f64.iter().map(|&v| v as f32).collect();
-        let healed_l_f32: Vec<f32> = res.healed_pre_lift_left.iter().map(|&v| v as f32).collect();
+        let finite_f32 = |v: f64| -> f32 {
+            let f = v as f32;
+            if f.is_finite() { f } else { 0.0 }
+        };
+        let raw_l_f32: Vec<f32> = raw_l_f64.iter().map(|&v| finite_f32(v)).collect();
+        let raw_r_f32: Vec<f32> = raw_r_f64.iter().map(|&v| finite_f32(v)).collect();
+        let healed_l_f32: Vec<f32> = res
+            .healed_pre_lift_left
+            .iter()
+            .map(|&v| finite_f32(v))
+            .collect();
         let healed_r_f32: Vec<f32> = res
             .healed_pre_lift_right
             .iter()
-            .map(|&v| v as f32)
+            .map(|&v| finite_f32(v))
             .collect();
-        let carrier_l_f32: Vec<f32> = out_l_f64.iter().map(|&v| v as f32).collect();
-        let carrier_r_f32: Vec<f32> = out_r_f64.iter().map(|&v| v as f32).collect();
+        let carrier_l_f32: Vec<f32> = out_l_f64.iter().map(|&v| finite_f32(v)).collect();
+        let carrier_r_f32: Vec<f32> = out_r_f64.iter().map(|&v| finite_f32(v)).collect();
 
         let intent_tag = match self.import_intent {
             UserImportIntent::CatalogSampleZone => CodecImportIntentTag::CatalogSampleZone,
@@ -164,7 +172,7 @@ impl WorkstationHubState {
         }
 
         let bundle = build_multi_signal_codec_bundle(
-            res.wav.sample_rate,
+            res.wav.sample_rate.clamp(8_000, 384_000),
             intent_tag,
             mask,
             matched_idx,
@@ -177,9 +185,9 @@ impl WorkstationHubState {
             } else {
                 0.0
             },
-            res.heal_summary.repaired_dropout_spans as u16,
-            res.heal_summary.declipped_plateaus as u16,
-            res.heal_summary.attenuated_sub_plosive_frames as u32,
+            u16::try_from(res.heal_summary.repaired_dropout_spans).unwrap_or(u16::MAX),
+            u16::try_from(res.heal_summary.declipped_plateaus).unwrap_or(u16::MAX),
+            u32::try_from(res.heal_summary.attenuated_sub_plosive_frames).unwrap_or(u32::MAX),
             &raw_l_f32,
             &raw_r_f32,
             &healed_l_f32,
@@ -311,15 +319,19 @@ impl WorkstationHubState {
         self.active_transducer_band_filter = band_filter;
         self.transient_solo_active = transient_only;
         let n = left.len().min(right.len());
+        if n == 0 {
+            return (Vec::new(), Vec::new(), -120.0);
+        }
+        let safe_sr = sample_rate.clamp(8_000, 384_000);
         let mut streamed_band_l = Vec::with_capacity(n);
         let mut streamed_band_r = Vec::with_capacity(n);
         let receipt = stream_splice_full_song_transducer_bands(
-            sample_rate,
+            safe_sr,
             n as u64,
             FULL_SONG_STREAM_CHUNK_FRAMES,
             |offset, out_l, out_r| {
-                let s0 = offset as usize;
-                let count = out_l.len().min(n.saturating_sub(s0));
+                let s0 = usize::try_from(offset).unwrap_or(n).min(n);
+                let count = out_l.len().min(out_r.len()).min(n.saturating_sub(s0));
                 out_l[..count].copy_from_slice(&left[s0..s0 + count]);
                 out_r[..count].copy_from_slice(&right[s0..s0 + count]);
                 count
@@ -451,10 +463,18 @@ impl VectraCraftGpuiApp {
             return;
         };
         let pocket = bundle.to_vcs1_bytes();
+        let safe_sr = sr.clamp(8_000, 384_000);
         let pcm16: Vec<i16> = carr_l
             .iter()
-            .take((sr as usize).saturating_mul(4))
-            .map(|&s| (s.clamp(-0.999, 0.999) * 32_767.0).round() as i16)
+            .take((safe_sr as usize).saturating_mul(4))
+            .map(|&s| {
+                let clamped = if s.is_finite() {
+                    s.clamp(-0.999, 0.999)
+                } else {
+                    0.0
+                };
+                (clamped * 32_767.0).round() as i16
+            })
             .collect();
         let container_bytes = match self.hub.export_container {
             ExportContainerChoice::Id3v24Mp3 => {
@@ -566,8 +586,22 @@ impl VectraCraftGpuiApp {
         let rep = self
             .hub
             .heal_stereo_rosetta_204(sr, &left_f64, &right_f64, preferred_id);
-        let healed_l: Vec<f32> = rep.healed_left.iter().map(|&v| v as f32).collect();
-        let healed_r: Vec<f32> = rep.healed_right.iter().map(|&v| v as f32).collect();
+        let healed_l: Vec<f32> = rep
+            .healed_left
+            .iter()
+            .map(|&v| {
+                let f = v as f32;
+                if f.is_finite() { f } else { 0.0 }
+            })
+            .collect();
+        let healed_r: Vec<f32> = rep
+            .healed_right
+            .iter()
+            .map(|&v| {
+                let f = v as f32;
+                if f.is_finite() { f } else { 0.0 }
+            })
+            .collect();
         self.stage_volume_v_preview_samples(
             sr,
             &healed_l,

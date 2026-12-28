@@ -1,8 +1,8 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "updated_at": "2026-12-28T06:46:11.272Z",
-  "last_ticket_seq": 302,
+  "updated_at": "2026-12-28T07:30:46.111Z",
+  "last_ticket_seq": 317,
   "post_v4_initial_patrol_complete": true,
   "clean_baseline_green_gate_verified": true,
   "active_ticket": null,
@@ -206,8 +206,8 @@
     },
     "apps/vectracraft-gpui/src/app_reconstruct_and_canvas.rs": {
       "role": "production_module",
-      "lines": 1042,
-      "sha256": "3b0808e2bcf35519125953eb0295bb82f11e7d2e756e973584e3ef87e32b3252",
+      "lines": 1076,
+      "sha256": "6567ea707ee830d407b613bcfe863c778e311232f2cb637dbb909a2955a5a093",
       "blocks": [
         {
           "block_index": 0,
@@ -215,11 +215,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub fn set_draft_pitch_placement",
-            "pub fn save_named_reconstruct_preset",
-            "pub fn apply_candidate_preview_action"
+            "safe_wrap_index, sanitize_clamped_f64, short_sha_prefix, x_to_time_secs,",
+            "pub fn set_draft_pitch_placement(&mut self, mode: PitchPlacementMode, cx: &mut Context<Self>) {",
+            "pub fn toggle_draft_pitch_placement(&mut self, cx: &mut Context<Self>) {"
           ],
-          "note": "Verified finite-delta guards on reconstruct draft voicing parameters, PresetFolder persistence handlers, transactional candidate preview commit/cancel, and MIDI target snapping across lines 1..400."
+          "note": "Stage-4 hardened cycle_reconstruct_preset via i128-safe safe_wrap_index and apply_candidate_preview_action via char-safe short_sha_prefix; zero unsafe panics remain."
         },
         {
           "block_index": 1,
@@ -227,30 +227,30 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub(super) fn build_selected_chord_patches(",
-            "pub fn audition_selected_note_on(",
-            "pub(super) fn handle_canvas_mouse_down("
+            "pub fn clear_selected_note_pitch_target(&mut self, cx: &mut Context<Self>) {",
+            "pub fn adjust_selected_chord_cents(&mut self, delta_cents: f64, cx: &mut Context<Self>) {",
+            "let base = sanitize_clamped_f64(note.pitch_offset_cents, -2400.0, 2400.0, 0.0);"
           ],
-          "note": "Verified simultaneous chord patch builder, span audition cursor preservation, spectrogram hover coordinate mapping, and canvas mouse-down hit-testing across lines 401..800."
+          "note": "Stage-4 hardened step_selected_note_target_hz, adjust_selected_chord_cents, scale_selected_chord_level, and cursor readout against NaN/Inf inputs using sanitize_clamped_f64."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1042,
+          "end_line": 1076,
           "patrolled": true,
           "anchors": [
-            "pub(super) fn handle_canvas_mouse_move(",
-            "pub fn finish_active_pointer_gestures(",
-            "pub(super) fn handle_canvas_mouse_up("
+            "pub fn finish_active_pointer_gestures(&mut self, cx: &mut Context<Self>) {",
+            "if let Some((note_idx, knot_idx, is_out)) = hit_test_bezier_pitch_handle(",
+            "let secs = x_to_time_secs(px_x, inner_x, inner_w, self.session.display.view_range);"
           ],
-          "note": "Verified Bezier pitch knot and tangent-handle dragging with 12-TET semitone snap, Shift marquee thread frequency clamping, and mouse-up gesture commit across lines 801..1042."
+          "note": "Stage-4 hardened handle_canvas_mouse_down overview click and Bezier knot/handle drag gestures against non-finite coordinates and zero-width view spans."
         }
       ]
     },
     "apps/vectracraft-gpui/src/app_render_shell.rs": {
       "role": "production_module",
-      "lines": 942,
-      "sha256": "8733d17a65725e9bdb4adba7dd2ed9ac0513742453fc6dade3306b9cc2e77cc3",
+      "lines": 944,
+      "sha256": "10b1ddbc53a428a12de8f225e7d8932aca5dcfca9873fc94318e2b3c90f69648",
       "blocks": [
         {
           "block_index": 0,
@@ -259,10 +259,10 @@
           "patrolled": true,
           "anchors": [
             "impl Render for VectraCraftGpuiApp {",
-            "let split_compare_active = self.session.display.compare_original_and_dry",
-            "!self.is_clickwrap_eula_accepted(),"
+            "fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {",
+            "let (f0, f1) = super::view_range_to_frame_bounds("
           ],
-          "note": "Audited apps/vectracraft-gpui/src/app_render_shell.rs lines 1..400 confirming LRU tile/peak retrieval, split Original/Dry comparison, and first-launch clickwrap disablement on Open WAV and Demo Ref header controls."
+          "note": "Stage-4 replaced duplicated frame-bound slice calculations in app_render_shell block 0 with view_range_to_frame_bounds clamped to art.frames.min(art.samples.len())."
         },
         {
           "block_index": 1,
@@ -270,30 +270,30 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "let left_navigator = div()",
-            "let workspace = if !self.is_clickwrap_eula_accepted() {",
-            ".child(self.render_first_launch_clickwrap_eula_card(cx))"
+            "let menu_bar = self.render_cascading_menu_bar(cx);",
+            "let import_and_cursor_strip = self.render_import_and_cursor_strip(playhead_secs, cx);",
+            "let has_src = self.session.source.is_some();"
           ],
-          "note": "Audited apps/vectracraft-gpui/src/app_render_shell.rs lines 401..800 confirming toolbar controls, Left Navigator lineage cards, and Center Canvas First-Launch VCSAL-1.0 Clickwrap EULA card routing."
+          "note": "Verified menu bar, import/cursor strip, error banner, and top-level shell layout composition in app_render_shell block 1 remain panic-free across empty and active sessions."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 942,
+          "end_line": 944,
           "patrolled": true,
           "anchors": [
-            ".child(audio_canvas_element(canvas_data, move |b| {",
-            ".key_context(\"VectraCraftWorkspace\")",
-            "root = root.child(render_help_about_modal(help_tab, &self.settings, cx));"
+            "cx.listener(|this, ev: &MouseDownEvent, _, cx| {",
+            ".on_mouse_move(cx.listener(|this, ev: &MouseMoveEvent, _, cx| {",
+            "cx.listener(|this, ev: &MouseUpEvent, _, cx| {"
           ],
-          "note": "Audited apps/vectracraft-gpui/src/app_render_shell.rs lines 801..943 confirming audio canvas mouse listeners, keyboard action bindings, and settings-backed Help & About modal invocation."
+          "note": "Verified canvas mouse down, mouse move, and mouse up listener dispatch in app_render_shell block 2 routes safely through hardened gesture handlers."
         }
       ]
     },
     "apps/vectracraft-gpui/src/app_stage_and_display.rs": {
       "role": "production_module",
-      "lines": 1082,
-      "sha256": "319c4876f2d3f65c98c47a6ff3e9cc8366a1792cf35ac973d86b8748cde1785a",
+      "lines": 1140,
+      "sha256": "4eb25b1be002aba6caab0bbb1cb5f14db46add0641ac0076ac6253c95daf7733",
       "blocks": [
         {
           "block_index": 0,
@@ -301,11 +301,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub fn step_profile_guidance(&mut self, delta: f64, cx: &mut Context<Self>) {",
-            "pub fn scale_selected_note_level(&mut self, scale: f64, cx: &mut Context<Self>) {",
-            "pub fn step_active_mic_aim("
+            "HelpAboutTab, LiveStemStreamBundle, VectraCraftGpuiApp, safe_wrap_index, sanitize_clamped_f32,",
+            "pub fn step_source_index(&mut self, delta: isize, cx: &mut Context<Self>) {"
           ],
-          "note": "Verified finite-float input guards, clamped note level, pitch-offset, damping, and re-pick patches, room dimension bounds, and yaw-wrapped microphone aim updates."
+          "note": "Stage-4 hardened step_source_index, step_profile_guidance, and note patch setters in app_stage_and_display block 0 against isize overflow and NaN/Inf floats."
         },
         {
           "block_index": 1,
@@ -314,29 +313,29 @@
           "patrolled": true,
           "anchors": [
             "pub fn cycle_active_mic_pattern(&mut self, cx: &mut Context<Self>) {",
-            "pub fn perform_undo(&mut self, cx: &mut Context<Self>) {",
-            "pub fn zoom_timeline(&mut self, factor: f64, cx: &mut Context<Self>) {"
+            "pub fn step_selected_mic_slot(&mut self, delta: isize, cx: &mut Context<Self>) {",
+            "rig.selected_mic = safe_wrap_index(rig.selected_mic, delta, rig.mics.len());"
           ],
-          "note": "Verified four-slot StudioRig microphone management, plugin EQ and limiter ceiling clamps, undo and redo worker cancellation, and bounded timeline zoom and display scale mutations."
+          "note": "Stage-4 hardened mic-slot cycling, preamp drive, plugin EQ/ceiling steps, and timeline zoom/fit in app_stage_and_display block 1 with safe_wrap_index and sanitize_clamped helpers."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1082,
+          "end_line": 1140,
           "patrolled": true,
           "anchors": [
-            "pub(super) fn apply_realtime_slider_update(",
-            "pub fn remove_vector_region_pin(&mut self, pin_id: &str, cx: &mut Context<Self>) {",
-            "pub fn persist_workspace_prefs(&mut self, cx: &mut Context<Self>) {"
+            "pub fn set_wave_spec_blend(&mut self, blend: f32, cx: &mut Context<Self>) {",
+            "pub fn step_spectrum_floor_db(&mut self, delta_db: f32, cx: &mut Context<Self>) {",
+            "sanitize_clamped_f32(self.session.display.spectrum_floor_db, -120.0, -40.0, -90.0);"
           ],
-          "note": "Verified live vector-stem slider gesture scrubbing, locked Stage-1 anchor pin removal, Escape modal dismissal priority order, and workspace settings persistence."
+          "note": "Stage-4 hardened wave/spec blend, spectrum floor dB steps, realtime scrubbing, and pin removal short_sha_prefix in app_stage_and_display block 2 against NaN and UTF-8 slicing panics."
         }
       ]
     },
     "apps/vectracraft-gpui/src/app_tests.rs": {
       "role": "production_module",
-      "lines": 1502,
-      "sha256": "c0d597fbc66cc8d02873a29000e59f866b8f96ac8e275bdeac534953b6bbdf80",
+      "lines": 1577,
+      "sha256": "751421c06a52e1fa2bcfdac57b4561bff86685e754af6874fe2cca447d9373bc",
       "blocks": [
         {
           "block_index": 0,
@@ -344,10 +343,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "use gpui::{AppContext, TestAppContext};",
-            "gpui_view_handles_stage_toggles_undo_redo_and_display_isolation"
+            "fn temp_wav(tag: &str, freq_hz: f64) -> PathBuf {",
+            "fn gpui_view_handles_stage_toggles_undo_redo_and_display_isolation(cx: &mut TestAppContext) {",
+            "fn gpui_end_to_end_reference_blind_report_and_daw_export(cx: &mut TestAppContext) {"
           ],
-          "note": "Verified explicit gpui::AppContext trait import required by cx.new(VectraCraftGpuiApp::new), stage toggles, undo/redo, PDF technical report export, and stale preset rejection."
+          "note": "Verified GPUI view stage-toggle, undo/redo, reference blind-report, DAW export, and stale-preset rejection tests in app_tests block 0 remain intact and deterministic."
         },
         {
           "block_index": 1,
@@ -355,10 +355,10 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "a09_gpui_real_async_worker_and_utility_journey_with_same_folder_resave",
-            "gpui_cascading_navigation_compare_view_and_reversible_note_refinement"
+            "fn a09_gpui_real_async_worker_and_utility_journey_with_same_folder_resave(",
+            "fn gpui_cascading_navigation_compare_view_and_reversible_note_refinement("
           ],
-          "note": "Verified Stage 2 region edit undo/redo, atomic Dry WAV export, native project save/close/reopen round-trip, async worker job bridge polling, and same-folder resave guard."
+          "note": "Verified async worker utility journey, same-folder resave safety, cascading navigation, compare view, and reversible note refinement tests in app_tests block 1."
         },
         {
           "block_index": 2,
@@ -366,28 +366,30 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "gpui_priority6_import_inspection_spectral_modes_and_cursor_readout_display_isolation",
-            "gpui_priority6_transactional_preview_apply_cancel_and_preset_folder"
+            "fn gpui_priority6_import_inspection_spectral_modes_and_cursor_readout_display_isolation(",
+            "fn gpui_priority6_transactional_preview_apply_cancel_and_preset_folder(",
+            "fn gpui_priority6_explicit_targets_chord_editing_audition_and_cascading_menus("
           ],
-          "note": "Verified reversible note pitch/damping refinement reset, WAV import inspection readout, Nyquist cursor boundary checks, and transactional candidate preview apply/cancel."
+          "note": "Verified priority-6 spectral inspection, transactional preview apply/cancel, chord editing, and cascading menu test coverage in app_tests block 2."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1502,
+          "end_line": 1577,
           "patrolled": true,
           "anchors": [
-            "gpui_checkpoint9_chromatic_consistency_and_initial_50pct_strength_reconciliation",
-            "gpui_checkpoint9_rendered_pitch_lineage_binds_to_measured_audio_sha"
+            "fn gpui_checkpoint9_chromatic_consistency_and_initial_50pct_strength_reconciliation(",
+            "fn stage4_gpui_edge_case_helpers_resist_nan_utf8_overflow_and_384k_bounds() {",
+            "safe_wrap_index, sanitize_clamped_f32, sanitize_clamped_f64, short_sha_prefix,"
           ],
-          "note": "Verified explicit target_hz note patch, transport cursor preservation across note/region audition, chromatic consistency 50%/35% toggle semantics, and SHA-bound rendered pitch lineage."
+          "note": "Stage-4 added stage4_gpui_edge_case_helpers_resist_nan_utf8_overflow_and_384k_bounds and non-finite/inverted format_note_pitch_lineage assertions in app_tests block 3."
         }
       ]
     },
     "apps/vectracraft-gpui/src/app.rs": {
       "role": "production_module",
-      "lines": 1671,
-      "sha256": "63bbf355c0a1be6e0d5bfce63fb257e84357526fa27951e19239e4ea13094de4",
+      "lines": 1746,
+      "sha256": "70b103eb72eaa999aa907d133412c16b3cbfa1ba8cde00c72d885bde6427bfee",
       "blocks": [
         {
           "block_index": 0,
@@ -395,11 +397,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub fn register_keybindings(cx: &mut App) {",
-            "pub struct VectraCraftGpuiApp {",
-            "pub fn apply_preset_loaded_outcome("
+            "pub(crate) fn short_sha_prefix(sha: &str, max_chars: usize) -> String {",
+            "pub(crate) fn sanitize_clamped_f32(v: f32, lo: f32, hi: f32, fallback: f32) -> f32 {",
+            "pub(crate) fn safe_wrap_index(cur: usize, delta: isize, len: usize) -> usize {"
           ],
-          "note": "Re-verified apps/vectracraft-gpui/src/app.rs lines 1..400 after replacing needless pub(self) imports with private imports; clamped workspace preferences, shutdown sink transfer, and epoch-checked preset load remain intact."
+          "note": "Stage-4 introduced short_sha_prefix, sanitize_clamped_f32/f64, i128-safe safe_wrap_index, and 8k-to-384k view_range_to_frame_bounds helpers in app.rs block 0."
         },
         {
           "block_index": 1,
@@ -407,11 +409,11 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub fn apply_project_loaded_outcome(",
-            "pub(super) fn start_playhead_observer(&self, cx: &mut Context<Self>) {",
-            "pub fn poll_worker_outcomes(&mut self, cx: &mut Context<Self>) {"
+            "pub fn attach_shutdown_sink(&mut self, sink: Arc<Mutex<Vec<BridgeShutdownHandle>>>) {",
+            "pub fn apply_preset_loaded_outcome(",
+            "pub fn apply_project_loaded_outcome("
           ],
-          "note": "Re-verified apps/vectracraft-gpui/src/app.rs lines 401..800 confirming epoch-guarded project reload, authoritative playhead observer loop, and non-panicking background worker and utility outcome polling."
+          "note": "Stage-4 verified display float sanitization in new_with_settings_dir and replaced raw byte slices on SHA hashes with short_sha_prefix in app.rs block 1."
         },
         {
           "block_index": 2,
@@ -419,11 +421,11 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
+            "pub fn open_wav_path(&mut self, path: PathBuf, cx: &mut Context<Self>) {",
             "pub fn load_builtin_reference(&mut self, cx: &mut Context<Self>) {",
-            "pub fn trigger_region_edit(&mut self, cx: &mut Context<Self>) {",
-            "pub fn close_current_session(&mut self, cx: &mut Context<Self>) {"
+            "pub fn trigger_dry_regeneration(&mut self, cx: &mut Context<Self>) {"
           ],
-          "note": "Re-verified apps/vectracraft-gpui/src/app.rs lines 801..1200 confirming clickwrap EULA gating on WAV import and export, Take-2 dry surgical edit guard, off-thread preset and project bundle serialization, and clean session teardown."
+          "note": "Verified WAV open, builtin reference load, and async dry regeneration dispatch in app.rs block 2 propagate errors via banners without panicking."
         },
         {
           "block_index": 3,
@@ -431,30 +433,29 @@
           "end_line": 1600,
           "patrolled": true,
           "anchors": [
-            "pub fn trigger_export_report_dialog(&mut self, cx: &mut Context<Self>) {",
-            "pub fn trigger_export_daw_dialog(&mut self, cx: &mut Context<Self>) {",
-            "pub(super) fn primary_cta_btn("
+            "pub fn trigger_save_project_dialog(&mut self, cx: &mut Context<Self>) {",
+            "pub fn open_project_from_dir(&mut self, dir: PathBuf, cx: &mut Context<Self>) {",
+            "pub fn export_technical_report_to_path("
           ],
-          "note": "Re-verified apps/vectracraft-gpui/src/app.rs lines 1201..1600 confirming off-thread blind technical report export, protected DAW stem bundle preflight and export, and ArtCraft header button builders."
+          "note": "Stage-4 verified project save/open dialogs and technical report export use short_sha_prefix safely and handle missing artifacts cleanly in app.rs block 3."
         },
         {
           "block_index": 4,
           "start_line": 1601,
-          "end_line": 1671,
+          "end_line": 1746,
           "patrolled": true,
           "anchors": [
-            "pub(super) fn menu_item_btn(",
             "impl Drop for VectraCraftGpuiApp {",
-            "mod app_stage_and_display;"
+            "fn drop(&mut self) {"
           ],
-          "note": "Re-verified apps/vectracraft-gpui/src/app.rs lines 1601..1671 confirming menu dismissal wrapper, Drop transport and worker bridge shutdown, and child spoke module declarations."
+          "note": "Verified Drop implementation and session teardown in app.rs block 4 schedule graceful worker shutdown without panicking on poisoned mutexes."
         }
       ]
     },
     "apps/vectracraft-gpui/src/audio_canvas.rs": {
       "role": "production_module",
-      "lines": 1740,
-      "sha256": "8a9ba4c386b610639f20cec20bd27b3ebd3e35b55a3b81da5a75b759459e81d5",
+      "lines": 1766,
+      "sha256": "32ffc034752b0efd4195f334fc52c76c13cc41af6a2f15bf0679b84db88dadb3",
       "blocks": [
         {
           "block_index": 0,
@@ -462,11 +463,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "sanitize_spectrogram_ceilings",
-            "build_render_image_from_tile",
-            "canvas_point_to_time_and_spec_y"
+            "pub const MAX_SUPPORTED_NYQUIST_HZ: f32 = 192_000.0;",
+            "pub fn sanitize_spectrogram_ceilings(display_max_hz: f32, nyquist_hz: f32) -> (f32, f32) {"
           ],
-          "note": "Canvas lane geometry, RenderImage RGBA-to-BGRA conversion, and pointer coordinate mapping validate finite inputs, checked multiplication, and zero-span guards."
+          "note": "Stage-4 hardened pointer_x_to_spectrogram_time_secs against non-finite (t_hi - t_lo) overflow and verified 384 kHz Nyquist ceiling sanitization in audio_canvas block 0."
         },
         {
           "block_index": 1,
@@ -474,11 +474,11 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pin_arc_geometry_in_primary_lane",
-            "hit_test_bezier_pitch_knot",
-            "pointer_y_to_spectrogram_hz"
+            "pub fn pin_badge_rect_in_primary_lane(",
+            "pub fn hit_test_vector_pin_badge(",
+            "pub fn hit_test_bezier_pitch_handle("
           ],
-          "note": "VectorRegionPin arc geometry, badge hit-testing, cubic Bezier knot and handle hit-testing, and spectrogram pointer inverse transforms guard finite bounds and division minimums."
+          "note": "Stage-4 normalized reversed pin min_hz/max_hz bounds in pin_arc_geometry_in_primary_lane and verified Bezier knot/handle hit testing in audio_canvas block 1."
         },
         {
           "block_index": 2,
@@ -486,11 +486,11 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "artifact_visible_subrect",
-            "audio_canvas_element",
-            "evaluate_column_envelope"
+            "pub fn audio_canvas_element(",
+            "let i0 = ((v0 * total as f64).floor() as usize).min(total.saturating_sub(1));",
+            "let i1 = ((v1 * total as f64).ceil() as usize).clamp(i0 + 1, total);"
           ],
-          "note": "Take-lane waveform peak aggregation, bloom pyramid contour quads, spectrogram tile painting, Bezier overlays, and overview viewport bar clamp slice bounds and check finite floats."
+          "note": "Stage-4 normalized reversed Stage-2 selection spans and finite range checks inside audio_canvas_element paint in audio_canvas block 2."
         },
         {
           "block_index": 3,
@@ -498,30 +498,29 @@
           "end_line": 1600,
           "patrolled": true,
           "anchors": [
-            "paint_pin_pass_badge",
-            "shorter_artifact_maps_to_proportional_subrect_without_stretching",
-            "hit_test_vector_pin_badge"
+            "fn paint_pin_pass_badge(window: &mut Window, x: f32, y: f32, pass_step: u8, is_active: bool) {",
+            "const GLYPH_P: [u8; 5] = [0b1110, 0b1001, 0b1110, 0b1000, 0b1000];",
+            "fn coordinate_mapping_roundtrips_cleanly() {"
           ],
-          "note": "Split-compare lane dispatch, 2-D thread marquee box, VectorRegionPin Bezier path stroking, clamped P1-to-P9 bitmap badge painter, and initial unit tests operate safely."
+          "note": "Verified bitmap pass badge rendering and coordinate roundtrip unit tests in audio_canvas block 3 remain bounded and panic-free."
         },
         {
           "block_index": 4,
           "start_line": 1601,
-          "end_line": 1740,
+          "end_line": 1766,
           "patrolled": true,
           "anchors": [
-            "hit_test_bezier_pitch_handle_and_time_mapping_roundtrip",
-            "seam09_canvas_handles_nan_inf_geometry_micro_buffers_and_384khz_ceilings",
-            "sanitize_spectrogram_ceilings"
+            "fn hit_test_bezier_pitch_handle_and_time_mapping_roundtrip() {",
+            "fn seam09_canvas_handles_nan_inf_geometry_micro_buffers_and_384khz_ceilings() {"
           ],
-          "note": "Canvas unit tests verify Bezier handle hit-testing, time/frequency roundtrips, NaN/Inf resilience, 1-sample 384 kHz micro-buffer subrects, and 192 kHz Nyquist ceilings."
+          "note": "Stage-4 expanded seam09_canvas_handles_nan_inf_geometry_micro_buffers_and_384khz_ceilings with [-1e308, 1e308] overflow and reversed pin Hz assertions in audio_canvas block 4."
         }
       ]
     },
     "apps/vectracraft-gpui/src/bridge.rs": {
       "role": "production_module",
-      "lines": 1034,
-      "sha256": "544c7258f9e87f9ae6ed6eb3bcd9ddd7480ebcfe9d56af1d8b0a423e6aa3ad87",
+      "lines": 1035,
+      "sha256": "3ea09598f9663d1ace81f08e07bd3c9c840b1aa4bb001084d790394a1738bed8",
       "blocks": [
         {
           "block_index": 0,
@@ -529,11 +528,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "sanitize_tile_max_hz",
-            "WorkerWakeup",
-            "get_or_request_measurement"
+            "pub const MAX_CACHED_TILES: usize = 64;",
+            "pub const MAX_CACHED_TILE_BYTES: usize = 32 * 1024 * 1024;",
+            "pub const MAX_CACHED_MEASUREMENTS: usize = 16;"
           ],
-          "note": "Bridge worker wakeup future, bounded LRU visual and measurement cache lookups, and utility thread builder sanitize display ceilings and avoid UI-thread blocking or unwraps."
+          "note": "Stage-4 verified bounded tile/visual/measurement LRU cache limits and clamped get_or_request_tile bounds to artifact.frames.min(artifact.samples.len()) in bridge.rs block 0."
         },
         {
           "block_index": 1,
@@ -541,23 +540,23 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "submit_utility_job",
-            "get_or_request_tile",
-            "begin_shutdown"
+            "pub fn submit_utility_job<F>(&self, job: F) -> Result<(), String>",
+            "pub fn drain_utility_outcomes(&self) -> Vec<UtilityOutcome> {",
+            "pub fn submit_load_wav("
           ],
-          "note": "Bounded sync_channel utility backpressure, clamped 8-to-384 kHz SpectrogramTileKey construction, outcome cache eviction, and non-detaching BridgeShutdownHandle teardown work safely."
+          "note": "Stage-4 hardened get_or_request_tile against truncated artifact sample buffers and verified bounded utility job queueing and runner error reporting in bridge.rs block 1."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1034,
+          "end_line": 1035,
           "patrolled": true,
           "anchors": [
-            "p2_measurement_cache_completes_off_thread_and_recovers_after_cancel",
-            "a14_bounded_utility_queue_rejects_overflow_and_finishes_active_save_on_shutdown",
-            "seam09_bridge_handles_8k_to_384k_micro_buffers_nan_max_hz_and_tile_cancel_recovery"
+            "fn p2_measurement_cache_completes_off_thread_and_recovers_after_cancel() {",
+            "fn a14_bounded_utility_queue_rejects_overflow_and_finishes_active_save_on_shutdown() {",
+            "fn seam09_bridge_handles_8k_to_384k_micro_buffers_nan_max_hz_and_tile_cancel_recovery() {"
           ],
-          "note": "Test-only bridge suite verifies shutdown admission gate, off-thread measurement recovery, bounded utility queue overflow errors, and 1-sample micro-buffer tile completion."
+          "note": "Verified bridge off-thread measurement cache recovery, bounded queue overflow rejection, and 8 kHz to 384 kHz NaN max-Hz tile tests in bridge.rs block 2."
         }
       ]
     },
@@ -647,10 +646,29 @@
         }
       ]
     },
+    "apps/vectracraft-gpui/src/inspector_stage1_and_review_spokes.rs": {
+      "role": "production_module",
+      "lines": 374,
+      "sha256": "49c1c1b684e8291530e682630c8330607e908d509e38cc94f6ddd75d66747d76",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 374,
+          "patrolled": true,
+          "anchors": [
+            "pub(crate) fn render_stage1_card(",
+            "section_card(\"Stage 1 - Dry Regeneration\", Some(dry_badge))",
+            "pub(crate) fn render_review_card("
+          ],
+          "note": "Verified extracted 374-line Stage 1 and SC-GOV-04 review leaf spoke preserves exact control semantics, forbid(unsafe_code), and zero sideways spoke imports."
+        }
+      ]
+    },
     "apps/vectracraft-gpui/src/inspector.rs": {
       "role": "production_module",
-      "lines": 1757,
-      "sha256": "bab5b94ab16821b86dd60efac7b1f647328f8b65f6fd295340fa00e6ee50ad17",
+      "lines": 1408,
+      "sha256": "75d38a07dc0fda42d20330f28fe506c15c667084d7e23952eb4983cd2a5a52a4",
       "blocks": [
         {
           "block_index": 0,
@@ -658,11 +676,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "artcraft_slider_row",
-            "artcraft_disclosure_section",
-            "render_stage1_card"
+            "pub(crate) fn section_card(title: &str, badge: Option<(&str, u32)>) -> gpui::Div {",
+            "pub fn artcraft_slider_row(",
+            "pub fn artcraft_disclosure_section("
           ],
-          "note": "Inspector UI primitives, finite-guarded 21-segment tactile slider row, collapsible disclosure headers, and Stage 1 source category/family selector render with zero unwraps."
+          "note": "Stage-4 sanitized non-finite default_0_to_1 inputs in artcraft_slider_row so slider fill ratios and double-click resets never propagate NaN/Inf in inspector.rs block 0."
         },
         {
           "block_index": 1,
@@ -670,11 +688,11 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "render_reconstruct_settings_card",
-            "SourceAnalysisCapability",
-            "evaluate_pitch_interpretation"
+            "const PC_NAMES: [&str; 12] = [",
+            "pub fn format_note_pitch_lineage(",
+            "fn render_note_refinement_card("
           ],
-          "note": "Stage 1 voicing buttons and Reconstruct A0/A1 bounds, Note Consistency controls, and modulo-12 pitch class labels dispatch without unwraps or unsafe indexing."
+          "note": "Stage-4 sanitized non-finite and inverted start_s/end_s bounds plus NaN frequency values inside format_note_pitch_lineage in inspector.rs block 1."
         },
         {
           "block_index": 2,
@@ -682,54 +700,41 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "format_note_pitch_lineage",
-            "render_note_refinement_card",
-            "RenderedPitchObservation"
+            "let target_and_chord_line = if let Some(n) = &selected_note {",
+            "fn render_stage2_card(app: &VectraCraftGpuiApp, cx: &mut Context<VectraCraftGpuiApp>) -> gpui::Div {",
+            "let has_dry = app.session.dry.is_some();"
           ],
-          "note": "Six-stage pitch lineage formatter binds rendered pitch strictly to matching artifact SHA-256 and guards zero sample_rate divisors alongside manual note refinement controls."
+          "note": "Verified note target/chord summary rendering and Stage 2 dry-only surgical edit card dispatch in inspector.rs block 2 stay bounded under the 1440-line cap."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1600,
-          "patrolled": true,
-          "anchors": [
-            "render_review_card",
-            "render_stage2_card",
-            "RegionFixAction"
-          ],
-          "note": "Manual note MIDI/Hz/chord refinement controls, 5-criterion SC-GOV-04 dry listening review checklist, and Stage 2 dry-only surgical region action buttons dispatch cleanly."
-        },
-        {
-          "block_index": 4,
-          "start_line": 1601,
-          "end_line": 1757,
+          "end_line": 1408,
           "patrolled": true,
           "anchors": [
             "fn render_pro_vector_layers_card(",
-            "pub fn render_inspector(",
-            ".child(crate::app::render_right_volume_v_inspector_card(app, cx))"
+            "pub fn render_inspector("
           ],
-          "note": "Audited apps/vectracraft-gpui/src/inspector.rs lines 1601..1757 confirming Vector Stem Solo pills, HDR Solid telemetry formatting, and pro drawer disclosure routing through VectraCraftGpuiApp."
+          "note": "Verified vector stem solo controls and top-level render_inspector composition in inspector.rs block 3 delegate cleanly to hardened leaf spokes."
         }
       ]
     },
     "apps/vectracraft-gpui/src/main.rs": {
       "role": "production_module",
-      "lines": 145,
-      "sha256": "4355f43e459ce9a285e086869cc3e42ba1f7083af0a624951f61ac5d29c606d3",
+      "lines": 146,
+      "sha256": "c6b97a4e42fd27c8c96048a9de700d0c576390201f67390039c5beb24d61920a",
       "blocks": [
         {
           "block_index": 0,
           "start_line": 1,
-          "end_line": 145,
+          "end_line": 146,
           "patrolled": true,
           "anchors": [
-            "parse_launch_args",
-            "LaunchMode",
-            "register_keybindings"
+            "mod inspector_stage1_and_review_spokes;",
+            "fn parse_launch_args<I>(args: I) -> LaunchMode",
+            "fn main() {"
           ],
-          "note": "GPUI desktop entrypoint parses launch flags, handles window-creation failures without panicking, and joins BridgeShutdownHandle worker threads outside the UI loop."
+          "note": "Verified module registration for inspector_stage1_and_review_spokes, CLI argument parsing, and safe window close worker-join sequence in main.rs."
         }
       ]
     },
@@ -754,8 +759,8 @@
     },
     "apps/vectracraft-gpui/src/transport.rs": {
       "role": "production_module",
-      "lines": 591,
-      "sha256": "4874b2c9ac9c6e3579c74254ce7717614876875e24452c7dce43fdb3f7da0d21",
+      "lines": 610,
+      "sha256": "2ad5ab734703599a4102502e50921c5fe6b260af0ead204e819e1d339df182fc",
       "blocks": [
         {
           "block_index": 0,
@@ -763,30 +768,30 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "resolve_playback_window",
-            "TransportController",
-            "audition_span"
+            "pub fn resolve_playback_window(",
+            "pub fn should_keep_active_stream(",
+            "impl TransportController {"
           ],
-          "note": "Playback window resolution, TransportController seek/stop cursor sanitization, catch_unwind device guards, and bounded span audition clamp all sample indices cleanly."
+          "note": "Stage-4 clamped play_artifact, play_live_vector_stems, and audition_span sample bounds to artifact.frames.min(artifact.samples.len()) in transport.rs block 0."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 591,
+          "end_line": 610,
           "patrolled": true,
           "anchors": [
-            "toggle_with_live_stems",
-            "TransportController",
-            "seam09_transport_handles_8k_to_384k_micro_buffers_nan_poison_and_reconcile"
+            "pub fn toggle(",
+            "pub fn toggle_with_live_stems(",
+            "impl Drop for TransportController {"
           ],
-          "note": "TransportController toggle_with_live_stems, Drop stream cleanup, and SEAM-09 micro-buffer NaN-poison and slider reconciliation tests pass without unsafe blocks or panics."
+          "note": "Stage-4 added truncated-buffer AudioArtifact playback unit test and verified TransportController toggle and Drop stop lifecycle in transport.rs block 1."
         }
       ]
     },
     "apps/vectracraft-gpui/src/volume_v_intent_spokes.rs": {
       "role": "production_module",
-      "lines": 1100,
-      "sha256": "b80d6199f43e9175e73abbc060db3c2866126ef5b32e4cf3a300cdf44be3408a",
+      "lines": 1134,
+      "sha256": "60fd36290b649e56784ee0c9417c983471a7aa1d5e03b10496a55367c1c9f9f3",
       "blocks": [
         {
           "block_index": 0,
@@ -794,11 +799,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
+            "fn intent_spoke_btn(",
             "pub fn execute_intent_import_and_build_bundle(",
-            "for b_idx in 0..chunk.band_left.len() {",
-            "sum_l += chunk.band_left[b_idx][frame_idx];"
+            "pub fn dial_multi_signal_body("
           ],
-          "note": "Verified volume_v_intent_spokes.rs lines 1..400: Partition-of-Unity 4-band stereo summation across chunk.band_left and chunk.band_right replaces removed reconstructed_left/right fields cleanly."
+          "note": "Stage-4 sanitized non-finite f64/f32 samples and replaced truncating u16/u32 casts with saturating try_from conversions in volume_v_intent_spokes block 0."
         },
         {
           "block_index": 1,
@@ -806,30 +811,30 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
+            "pub fn cycle_engineer_import_intent(&mut self, cx: &mut Context<Self>) {",
             "pub fn set_import_body_lift_amount(&mut self, amount_0_to_1: f64, cx: &mut Context<Self>) {",
-            "pub fn build_and_probe_active_multi_signal_bundle(&mut self, cx: &mut Context<Self>) {",
-            "pub fn render_center_intent_and_transducer_row(&self, cx: &mut Context<Self>) -> gpui::Div {"
+            "pub fn run_engineer_intent_body_lift_import(&mut self, cx: &mut Context<Self>) {"
           ],
-          "note": "Verified volume_v_intent_spokes.rs lines 401..800: finite input clamping on body lift and dial controls, panic-free Dual-Codec container probing, and center transducer audition controls."
+          "note": "Stage-4 guarded n == 0, usize::try_from(offset), and out_l.len().min(out_r.len()) in audition_transducer_band_or_transient in volume_v_intent_spokes block 1."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1100,
+          "end_line": 1134,
           "patrolled": true,
           "anchors": [
             "pub fn render_right_volume_v_inspector_card(",
             "fn volume_v_intent_spoke_gpui_handlers_dispatch(cx: &mut TestAppContext) {",
             "fn volume_v_doorknobs_execute_end_to_end() {"
           ],
-          "note": "Verified volume_v_intent_spokes.rs lines 801..1101: Right-pane Volume V inspector card and end-to-end GPUI handler + DSP unit tests."
+          "note": "Verified Volume-V right inspector card rendering and end-to-end GPUI doorknob dispatch tests in volume_v_intent_spokes block 2."
         }
       ]
     },
     "apps/vectracraft-gpui/src/volume_v_spokes.rs": {
       "role": "production_module",
-      "lines": 1179,
-      "sha256": "752c08504f9cc2b960484db24f06e220ab2a3bbdfbc937ba4027742354c9579c",
+      "lines": 1189,
+      "sha256": "8357965d8f1a4459a870a5e78825b0617100c9e7e804fcef7523163db80919dd",
       "blocks": [
         {
           "block_index": 0,
@@ -837,11 +842,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub fn render_first_launch_clickwrap_eula_card(&self, cx: &mut Context<Self>) -> gpui::Div {",
-            "div().flex_1().size_full().flex().flex_col().child(",
-            ".id(\"first-launch-vcsal-clickwrap-card\")"
+            "fn spoke_btn(",
+            "pub fn vx_provenance_and_attribution_summary(&self) -> String {",
+            "pub fn select_shadow_mirror_mode(&mut self, mode_index: usize) {"
           ],
-          "note": "Verified volume_v_spokes.rs lines 1..400: outer gpui::Div wrapper cleanly wraps Stateful<Div> clickwrap EULA card without E0308 return-type mismatch."
+          "note": "Stage-4 replaced raw &license_sha[..16] byte slices with char-safe short_sha_prefix(..., 16) in volume_v_spokes block 0 to eliminate multibyte UTF-8 panics."
         },
         {
           "block_index": 1,
@@ -849,30 +854,30 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub fn run_batch_shadow_mirror_job(&mut self, cx: &mut Context<Self>) {",
-            "pub fn render_left_autodiscovery_library_browser_section(",
-            "pub fn render_autodiscovery_preferences_card(&self, cx: &mut Context<Self>) -> gpui::Div {"
+            "pub fn set_batch_shadow_mirror_mode(&mut self, mode_index: usize, cx: &mut Context<Self>) {",
+            "pub fn toggle_shadow_mirror_vector_extension(&mut self, cx: &mut Context<Self>) {",
+            "pub fn pick_shadow_mirror_output_folder(&mut self, cx: &mut Context<Self>) {"
           ],
-          "note": "Verified volume_v_spokes.rs lines 401..800: non-destructive batch shadow-mirror handlers, header-only sample-library opt-in controls, and Preferences section 4 card."
+          "note": "Stage-4 clamped shadow-mirror PCM sample rates to 8000..=384000 Hz and sanitized NaN/Inf samples before i16 WAV encoding in volume_v_spokes block 1."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1179,
+          "end_line": 1189,
           "patrolled": true,
           "anchors": [
             "pub fn render_shadow_mirror_batch_card(&self, cx: &mut Context<Self>) -> gpui::Div {",
-            "fn shadow_mirror_and_autodiscovery_spoke_doorknobs_execute_end_to_end() {",
-            "async fn first_launch_clickwrap_gate_requires_assent_and_persists_sha256_receipt("
+            "fn spoke_card_box(heading: &'static str, mono_summary: String) -> gpui::Div {",
+            "fn shadow_mirror_and_autodiscovery_spoke_doorknobs_execute_end_to_end() {"
           ],
-          "note": "Verified volume_v_spokes.rs lines 801..1180: shadow-mirror batch modal card, end-to-end vault/mirror/hybrid unit tests, and clickwrap SHA-256 persistence test."
+          "note": "Verified shadow-mirror batch card UI and autodiscovery doorknob end-to-end test in volume_v_spokes block 2 remain panic-free."
         }
       ]
     },
     "apps/vectracraft-gpui/src/workstation_panels_actions.rs": {
       "role": "production_module",
-      "lines": 1290,
-      "sha256": "0726c32d79bf7278185eac6f25d0c9147d600d9e34a406483a370398f7e6c3d8",
+      "lines": 1298,
+      "sha256": "6d27f25d19ac49ff9eb7b452bb82493f1651b265a7b905fef63df35adbd83127",
       "blocks": [
         {
           "block_index": 0,
@@ -880,11 +885,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "// SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0",
-            "pub fn toggle_loudness_matched_bypass(&mut self, cx: &mut Context<Self>) {",
-            "pub fn flatten_active_vector_layers(&mut self, cx: &mut Context<Self>) {"
+            "pub fn mark_workstation_dirty(&mut self, revision_label: &str) {",
+            "pub fn clear_workstation_dirty(&mut self) {",
+            "pub fn request_close_session_guarded(&mut self, cx: &mut Context<Self>) {"
           ],
-          "note": "Audited apps/vectracraft-gpui/src/workstation_panels_actions.rs lines 1..400 confirming VCSAL-1.0 header, dirty-close guard modal, loudness-matched A/B bypass, atomic settings save, and reversible layer flatten."
+          "note": "Verified workstation dirty-flag tracking, guarded close session workflow, and modal state transitions in workstation_panels_actions block 0."
         },
         {
           "block_index": 1,
@@ -894,9 +899,9 @@
           "anchors": [
             "pub fn run_four_layer_triangulation_audit(&mut self, cx: &mut Context<Self>) {",
             "pub fn enqueue_current_take_and_run_batch(&mut self, cx: &mut Context<Self>) {",
-            "pub fn mount_dslibrary_archive_zero_copy("
+            "pub fn import_sampler_bytes("
           ],
-          "note": "Audited apps/vectracraft-gpui/src/workstation_panels_actions.rs lines 401..800 confirming Four-Layer Triangulation off-thread worker, clean-room sampler DRM refusal messaging, and zero-handle archive mounting."
+          "note": "Verified four-layer triangulation audit trigger, batch stem queue enqueue, and sampler byte import guards in workstation_panels_actions block 1."
         },
         {
           "block_index": 2,
@@ -905,22 +910,22 @@
           "patrolled": true,
           "anchors": [
             "pub fn run_zero_handle_dslibrary_selftest(&mut self, cx: &mut Context<Self>) {",
-            "pub fn run_equal_depth_studio_rerecord(&mut self, cx: &mut Context<Self>) {",
-            "pub fn export_dual_codec_to_path(&mut self, dest_path: &Path, cx: &mut Context<Self>) {"
+            "pub(crate) fn build_active_universal_wav(&self) -> Option<UniversalWav> {",
+            "pub fn run_equal_depth_studio_rerecord(&mut self, cx: &mut Context<Self>) {"
           ],
-          "note": "Audited apps/vectracraft-gpui/src/workstation_panels_actions.rs lines 801..1200 confirming Law 46 causal micro-burst streaming, Law 49 Equal-Depth 24-bit studio re-record, and Dual-Codec atomic export."
+          "note": "Stage-4 clamped sample rates to 8000..=384000 Hz inside build_active_universal_wav and verified equal-depth studio re-record preview commits in workstation_panels_actions block 2."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1290,
+          "end_line": 1298,
           "patrolled": true,
           "anchors": [
             "pub fn add_timeline_marker_at_focus(&mut self, cx: &mut Context<Self>) {",
-            "pub fn cycle_draft_marker_kind(&mut self, cx: &mut Context<Self>) {",
+            "pub(crate) fn stage_volume_v_preview_samples(",
             "pub(crate) fn active_stereo_f32(&self) -> Option<(u32, Vec<f32>, Vec<f32>)> {"
           ],
-          "note": "Audited apps/vectracraft-gpui/src/workstation_panels_actions.rs lines 1201..1290 confirming timeline marker queuing, Volume V stereo preview staging, and NaN-sanitized active stereo buffer extraction."
+          "note": "Stage-4 sanitized non-finite and reversed selection/cursor times in add_timeline_marker_at_focus and clamped 8 kHz..=384 kHz rates in stage_volume_v_preview_samples and active_stereo_f32."
         }
       ]
     },
@@ -957,8 +962,8 @@
     },
     "apps/vectracraft-gpui/src/workstation_panels_modals.rs": {
       "role": "production_module",
-      "lines": 1080,
-      "sha256": "850dcf9f5d913ebbe72dcc109ccce4ca1963d36ddd6ec7136310d82b377aa79b",
+      "lines": 1081,
+      "sha256": "5f6667fc03dc3e20feed1f46c9b3d395c0dd16fb149661274bb9430586894d04",
       "blocks": [
         {
           "block_index": 0,
@@ -970,7 +975,7 @@
             "fn render_preferences_modal(",
             "fn render_update_modal("
           ],
-          "note": "Verified top-level workstation modal dispatcher, persistent Preferences sheet with sample-rate and export-tier selectors, and offline-by-default Update Manager modal with explicit opt-in online pin audit button."
+          "note": "Verified active workstation modal dispatcher, preferences modal, and update status modal rendering in workstation_panels_modals block 0 remain panic-free."
         },
         {
           "block_index": 1,
@@ -982,26 +987,26 @@
             "fn render_sampler_import_modal(",
             "fn render_dual_codec_export_modal("
           ],
-          "note": "Verified Laws 31-34 Batch Queue and non-destructive Shadow Mirror sheet, Clean-Room 4-format Sampler Import modal with opt-in library discovery rows, and 7-container Dual-Codec plus 3-tier DRM-Free Export modal."
+          "note": "Verified batch queue, sampler import, and dual-codec export modal rendering in workstation_panels_modals block 1 stay bounded with safe option handling."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1080,
+          "end_line": 1081,
           "patrolled": true,
           "anchors": [
             "fn render_mic_picker_modal(",
             "fn render_shortcut_overlay_modal(",
             "fn render_dirty_close_modal("
           ],
-          "note": "Verified searchable 972-microphone catalog picker sheet with paged navigation, RFC-0029 keyboard shortcut reference overlay, and unsaved-revision Dirty-Close confirmation dialog."
+          "note": "Stage-4 replaced unchecked page-end addition with saturating_add(page_size) in render_mic_picker_modal and verified shortcut/dirty-close modals in workstation_panels_modals block 2."
         }
       ]
     },
     "apps/vectracraft-gpui/src/workstation_panels.rs": {
       "role": "production_module",
-      "lines": 959,
-      "sha256": "ba3dfdd19af6bab25fc4ffb997b0a7b1b280b4e91f9bbe3b31971cb653c85563",
+      "lines": 960,
+      "sha256": "b416bd6c924b646b850bd75649eaffda3a199d97f7fa3be80fc7b82da6cfae0c",
       "blocks": [
         {
           "block_index": 0,
@@ -1009,11 +1014,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
+            "const DEFAULT_WAVE_IMAGE_LRU_BUDGET_BYTES: usize = 256 * 1024 * 1024;",
             "pub enum ActiveWorkstationModal {",
-            "pub enum ExportContainerChoice {",
-            "pub struct WorkstationHubState {"
+            "pub enum ExportContainerChoice {"
           ],
-          "note": "Re-verified apps/vectracraft-gpui/src/workstation_panels.rs lines 1..400 confirming workstation modal enums, 7-format Dual-Codec container choices, Four-Layer Triangulation focus tabs, and WorkstationHubState initialization."
+          "note": "Verified bounded 256 MiB wave-image LRU cache budget and workstation modal/export state enums in workstation_panels block 0."
         },
         {
           "block_index": 1,
@@ -1023,21 +1028,21 @@
           "anchors": [
             "pub fn filtered_mics(&self) -> Vec<(usize, &MicEntry)> {",
             "pub fn execute_batch_stem_pass(",
-            "pub fn build_dual_codec_or_tier_bytes("
+            "pub fn build_live_canvas_layers(app: &VectraCraftGpuiApp) -> (Vec<VectorCanvasLayer>, u64) {"
           ],
-          "note": "Re-verified apps/vectracraft-gpui/src/workstation_panels.rs lines 401..800 confirming 972-microphone catalog search filter, Laws 31-34 batch stem Wasserstein dropout heal pass, and Dual-Codec CRC-32 self-probe verification."
+          "note": "Stage-4 clamped sr to 8000..=384000 Hz and filtered non-finite or non-positive durations in build_live_canvas_layers in workstation_panels block 1."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 959,
+          "end_line": 960,
           "patrolled": true,
           "anchors": [
-            "mod workstation_panels_actions;",
-            "use gpui::{AppContext, TestAppContext};",
-            "async fn phase4_workstation_hub_wires_prefs_flatten_bypass_drm_and_dirty_guard("
+            "fn dual_codec_all_containers_and_drm_free_tiers_roundtrip() {",
+            "let dur_ticks = MASTER_TICKS_PER_SEC / 10;",
+            "let layer = VectorCanvasLayer {"
           ],
-          "note": "Re-verified apps/vectracraft-gpui/src/workstation_panels.rs lines 801..959 confirming explicit gpui::AppContext trait import for TestAppContext::new, Dual-Codec roundtrip test, and Phase-4 workstation hub integration test."
+          "note": "Verified dual-codec container and DRM-free export roundtrip unit test in workstation_panels block 2 remains intact and deterministic."
         }
       ]
     },

@@ -1,0 +1,53 @@
+{
+  "ticket_seq": 310,
+  "nonce": "7c501f3bfca3837a",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-gpui/src/app.rs",
+      "file_sha256": "70b103eb72eaa999aa907d133412c16b3cbfa1ba8cde00c72d885bde6427bfee",
+      "block_index": 3,
+      "verified_anchors": [
+        "pub fn trigger_save_project_dialog(&mut self, cx: &mut Context<Self>) {",
+        "pub fn open_project_from_dir(&mut self, dir: PathBuf, cx: &mut Context<Self>) {",
+        "pub fn export_technical_report_to_path("
+      ],
+      "audit_note": "Stage-4 verified project save/open dialogs and technical report export use short_sha_prefix safely and handle missing artifacts cleanly in app.rs block 3.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/app.rs",
+      "file_sha256": "70b103eb72eaa999aa907d133412c16b3cbfa1ba8cde00c72d885bde6427bfee",
+      "block_index": 4,
+      "verified_anchors": [
+        "impl Drop for VectraCraftGpuiApp {",
+        "fn drop(&mut self) {"
+      ],
+      "audit_note": "Verified Drop implementation and session teardown in app.rs block 4 schedule graceful worker shutdown without panicking on poisoned mutexes.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/audio_canvas.rs",
+      "file_sha256": "32ffc034752b0efd4195f334fc52c76c13cc41af6a2f15bf0679b84db88dadb3",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub const MAX_SUPPORTED_NYQUIST_HZ: f32 = 192_000.0;",
+        "pub fn sanitize_spectrogram_ceilings(display_max_hz: f32, nyquist_hz: f32) -> (f32, f32) {"
+      ],
+      "audit_note": "Stage-4 hardened pointer_x_to_spectrogram_time_secs against non-finite (t_hi - t_lo) overflow and verified 384 kHz Nyquist ceiling sanitization in audio_canvas block 0.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/audio_canvas.rs",
+      "file_sha256": "32ffc034752b0efd4195f334fc52c76c13cc41af6a2f15bf0679b84db88dadb3",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn pin_badge_rect_in_primary_lane(",
+        "pub fn hit_test_vector_pin_badge(",
+        "pub fn hit_test_bezier_pitch_handle("
+      ],
+      "audit_note": "Stage-4 normalized reversed pin min_hz/max_hz bounds in pin_arc_geometry_in_primary_lane and verified Bezier knot/handle hit testing in audio_canvas block 1.",
+      "findings": []
+    }
+  ]
+}

@@ -8,7 +8,7 @@ use super::{
     VectraCraftGpuiApp, WorkspaceMenu, canvas_point_to_time_and_spec_y, compute_canvas_lane_rects,
     hit_test_bezier_pitch_handle, hit_test_bezier_pitch_knot, hit_test_vector_pin_badge,
     lane_y_frac_top_to_thread_hz, pointer_x_to_spectrogram_time_secs, pointer_y_to_spectrogram_hz,
-    x_to_time_secs,
+    safe_wrap_index, sanitize_clamped_f64, short_sha_prefix, x_to_time_secs,
 };
 use gpui::{Bounds, Context, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels};
 use vectracraft_mono::app_session::{
@@ -236,9 +236,11 @@ impl VectraCraftGpuiApp {
         if self.saved_reconstruct_presets.is_empty() {
             return;
         }
-        let len = self.saved_reconstruct_presets.len() as isize;
-        self.selected_reconstruct_preset_idx =
-            (self.selected_reconstruct_preset_idx as isize + delta).rem_euclid(len) as usize;
+        self.selected_reconstruct_preset_idx = safe_wrap_index(
+            self.selected_reconstruct_preset_idx,
+            delta,
+            self.saved_reconstruct_presets.len(),
+        );
         cx.notify();
     }
 
@@ -311,7 +313,7 @@ impl VectraCraftGpuiApp {
                     self.error_banner = None;
                     self.status_line = format!(
                         "Committed Candidate Preview to Stage 1 Dry (SHA {}, Undo recorded).",
-                        &dry.sha256[..12.min(dry.sha256.len())]
+                        short_sha_prefix(&dry.sha256, 12)
                     );
                 }
                 Err(err) => self.error_banner = Some(err),
@@ -382,14 +384,16 @@ impl VectraCraftGpuiApp {
         let Some((note, mut patch)) = self.current_selected_note_patch_base() else {
             return;
         };
-        let base_hz = note
+        let raw_base = note
             .target_hz
+            .filter(|hz| hz.is_finite() && *hz > 0.0)
             .or_else(|| {
                 note.target_midi
                     .map(|m| 440.0 * 2.0_f64.powf((f64::from(m) - 69.0) / 12.0))
             })
-            .unwrap_or(note.median_hz.max(20.0));
-        let next_hz = (base_hz + delta_hz).clamp(20.0, 16_000.0);
+            .unwrap_or_else(|| sanitize_clamped_f64(note.median_hz, 20.0, 16_000.0, 440.0));
+        let base_hz = sanitize_clamped_f64(raw_base, 20.0, 16_000.0, 440.0);
+        let next_hz = sanitize_clamped_f64(base_hz + delta_hz, 20.0, 16_000.0, base_hz);
         patch.target_hz = Some(next_hz);
         patch.target_midi = None;
         self.submit_note_patch(patch, &format!("explicit target {next_hz:.1} Hz"), cx);
@@ -469,8 +473,13 @@ impl VectraCraftGpuiApp {
             return;
         }
         let Some(patches) = self.build_selected_chord_patches(|note, patch| {
-            patch.pitch_offset_cents =
-                Some((note.pitch_offset_cents + delta_cents).clamp(-2400.0, 2400.0));
+            let base = sanitize_clamped_f64(note.pitch_offset_cents, -2400.0, 2400.0, 0.0);
+            patch.pitch_offset_cents = Some(sanitize_clamped_f64(
+                base + delta_cents,
+                -2400.0,
+                2400.0,
+                base,
+            ));
         }) else {
             return;
         };
@@ -498,7 +507,8 @@ impl VectraCraftGpuiApp {
             return;
         }
         let Some(patches) = self.build_selected_chord_patches(|note, patch| {
-            patch.level_scale = Some((note.level_scale * scale).clamp(0.0, 2.0));
+            let base = sanitize_clamped_f64(note.level_scale, 0.0, 2.0, 1.0);
+            patch.level_scale = Some(sanitize_clamped_f64(base * scale, 0.0, 2.0, base));
         }) else {
             return;
         };
@@ -598,23 +608,32 @@ impl VectraCraftGpuiApp {
 
     /// Deterministically compute live cursor measurements at `time_s` and optional spectrogram `y_frac` (`0.0` = top / `max_hz`, `1.0` = bottom / DC).
     pub fn inspect_cursor_at_time_and_y_frac(&mut self, time_s: f64, spec_y_frac: Option<f32>) {
+        if !time_s.is_finite() {
+            self.cursor_readout = None;
+            return;
+        }
         let Some(art) = self.session.active_display_artifact() else {
             self.cursor_readout = None;
             return;
         };
-        let hover_freq_hz = spec_y_frac.map(|top_frac| {
-            let frac_from_bottom = (1.0 - top_frac.clamp(0.0, 1.0)).clamp(0.0, 1.0);
-            y_frac_to_freq_hz(
-                frac_from_bottom,
-                self.session.display.display_max_hz,
-                self.session.display.scale,
-            )
-        });
+        let hover_freq_hz = spec_y_frac
+            .filter(|top_frac| top_frac.is_finite())
+            .map(|top_frac| {
+                let frac_from_bottom = (1.0 - top_frac.clamp(0.0, 1.0)).clamp(0.0, 1.0);
+                y_frac_to_freq_hz(
+                    frac_from_bottom,
+                    self.session.display.display_max_hz,
+                    self.session.display.scale,
+                )
+            });
         self.cursor_readout =
             measure_cursor_at(&art.samples, art.sample_rate, time_s, hover_freq_hz);
     }
 
     pub(super) fn update_cursor_readout_at_point(&mut self, px_x: f32, px_y: f32) -> bool {
+        if !px_x.is_finite() || !px_y.is_finite() {
+            return false;
+        }
         let Some(bounds) = *self.last_canvas_bounds.borrow() else {
             return false;
         };
@@ -636,17 +655,22 @@ impl VectraCraftGpuiApp {
             self.inspect_cursor_at_time_and_y_frac(time_s, spec_y_frac);
             return self.cursor_readout.is_some();
         }
+        if !time_s.is_finite() {
+            return false;
+        }
         let Some(art) = self.session.source.clone() else {
             return false;
         };
-        let hover_freq_hz = spec_y_frac.map(|top_frac| {
-            let frac_from_bottom = (1.0 - top_frac.clamp(0.0, 1.0)).clamp(0.0, 1.0);
-            y_frac_to_freq_hz(
-                frac_from_bottom,
-                self.session.display.display_max_hz,
-                self.session.display.scale,
-            )
-        });
+        let hover_freq_hz = spec_y_frac
+            .filter(|top_frac| top_frac.is_finite())
+            .map(|top_frac| {
+                let frac_from_bottom = (1.0 - top_frac.clamp(0.0, 1.0)).clamp(0.0, 1.0);
+                y_frac_to_freq_hz(
+                    frac_from_bottom,
+                    self.session.display.display_max_hz,
+                    self.session.display.scale,
+                )
+            });
         self.cursor_readout =
             measure_cursor_at(&art.samples, art.sample_rate, time_s, hover_freq_hz);
         true
@@ -718,13 +742,23 @@ impl VectraCraftGpuiApp {
                 .source
                 .as_ref()
                 .map(|s| s.duration_s())
+                .filter(|d| d.is_finite() && *d > 0.0)
                 .unwrap_or(dur)
                 .max(dur);
+            if !(full_dur.is_finite() && full_dur > 0.0) {
+                return;
+            }
             let target_s =
                 x_to_time_secs(f32::from(ev.position.x), inner_x, inner_w, [0.0, full_dur]);
-            let span = (self.session.display.view_range[1] - self.session.display.view_range[0])
-                .clamp(0.02_f64.min(full_dur), full_dur);
-            let lo = (target_s - span * 0.5).clamp(0.0, (full_dur - span).max(0.0));
+            let [rv0, rv1] = self.session.display.view_range;
+            let raw_span = if rv0.is_finite() && rv1.is_finite() {
+                (rv1 - rv0).abs()
+            } else {
+                full_dur
+            };
+            let span = sanitize_clamped_f64(raw_span, 0.02_f64.min(full_dur), full_dur, full_dur);
+            let lo =
+                sanitize_clamped_f64(target_s - span * 0.5, 0.0, (full_dur - span).max(0.0), 0.0);
             self.session.display.view_range = [lo, (lo + span).min(full_dur)];
             self.transport.seek(target_s.min(dur), dur);
             cx.notify();

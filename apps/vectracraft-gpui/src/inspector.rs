@@ -15,8 +15,9 @@
 
 use crate::app::{
     VectraCraftGpuiApp, render_export_card, render_hdr_solid_and_book_prior_card,
-    render_measurement_card, render_stage345_card, render_tone_and_body_studio_card,
-    render_vector_sonority_audit_card, render_vector_touchup_card,
+    render_measurement_card, render_review_card, render_stage1_card, render_stage345_card,
+    render_tone_and_body_studio_card, render_vector_sonority_audit_card,
+    render_vector_touchup_card,
 };
 use crate::theme;
 use gpui::{
@@ -25,14 +26,12 @@ use gpui::{
 };
 use vectracraft_mono::app_session::DisplayTake;
 use vectracraft_mono::book_priors::SoloVectorStem;
-use vectracraft_mono::capture::DryReviewStatus;
 use vectracraft_mono::metrics::{ArtifactMeasurement, RenderedPitchObservation};
 use vectracraft_mono::region_edit::RegionFixAction;
 use vectracraft_mono::reperform::{
-    CharacterTarget, NoteConsistencyTargetMode, PitchPlacementMode, SourceAnalysisCapability,
-    StraightenMode, source_analysis_capability,
+    NoteConsistencyTargetMode, PitchPlacementMode, SourceAnalysisCapability,
+    source_analysis_capability,
 };
-use vectracraft_mono::studio_catalog::SourceCategory;
 
 pub(crate) fn section_card(title: &str, badge: Option<(&str, u32)>) -> gpui::Div {
     let mut header = div()
@@ -132,10 +131,15 @@ pub fn artcraft_slider_row(
     + 'static
     + Clone,
 ) -> impl gpui::IntoElement {
+    let safe_default = if default_0_to_1.is_finite() {
+        default_0_to_1.clamp(0.0, 1.0)
+    } else {
+        0.5
+    };
     let clamped = if value_0_to_1.is_finite() {
         value_0_to_1.clamp(0.0, 1.0)
     } else {
-        default_0_to_1
+        safe_default
     };
     let pct_num = (clamped * 100.0).round() as usize;
     let on_reset = on_scrub.clone();
@@ -167,7 +171,7 @@ pub fn artcraft_slider_row(
                         .text_color(theme::accent_ink())
                         .on_click(cx.listener(move |this, _ev, _win, cx| {
                             this.begin_realtime_slider_scrub(id_prefix);
-                            on_reset(this, default_0_to_1, cx);
+                            on_reset(this, safe_default, cx);
                             this.commit_realtime_slider_scrub(cx);
                         }))
                         .child(format!("{pct_num}%")),
@@ -252,277 +256,6 @@ pub fn artcraft_disclosure_section(
                         .text_size(px(theme::HUD_SIZE_PX))
                         .text_color(theme::ink())
                         .child(format!("{glyph}  {title}")),
-                ),
-        )
-}
-
-fn render_stage1_card(
-    app: &VectraCraftGpuiApp,
-    source_cap: SourceAnalysisCapability,
-    dry_sha_short: &str,
-    evidence_sha_short: &str,
-    cx: &mut Context<VectraCraftGpuiApp>,
-) -> gpui::Div {
-    let has_source = app.session.source.is_some();
-    let has_dry = app.session.dry.is_some();
-    let source_entry = app.session.current_source_entry();
-    let source_name = source_entry.name.clone();
-    let source_unsupported = source_cap == SourceAnalysisCapability::Unsupported;
-    let source_cap_label = source_cap.ui_badge_label();
-    let dry_badge = if source_unsupported {
-        ("Unsupported", 0xef4444)
-    } else if !has_dry {
-        ("Pending", 0x9ca3af)
-    } else if !app.session.dry_matches_current_config() {
-        ("Dry Outdated", 0xf59e0b)
-    } else if app.session.is_dry_excerpt_truncated() {
-        ("Dry Excerpt", 0x378ef0)
-    } else {
-        ("Dry Ready", 0x34d399)
-    };
-    let source_category = source_entry.category;
-    let source_family = source_entry.family.clone();
-
-    section_card("Stage 1 - Dry Regeneration", Some(dry_badge))
-        .child(
-            div()
-                .flex()
-                .items_center()
-                .justify_between()
-                .gap(px(4.0))
-                .child(div().text_xs().text_color(rgb(0xa1a1ac)).child("Category:"))
-                .child(
-                    div()
-                        .flex()
-                        .gap(px(3.0))
-                        .child(action_btn(
-                            "cat-unknown",
-                            "Unknown",
-                            source_category == SourceCategory::Unknown,
-                            false,
-                            cx,
-                            |this, cx| this.select_source_category(SourceCategory::Unknown, cx),
-                        ))
-                        .child(action_btn(
-                            "cat-instr",
-                            "Instrument",
-                            source_category == SourceCategory::Instrument,
-                            false,
-                            cx,
-                            |this, cx| this.select_source_category(SourceCategory::Instrument, cx),
-                        ))
-                        .child(action_btn(
-                            "cat-human",
-                            "Human",
-                            source_category == SourceCategory::Human,
-                            false,
-                            cx,
-                            |this, cx| this.select_source_category(SourceCategory::Human, cx),
-                        )),
-                ),
-        )
-        .child(
-            div()
-                .flex()
-                .items_center()
-                .justify_between()
-                .gap(px(4.0))
-                .child(
-                    div()
-                        .text_xs()
-                        .text_color(rgb(0xa1a1ac))
-                        .child(format!("Family: {source_family}")),
-                )
-                .child(
-                    div()
-                        .flex()
-                        .gap(px(3.0))
-                        .child(action_btn("fam-prev", "<", false, false, cx, |this, cx| {
-                            this.step_source_family(-1, cx);
-                        }))
-                        .child(action_btn("fam-next", ">", false, false, cx, |this, cx| {
-                            this.step_source_family(1, cx);
-                        })),
-                ),
-        )
-        .child(
-            div()
-                .flex()
-                .items_center()
-                .justify_between()
-                .gap(px(4.0))
-                .child(
-                    div()
-                        .text_xs()
-                        .text_color(rgb(0xa1a1ac))
-                        .child(format!("Source: {source_name}")),
-                )
-                .child(
-                    div()
-                        .flex()
-                        .gap(px(3.0))
-                        .child(action_btn(
-                            "src-fam-prev",
-                            "<",
-                            false,
-                            false,
-                            cx,
-                            |this, cx| {
-                                this.step_source_within_family(-1, cx);
-                            },
-                        ))
-                        .child(action_btn(
-                            "src-fam-next",
-                            ">",
-                            false,
-                            false,
-                            cx,
-                            |this, cx| {
-                                this.step_source_within_family(1, cx);
-                            },
-                        ))
-                        .child(action_btn("src-prev", "All-", false, false, cx, |this, cx| {
-                            this.step_source_index(-1, cx);
-                        }))
-                        .child(action_btn("src-next", "All+", false, false, cx, |this, cx| {
-                            this.step_source_index(1, cx);
-                        })),
-                ),
-        )
-        .child(
-            div()
-                .text_xs()
-                .text_color(if source_unsupported {
-                    theme::bad()
-                } else {
-                    theme::accent_ink()
-                })
-                .child(source_cap_label),
-        )
-        .when(source_unsupported, |el| {
-            el.child(
-                div()
-                    .text_xs()
-                    .text_color(theme::bad())
-                    .child("Multi-source ensembles are outside single-source Stage 1 scope; select a solo source profile."),
-            )
-        })
-        .child(
-            div()
-                .flex()
-                .flex_wrap()
-                .gap(px(4.0))
-                .child(action_btn(
-                    "char-keep",
-                    "Keep",
-                    app.session.voicing.character_target == CharacterTarget::Keep,
-                    false,
-                    cx,
-                    |this, cx| this.set_character_target(CharacterTarget::Keep, cx),
-                ))
-                .child(action_btn(
-                    "char-natural",
-                    "Natural",
-                    app.session.voicing.character_target == CharacterTarget::Natural,
-                    false,
-                    cx,
-                    |this, cx| this.set_character_target(CharacterTarget::Natural, cx),
-                ))
-                .child(action_btn(
-                    "char-analog",
-                    "Analog",
-                    app.session.voicing.character_target == CharacterTarget::Analog,
-                    false,
-                    cx,
-                    |this, cx| this.set_character_target(CharacterTarget::Analog, cx),
-                ))
-                .child(action_btn(
-                    "char-digital",
-                    "Digital",
-                    app.session.voicing.character_target == CharacterTarget::Digital,
-                    false,
-                    cx,
-                    |this, cx| this.set_character_target(CharacterTarget::Digital, cx),
-                )),
-        )
-        .child(
-            div()
-                .flex()
-                .items_center()
-                .justify_between()
-                .gap(px(4.0))
-                .child(div().text_xs().text_color(rgb(0xa1a1ac)).child(format!(
-                    "Guidance: {:.0}% | Pitch: {}",
-                    app.session.voicing.profile_guidance_strength * 100.0,
-                    match app.session.voicing.straighten_mode {
-                        StraightenMode::Off => "Off",
-                        StraightenMode::Light => "Light",
-                        StraightenMode::Moderate => "Moderate",
-                    }
-                )))
-                .child(
-                    div()
-                        .flex()
-                        .gap(px(3.0))
-                        .child(action_btn("guide-dn", "G-", false, false, cx, |t, cx| {
-                            t.step_profile_guidance(-0.1, cx);
-                        }))
-                        .child(action_btn("guide-up", "G+", false, false, cx, |t, cx| {
-                            t.step_profile_guidance(0.1, cx);
-                        }))
-                        .child(action_btn(
-                            "stab-cycle",
-                            "Stabilize",
-                            app.session.voicing.straighten_mode != StraightenMode::Off,
-                            false,
-                            cx,
-                            |t, cx| t.cycle_straighten_mode(cx),
-                        )),
-                ),
-        )
-        .child(
-            div()
-                .flex()
-                .items_center()
-                .justify_between()
-                .gap(px(4.0))
-                .child(
-                    div()
-                        .flex()
-                        .gap(px(4.0))
-                        .child(action_btn(
-                            "run-stage1",
-                            if source_unsupported {
-                                "Ensemble Unsupported"
-                            } else {
-                                "Regenerate Dry"
-                            },
-                            false,
-                            !has_source || source_unsupported,
-                            cx,
-                            |this, cx| this.trigger_dry_regeneration(cx),
-                        ))
-                        .child(action_btn(
-                            "run-stage1-fresh",
-                            "Re-Analyze",
-                            false,
-                            !has_source || source_unsupported,
-                            cx,
-                            |this, cx| this.trigger_dry_regeneration_force_reanalyze(cx),
-                        )),
-                )
-                .child(
-                    div()
-                        .text_xs()
-                        .text_color(rgb(0xa1a1ac))
-                        .child(format!(
-                            "Dry {dry_sha_short} · Ev {evidence_sha_short}{}",
-                            match app.last_dry_evidence_reused {
-                                Some(true) => " (reused)",
-                                Some(false) => " (fresh)",
-                                None => "",
-                            }
-                        )),
                 ),
         )
 }
@@ -968,9 +701,13 @@ pub fn format_note_pitch_lineage(
         RenderedPitchObservation::Muted
     } else if let (Some(expected_sha), Some(m)) = (rendered_take_sha256, rendered_measurement)
         && m.artifact_sha256 == expected_sha
+        && note.start.is_finite()
+        && note.end.is_finite()
+        && rendered_take_offset_s.is_finite()
     {
-        let start_s = (note.start - rendered_take_offset_s).max(0.0);
-        let end_s = (note.end - rendered_take_offset_s).max(0.0);
+        let a = (note.start - rendered_take_offset_s).max(0.0);
+        let b = (note.end - rendered_take_offset_s).max(0.0);
+        let (start_s, end_s) = (a.min(b), a.max(b));
         m.resolve_rendered_note_pitch(start_s, end_s, chord_size > 1, note.muted)
     } else {
         RenderedPitchObservation::NotMeasured
@@ -1402,92 +1139,6 @@ fn render_note_refinement_card(
                     )),
             ),
     )
-}
-
-fn render_review_card(
-    app: &VectraCraftGpuiApp,
-    dry_sha_short: &str,
-    cx: &mut Context<VectraCraftGpuiApp>,
-) -> gpui::Div {
-    let has_dry = app.session.dry.is_some();
-    let review_status = app.session.dry_review_status();
-    let checklist = app.session.dry_review.checklist;
-    let review_badge = if review_status == DryReviewStatus::ApprovedByHuman {
-        ("Candidate Reviewed", 0x34d399)
-    } else {
-        ("Not Reviewed", 0xf59e0b)
-    };
-    section_card("Dry Listening Review (SC-GOV-04)", Some(review_badge))
-        .child(
-            div()
-                .flex()
-                .flex_wrap()
-                .gap(px(4.0))
-                .child(action_btn(
-                    "chk-rhythm",
-                    if checklist.rhythm {
-                        "[x] Rhythm"
-                    } else {
-                        "[ ] Rhythm"
-                    },
-                    checklist.rhythm,
-                    !has_dry,
-                    cx,
-                    |this, cx| this.toggle_checklist_item(0, cx),
-                ))
-                .child(action_btn(
-                    "chk-phrasing",
-                    if checklist.phrasing {
-                        "[x] Phrasing"
-                    } else {
-                        "[ ] Phrasing"
-                    },
-                    checklist.phrasing,
-                    !has_dry,
-                    cx,
-                    |this, cx| this.toggle_checklist_item(1, cx),
-                ))
-                .child(action_btn(
-                    "chk-dynamics",
-                    if checklist.dynamics {
-                        "[x] Dynamics"
-                    } else {
-                        "[ ] Dynamics"
-                    },
-                    checklist.dynamics,
-                    !has_dry,
-                    cx,
-                    |this, cx| this.toggle_checklist_item(2, cx),
-                ))
-                .child(action_btn(
-                    "chk-sustain",
-                    if checklist.sustain {
-                        "[x] Sustain"
-                    } else {
-                        "[ ] Sustain"
-                    },
-                    checklist.sustain,
-                    !has_dry,
-                    cx,
-                    |this, cx| this.toggle_checklist_item(3, cx),
-                ))
-                .child(action_btn(
-                    "chk-artifact",
-                    if checklist.artifact_free {
-                        "[x] Artifact-Free"
-                    } else {
-                        "[ ] Artifact-Free"
-                    },
-                    checklist.artifact_free,
-                    !has_dry,
-                    cx,
-                    |this, cx| this.toggle_checklist_item(4, cx),
-                )),
-        )
-        .child(div().text_xs().text_color(rgb(0xa1a1ac)).child(format!(
-            "{}/5 criteria bound to dry SHA {dry_sha_short}",
-            checklist.passed_count()
-        )))
 }
 
 fn render_stage2_card(app: &VectraCraftGpuiApp, cx: &mut Context<VectraCraftGpuiApp>) -> gpui::Div {

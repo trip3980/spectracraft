@@ -1098,7 +1098,7 @@ impl VectraCraftGpuiApp {
             cx.notify();
             return;
         };
-        let gap_frames = (eq_res.sample_rate as usize) / 4;
+        let gap_frames = (eq_res.sample_rate.clamp(8_000, 384_000) as usize) / 4;
         let wav_bytes = build_locked_two_take_ab_wav_24bit(raw_wav, eq_res, None, gap_frames);
         match atomic_write_bytes(dest_path, &wav_bytes) {
             Ok(()) => {
@@ -1204,8 +1204,16 @@ impl VectraCraftGpuiApp {
     /// at the current selection span or playhead position for DAW interchange export.
     pub fn add_timeline_marker_at_focus(&mut self, cx: &mut Context<Self>) {
         let (start_s, duration_s) = match self.session.selection {
-            Some([a, b]) if b >= a => (a, (b - a).max(0.0)),
-            _ => (self.transport.cursor_secs(), 0.0),
+            Some([a, b]) if a.is_finite() && b.is_finite() => {
+                let lo = a.min(b).max(0.0);
+                let hi = a.max(b).max(lo);
+                let span = hi - lo;
+                (lo, if span.is_finite() { span } else { 0.0 })
+            }
+            _ => {
+                let cur = self.transport.cursor_secs();
+                (if cur.is_finite() { cur.max(0.0) } else { 0.0 }, 0.0)
+            }
         };
         let idx = self.hub.custom_markers.len() + 1;
         let kind = self.hub.draft_marker_kind;
@@ -1260,7 +1268,7 @@ impl VectraCraftGpuiApp {
         if let Ok(art) = AudioArtifact::new_mono(
             next_id,
             AudioOrigin::PostDryCapture,
-            sample_rate.max(8_000),
+            sample_rate.clamp(8_000, 384_000),
             mono_f32,
             parent_id,
             digest,
@@ -1285,6 +1293,6 @@ impl VectraCraftGpuiApp {
         if ch.is_empty() {
             return None;
         }
-        Some((art.sample_rate.max(8_000), ch.clone(), ch))
+        Some((art.sample_rate.clamp(8_000, 384_000), ch.clone(), ch))
     }
 }

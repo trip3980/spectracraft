@@ -51,9 +51,11 @@ impl Render for VectraCraftGpuiApp {
                 (None, "measuring...".to_owned())
             };
 
-            let [v0, v1] = self.session.display.view_range;
-            let f0 = ((v0 * f64::from(art.sample_rate)).floor() as usize).min(art.frames);
-            let f1 = ((v1 * f64::from(art.sample_rate)).ceil() as usize).clamp(f0, art.frames);
+            let (f0, f1) = super::view_range_to_frame_bounds(
+                self.session.display.view_range,
+                art.sample_rate,
+                art.frames.min(art.samples.len()),
+            );
             let tile_img = self
                 .bridge
                 .get_or_request_tile(
@@ -140,11 +142,11 @@ impl Render for VectraCraftGpuiApp {
                 } else {
                     None
                 };
-                let [v0, v1] = self.session.display.view_range;
-                let f0 =
-                    ((v0 * f64::from(orig_art.sample_rate)).floor() as usize).min(orig_art.frames);
-                let f1 = ((v1 * f64::from(orig_art.sample_rate)).ceil() as usize)
-                    .clamp(f0, orig_art.frames);
+                let (f0, f1) = super::view_range_to_frame_bounds(
+                    self.session.display.view_range,
+                    orig_art.sample_rate,
+                    orig_art.frames.min(orig_art.samples.len()),
+                );
                 let cmp_tile = self
                     .bridge
                     .get_or_request_tile(
@@ -184,11 +186,11 @@ impl Render for VectraCraftGpuiApp {
                     .bridge
                     .get_or_request_overview_visual(&dry_art, max_hz)
                     .map(|vis| Arc::new(vis.peaks.clone()));
-                let [v0, v1] = self.session.display.view_range;
-                let f0 =
-                    ((v0 * f64::from(dry_art.sample_rate)).floor() as usize).min(dry_art.frames);
-                let f1 = ((v1 * f64::from(dry_art.sample_rate)).ceil() as usize)
-                    .clamp(f0, dry_art.frames);
+                let (f0, f1) = super::view_range_to_frame_bounds(
+                    self.session.display.view_range,
+                    dry_art.sample_rate,
+                    dry_art.frames.min(dry_art.samples.len()),
+                );
                 let dt = self
                     .bridge
                     .get_or_request_tile(

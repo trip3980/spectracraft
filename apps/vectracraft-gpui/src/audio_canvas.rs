@@ -428,8 +428,8 @@ fn pin_arc_geometry_in_primary_lane(
     let x3 = (inner_x + f1 * inner_w).max(x0 + 4.0);
     let base_y = match (pin.min_hz, pin.max_hz) {
         (Some(lo), Some(hi)) if lo.is_finite() && hi.is_finite() => {
-            let safe_lo = lo.clamp(THREAD_BOX_MIN_HZ, THREAD_BOX_MAX_HZ);
-            let safe_hi = hi.clamp(safe_lo, THREAD_BOX_MAX_HZ);
+            let safe_lo = lo.min(hi).clamp(THREAD_BOX_MIN_HZ, THREAD_BOX_MAX_HZ);
+            let safe_hi = lo.max(hi).clamp(safe_lo, THREAD_BOX_MAX_HZ);
             let mid_hz = (safe_lo * safe_hi).sqrt();
             pri_y + thread_hz_to_lane_y_frac_top(mid_hz) * pri_h
         }
@@ -683,8 +683,13 @@ pub fn pointer_x_to_spectrogram_time_secs(
     let inner_w = (bounds_w - pad * 2.0).max(1.0);
     let t_lo = view_range[0].min(view_range[1]);
     let t_hi = view_range[0].max(view_range[1]);
+    let span = t_hi - t_lo;
+    if !span.is_finite() {
+        return None;
+    }
     let frac = f64::from(((px_x - inner_x) / inner_w).clamp(0.0, 1.0));
-    Some(t_lo + frac * (t_hi - t_lo))
+    let t = t_lo + frac * span;
+    t.is_finite().then_some(t)
 }
 
 /// Convert a window-space vertical pointer `px_y` inside the primary spectrogram sub-lane back to
@@ -1278,13 +1283,15 @@ pub fn audio_canvas_element(
 
             // 3. Stage 2 Selection Overlay + Optional Logarithmic [40..16,000 Hz] 2-D Thread Box.
             let mut sel_horiz: Option<(f32, f32)> = None;
-            if let Some([s0, s1]) = data.selection
-                && s0.is_finite()
-                && s1.is_finite()
+            if let Some([raw_s0, raw_s1]) = data.selection
+                && raw_s0.is_finite()
+                && raw_s1.is_finite()
                 && data.view_range[0].is_finite()
                 && data.view_range[1].is_finite()
                 && data.view_range[1] > data.view_range[0]
+                && (data.view_range[1] - data.view_range[0]).is_finite()
             {
+                let (s0, s1) = (raw_s0.min(raw_s1), raw_s0.max(raw_s1));
                 let span = (data.view_range[1] - data.view_range[0]).max(1e-9);
                 let f0 = ((s0 - data.view_range[0]) / span).clamp(0.0, 1.0) as f32;
                 let f1 = ((s1 - data.view_range[0]) / span).clamp(0.0, 1.0) as f32;
@@ -1736,5 +1743,24 @@ mod tests {
         )
         .unwrap();
         assert!((top_hz_384k - 192_000.0).abs() < 1.0);
+
+        // Huge finite span [-1e308, 1e308] overflows (t_hi - t_lo) to +Inf and must return None
+        assert!(
+            pointer_x_to_spectrogram_time_secs(0.0, 800.0, [-1.0e308, 1.0e308], 400.0).is_none()
+        );
+
+        // Reversed pin frequency bounds (min_hz > max_hz) must produce identical geometry to ordered bounds
+        let mut ordered_pin = nan_pin.clone();
+        ordered_pin.start_s = 0.5;
+        ordered_pin.end_s = 1.5;
+        ordered_pin.min_hz = Some(200.0);
+        ordered_pin.max_hz = Some(2_000.0);
+        let mut reversed_pin = ordered_pin.clone();
+        reversed_pin.min_hz = Some(2_000.0);
+        reversed_pin.max_hz = Some(200.0);
+        assert_eq!(
+            pin_arc_geometry_in_primary_lane(6.0, 788.0, 40.0, 300.0, [0.0, 4.0], &ordered_pin),
+            pin_arc_geometry_in_primary_lane(6.0, 788.0, 40.0, 300.0, [0.0, 4.0], &reversed_pin)
+        );
     }
 }

@@ -1,0 +1,55 @@
+{
+  "ticket_seq": 317,
+  "nonce": "70e97e1b0d26998f",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-gpui/src/workstation_panels_modals.rs",
+      "file_sha256": "5f6667fc03dc3e20feed1f46c9b3d395c0dd16fb149661274bb9430586894d04",
+      "block_index": 2,
+      "verified_anchors": [
+        "fn render_mic_picker_modal(",
+        "fn render_shortcut_overlay_modal(",
+        "fn render_dirty_close_modal("
+      ],
+      "audit_note": "Stage-4 replaced unchecked page-end addition with saturating_add(page_size) in render_mic_picker_modal and verified shortcut/dirty-close modals in workstation_panels_modals block 2.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/workstation_panels.rs",
+      "file_sha256": "b416bd6c924b646b850bd75649eaffda3a199d97f7fa3be80fc7b82da6cfae0c",
+      "block_index": 0,
+      "verified_anchors": [
+        "const DEFAULT_WAVE_IMAGE_LRU_BUDGET_BYTES: usize = 256 * 1024 * 1024;",
+        "pub enum ActiveWorkstationModal {",
+        "pub enum ExportContainerChoice {"
+      ],
+      "audit_note": "Verified bounded 256 MiB wave-image LRU cache budget and workstation modal/export state enums in workstation_panels block 0.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/workstation_panels.rs",
+      "file_sha256": "b416bd6c924b646b850bd75649eaffda3a199d97f7fa3be80fc7b82da6cfae0c",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn filtered_mics(&self) -> Vec<(usize, &MicEntry)> {",
+        "pub fn execute_batch_stem_pass(",
+        "pub fn build_live_canvas_layers(app: &VectraCraftGpuiApp) -> (Vec<VectorCanvasLayer>, u64) {"
+      ],
+      "audit_note": "Stage-4 clamped sr to 8000..=384000 Hz and filtered non-finite or non-positive durations in build_live_canvas_layers in workstation_panels block 1.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/workstation_panels.rs",
+      "file_sha256": "b416bd6c924b646b850bd75649eaffda3a199d97f7fa3be80fc7b82da6cfae0c",
+      "block_index": 2,
+      "verified_anchors": [
+        "fn dual_codec_all_containers_and_drm_free_tiers_roundtrip() {",
+        "let dur_ticks = MASTER_TICKS_PER_SEC / 10;",
+        "let layer = VectorCanvasLayer {"
+      ],
+      "audit_note": "Verified dual-codec container and DRM-free export roundtrip unit test in workstation_panels block 2 remains intact and deterministic.",
+      "findings": []
+    }
+  ]
+}

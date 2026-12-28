@@ -1,0 +1,55 @@
+{
+  "ticket_seq": 316,
+  "nonce": "0488bbdd1a80dfff",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-gpui/src/workstation_panels_actions.rs",
+      "file_sha256": "6d27f25d19ac49ff9eb7b452bb82493f1651b265a7b905fef63df35adbd83127",
+      "block_index": 2,
+      "verified_anchors": [
+        "pub fn run_zero_handle_dslibrary_selftest(&mut self, cx: &mut Context<Self>) {",
+        "pub(crate) fn build_active_universal_wav(&self) -> Option<UniversalWav> {",
+        "pub fn run_equal_depth_studio_rerecord(&mut self, cx: &mut Context<Self>) {"
+      ],
+      "audit_note": "Stage-4 clamped sample rates to 8000..=384000 Hz inside build_active_universal_wav and verified equal-depth studio re-record preview commits in workstation_panels_actions block 2.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/workstation_panels_actions.rs",
+      "file_sha256": "6d27f25d19ac49ff9eb7b452bb82493f1651b265a7b905fef63df35adbd83127",
+      "block_index": 3,
+      "verified_anchors": [
+        "pub fn add_timeline_marker_at_focus(&mut self, cx: &mut Context<Self>) {",
+        "pub(crate) fn stage_volume_v_preview_samples(",
+        "pub(crate) fn active_stereo_f32(&self) -> Option<(u32, Vec<f32>, Vec<f32>)> {"
+      ],
+      "audit_note": "Stage-4 sanitized non-finite and reversed selection/cursor times in add_timeline_marker_at_focus and clamped 8 kHz..=384 kHz rates in stage_volume_v_preview_samples and active_stereo_f32.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/workstation_panels_modals.rs",
+      "file_sha256": "5f6667fc03dc3e20feed1f46c9b3d395c0dd16fb149661274bb9430586894d04",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn render_active_workstation_modal(",
+        "fn render_preferences_modal(",
+        "fn render_update_modal("
+      ],
+      "audit_note": "Verified active workstation modal dispatcher, preferences modal, and update status modal rendering in workstation_panels_modals block 0 remain panic-free.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/workstation_panels_modals.rs",
+      "file_sha256": "5f6667fc03dc3e20feed1f46c9b3d395c0dd16fb149661274bb9430586894d04",
+      "block_index": 1,
+      "verified_anchors": [
+        "fn render_batch_queue_modal(",
+        "fn render_sampler_import_modal(",
+        "fn render_dual_codec_export_modal("
+      ],
+      "audit_note": "Verified batch queue, sampler import, and dual-codec export modal rendering in workstation_panels_modals block 1 stay bounded with safe option handling.",
+      "findings": []
+    }
+  ]
+}

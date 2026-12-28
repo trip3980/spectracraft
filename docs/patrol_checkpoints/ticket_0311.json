@@ -1,0 +1,54 @@
+{
+  "ticket_seq": 311,
+  "nonce": "c40d36587ec14f06",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-gpui/src/audio_canvas.rs",
+      "file_sha256": "32ffc034752b0efd4195f334fc52c76c13cc41af6a2f15bf0679b84db88dadb3",
+      "block_index": 2,
+      "verified_anchors": [
+        "pub fn audio_canvas_element(",
+        "let i0 = ((v0 * total as f64).floor() as usize).min(total.saturating_sub(1));",
+        "let i1 = ((v1 * total as f64).ceil() as usize).clamp(i0 + 1, total);"
+      ],
+      "audit_note": "Stage-4 normalized reversed Stage-2 selection spans and finite range checks inside audio_canvas_element paint in audio_canvas block 2.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/audio_canvas.rs",
+      "file_sha256": "32ffc034752b0efd4195f334fc52c76c13cc41af6a2f15bf0679b84db88dadb3",
+      "block_index": 3,
+      "verified_anchors": [
+        "fn paint_pin_pass_badge(window: &mut Window, x: f32, y: f32, pass_step: u8, is_active: bool) {",
+        "const GLYPH_P: [u8; 5] = [0b1110, 0b1001, 0b1110, 0b1000, 0b1000];",
+        "fn coordinate_mapping_roundtrips_cleanly() {"
+      ],
+      "audit_note": "Verified bitmap pass badge rendering and coordinate roundtrip unit tests in audio_canvas block 3 remain bounded and panic-free.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/audio_canvas.rs",
+      "file_sha256": "32ffc034752b0efd4195f334fc52c76c13cc41af6a2f15bf0679b84db88dadb3",
+      "block_index": 4,
+      "verified_anchors": [
+        "fn hit_test_bezier_pitch_handle_and_time_mapping_roundtrip() {",
+        "fn seam09_canvas_handles_nan_inf_geometry_micro_buffers_and_384khz_ceilings() {"
+      ],
+      "audit_note": "Stage-4 expanded seam09_canvas_handles_nan_inf_geometry_micro_buffers_and_384khz_ceilings with [-1e308, 1e308] overflow and reversed pin Hz assertions in audio_canvas block 4.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/bridge.rs",
+      "file_sha256": "3ea09598f9663d1ace81f08e07bd3c9c840b1aa4bb001084d790394a1738bed8",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub const MAX_CACHED_TILES: usize = 64;",
+        "pub const MAX_CACHED_TILE_BYTES: usize = 32 * 1024 * 1024;",
+        "pub const MAX_CACHED_MEASUREMENTS: usize = 16;"
+      ],
+      "audit_note": "Stage-4 verified bounded tile/visual/measurement LRU cache limits and clamped get_or_request_tile bounds to artifact.frames.min(artifact.samples.len()) in bridge.rs block 0.",
+      "findings": []
+    }
+  ]
+}

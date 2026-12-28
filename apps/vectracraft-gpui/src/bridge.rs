@@ -531,8 +531,9 @@ impl GpuiJobBridge {
     ) -> Option<Arc<SpectrogramTile>> {
         let safe_rate = artifact.sample_rate.clamp(8_000, 384_000);
         let safe_max_hz = sanitize_tile_max_hz(safe_rate, req.max_hz);
-        let clamped_start = req.frame_start.min(artifact.frames);
-        let clamped_end = req.frame_end.clamp(clamped_start, artifact.frames);
+        let avail_frames = artifact.frames.min(artifact.samples.len());
+        let clamped_start = req.frame_start.min(avail_frames);
+        let clamped_end = req.frame_end.clamp(clamped_start, avail_frames);
         let key = SpectrogramTileKey {
             artifact_id: artifact.id,
             sample_rate: safe_rate,

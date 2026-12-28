@@ -591,12 +591,13 @@ pub fn build_live_canvas_layers(app: &VectraCraftGpuiApp) -> (Vec<VectorCanvasLa
         .as_ref()
         .map(|d| d.sample_rate)
         .unwrap_or(app.hub.preferred_sample_rate_hz)
-        .max(8_000);
+        .clamp(8_000, 384_000);
     let dur_s = app
         .session
         .dry
         .as_ref()
         .map(|d| d.duration_s())
+        .filter(|d| d.is_finite() && *d > 0.0)
         .unwrap_or(1.0)
         .clamp(0.25, 600.0);
     let dur_ticks =

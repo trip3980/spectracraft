@@ -1,0 +1,54 @@
+{
+  "ticket_seq": 307,
+  "nonce": "582cdacf6ab4ffa8",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-gpui/src/app_render_shell.rs",
+      "file_sha256": "10b1ddbc53a428a12de8f225e7d8932aca5dcfca9873fc94318e2b3c90f69648",
+      "block_index": 1,
+      "verified_anchors": [
+        "let menu_bar = self.render_cascading_menu_bar(cx);",
+        "let import_and_cursor_strip = self.render_import_and_cursor_strip(playhead_secs, cx);",
+        "let has_src = self.session.source.is_some();"
+      ],
+      "audit_note": "Verified menu bar, import/cursor strip, error banner, and top-level shell layout composition in app_render_shell block 1 remain panic-free across empty and active sessions.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/app_render_shell.rs",
+      "file_sha256": "10b1ddbc53a428a12de8f225e7d8932aca5dcfca9873fc94318e2b3c90f69648",
+      "block_index": 2,
+      "verified_anchors": [
+        "cx.listener(|this, ev: &MouseDownEvent, _, cx| {",
+        ".on_mouse_move(cx.listener(|this, ev: &MouseMoveEvent, _, cx| {",
+        "cx.listener(|this, ev: &MouseUpEvent, _, cx| {"
+      ],
+      "audit_note": "Verified canvas mouse down, mouse move, and mouse up listener dispatch in app_render_shell block 2 routes safely through hardened gesture handlers.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/app_stage_and_display.rs",
+      "file_sha256": "4eb25b1be002aba6caab0bbb1cb5f14db46add0641ac0076ac6253c95daf7733",
+      "block_index": 0,
+      "verified_anchors": [
+        "HelpAboutTab, LiveStemStreamBundle, VectraCraftGpuiApp, safe_wrap_index, sanitize_clamped_f32,",
+        "pub fn step_source_index(&mut self, delta: isize, cx: &mut Context<Self>) {"
+      ],
+      "audit_note": "Stage-4 hardened step_source_index, step_profile_guidance, and note patch setters in app_stage_and_display block 0 against isize overflow and NaN/Inf floats.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/app_stage_and_display.rs",
+      "file_sha256": "4eb25b1be002aba6caab0bbb1cb5f14db46add0641ac0076ac6253c95daf7733",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn cycle_active_mic_pattern(&mut self, cx: &mut Context<Self>) {",
+        "pub fn step_selected_mic_slot(&mut self, delta: isize, cx: &mut Context<Self>) {",
+        "rig.selected_mic = safe_wrap_index(rig.selected_mic, delta, rig.mics.len());"
+      ],
+      "audit_note": "Stage-4 hardened mic-slot cycling, preamp drive, plugin EQ/ceiling steps, and timeline zoom/fit in app_stage_and_display block 1 with safe_wrap_index and sanitize_clamped helpers.",
+      "findings": []
+    }
+  ]
+}

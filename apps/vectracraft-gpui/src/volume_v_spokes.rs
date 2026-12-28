@@ -311,8 +311,7 @@ impl VectraCraftGpuiApp {
                 self.error_banner = None;
                 self.status_line = format!(
                     "Accepted VCSAL-1.0 License (SHA-256: {}) — Workstation Ready.",
-                    &self.settings.eula.accepted_license_sha256
-                        [..16.min(self.settings.eula.accepted_license_sha256.len())]
+                    crate::app::short_sha_prefix(&self.settings.eula.accepted_license_sha256, 16)
                 );
             }
             Err(err) => {
@@ -360,7 +359,10 @@ impl VectraCraftGpuiApp {
                                 .font_family("Geist Mono")
                                 .text_size(px(10.5))
                                 .text_color(theme::accent_ink())
-                                .child(format!("LICENSE SHA-256: {}", &license_sha[..16])),
+                                .child(format!(
+                                    "LICENSE SHA-256: {}",
+                                    crate::app::short_sha_prefix(&license_sha, 16)
+                                )),
                         ),
                 )
                 .child(
@@ -518,12 +520,20 @@ impl VectraCraftGpuiApp {
             && let Some((sr, left, _right)) = self.active_stereo_f32()
         {
             let _ = std::fs::create_dir_all(&self.hub.shadow_mirror_source_root);
+            let safe_sr = sr.clamp(8_000, 384_000);
             let pcm16: Vec<i16> = left
                 .iter()
-                .take((sr as usize).saturating_mul(2))
-                .map(|&sample| (sample.clamp(-0.999, 0.999) * 32_767.0).round() as i16)
+                .take((safe_sr as usize).saturating_mul(2))
+                .map(|&sample| {
+                    let s = if sample.is_finite() {
+                        sample.clamp(-0.999, 0.999)
+                    } else {
+                        0.0
+                    };
+                    (s * 32_767.0).round() as i16
+                })
                 .collect();
-            let wav = build_minimal_riff_wav_16bit(&pcm16, sr, 1);
+            let wav = build_minimal_riff_wav_16bit(&pcm16, safe_sr, 1);
             let seed_file = self.hub.shadow_mirror_source_root.join("Active_Take.wav");
             let _ = atomic_write_bytes(&seed_file, &wav);
         }

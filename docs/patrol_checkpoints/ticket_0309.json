@@ -1,0 +1,55 @@
+{
+  "ticket_seq": 309,
+  "nonce": "3bf117448584f71c",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-gpui/src/app_tests.rs",
+      "file_sha256": "751421c06a52e1fa2bcfdac57b4561bff86685e754af6874fe2cca447d9373bc",
+      "block_index": 3,
+      "verified_anchors": [
+        "fn gpui_checkpoint9_chromatic_consistency_and_initial_50pct_strength_reconciliation(",
+        "fn stage4_gpui_edge_case_helpers_resist_nan_utf8_overflow_and_384k_bounds() {",
+        "safe_wrap_index, sanitize_clamped_f32, sanitize_clamped_f64, short_sha_prefix,"
+      ],
+      "audit_note": "Stage-4 added stage4_gpui_edge_case_helpers_resist_nan_utf8_overflow_and_384k_bounds and non-finite/inverted format_note_pitch_lineage assertions in app_tests block 3.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/app.rs",
+      "file_sha256": "70b103eb72eaa999aa907d133412c16b3cbfa1ba8cde00c72d885bde6427bfee",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub(crate) fn short_sha_prefix(sha: &str, max_chars: usize) -> String {",
+        "pub(crate) fn sanitize_clamped_f32(v: f32, lo: f32, hi: f32, fallback: f32) -> f32 {",
+        "pub(crate) fn safe_wrap_index(cur: usize, delta: isize, len: usize) -> usize {"
+      ],
+      "audit_note": "Stage-4 introduced short_sha_prefix, sanitize_clamped_f32/f64, i128-safe safe_wrap_index, and 8k-to-384k view_range_to_frame_bounds helpers in app.rs block 0.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/app.rs",
+      "file_sha256": "70b103eb72eaa999aa907d133412c16b3cbfa1ba8cde00c72d885bde6427bfee",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn attach_shutdown_sink(&mut self, sink: Arc<Mutex<Vec<BridgeShutdownHandle>>>) {",
+        "pub fn apply_preset_loaded_outcome(",
+        "pub fn apply_project_loaded_outcome("
+      ],
+      "audit_note": "Stage-4 verified display float sanitization in new_with_settings_dir and replaced raw byte slices on SHA hashes with short_sha_prefix in app.rs block 1.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/app.rs",
+      "file_sha256": "70b103eb72eaa999aa907d133412c16b3cbfa1ba8cde00c72d885bde6427bfee",
+      "block_index": 2,
+      "verified_anchors": [
+        "pub fn open_wav_path(&mut self, path: PathBuf, cx: &mut Context<Self>) {",
+        "pub fn load_builtin_reference(&mut self, cx: &mut Context<Self>) {",
+        "pub fn trigger_dry_regeneration(&mut self, cx: &mut Context<Self>) {"
+      ],
+      "audit_note": "Verified WAV open, builtin reference load, and async dry regeneration dispatch in app.rs block 2 propagate errors via banners without panicking.",
+      "findings": []
+    }
+  ]
+}

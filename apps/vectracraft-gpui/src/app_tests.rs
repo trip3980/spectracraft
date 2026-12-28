@@ -1498,5 +1498,80 @@ mod tests {
         note.chord_member_indices = vec![0, 1, 2];
         let poly_line = format_note_pitch_lineage(&note, 440.0, Some("sha-a"), 0.0, Some(&meas));
         assert!(poly_line.contains("Rendered pitch: AMBIGUOUS (poly) · Chord (3)"));
+
+        // 4. Non-finite offset or inverted start/end bounds degrade cleanly without NaN propagation
+        note.chord_member_indices = vec![0];
+        let nan_offset_line =
+            format_note_pitch_lineage(&note, 440.0, Some("sha-a"), f64::NAN, Some(&meas));
+        assert!(nan_offset_line.contains("Rendered pitch: NOT MEASURED"));
+        note.start = 0.90;
+        note.end = 0.10;
+        let inverted_line =
+            format_note_pitch_lineage(&note, 440.0, Some("sha-a"), 0.0, Some(&meas));
+        assert!(inverted_line.contains("Rendered pitch: 440."));
+    }
+
+    #[test]
+    fn stage4_gpui_edge_case_helpers_resist_nan_utf8_overflow_and_384k_bounds() {
+        use super::{
+            safe_wrap_index, sanitize_clamped_f32, sanitize_clamped_f64, short_sha_prefix,
+            view_range_to_frame_bounds,
+        };
+
+        // 1. UTF-8 multi-byte & short SHA prefixes never panic on byte boundaries
+        assert_eq!(short_sha_prefix("", 16), "");
+        assert_eq!(short_sha_prefix("abc", 16), "abc");
+        let utf8_sha = "🎵🎶🎸🎻🎺🎷🎹🥁🎤🎧🎼🎙";
+        assert_eq!(short_sha_prefix(utf8_sha, 12).chars().count(), 12);
+        assert_eq!(short_sha_prefix(utf8_sha, 16).chars().count(), 12);
+
+        // 2. NaN / ±Inf / subnormal float sanitization with inverted bounds
+        assert_eq!(sanitize_clamped_f32(f32::NAN, 0.0, 1.0, 0.5), 0.5);
+        assert_eq!(
+            sanitize_clamped_f32(f32::INFINITY, -120.0, -40.0, -90.0),
+            -90.0
+        );
+        assert_eq!(
+            sanitize_clamped_f32(f32::MIN_POSITIVE, 0.0, 1.0, 0.5),
+            f32::MIN_POSITIVE
+        );
+        assert_eq!(sanitize_clamped_f32(0.75, 1.0, 0.0, 0.5), 0.75);
+        assert_eq!(sanitize_clamped_f64(f64::NAN, -2400.0, 2400.0, 0.0), 0.0);
+        assert_eq!(sanitize_clamped_f64(f64::NEG_INFINITY, 0.25, 4.0, 1.0), 1.0);
+
+        // 3. Modular index wrapping resists isize::MAX / isize::MIN signed overflow & zero len
+        assert_eq!(safe_wrap_index(0, isize::MAX, 0), 0);
+        assert!(safe_wrap_index(5, isize::MAX, 972) < 972);
+        assert!(safe_wrap_index(0, isize::MIN, 972) < 972);
+        assert_eq!(safe_wrap_index(0, -1, 4), 3);
+        assert_eq!(safe_wrap_index(3, 1, 4), 0);
+
+        // 4. Frame-bound conversion handles zero frames, NaN, ±Inf, inverted spans, 8 kHz, and 384 kHz
+        assert_eq!(view_range_to_frame_bounds([0.0, 1.0], 48_000, 0), (0, 0));
+        assert_eq!(
+            view_range_to_frame_bounds([f64::NAN, 1.0], 48_000, 1024),
+            (0, 1024)
+        );
+        assert_eq!(
+            view_range_to_frame_bounds([-1.0, f64::INFINITY], 48_000, 1024),
+            (0, 1024)
+        );
+        assert_eq!(
+            view_range_to_frame_bounds([2.0, 0.5], 8_000, 32_000),
+            (4_000, 16_000)
+        );
+        assert_eq!(
+            view_range_to_frame_bounds([0.0, 2.0], 384_000, 500_000),
+            (0, 500_000)
+        );
+        // Out-of-envelope sample rates clamp cleanly to [8 kHz, 384 kHz]
+        assert_eq!(
+            view_range_to_frame_bounds([0.0, 1.0], 0, 100_000),
+            (0, 8_000)
+        );
+        assert_eq!(
+            view_range_to_frame_bounds([0.0, 1.0], u32::MAX, 1_000_000),
+            (0, 384_000)
+        );
     }
 }

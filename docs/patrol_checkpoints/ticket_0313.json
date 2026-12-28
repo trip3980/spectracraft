@@ -1,0 +1,54 @@
+{
+  "ticket_seq": 313,
+  "nonce": "1a1582d940ffe5ec",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-gpui/src/inspector.rs",
+      "file_sha256": "75d38a07dc0fda42d20330f28fe506c15c667084d7e23952eb4983cd2a5a52a4",
+      "block_index": 2,
+      "verified_anchors": [
+        "let target_and_chord_line = if let Some(n) = &selected_note {",
+        "fn render_stage2_card(app: &VectraCraftGpuiApp, cx: &mut Context<VectraCraftGpuiApp>) -> gpui::Div {",
+        "let has_dry = app.session.dry.is_some();"
+      ],
+      "audit_note": "Verified note target/chord summary rendering and Stage 2 dry-only surgical edit card dispatch in inspector.rs block 2 stay bounded under the 1440-line cap.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/inspector.rs",
+      "file_sha256": "75d38a07dc0fda42d20330f28fe506c15c667084d7e23952eb4983cd2a5a52a4",
+      "block_index": 3,
+      "verified_anchors": [
+        "fn render_pro_vector_layers_card(",
+        "pub fn render_inspector("
+      ],
+      "audit_note": "Verified vector stem solo controls and top-level render_inspector composition in inspector.rs block 3 delegate cleanly to hardened leaf spokes.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/transport.rs",
+      "file_sha256": "2ad5ab734703599a4102502e50921c5fe6b260af0ead204e819e1d339df182fc",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn resolve_playback_window(",
+        "pub fn should_keep_active_stream(",
+        "impl TransportController {"
+      ],
+      "audit_note": "Stage-4 clamped play_artifact, play_live_vector_stems, and audition_span sample bounds to artifact.frames.min(artifact.samples.len()) in transport.rs block 0.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/transport.rs",
+      "file_sha256": "2ad5ab734703599a4102502e50921c5fe6b260af0ead204e819e1d339df182fc",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn toggle(",
+        "pub fn toggle_with_live_stems(",
+        "impl Drop for TransportController {"
+      ],
+      "audit_note": "Stage-4 added truncated-buffer AudioArtifact playback unit test and verified TransportController toggle and Drop stop lifecycle in transport.rs block 1.",
+      "findings": []
+    }
+  ]
+}

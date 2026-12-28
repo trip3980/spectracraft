@@ -29,6 +29,9 @@ pub(crate) use crate::inspector_pro_spokes::{
     render_stage345_card, render_tone_and_body_studio_card, render_vector_sonority_audit_card,
     render_vector_touchup_card,
 };
+pub(crate) use crate::inspector_stage1_and_review_spokes::{
+    render_review_card, render_stage1_card,
+};
 use crate::theme;
 use crate::transport::{LiveStemStreamBundle, TransportController};
 pub use crate::volume_v_intent_spokes::render_right_volume_v_inspector_card;
@@ -67,6 +70,75 @@ use vectracraft_mono::technical_report;
 use vectracraft_mono::visualization::{
     CursorMeasurementReadout, FrequencyScale, Peaks, SpectrogramColorMap, SpectrogramResolution,
 };
+
+/// Returns up to `max_chars` Unicode scalar values from `sha` without ever panicking on
+/// short strings or multi-byte UTF-8 boundaries.
+pub(crate) fn short_sha_prefix(sha: &str, max_chars: usize) -> String {
+    sha.chars().take(max_chars).collect()
+}
+
+/// Clamps `v` into `[lo, hi]`, substituting `fallback` whenever `v` is non-finite (`NaN`/`±Inf`).
+pub(crate) fn sanitize_clamped_f32(v: f32, lo: f32, hi: f32, fallback: f32) -> f32 {
+    let (lo_s, hi_s) = if lo <= hi { (lo, hi) } else { (hi, lo) };
+    if v.is_finite() {
+        v.clamp(lo_s, hi_s)
+    } else {
+        fallback.clamp(lo_s, hi_s)
+    }
+}
+
+/// Clamps `v` into `[lo, hi]`, substituting `fallback` whenever `v` is non-finite (`NaN`/`±Inf`).
+pub(crate) fn sanitize_clamped_f64(v: f64, lo: f64, hi: f64, fallback: f64) -> f64 {
+    let (lo_s, hi_s) = if lo <= hi { (lo, hi) } else { (hi, lo) };
+    if v.is_finite() {
+        v.clamp(lo_s, hi_s)
+    } else {
+        fallback.clamp(lo_s, hi_s)
+    }
+}
+
+/// Wraps `cur + delta` modulo `len` using `i128` arithmetic so extreme deltas (`isize::MAX`/`MIN`)
+/// never trigger signed overflow panics.
+pub(crate) fn safe_wrap_index(cur: usize, delta: isize, len: usize) -> usize {
+    if len == 0 {
+        return 0;
+    }
+    let sum = (cur as i128) + i128::from(delta);
+    sum.rem_euclid(len as i128) as usize
+}
+
+/// Converts a timeline `[v0, v1]` second span into bounded `[frame_start, frame_end]` indices
+/// within `0..=available_frames`, guarding non-finite/inverted spans and clamping `sample_rate`
+/// into the `8 kHz..=384 kHz` studio envelope.
+pub(crate) fn view_range_to_frame_bounds(
+    view_range: [f64; 2],
+    sample_rate: u32,
+    available_frames: usize,
+) -> (usize, usize) {
+    if available_frames == 0 {
+        return (0, 0);
+    }
+    let sr = f64::from(sample_rate.clamp(8_000, 384_000));
+    let [a, b] = view_range;
+    if !a.is_finite() || !b.is_finite() {
+        return (0, available_frames);
+    }
+    let (lo_s, hi_s) = if a <= b { (a, b) } else { (b, a) };
+    let f0_f = (lo_s.max(0.0) * sr).floor();
+    let f1_f = (hi_s.max(0.0) * sr).ceil();
+    let f0 = if f0_f.is_finite() && f0_f > 0.0 {
+        ((f0_f.min(available_frames as f64)) as usize).min(available_frames)
+    } else {
+        0
+    };
+    let f1 = if f1_f.is_finite() && f1_f > 0.0 {
+        ((f1_f.min(available_frames as f64)) as usize).min(available_frames)
+    } else {
+        0
+    }
+    .clamp(f0, available_frames);
+    (f0, f1)
+}
 
 actions!(
     vectracraft_gpui,
@@ -218,11 +290,12 @@ impl VectraCraftGpuiApp {
         let mut session = AppSession::new(1);
         session.display.show_waveform = settings_snap.settings.workspace.show_waveform;
         session.display.show_spectrogram = settings_snap.settings.workspace.show_spectrogram;
-        session.display.wave_spec_blend = settings_snap
-            .settings
-            .workspace
-            .wave_spec_blend
-            .clamp(0.0, 1.0);
+        session.display.wave_spec_blend = sanitize_clamped_f32(
+            settings_snap.settings.workspace.wave_spec_blend,
+            0.0,
+            1.0,
+            0.5,
+        );
         session.display.scale = match settings_snap
             .settings
             .workspace
@@ -234,16 +307,18 @@ impl VectraCraftGpuiApp {
             "mel" => FrequencyScale::Mel,
             _ => FrequencyScale::Log,
         };
-        session.display.spectrum_floor_db = settings_snap
-            .settings
-            .workspace
-            .spectrum_floor_db
-            .clamp(-120.0, -40.0);
-        session.display.display_max_hz = settings_snap
-            .settings
-            .workspace
-            .display_max_hz
-            .clamp(150.0, 48_000.0);
+        session.display.spectrum_floor_db = sanitize_clamped_f32(
+            settings_snap.settings.workspace.spectrum_floor_db,
+            -120.0,
+            -40.0,
+            -90.0,
+        );
+        session.display.display_max_hz = sanitize_clamped_f32(
+            settings_snap.settings.workspace.display_max_hz,
+            150.0,
+            48_000.0,
+            12_000.0,
+        );
         session.display.color_map =
             SpectrogramColorMap::from_pref_str(&settings_snap.settings.workspace.color_map);
         session.display.spec_resolution = SpectrogramResolution::from_pref_str(
@@ -564,7 +639,7 @@ impl VectraCraftGpuiApp {
                         self.status_line = format!(
                             "Stage 1 dry synthesized ({} frames, SHA {}){excerpt_note}.",
                             dry.frames,
-                            &dry.sha256[..12.min(dry.sha256.len())]
+                            short_sha_prefix(&dry.sha256, 12)
                         );
                     }
                     Err(stale) => {
@@ -594,7 +669,7 @@ impl VectraCraftGpuiApp {
                         self.status_line = format!(
                             "Uncommitted Candidate Preview ready ({} frames, SHA {} — click Apply to commit or Cancel to discard).",
                             preview_art.frames,
-                            &preview_art.sha256[..12.min(preview_art.sha256.len())]
+                            short_sha_prefix(&preview_art.sha256, 12)
                         );
                     }
                     Err(stale) => {
@@ -612,7 +687,7 @@ impl VectraCraftGpuiApp {
                             self.error_banner = None;
                             self.status_line = format!(
                                 "Stage 2 dry edit applied (outside bit-identical, SHA {}).",
-                                &dry.sha256[..12.min(dry.sha256.len())]
+                                short_sha_prefix(&dry.sha256, 12)
                             );
                         }
                         Err(stale) => {
@@ -637,7 +712,7 @@ impl VectraCraftGpuiApp {
                                 format!(
                                     "Stages 3-5 capture ready ({} frames, SHA {}).",
                                     cap.frames,
-                                    &cap.sha256[..12.min(cap.sha256.len())]
+                                    short_sha_prefix(&cap.sha256, 12)
                                 )
                             };
                         }
@@ -694,7 +769,7 @@ impl VectraCraftGpuiApp {
                             "Exported {} atomically to {} (WAV SHA {}).",
                             target_label,
                             path.display(),
-                            &receipt.wav.sha256[..12.min(receipt.wav.sha256.len())]
+                            short_sha_prefix(&receipt.wav.sha256, 12)
                         );
                     }
                     Err(err) => self.error_banner = Some(err),

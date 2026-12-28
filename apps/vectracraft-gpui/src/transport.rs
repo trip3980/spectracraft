@@ -275,11 +275,12 @@ impl TransportController {
         let rate = artifact.sample_rate.clamp(8_000, 384_000);
         let duration = artifact.duration_s();
         let (start_s, end_opt) = resolve_playback_window(duration, self.cursor_secs, selection);
-        let start_sample = ((start_s * f64::from(rate)).round() as usize).min(artifact.frames);
+        let avail_frames = artifact.frames.min(artifact.samples.len());
+        let start_sample = ((start_s * f64::from(rate)).round() as usize).min(avail_frames);
         let end_sample = end_opt.map(|e| {
-            let raw = ((e * f64::from(rate)).round() as usize).min(artifact.frames);
-            if start_sample < artifact.frames {
-                raw.max(start_sample + 1).min(artifact.frames)
+            let raw = ((e * f64::from(rate)).round() as usize).min(avail_frames);
+            if start_sample < avail_frames {
+                raw.max(start_sample + 1).min(avail_frames)
             } else {
                 raw
             }
@@ -313,11 +314,12 @@ impl TransportController {
         let rate = artifact.sample_rate.clamp(8_000, 384_000);
         let duration = artifact.duration_s();
         let (start_s, end_opt) = resolve_playback_window(duration, self.cursor_secs, selection);
-        let start_sample = ((start_s * f64::from(rate)).round() as usize).min(artifact.frames);
+        let avail_frames = artifact.frames.min(artifact.samples.len()).min(stems.len());
+        let start_sample = ((start_s * f64::from(rate)).round() as usize).min(avail_frames);
         let end_sample = end_opt.map(|e| {
-            let raw = ((e * f64::from(rate)).round() as usize).min(artifact.frames);
-            if start_sample < artifact.frames {
-                raw.max(start_sample + 1).min(artifact.frames)
+            let raw = ((e * f64::from(rate)).round() as usize).min(avail_frames);
+            if start_sample < avail_frames {
+                raw.max(start_sample + 1).min(avail_frames)
             } else {
                 raw
             }
@@ -371,10 +373,11 @@ impl TransportController {
         self.saved_full_take_cursor_secs = Some(prior_cursor);
 
         let rate = artifact.sample_rate.clamp(8_000, 384_000);
-        let start_sample = ((lo * f64::from(rate)).round() as usize).min(artifact.frames);
+        let avail_frames = artifact.frames.min(artifact.samples.len());
+        let start_sample = ((lo * f64::from(rate)).round() as usize).min(avail_frames);
         let end_sample = ((hi * f64::from(rate)).round() as usize)
             .max(start_sample.saturating_add(1))
-            .min(artifact.frames);
+            .min(avail_frames);
 
         match Self::start_stream_guarded(
             rate,
@@ -587,5 +590,21 @@ mod tests {
                 assert!(!tc.reconcile_displayed_artifact(Some(art.id)));
             }
         }
+
+        // Truncated AudioArtifact (frames > samples.len()) must clamp cleanly without slice panics.
+        let truncated = Arc::new(AudioArtifact {
+            id: 999_999,
+            origin: AudioOrigin::Stage1Dry,
+            sample_rate: 48_000,
+            channels: 1,
+            frames: 48_000,
+            sha256: "truncated-test".into(),
+            parent_id: None,
+            config_digest: "truncated".into(),
+            samples: Arc::from(vec![0.1_f32; 64]),
+        });
+        let _ = tc.play_artifact(&truncated, Some([0.0, 1.0]));
+        let _ = tc.audition_span(&truncated, [0.0, 0.5]);
+        assert!(tc.stop().is_finite());
     }
 }
