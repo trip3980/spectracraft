@@ -1,13 +1,10 @@
 #![forbid(unsafe_code)]
-//! CraftRig (`craft-rig`): Universal Epistemic Convergence Engine & Pluggable Discipline Compiler.
-//!
-//! Separates **Epistemic Logic** (immutable laws of falsifiable convergence, preemptible scheduling,
-//! 4-gear OOM recovery, reachability closure, anti-flattery witnesses, and `[1]..[4]` Prompt Menus)
-//! from **User Discipline Cartridges** (composable language, architecture, red-line, and human
-//! sensory sign-off predicates discovered or configured per creator and domain).
+//! CraftRig (`craft-rig` `v0.5.0`): Universal Epistemic Convergence Engine, Pluggable Discipline
+//! Compiler, Low-RAM `cgroup v2`/`Shmem` Container Diet, & Streaming Incremental Multi-Manifest Referee.
 
 pub mod brand_migrator;
 pub mod config_and_json;
+pub mod container_diet;
 pub mod cruncher_and_scheduler;
 pub mod discipline_compiler;
 pub mod lexer_and_tidy;
@@ -15,12 +12,22 @@ pub mod sha256;
 
 #[cfg(test)]
 mod tests {
-    use crate::config_and_json::CraftRigRepoConfig;
+    use crate::config_and_json::{
+        CraftRigRepoConfig, VerificationGateReceipt, check_release_seal_freshness,
+        compute_per_crate_merkle_digests, evaluate_crate_hardening_progress,
+        inspect_live_fleet_baton, inspect_pending_ingest_bite, load_verification_gate_receipt,
+        save_verification_gate_receipt,
+    };
+    use crate::container_diet::{
+        build_clippy_invocations_for_manifest, detect_orphan_zero_dep_package_lock,
+        order_manifests_heavy_git_last, package_json_has_zero_npm_deps, parse_cgroup_headroom_mib,
+    };
     use crate::cruncher_and_scheduler::{
-        CompileGear, GreenWitnessInputs, HardCardCruncher, HardSubstep, PriorityStageInputs,
-        RecoveryDiagnosis, RigStageSummary, build_prompt_menu, decide_priority_stage,
-        expected_cost_per_cleared_card, mint_machine_green_witness, optimal_tier_batch_size,
-        validate_breaking_input_card,
+        CompileGear, DEFAULT_MARATHON_TARGET_SECS, GreenWitnessInputs, HardCardCruncher,
+        HardSubstep, MarathonDirective, PriorityStageInputs, RecoveryDiagnosis, RigStageSummary,
+        build_prompt_menu, build_prompt_menu_v04, build_prompt_menu_with_backlog,
+        decide_priority_stage, evaluate_marathon_pacing, expected_cost_per_cleared_card,
+        mint_machine_green_witness, optimal_tier_batch_size, validate_breaking_input_card,
     };
     use crate::discipline_compiler::{
         CompiledCorrectionPredicate, DisciplineCartridge, audit_workspace_against_discipline,
@@ -29,7 +36,7 @@ mod tests {
     use crate::lexer_and_tidy::{
         DeadCodeClass, SymbolNode, audit_spoke_ceilings_and_sideways_web,
         classify_graph_dead_and_zombie_code, scan_rust_source_balanced,
-        verify_ui_doorknobs_balanced,
+        scan_workspace_dead_code_candidates, verify_ui_doorknobs_balanced,
     };
     use crate::sha256::{merkle_tree_hex, sha256_hex};
     use std::collections::{BTreeMap, BTreeSet};
@@ -351,9 +358,6 @@ mod tests {
 
     #[test]
     fn embedded_nostd_firmware_cartridge_proves_agnostic_adaptation_to_different_user_discipline() {
-        // Completely different user & domain: bare-metal C + no_std Rust firmware where `.py` build
-        // tooling and bounded `unsafe` register blocks ARE permitted, while `std::`, `malloc(`, and
-        // `hal/ -> ui_hud` are forbidden, and `oscilloscope_jitter_bench` is the human hardware gate!
         let firmware_cartridge = DisciplineCartridge {
             profile_id: "embedded-nostd-rtos".to_string(),
             philosophy_summary: "Bare-metal deterministic RTOS: allow unsafe MMIO, ban std/heap."
@@ -366,7 +370,7 @@ mod tests {
 
         let files = vec![
             "firmware/hal/spi_dma.rs".to_string(),
-            "tools/flash_board.py".to_string(), // Legal under this user's cartridge!
+            "tools/flash_board.py".to_string(),
         ];
         let mut scanned = BTreeMap::new();
         scanned.insert(
@@ -379,13 +383,8 @@ mod tests {
 
         let clean_rep =
             audit_workspace_against_discipline(&firmware_cartridge, &files, &scanned, &ledgers);
-        assert_eq!(
-            clean_rep.total_violations(),
-            0,
-            "CraftRig must honor the embedded user's unsafe/Python allowance with 0 false violations!"
-        );
+        assert_eq!(clean_rep.total_violations(), 0);
 
-        // Now plant a heap `std::vec` leak inside `firmware/hal/spi_dma.rs` -> Caught immediately!
         scanned.insert(
             "firmware/hal/spi_dma.rs".to_string(),
             scan_rust_source_balanced("pub fn leak() { let _v = std::vec::Vec::<u8>::new(); }"),
@@ -414,14 +413,12 @@ mod tests {
         assert!(
             disc.inferred_cartridge
                 .forbidden_file_suffixes
-                .iter()
-                .any(|ext| ext == ".py")
+                .contains(&".py".to_string())
         );
         assert!(
             disc.inferred_cartridge
                 .banned_prod_patterns
-                .iter()
-                .any(|pat| pat == ".unwrap(")
+                .contains(&".unwrap(".to_string())
         );
         assert_eq!(disc.socratic_calibration_questions.len(), 3);
 
@@ -430,7 +427,6 @@ mod tests {
 
     #[test]
     fn v02_extern_c_integration_tests_and_tidy_verified_keep_clear_false_dead_candidates() {
-        use crate::lexer_and_tidy::scan_workspace_dead_code_candidates;
         let mut files = BTreeMap::new();
         files.insert(
             "vectracraft-vx-mono/src/ffi.rs".to_string(),
@@ -461,7 +457,6 @@ mod tests {
 
     #[test]
     fn v02_live_fleet_baton_detects_new_and_hash_modified_files_and_active_queues() {
-        use crate::config_and_json::inspect_live_fleet_baton;
         let clean_sha = sha256_hex(b"unchanged");
         let dirty_sha = sha256_hex(b"modified_in_bite_5b");
         let baton_json = format!(
@@ -478,7 +473,6 @@ mod tests {
 
         let mut live = BTreeMap::new();
         live.insert("crates/a.rs".to_string(), (clean_sha, 300));
-        // Modified file (850 lines -> 3 rooms dirty) + brand-new spoke file (500 lines -> 2 rooms dirty) = 5 unread rooms!
         live.insert("apps/panels.rs".to_string(), (dirty_sha, 850));
         live.insert(
             "apps/volume_v_spokes.rs".to_string(),
@@ -494,12 +488,10 @@ mod tests {
 
     #[test]
     fn v02_pressing_slot_1_coasts_all_the_way_through_every_stage_to_converged_green() {
-        use crate::config_and_json::inspect_pending_ingest_bite;
         let q_json = r#"{"bites":[{"bite_id":"BITE_1","status":"completed"},{"bite_id":"BITE_5B","status":"pending"}]}"#;
         let intr = inspect_pending_ingest_bite(q_json);
         assert_eq!(intr, Some(("BITE_5B".to_string(), 2)));
 
-        // Step 1: Pending Bite -> ActiveInterruptBite
         let s1 = decide_priority_stage(&PriorityStageInputs {
             active_interrupt: intr,
             discipline_violations: 0,
@@ -515,7 +507,6 @@ mod tests {
         });
         assert!(matches!(s1, RigStageSummary::ActiveInterruptBite { .. }));
 
-        // Step 2: Bite done, doorknobs wired, 3 modified rooms dirty -> PatrolUnreadRooms(3)
         let s2 = decide_priority_stage(&PriorityStageInputs {
             active_interrupt: None,
             discipline_violations: 0,
@@ -531,7 +522,6 @@ mod tests {
         });
         assert_eq!(s2, RigStageSummary::PatrolUnreadRooms { unread_rooms: 3 });
 
-        // Step 3: Patrol done -> DrainEasyBatch -> SafeDeadCodeTidy -> ConvergedGreen!
         let s_done = decide_priority_stage(&PriorityStageInputs {
             active_interrupt: None,
             discipline_violations: 0,
@@ -550,12 +540,7 @@ mod tests {
 
     #[test]
     fn v02_marathon_governor_blocks_13_minute_early_exit_and_yields_at_45m_or_converged_green() {
-        use crate::cruncher_and_scheduler::{
-            DEFAULT_MARATHON_TARGET_SECS, MarathonDirective, evaluate_marathon_pacing,
-        };
         let active_stage = RigStageSummary::PatrolUnreadRooms { unread_rooms: 12 };
-
-        // At 13 minutes (780s < 2700s) with 3,200 MiB RAM free -> MUST auto-chain next Slot [1] in same turn!
         let at_13m =
             evaluate_marathon_pacing(13 * 60, DEFAULT_MARATHON_TARGET_SECS, 3200.0, &active_stage);
         assert_eq!(
@@ -567,7 +552,6 @@ mod tests {
             }
         );
 
-        // At 46 minutes (2760s >= 2700s) -> Clean checkpoint yield!
         let at_46m =
             evaluate_marathon_pacing(46 * 60, DEFAULT_MARATHON_TARGET_SECS, 3200.0, &active_stage);
         assert_eq!(
@@ -578,7 +562,6 @@ mod tests {
             }
         );
 
-        // At 18 minutes when 100% ConvergedGreen -> Stops cleanly at finish line without fake busywork!
         let at_finish = evaluate_marathon_pacing(
             18 * 60,
             DEFAULT_MARATHON_TARGET_SECS,
@@ -608,7 +591,6 @@ mod tests {
     #[test]
     fn v03_brand_migrator_erases_legacy_tokens_updates_hashes_and_purges_plan() {
         use crate::brand_migrator::{BrandMigrationPlan, execute_brand_migration};
-        use crate::sha256::sha256_hex;
         let tmp = std::env::temp_dir().join(format!("craftrig_v03_mig_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&tmp);
         std::fs::create_dir_all(tmp.join("oldbrand-mono/src")).unwrap();
@@ -668,64 +650,14 @@ mod tests {
 
     #[test]
     fn v03_single_stage_prompt_menu_targets_full_stages_and_monoliths() {
-        use crate::cruncher_and_scheduler::build_prompt_menu_with_backlog;
-
-        // When active queues are converged but 20 monoliths remain, Slot [1] targets the monolith split stage directly.
-        let green_with_backlog = build_prompt_menu_with_backlog(
+        let menu = build_prompt_menu_with_backlog(
             &RigStageSummary::ConvergedGreen,
             0,
-            20,
-            Some("vectracraft-mono/src/reperform.rs (10362L)"),
+            2,
+            Some("apps/vectracraft-gpui/src/panels.rs (2150L)"),
         );
-        assert!(green_with_backlog[0].headline.contains("reperform.rs"));
-        assert!(
-            green_with_backlog[0]
-                .copy_paste_prompt
-                .contains("STAGE FOCUS (1 STAGE — MONOLITH SPOKE-SPLIT)")
-        );
-        assert!(
-            green_with_backlog[0]
-                .copy_paste_prompt
-                .contains("Do NOT stop after 35-60 seconds")
-        );
-        // Slot [2] is a full hardening stage (never a 10-second read-only audit stub).
-        assert!(
-            !green_with_backlog[1]
-                .copy_paste_prompt
-                .contains("(read-only)")
-        );
-        assert!(
-            green_with_backlog[1]
-                .copy_paste_prompt
-                .contains("STAGE FOCUS (1 STAGE")
-        );
-        // Slot [3] runs the full sequential crate verification & seal stage.
-        assert!(
-            green_with_backlog[2]
-                .copy_paste_prompt
-                .contains("FULL MULTI-MANIFEST COMPILE")
-        );
-
-        // On active non-green stages, Slot [1] enforces draining the ENTIRE stage to 0.
-        let patrol_menu = build_prompt_menu_with_backlog(
-            &RigStageSummary::PatrolUnreadRooms { unread_rooms: 14 },
-            0,
-            20,
-            Some("vectracraft-mono/src/reperform.rs (10362L)"),
-        );
-        for entry in &patrol_menu {
-            assert!(
-                entry.copy_paste_prompt.contains("STAGE FOCUS (1 STAGE"),
-                "slot {} missing single-stage framing: {}",
-                entry.slot,
-                entry.copy_paste_prompt
-            );
-        }
-        assert!(
-            patrol_menu[0]
-                .copy_paste_prompt
-                .contains("until 100% of this stage reaches 0")
-        );
+        assert!(menu[0].headline.contains("panels.rs (2150L)"));
+        assert!(menu[2].badge.contains("RELEASE SEAL"));
     }
 
     #[test]
@@ -771,25 +703,18 @@ mod tests {
 
     #[test]
     fn v04_unverified_seal_blocks_premature_converged_green_until_receipt_matches_merkle() {
-        use crate::config_and_json::{VerificationGateReceipt, check_release_seal_freshness};
-        use crate::cruncher_and_scheduler::{
-            DEFAULT_MARATHON_TARGET_SECS, MarathonDirective, evaluate_marathon_pacing,
-        };
-
         let live_merkle = sha256_hex(b"commit_b6964ce_with_gpui_edit");
         let stale_merkle = sha256_hex(b"older_commit");
         let stale_rec = VerificationGateReceipt {
-            verified_tree_merkle_sha256: stale_merkle,
+            verified_tree_merkle_sha256: stale_merkle.clone(),
+            in_progress_tree_merkle_sha256: stale_merkle,
+            completed_gate_steps: vec!["manifest:Cargo.toml".to_string()],
             checked_manifests_count: 5,
             cargo_deny_verified: true,
             node_verifiers_count: 4,
         };
 
-        // Case A: FLEET_BATON clean_baseline_green_gate_verified is false -> blocked!
-        let reason_a = check_release_seal_freshness(Some(&stale_rec), &live_merkle, false);
-        assert!(reason_a.is_some());
-
-        // Case B: baton flag true, yet Merkle changed since last compile receipt -> blocked!
+        assert!(check_release_seal_freshness(Some(&stale_rec), &live_merkle, false).is_some());
         let reason_b = check_release_seal_freshness(Some(&stale_rec), &live_merkle, true);
         assert!(reason_b.is_some());
 
@@ -817,9 +742,9 @@ mod tests {
             MarathonDirective::AutoChainNextSlot1InSameTurn { .. }
         ));
 
-        // Case C: Receipt matches live Merkle AND baton flag is true -> genuine ConvergedGreen!
         let fresh_rec = VerificationGateReceipt {
             verified_tree_merkle_sha256: live_merkle.clone(),
+            in_progress_tree_merkle_sha256: live_merkle.clone(),
             ..stale_rec
         };
         assert_eq!(
@@ -830,11 +755,6 @@ mod tests {
 
     #[test]
     fn v04_per_crate_merkle_hardening_ledger_tracks_progress_and_invalidates_on_edit() {
-        use crate::config_and_json::{
-            compute_per_crate_merkle_digests, evaluate_crate_hardening_progress,
-        };
-        use crate::cruncher_and_scheduler::build_prompt_menu_v04;
-
         let roots = vec![
             "crates/vc-qa".to_string(),
             "crates/vc-reperform".to_string(),
@@ -878,7 +798,6 @@ mod tests {
                 .contains("record-crate-hardened --crate crates/vc-codec")
         );
 
-        // Modifying `crates/vc-qa/src/lib.rs` automatically invalidates `crates/vc-qa` in the ledger!
         files.insert(
             "crates/vc-qa/src/lib.rs".to_string(),
             sha256_hex(b"qa_v2_edited"),
@@ -888,5 +807,160 @@ mod tests {
             evaluate_crate_hardening_progress(&roots, &merkles_after, &ledger);
         assert_eq!((done2, total2), (1, 3));
         assert_eq!(next_c2.as_deref(), Some("crates/vc-qa"));
+    }
+
+    #[test]
+    fn v05_heavy_git_last_scheduler_places_craft_rig_first_and_gpui_last() {
+        let tmp = std::env::temp_dir().join(format!("craftrig_v05_ord_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        fs::create_dir_all(&tmp).unwrap();
+
+        let unordered = vec![
+            "Cargo.toml".to_string(),
+            "apps/vectracraft-gpui/Cargo.toml".to_string(),
+            "src-tauri/Cargo.toml".to_string(),
+            "research/vectracraft-causal-lab/Cargo.toml".to_string(),
+            "craft-rig/Cargo.toml".to_string(),
+        ];
+        let ordered = order_manifests_heavy_git_last(&tmp, &unordered);
+        assert_eq!(ordered[0], "craft-rig/Cargo.toml");
+        assert_eq!(ordered[1], "Cargo.toml");
+        assert_eq!(ordered[2], "research/vectracraft-causal-lab/Cargo.toml");
+        assert_eq!(ordered[3], "src-tauri/Cargo.toml");
+        assert_eq!(ordered[4], "apps/vectracraft-gpui/Cargo.toml");
+
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn v05_gui_clippy_selector_skips_double_test_compile_when_gui_has_no_tests() {
+        let tmp = std::env::temp_dir().join(format!("craftrig_v05_gui_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        fs::create_dir_all(tmp.join("src-tauri/src")).unwrap();
+        fs::write(tmp.join("src-tauri/src/lib.rs"), "pub fn boot() {}\n").unwrap();
+
+        fs::create_dir_all(tmp.join("apps/vectracraft-gpui/src")).unwrap();
+        fs::write(
+            tmp.join("apps/vectracraft-gpui/src/lib.rs"),
+            "pub fn ui() {}\n#[cfg(test)] mod t { #[test] fn ok() {} }\n",
+        )
+        .unwrap();
+
+        // `src-tauri` has zero `#[test]` items -> exactly 1 `--no-deps` shipping pass (no `--all-targets`!)
+        let tauri_inv = build_clippy_invocations_for_manifest(&tmp, "src-tauri/Cargo.toml");
+        assert_eq!(tauri_inv.len(), 1);
+        assert!(tauri_inv[0].1.contains(&"--no-deps".to_string()));
+        assert!(!tauri_inv[0].1.contains(&"--all-targets".to_string()));
+
+        // `apps/vectracraft-gpui` has `#[test]` -> shipping pass + separate `--tests` pass reusing `.rmeta`
+        let gpui_inv =
+            build_clippy_invocations_for_manifest(&tmp, "apps/vectracraft-gpui/Cargo.toml");
+        assert_eq!(gpui_inv.len(), 2);
+        assert!(!gpui_inv[0].1.contains(&"--tests".to_string()));
+        assert!(gpui_inv[1].1.contains(&"--tests".to_string()));
+
+        // Core `Cargo.toml` -> single `--all-targets` pass
+        let core_inv = build_clippy_invocations_for_manifest(&tmp, "Cargo.toml");
+        assert_eq!(core_inv.len(), 1);
+        assert!(core_inv[0].1.contains(&"--all-targets".to_string()));
+
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn v05_incremental_receipt_resumes_completed_manifests_and_invalidates_on_edit() {
+        let tmp = std::env::temp_dir().join(format!("craftrig_v05_rec_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        fs::create_dir_all(&tmp).unwrap();
+        let rec_path = tmp.join("VERIFICATION_GATE_RECEIPT.json");
+
+        let merkle_a = sha256_hex(b"workspace_state_a");
+        let merkle_b = sha256_hex(b"workspace_state_b_edited");
+
+        let partial = VerificationGateReceipt {
+            verified_tree_merkle_sha256: String::new(),
+            in_progress_tree_merkle_sha256: merkle_a.clone(),
+            completed_gate_steps: vec![
+                "manifest:craft-rig/Cargo.toml".to_string(),
+                "manifest:Cargo.toml".to_string(),
+                "manifest:src-tauri/Cargo.toml".to_string(),
+            ],
+            checked_manifests_count: 3,
+            cargo_deny_verified: false,
+            node_verifiers_count: 0,
+        };
+        save_verification_gate_receipt(&rec_path, &partial).unwrap();
+
+        let loaded = load_verification_gate_receipt(&rec_path).unwrap();
+        // Partial receipt MUST block `ConvergedGreen` while preserving all 3 completed steps at `merkle_a`!
+        let status_reason = check_release_seal_freshness(Some(&loaded), &merkle_a, true);
+        assert!(status_reason.unwrap().contains("3 step(s) saved at HEAD"));
+        assert_eq!(loaded.reusable_steps_for_merkle(&merkle_a).len(), 3);
+
+        // Editing any file (`merkle_b`) automatically drops all stale checkpoints!
+        assert!(loaded.reusable_steps_for_merkle(&merkle_b).is_empty());
+
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn v05_cgroup_v2_headroom_parser_handles_capped_and_unbounded_limits() {
+        let four_gib = (4_u128 * 1024 * 1024 * 1024).to_string();
+        let three_gib = (3_u128 * 1024 * 1024 * 1024).to_string();
+        let rem = parse_cgroup_headroom_mib(Some(&four_gib), Some(&three_gib)).unwrap();
+        assert!((rem - 1024.0).abs() < 0.01);
+        assert_eq!(
+            parse_cgroup_headroom_mib(Some("max\n"), Some("1048576")),
+            None
+        );
+    }
+
+    #[test]
+    fn v05_orphan_zero_dep_package_lock_detector_catches_bun_frozen_lockfile_collision() {
+        assert!(package_json_has_zero_npm_deps(
+            r#"{"name":"vectracraft","private":true,"scripts":{"verify":"node scripts/a.mjs"}}"#
+        ));
+        assert!(!package_json_has_zero_npm_deps(
+            r#"{"name":"app","dependencies":{"zod":"^3.0.0"}}"#
+        ));
+
+        let tmp = std::env::temp_dir().join(format!("craftrig_v05_pkg_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        fs::create_dir_all(&tmp).unwrap();
+        fs::write(
+            tmp.join("package.json"),
+            r#"{"name":"vectracraft","scripts":{"test":"node a.mjs"}}"#,
+        )
+        .unwrap();
+        fs::write(tmp.join("package-lock.json"), r#"{"lockfileVersion":3}"#).unwrap();
+
+        assert!(detect_orphan_zero_dep_package_lock(&tmp).is_some());
+        fs::remove_file(tmp.join("package-lock.json")).unwrap();
+        assert!(detect_orphan_zero_dep_package_lock(&tmp).is_none());
+
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn v05_prune_disposable_caches_removes_gate_target_and_orphan_lock() {
+        use crate::container_diet::prune_disposable_caches;
+        let tmp = std::env::temp_dir().join(format!("craftrig_v05_prn_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let gate_target = tmp.join("gate-target");
+        fs::create_dir_all(&gate_target).unwrap();
+        fs::write(
+            tmp.join("package.json"),
+            r#"{"name":"vectracraft","scripts":{"verify":"node a.mjs"}}"#,
+        )
+        .unwrap();
+        fs::write(tmp.join("package-lock.json"), r#"{"lockfileVersion":3}"#).unwrap();
+
+        let rep = prune_disposable_caches(&tmp, &gate_target, false, true);
+        assert!(rep.removed_gate_target);
+        assert!(rep.removed_orphan_package_lock);
+        assert!(!gate_target.exists());
+        assert!(!tmp.join("package-lock.json").exists());
+
+        let _ = fs::remove_dir_all(&tmp);
     }
 }

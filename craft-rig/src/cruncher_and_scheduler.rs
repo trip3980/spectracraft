@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 //! Optimal Tier Batch-Size Optimizer (`Easy -> Medium -> Single-Hard`), 4-Substep Hard-Card Cruncher
 //! with `compile_in_flight.lock` OOM Auto-Down-Shifting (`G0..G3`), Persistent `tried_and_falsified`
-//! Hypothesis Exclusion, `FinalWorkspaceVerificationAndSeal` Gatekeeper, and 4-Slot Prompt Menu (`v0.4`).
+//! Hypothesis Exclusion, `FinalWorkspaceVerificationAndSeal` Gatekeeper, and 4-Slot Prompt Menu (`v0.5`).
 
 use crate::sha256::sha256_hex;
 use std::collections::BTreeMap;
@@ -439,8 +439,8 @@ pub fn build_prompt_menu_with_backlog(
     )
 }
 
-/// Builds the `v0.4` 4-slot End-of-Action Prompt Menu integrating monolith hints,
-/// per-crate Merkle hardening targets (`next_unhardened_crate`), and full multi-manifest `verify-green`.
+/// Builds the `v0.5` 4-slot End-of-Action Prompt Menu integrating monolith hints,
+/// per-crate Merkle hardening targets (`next_unhardened_crate`), and incremental streaming `verify-green`.
 pub fn build_prompt_menu_v04(
     stage: &RigStageSummary,
     dead_count: usize,
@@ -461,7 +461,7 @@ pub fn build_prompt_menu_v04(
     );
 
     let full_seal_prompt = format!(
-        "STAGE FOCUS (1 STAGE — FULL MULTI-MANIFEST COMPILE, GPUI, TAURI, CARGO-DENY & RELEASE SEAL): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, read `AGENTS.md` and `craft-rig/DOCTRINE.md`, and dedicate this entire turn ({}) to ONE complete verification stage: run `cargo run --manifest-path craft-rig/Cargo.toml -- verify-green` (which sequentially checks `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings` across root workspace crates, `apps/vectracraft-gpui`, `src-tauri`, `research/vectracraft-causal-lab`, and `craft-rig`, plus `vectracraft-mono --no-default-features --features plugin-ffi`, `cargo deny check`, and all Node verifiers, deleting `/tmp/craftrig-gate-target` between manifests). Fix every compiler, Clippy, or advisory failure, re-patrol any modified rooms, reseal hashes, and re-run `craft-rig verify-green` until `CRAFT_RIG_CONVERGED_GREEN` and `VERIFICATION_GATE_RECEIPT.json` are minted cleanly.",
+        "STAGE FOCUS (1 STAGE — LOW-RAM STREAMING MULTI-MANIFEST COMPILE & INCREMENTAL RELEASE SEAL): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, read `AGENTS.md` and `craft-rig/DOCTRINE.md`, and dedicate this entire turn ({}) to ONE complete verification stage: run `cargo run --manifest-path craft-rig/Cargo.toml -- verify-green` (which streams unbuffered progress, saves per-manifest checkpoints into `craft-rig/VERIFICATION_GATE_RECEIPT.json`, runs non-Zed manifests first and `apps/vectracraft-gpui` last with `line-tables-only` / `debug=false` on dependencies, and purges `$CARGO_HOME/git/db` + `registry/cache` after completion). Fix every compiler, Clippy, or advisory failure, re-patrol any modified rooms, reseal hashes, and re-run `craft-rig verify-green` until `CRAFT_RIG_CONVERGED_GREEN` is minted cleanly.",
         CapabilityRung::Rung4Sealer.cli_flag()
     );
 
@@ -511,7 +511,7 @@ pub fn build_prompt_menu_v04(
                 "Wire All {pending_doorknobs} Pending UI Doorknob(s) & Compile-Verify GPUI"
             ),
             copy_paste_prompt: format!(
-                "STAGE FOCUS (1 STAGE — UI DOORKNOB WIRING): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, read `AGENTS.md` and `craft-rig/DOCTRINE.md`, and dedicate this entire turn ({}) to ONE stage: wiring all {pending_doorknobs} staged UI doorknob(s) in `craft-rig.json` into live controls, verifying `cargo clippy --locked --manifest-path apps/vectracraft-gpui/Cargo.toml --all-targets -- -D warnings`, and moving those tokens into `enforced_doorknobs`. {stage_marathon_tail}",
+                "STAGE FOCUS (1 STAGE — UI DOORKNOB WIRING): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, read `AGENTS.md` and `craft-rig/DOCTRINE.md`, and dedicate this entire turn ({}) to ONE stage: wiring all {pending_doorknobs} staged UI doorknob(s) in `craft-rig.json` into live controls, verifying `cargo clippy --locked --manifest-path apps/vectracraft-gpui/Cargo.toml --no-deps -- -D warnings`, and moving those tokens into `enforced_doorknobs`. {stage_marathon_tail}",
                 CapabilityRung::Rung3Integrator.cli_flag()
             ),
         },
@@ -582,7 +582,7 @@ pub fn build_prompt_menu_v04(
             slot: 1,
             badge: "STAGE 1: FULL COMPILE & CI SEAL REQUIRED",
             headline: format!(
-                "Compile GPUI/Tauri/Workspace, Run `cargo-deny` & Seal Receipt ({dirty_reason})"
+                "Resume Streaming Multi-Manifest Compile & Seal Receipt ({dirty_reason})"
             ),
             copy_paste_prompt: full_seal_prompt.clone(),
         },

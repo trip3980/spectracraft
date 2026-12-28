@@ -4,6 +4,7 @@
 # vectracraft-gpui) and uses --locked builds for reproducibility.
 /target/
 **/target/
+.craftrig-target/
 **/*.rs.bk
 *.pdb
 

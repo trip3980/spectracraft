@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 //! Zero-dependency declarative `craft-rig.json`, `craft-rig/INGEST_QUEUE.json`,
-//! `docs/FLEET_BATON.json`, `craft-rig/VERIFICATION_GATE_RECEIPT.json`, and
-//! `craft-rig/CRATE_HARDENING_LEDGER.json` reader/writer in pure `std` Rust (`v0.4`).
+//! `docs/FLEET_BATON.json`, incremental `craft-rig/VERIFICATION_GATE_RECEIPT.json` (`v2`), and
+//! `craft-rig/CRATE_HARDENING_LEDGER.json` reader/writer in pure `std` Rust (`v0.5`).
 
 use crate::discipline_compiler::DisciplineCartridge;
 use crate::sha256::merkle_tree_hex;
@@ -228,25 +228,55 @@ pub fn set_baton_clean_baseline_verified(
     Ok(false)
 }
 
-/// Persistent machine receipt proving `craft-rig verify-green` compiled every configured manifest
-/// (including `apps/vectracraft-gpui` and `src-tauri`), passed `cargo-deny`, and passed Node verifiers
-/// at the exact `verified_tree_merkle_sha256`.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// Persistent machine receipt (`schema_version: 2`, backward-compatible with `v1`) supporting
+/// per-step checkpointing (`in_progress_tree_merkle_sha256` + `completed_gate_steps`) so an
+/// interrupted container session resumes straight at the next unverified manifest without
+/// recompiling already-verified manifests—while still blocking `ConvergedGreen` until
+/// `verified_tree_merkle_sha256` matches the live workspace Merkle hash.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct VerificationGateReceipt {
     pub verified_tree_merkle_sha256: String,
+    pub in_progress_tree_merkle_sha256: String,
+    pub completed_gate_steps: Vec<String>,
     pub checked_manifests_count: usize,
     pub cargo_deny_verified: bool,
     pub node_verifiers_count: usize,
 }
 
+impl VerificationGateReceipt {
+    /// Returns the list of already-passed gate step IDs strictly if `in_progress_tree_merkle_sha256`
+    /// or `verified_tree_merkle_sha256` matches `live_seal_merkle`.
+    pub fn reusable_steps_for_merkle(&self, live_seal_merkle: &str) -> Vec<String> {
+        if self.in_progress_tree_merkle_sha256 == live_seal_merkle
+            || self.verified_tree_merkle_sha256 == live_seal_merkle
+        {
+            self.completed_gate_steps.clone()
+        } else {
+            Vec::new()
+        }
+    }
+}
+
 pub fn load_verification_gate_receipt(path: &Path) -> Option<VerificationGateReceipt> {
     let raw = fs::read_to_string(path).ok()?;
-    let sha = extract_json_string(&raw, "verified_tree_merkle_sha256")?;
-    if sha.len() != 64 {
+    let verified_sha = extract_json_string(&raw, "verified_tree_merkle_sha256").unwrap_or_default();
+    let in_prog_sha = extract_json_string(&raw, "in_progress_tree_merkle_sha256")
+        .unwrap_or_else(|| verified_sha.clone());
+    if verified_sha.len() != 64 && in_prog_sha.len() != 64 {
         return None;
     }
     Some(VerificationGateReceipt {
-        verified_tree_merkle_sha256: sha,
+        verified_tree_merkle_sha256: if verified_sha.len() == 64 {
+            verified_sha
+        } else {
+            String::new()
+        },
+        in_progress_tree_merkle_sha256: if in_prog_sha.len() == 64 {
+            in_prog_sha
+        } else {
+            String::new()
+        },
+        completed_gate_steps: extract_json_string_array(&raw, "completed_gate_steps"),
         checked_manifests_count: extract_json_usize(&raw, "checked_manifests_count").unwrap_or(0),
         cargo_deny_verified: extract_json_bool(&raw, "cargo_deny_verified").unwrap_or(false),
         node_verifiers_count: extract_json_usize(&raw, "node_verifiers_count").unwrap_or(0),
@@ -260,9 +290,22 @@ pub fn save_verification_gate_receipt(
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
+    let mut steps_json = String::from("[");
+    for (idx, step) in rec.completed_gate_steps.iter().enumerate() {
+        if idx > 0 {
+            steps_json.push_str(", ");
+        }
+        steps_json.push('"');
+        steps_json.push_str(&step.replace('\\', "\\\\").replace('"', "\\\""));
+        steps_json.push('"');
+    }
+    steps_json.push(']');
+
     let body = format!(
-        "{{\n  \"verified_tree_merkle_sha256\": \"{}\",\n  \"checked_manifests_count\": {},\n  \"cargo_deny_verified\": {},\n  \"node_verifiers_count\": {}\n}}\n",
+        "{{\n  \"schema_version\": 2,\n  \"verified_tree_merkle_sha256\": \"{}\",\n  \"in_progress_tree_merkle_sha256\": \"{}\",\n  \"completed_gate_steps\": {},\n  \"checked_manifests_count\": {},\n  \"cargo_deny_verified\": {},\n  \"node_verifiers_count\": {}\n}}\n",
         rec.verified_tree_merkle_sha256,
+        rec.in_progress_tree_merkle_sha256,
+        steps_json,
         rec.checked_manifests_count,
         if rec.cargo_deny_verified {
             "true"
@@ -274,13 +317,24 @@ pub fn save_verification_gate_receipt(
     fs::write(path, body.as_bytes()).map_err(|e| e.to_string())
 }
 
-/// Returns `None` strictly when `baton_clean_flag == true` AND `receipt` matches `live_tree_merkle`;
-/// otherwise returns `Some(reason)` blocking premature `ConvergedGreen`.
+/// Returns `None` strictly when `baton_clean_flag == true` AND `receipt.verified_tree_merkle_sha256`
+/// matches `live_seal_merkle`; otherwise returns `Some(reason)` blocking premature `ConvergedGreen`
+/// (and reporting how many checkpointed steps are already saved at `live_seal_merkle`).
 pub fn check_release_seal_freshness(
     receipt: Option<&VerificationGateReceipt>,
-    live_tree_merkle: &str,
+    live_seal_merkle: &str,
     baton_clean_flag: bool,
 ) -> Option<String> {
+    if let Some(rec) = receipt
+        && rec.verified_tree_merkle_sha256 != live_seal_merkle
+        && rec.in_progress_tree_merkle_sha256 == live_seal_merkle
+        && !rec.completed_gate_steps.is_empty()
+    {
+        return Some(format!(
+            "partial verify-green checkpoint ({} step(s) saved at HEAD; re-run verify-green to resume)",
+            rec.completed_gate_steps.len()
+        ));
+    }
     if !baton_clean_flag {
         return Some(
             "docs/FLEET_BATON.json has clean_baseline_green_gate_verified=false".to_string(),
@@ -291,11 +345,16 @@ pub fn check_release_seal_freshness(
             "missing craft-rig/VERIFICATION_GATE_RECEIPT.json compile witness".to_string(),
         );
     };
-    if rec.verified_tree_merkle_sha256 != live_tree_merkle {
-        return Some(format!(
-            "workspace Merkle {} differs from last verified compile seal {}",
-            &live_tree_merkle[..12.min(live_tree_merkle.len())],
+    if rec.verified_tree_merkle_sha256 != live_seal_merkle {
+        let prev_preview = if rec.verified_tree_merkle_sha256.is_empty() {
+            "unsealed"
+        } else {
             &rec.verified_tree_merkle_sha256[..12.min(rec.verified_tree_merkle_sha256.len())]
+        };
+        return Some(format!(
+            "workspace seal Merkle {} differs from last verified compile seal {}",
+            &live_seal_merkle[..12.min(live_seal_merkle.len())],
+            prev_preview
         ));
     }
     None

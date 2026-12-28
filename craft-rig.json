@@ -15,11 +15,11 @@
     "dbg!("
   ],
   "required_compile_manifests": [
+    "craft-rig/Cargo.toml",
     "Cargo.toml",
-    "apps/vectracraft-gpui/Cargo.toml",
-    "src-tauri/Cargo.toml",
     "research/vectracraft-causal-lab/Cargo.toml",
-    "craft-rig/Cargo.toml"
+    "src-tauri/Cargo.toml",
+    "apps/vectracraft-gpui/Cargo.toml"
   ],
   "required_node_verifiers": [
     "scripts/verify-research-docs.mjs",

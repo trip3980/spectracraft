@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-//! Pluggable User Discipline Cartridge & Archaeological Discipline Compiler (`v0.4`).
+//! Pluggable User Discipline Cartridge & Archaeological Discipline Compiler (`v0.5`).
 //!
 //! Decouples CraftRig's immutable **Epistemic Convergence Logic** from any creator's
 //! **Domain & Engineering Discipline** (`DisciplineCartridge`), while excluding dedicated

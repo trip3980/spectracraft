@@ -1,15 +1,15 @@
 #![forbid(unsafe_code)]
-//! CraftRig v0.4 Cross-Platform CLI (`cargo run --manifest-path craft-rig/Cargo.toml -- <cmd>`).
+//! CraftRig v0.5 Cross-Platform CLI (`cargo run --manifest-path craft-rig/Cargo.toml -- <cmd>`).
 //!
-//! Closes all four foreman blind spots:
-//! 1. `verify-green` executes real sequential single-manifest `cargo fmt --check`, `cargo clippy -D warnings`
-//!    (including `apps/vectracraft-gpui` and `src-tauri`), `plugin-ffi` isolation, `cargo deny check`,
-//!    and Node verifiers—purging `/tmp/craftrig-gate-target` after every manifest so RAM stays flat.
-//! 2. Blocks `ConvergedGreen` whenever `docs/FLEET_BATON.json` has `clean_baseline_green_gate_verified=false`
-//!    or `craft-rig/VERIFICATION_GATE_RECEIPT.json` lags behind the live workspace Merkle SHA-256.
-//! 3. Persists per-crate Merkle hardening progress in `craft-rig/CRATE_HARDENING_LEDGER.json`
-//!    (`record-crate-hardened --crate <dir>`).
-//! 4. Enforces test-spoke-aware `banned_prod_patterns` across all shipped production modules.
+//! Upgrades `v0.4` with five container-diet & anti-timeout breakthroughs:
+//! 1. Live unbuffered `Command::status()` (`Stdio::inherit()`) streaming with flushed wall-clock,
+//!    `cgroup v2`, and `Shmem` telemetry (zero silent 10-minute pipe buffers).
+//! 2. Heavy-Git-last manifest ordering (`craft-rig` -> core/research -> `src-tauri` -> `gpui` last)
+//!    with smart GUI `--no-deps` target selection avoiding `--all-targets` double builds.
+//! 3. Incremental per-step checkpointing in `craft-rig/VERIFICATION_GATE_RECEIPT.json` (`v2`) keyed
+//!    to the combined source + manifest + lockfile + `deny.toml` + verifier Merkle SHA-256.
+//! 4. Post-GPUI `$CARGO_HOME/git/db` (`1.1 GiB`) and `$CARGO_HOME/registry/cache` purge.
+//! 5. `prune-caches [--fix-lockfiles] [--purge-git-db]` and orphan zero-dep `package-lock.json` detection.
 
 use craft_rig::brand_migrator::{
     BrandMigrationPlan, execute_brand_migration, reseal_workspace_hash_chains,
@@ -19,6 +19,11 @@ use craft_rig::config_and_json::{
     compute_per_crate_merkle_digests, evaluate_crate_hardening_progress, inspect_live_fleet_baton,
     inspect_pending_ingest_bite, load_crate_hardening_ledger, load_verification_gate_receipt,
     save_crate_hardening_ledger, save_verification_gate_receipt, set_baton_clean_baseline_verified,
+};
+use craft_rig::container_diet::{
+    build_clippy_invocations_for_manifest, detect_orphan_zero_dep_package_lock,
+    is_heavy_git_ui_manifest, order_manifests_heavy_git_last, prune_disposable_caches,
+    read_linux_memory_and_cgroup_headroom,
 };
 use craft_rig::cruncher_and_scheduler::{
     DEFAULT_MARATHON_TARGET_SECS, GreenWitnessInputs, MarathonDirective, PriorityStageInputs,
@@ -36,12 +41,17 @@ use craft_rig::sha256::{merkle_tree_hex, sha256_hex};
 use std::collections::{BTreeMap, BTreeSet};
 use std::env;
 use std::fs;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Command, ExitCode};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::process::{Command, ExitCode, Stdio};
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 fn session_epoch_file() -> PathBuf {
     env::temp_dir().join("craftrig_turn_start.epoch")
+}
+
+fn gate_scratch_target_dir() -> PathBuf {
+    env::temp_dir().join("craftrig-gate-target")
 }
 
 fn now_unix_secs() -> u64 {
@@ -88,7 +98,7 @@ fn walk_workspace_files(
         };
         if matches!(
             name,
-            ".git" | "target" | "node_modules" | ".aistudio" | "craft-rig"
+            ".git" | "target" | ".craftrig-target" | "node_modules" | ".aistudio" | "craft-rig"
         ) {
             continue;
         }
@@ -107,25 +117,34 @@ fn walk_workspace_files(
     }
 }
 
-fn detect_total_and_available_ram_mib() -> (f64, f64) {
-    let mut total_mib = 4096.0_f64;
-    let mut avail_mib = 3200.0_f64;
-    if let Ok(meminfo) = fs::read_to_string("/proc/meminfo") {
-        for line in meminfo.lines() {
-            if let Some(rest) = line.strip_prefix("MemTotal:") {
-                let digits: String = rest.chars().filter(|c| c.is_ascii_digit()).collect();
-                if let Ok(kb) = digits.parse::<f64>() {
-                    total_mib = (kb / 1024.0).max(512.0);
-                }
-            } else if let Some(rest) = line.strip_prefix("MemAvailable:") {
-                let digits: String = rest.chars().filter(|c| c.is_ascii_digit()).collect();
-                if let Ok(kb) = digits.parse::<f64>() {
-                    avail_mib = (kb / 1024.0).max(128.0);
-                }
-            }
+fn build_combined_seal_merkle(
+    repo_root: &Path,
+    cfg: &CraftRigRepoConfig,
+    rs_digests: &BTreeMap<String, String>,
+) -> String {
+    let mut combined = rs_digests.clone();
+    let mut extra_ancillary: Vec<String> = vec![
+        "Cargo.lock".to_string(),
+        "apps/vectracraft-gpui/Cargo.lock".to_string(),
+        "src-tauri/Cargo.lock".to_string(),
+        "research/vectracraft-causal-lab/Cargo.lock".to_string(),
+        "deny.toml".to_string(),
+        "vectracraft-mono/deny.toml".to_string(),
+        ".cargo/config.toml".to_string(),
+        "package.json".to_string(),
+        "package-lock.json".to_string(),
+    ];
+    extra_ancillary.extend(cfg.required_compile_manifests.iter().cloned());
+    extra_ancillary.extend(cfg.required_node_verifiers.iter().cloned());
+    extra_ancillary.extend(cfg.oracle_anchor_files.iter().cloned());
+
+    for rel in extra_ancillary {
+        let p = repo_root.join(&rel);
+        if let Ok(bytes) = fs::read(&p) {
+            combined.insert(rel, sha256_hex(&bytes));
         }
     }
-    (total_mib, avail_mib)
+    merkle_tree_hex(&combined)
 }
 
 fn parse_target_secs(args: &[String]) -> u64 {
@@ -146,174 +165,324 @@ fn pick_largest_monolith_hint(backlog: &[(String, usize, usize)]) -> Option<Stri
         .map(|(path, lines, _)| format!("{path} ({lines}L)"))
 }
 
-fn run_subprocess_gate(
+/// Executes a gate subprocess with **unbuffered live output** (`Stdio::inherit()`) and
+/// container-safe low-RAM Cargo profile variables so foreground shell calls never buffer-stall.
+fn run_streaming_subprocess_gate(
     repo_root: &Path,
     gate_label: &str,
     program: &str,
-    cmd_args: &[&str],
+    cmd_args: &[String],
     target_dir: Option<&Path>,
 ) -> Result<(), String> {
+    let mem_before = read_linux_memory_and_cgroup_headroom();
     println!(
-        "  [GATE] {gate_label} -> `{program} {}`",
+        "  [GATE START] {gate_label} | MemAvail={:.0} MiB | Shmem={:.0} MiB -> `{program} {}`",
+        mem_before.effective_avail_mib,
+        mem_before.shmem_mib,
         cmd_args.join(" ")
     );
+    let _ = io::stdout().flush();
+
+    let started = Instant::now();
     let mut cmd = Command::new(program);
-    cmd.current_dir(repo_root).args(cmd_args);
+    cmd.current_dir(repo_root)
+        .args(cmd_args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::inherit())
+        .stderr(Stdio::inherit());
+
     if let Some(tdir) = target_dir {
         cmd.env("CARGO_INCREMENTAL", "0")
             .env("CARGO_BUILD_JOBS", "1")
+            .env("CARGO_NET_GIT_FETCH_WITH_CLI", "true")
+            .env("CARGO_PROFILE_DEV_DEBUG", "line-tables-only")
+            .env("CARGO_PROFILE_TEST_DEBUG", "line-tables-only")
             .env("CARGO_TARGET_DIR", tdir);
     }
-    let output = cmd
-        .output()
+
+    let status = cmd
+        .status()
         .map_err(|e| format!("{gate_label}: failed spawning `{program}`: {e}"))?;
-    if !output.status.success() {
-        let stdout_s = String::from_utf8_lossy(&output.stdout);
-        let stderr_s = String::from_utf8_lossy(&output.stderr);
-        let combined = format!("{stdout_s}\n{stderr_s}");
-        let tail: Vec<&str> = combined.lines().rev().take(35).collect();
-        let mut msg = format!("{gate_label} FAILED (status={}):\n", output.status);
-        for line in tail.into_iter().rev() {
-            msg.push_str("    ");
-            msg.push_str(line);
-            msg.push('\n');
-        }
-        return Err(msg);
+
+    let elapsed = started.elapsed().as_secs();
+    let mem_after = read_linux_memory_and_cgroup_headroom();
+    if !status.success() {
+        let _ = io::stdout().flush();
+        let _ = io::stderr().flush();
+        return Err(format!(
+            "{gate_label} FAILED after {elapsed}s (status={status}, MemAvail={:.0} MiB, Shmem={:.0} MiB)",
+            mem_after.effective_avail_mib, mem_after.shmem_mib
+        ));
     }
+
+    println!(
+        "  [GATE PASS]  {gate_label} ({elapsed}s | MemAvail={:.0} MiB | Shmem={:.0} MiB)",
+        mem_after.effective_avail_mib, mem_after.shmem_mib
+    );
+    let _ = io::stdout().flush();
     Ok(())
+}
+
+struct GateRunOptions<'a> {
+    seal_merkle: &'a str,
+    receipt_path: &'a Path,
+    force_fresh: bool,
+    only_step_filter: Option<&'a str>,
+}
+
+fn record_step_checkpoint(
+    receipt_path: &Path,
+    rec: &mut VerificationGateReceipt,
+    step_id: &str,
+) -> Result<(), String> {
+    if !rec.completed_gate_steps.iter().any(|s| s == step_id) {
+        rec.completed_gate_steps.push(step_id.to_string());
+    }
+    save_verification_gate_receipt(receipt_path, rec)
 }
 
 fn execute_full_compile_and_ci_gates(
     repo_root: &Path,
     cfg: &CraftRigRepoConfig,
-) -> Result<(usize, bool, usize), String> {
-    let gate_target = env::temp_dir().join("craftrig-gate-target");
-    let _ = fs::remove_dir_all(&gate_target);
+    opts: &GateRunOptions<'_>,
+) -> Result<VerificationGateReceipt, String> {
+    let gate_target = gate_scratch_target_dir();
+    // Sweep stale build scratch and `.crate` download tarballs up front (keeping `git/db` intact!).
+    let _ = prune_disposable_caches(repo_root, &gate_target, false, false);
 
+    let prior = if opts.force_fresh {
+        None
+    } else {
+        load_verification_gate_receipt(opts.receipt_path)
+    };
+    let reusable: BTreeSet<String> = prior
+        .as_ref()
+        .map(|r| r.reusable_steps_for_merkle(opts.seal_merkle))
+        .unwrap_or_default()
+        .into_iter()
+        .collect();
+
+    let mut rec = VerificationGateReceipt {
+        verified_tree_merkle_sha256: String::new(),
+        in_progress_tree_merkle_sha256: opts.seal_merkle.to_string(),
+        completed_gate_steps: reusable.iter().cloned().collect(),
+        checked_manifests_count: 0,
+        cargo_deny_verified: false,
+        node_verifiers_count: 0,
+    };
+
+    let ordered_manifests =
+        order_manifests_heavy_git_last(repo_root, &cfg.required_compile_manifests);
     let mut checked_manifests = 0_usize;
-    for manifest_rel in &cfg.required_compile_manifests {
+    let mut ran_heavy_git_manifest = false;
+
+    for manifest_rel in &ordered_manifests {
         let manifest_full = repo_root.join(manifest_rel);
         if !manifest_full.exists() {
             continue;
         }
         checked_manifests += 1;
-        run_subprocess_gate(
+        let step_id = format!("manifest:{manifest_rel}");
+        if let Some(filt) = opts.only_step_filter
+            && !step_id.contains(filt)
+        {
+            continue;
+        }
+        if reusable.contains(&step_id) && opts.only_step_filter.is_none() {
+            println!(
+                "  [SKIP-CHECKPOINTED] {step_id} already verified at current workspace Merkle"
+            );
+            continue;
+        }
+
+        let fmt_args = vec![
+            "fmt".to_string(),
+            "--manifest-path".to_string(),
+            manifest_rel.clone(),
+            "--all".to_string(),
+            "--".to_string(),
+            "--check".to_string(),
+        ];
+        run_streaming_subprocess_gate(
             repo_root,
             &format!("rustfmt ({manifest_rel})"),
             "cargo",
-            &[
-                "fmt",
-                "--manifest-path",
-                manifest_rel,
-                "--all",
-                "--",
-                "--check",
-            ],
+            &fmt_args,
             None,
         )?;
-        let clippy_res = run_subprocess_gate(
-            repo_root,
-            &format!("clippy-all-targets ({manifest_rel})"),
-            "cargo",
-            &[
-                "clippy",
-                "--locked",
-                "--manifest-path",
-                manifest_rel,
-                "--all-targets",
-                "--",
-                "-D",
-                "warnings",
-                "-A",
-                "clippy::needless_range_loop",
-                "-A",
-                "clippy::too_many_arguments",
-                "-A",
-                "clippy::type_complexity",
-                "-A",
-                "clippy::if_same_then_else",
-            ],
-            Some(&gate_target),
-        );
-        let _ = fs::remove_dir_all(&gate_target);
-        clippy_res?;
+
+        let invocations = build_clippy_invocations_for_manifest(repo_root, manifest_rel);
+        let mut step_result = Ok(());
+        for (label, clippy_args) in &invocations {
+            if let Err(err) = run_streaming_subprocess_gate(
+                repo_root,
+                label,
+                "cargo",
+                clippy_args,
+                Some(&gate_target),
+            ) {
+                step_result = Err(err);
+                break;
+            }
+        }
+
+        let is_heavy_git = is_heavy_git_ui_manifest(repo_root, manifest_rel);
+        if is_heavy_git {
+            ran_heavy_git_manifest = true;
+        }
+        // Always wipe `/tmp/craftrig-gate-target` + `.crate` tarballs after each manifest!
+        let _ = prune_disposable_caches(repo_root, &gate_target, false, false);
+        step_result?;
+
+        rec.checked_manifests_count = checked_manifests;
+        record_step_checkpoint(opts.receipt_path, &mut rec, &step_id)?;
     }
 
-    if repo_root.join("vectracraft-mono/Cargo.toml").exists() {
-        let ffi_res = run_subprocess_gate(
-            repo_root,
-            "plugin-ffi isolation (vectracraft-mono)",
-            "cargo",
-            &[
-                "check",
-                "--locked",
-                "-p",
-                "vectracraft-mono",
-                "--lib",
-                "--no-default-features",
-                "--features",
-                "plugin-ffi",
-            ],
-            Some(&gate_target),
-        );
-        let _ = fs::remove_dir_all(&gate_target);
-        ffi_res?;
-    }
-
-    let mut cargo_deny_verified = false;
-    if cfg.require_cargo_deny {
-        let deny_installed = Command::new("cargo")
-            .args(["deny", "--version"])
-            .output()
-            .map(|o| o.status.success())
-            .unwrap_or(false);
-        if deny_installed {
-            if repo_root.join("deny.toml").exists() {
-                run_subprocess_gate(
-                    repo_root,
-                    "cargo-deny (root deny.toml)",
-                    "cargo",
-                    &["deny", "check"],
-                    None,
-                )?;
-            }
-            if repo_root.join("vectracraft-mono/deny.toml").exists() {
-                run_subprocess_gate(
-                    repo_root,
-                    "cargo-deny (vectracraft-mono/deny.toml)",
-                    "cargo",
-                    &[
-                        "deny",
-                        "--manifest-path",
-                        "vectracraft-mono/Cargo.toml",
-                        "check",
-                    ],
-                    None,
-                )?;
-            }
-            cargo_deny_verified = true;
-        } else {
+    // Reclaim the 1.1 GiB bare Zed `git/db` packfile once all heavy-git manifests have completed!
+    if ran_heavy_git_manifest {
+        let purge_rep = prune_disposable_caches(repo_root, &gate_target, true, false);
+        if purge_rep.removed_git_db {
             println!(
-                "  [WARN] `cargo-deny` binary not installed on this runner; skipping live `cargo deny check`."
+                "  [DIET] Purged `$CARGO_HOME/git/db` after heavy Git UI verification to reclaim Shmem"
             );
         }
     }
 
-    let mut node_count = 0_usize;
-    for script_rel in &cfg.required_node_verifiers {
-        if repo_root.join(script_rel).exists() {
-            run_subprocess_gate(
-                repo_root,
-                &format!("node verifier ({script_rel})"),
-                "node",
-                &[script_rel.as_str()],
-                None,
-            )?;
-            node_count += 1;
+    if repo_root.join("vectracraft-mono/Cargo.toml").exists() {
+        let ffi_step = "ffi:vectracraft-mono";
+        let run_ffi = opts
+            .only_step_filter
+            .is_none_or(|filt| ffi_step.contains(filt));
+        if run_ffi {
+            if reusable.contains(ffi_step) && opts.only_step_filter.is_none() {
+                println!(
+                    "  [SKIP-CHECKPOINTED] {ffi_step} already verified at current workspace Merkle"
+                );
+            } else {
+                let ffi_args = vec![
+                    "check".to_string(),
+                    "--locked".to_string(),
+                    "-p".to_string(),
+                    "vectracraft-mono".to_string(),
+                    "--lib".to_string(),
+                    "--no-default-features".to_string(),
+                    "--features".to_string(),
+                    "plugin-ffi".to_string(),
+                ];
+                let ffi_res = run_streaming_subprocess_gate(
+                    repo_root,
+                    "plugin-ffi isolation (vectracraft-mono)",
+                    "cargo",
+                    &ffi_args,
+                    Some(&gate_target),
+                );
+                let _ = prune_disposable_caches(repo_root, &gate_target, false, false);
+                ffi_res?;
+                record_step_checkpoint(opts.receipt_path, &mut rec, ffi_step)?;
+            }
         }
     }
 
-    Ok((checked_manifests, cargo_deny_verified, node_count))
+    let mut cargo_deny_verified = false;
+    if cfg.require_cargo_deny {
+        let deny_step = "cargo-deny";
+        let run_deny = opts
+            .only_step_filter
+            .is_none_or(|filt| deny_step.contains(filt));
+        if run_deny {
+            let deny_installed = Command::new("cargo")
+                .args(["deny", "--version"])
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status()
+                .map(|s| s.success())
+                .unwrap_or(false);
+            if deny_installed {
+                if reusable.contains(deny_step) && opts.only_step_filter.is_none() {
+                    println!(
+                        "  [SKIP-CHECKPOINTED] {deny_step} already verified at current workspace Merkle"
+                    );
+                    cargo_deny_verified = true;
+                } else {
+                    if repo_root.join("deny.toml").exists() {
+                        run_streaming_subprocess_gate(
+                            repo_root,
+                            "cargo-deny (root deny.toml)",
+                            "cargo",
+                            &["deny".to_string(), "check".to_string()],
+                            None,
+                        )?;
+                    }
+                    if repo_root.join("vectracraft-mono/deny.toml").exists() {
+                        run_streaming_subprocess_gate(
+                            repo_root,
+                            "cargo-deny (vectracraft-mono/deny.toml)",
+                            "cargo",
+                            &[
+                                "deny".to_string(),
+                                "--manifest-path".to_string(),
+                                "vectracraft-mono/Cargo.toml".to_string(),
+                                "check".to_string(),
+                            ],
+                            None,
+                        )?;
+                    }
+                    cargo_deny_verified = true;
+                    rec.cargo_deny_verified = true;
+                    record_step_checkpoint(opts.receipt_path, &mut rec, deny_step)?;
+                }
+            } else {
+                println!(
+                    "  [WARN] `cargo-deny` binary not installed on this runner; skipping live `cargo deny check`."
+                );
+            }
+        }
+    }
+
+    let mut node_count = 0_usize;
+    let node_step = "node-verifiers";
+    let run_node = opts
+        .only_step_filter
+        .is_none_or(|filt| node_step.contains(filt));
+    if run_node {
+        if reusable.contains(node_step) && opts.only_step_filter.is_none() {
+            for script_rel in &cfg.required_node_verifiers {
+                if repo_root.join(script_rel).exists() {
+                    node_count += 1;
+                }
+            }
+            println!(
+                "  [SKIP-CHECKPOINTED] {node_step} ({node_count} script(s)) already verified at current workspace Merkle"
+            );
+        } else {
+            for script_rel in &cfg.required_node_verifiers {
+                if repo_root.join(script_rel).exists() {
+                    run_streaming_subprocess_gate(
+                        repo_root,
+                        &format!("node verifier ({script_rel})"),
+                        "node",
+                        std::slice::from_ref(script_rel),
+                        None,
+                    )?;
+                    node_count += 1;
+                }
+            }
+            rec.node_verifiers_count = node_count;
+            record_step_checkpoint(opts.receipt_path, &mut rec, node_step)?;
+        }
+    }
+
+    rec.checked_manifests_count = checked_manifests;
+    rec.cargo_deny_verified = cargo_deny_verified;
+    rec.node_verifiers_count = node_count;
+
+    // Only seal `verified_tree_merkle_sha256` when the complete unfiltered suite passed!
+    if opts.only_step_filter.is_none() {
+        rec.verified_tree_merkle_sha256 = opts.seal_merkle.to_string();
+        save_verification_gate_receipt(opts.receipt_path, &rec)?;
+    }
+
+    Ok(rec)
 }
 
 fn print_marathon_banner_and_menu(
@@ -361,10 +530,10 @@ fn print_marathon_banner_and_menu(
             free_ram_mib_rounded,
         } => {
             println!(
-                "MARATHON PACING  : YIELD_LOW_RAM_SAFETY (MemAvailable={free_ram_mib_rounded} MiB < 1800 MiB floor)"
+                "MARATHON PACING  : YIELD_LOW_RAM_SAFETY (EffectiveAvail={free_ram_mib_rounded} MiB < 1800 MiB floor)"
             );
             println!(
-                "AGENT DIRECTIVE  : Purge `/tmp/*-target`, checkpoint cleanly, and present Menu [1]..[4] to the user."
+                "AGENT DIRECTIVE  : Run `craft-rig prune-caches --purge-git-db`, checkpoint cleanly, and present Menu [1]..[4]."
             );
         }
         MarathonDirective::YieldConvergedGreen { elapsed_secs } => {
@@ -403,6 +572,25 @@ fn main() -> ExitCode {
     let target_secs = parse_target_secs(&args);
     let repo_root = env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
 
+    if cmd == "prune-caches" {
+        let purge_git = args.iter().any(|a| a == "--purge-git-db");
+        let fix_locks = args.iter().any(|a| a == "--fix-lockfiles");
+        let rep =
+            prune_disposable_caches(&repo_root, &gate_scratch_target_dir(), purge_git, fix_locks);
+        let mem = read_linux_memory_and_cgroup_headroom();
+        println!(
+            "CRAFT-RIG v0.5 CACHE DIET COMPLETE: gate_target_removed={} | registry_cache_removed={} | git_db_removed={} | orphan_package_lock_removed={} | MemAvail={:.0}/{:.0} MiB (Shmem={:.0} MiB)",
+            rep.removed_gate_target,
+            rep.removed_registry_cache,
+            rep.removed_git_db,
+            rep.removed_orphan_package_lock,
+            mem.effective_avail_mib,
+            mem.total_mib,
+            mem.shmem_mib
+        );
+        return ExitCode::SUCCESS;
+    }
+
     if cmd == "migrate-brand" {
         let plan_rel = args
             .windows(2)
@@ -429,7 +617,7 @@ fn main() -> ExitCode {
                 println!(
                     "========================================================================"
                 );
-                println!("CRAFT-RIG v0.4 ATOMIC BRAND & CRYPTOGRAPHIC HASH-CHAIN MIGRATION GREEN!");
+                println!("CRAFT-RIG v0.5 ATOMIC BRAND & CRYPTOGRAPHIC HASH-CHAIN MIGRATION GREEN!");
                 println!(
                     "  moved_paths={} | rewritten_files={} | governance_files={} | resorted_lockfiles={}",
                     rec.moved_paths,
@@ -467,7 +655,7 @@ fn main() -> ExitCode {
         match reseal_workspace_hash_chains(&repo_root, mono_dir, &baseline_rel, "STATE.json") {
             Ok((sm_cnt, st_cnt)) => {
                 println!(
-                    "CRAFT-RIG v0.4 RESEAL-HASHES GREEN: SOURCE-SHA256.json entries={sm_cnt} | STATE.json hashes={st_cnt}"
+                    "CRAFT-RIG v0.5 RESEAL-HASHES GREEN: SOURCE-SHA256.json entries={sm_cnt} | STATE.json hashes={st_cnt}"
                 );
                 return ExitCode::SUCCESS;
             }
@@ -481,7 +669,7 @@ fn main() -> ExitCode {
     if cmd == "session-start" {
         let started = reset_session_clock();
         println!(
-            "CRAFT-RIG v0.4 MARATHON CLOCK STARTED at epoch={started} (target duty cycle = {} minutes; do NOT yield early before {}m unless ConvergedGreen!)",
+            "CRAFT-RIG v0.5 MARATHON CLOCK STARTED at epoch={started} (target duty cycle = {} minutes; do NOT yield early before {}m unless ConvergedGreen!)",
             target_secs / 60,
             target_secs / 60
         );
@@ -585,7 +773,7 @@ fn main() -> ExitCode {
             &ledger,
         );
         println!(
-            "CRAFT-RIG v0.4 CRATE HARDENING RECORDED: `{target_crate}` -> {} ({done}/{total} crates hardened at HEAD; next={:?})",
+            "CRAFT-RIG v0.5 CRATE HARDENING RECORDED: `{target_crate}` -> {} ({done}/{total} crates hardened at HEAD; next={:?})",
             &crate_sha[..16],
             next_c
         );
@@ -606,12 +794,17 @@ fn main() -> ExitCode {
         }
     }
 
-    let discipline_rep = audit_workspace_against_discipline(
+    let mut discipline_rep = audit_workspace_against_discipline(
         &cfg.discipline_cartridge,
         &all_rel_paths,
         &scanned_only,
         &state_ledgers,
     );
+    if let Some(orphan_lock_msg) = detect_orphan_zero_dep_package_lock(&repo_root) {
+        discipline_rep
+            .forbidden_file_hits
+            .push(("package-lock.json".to_string(), orphan_lock_msg));
+    }
 
     let staged_set: BTreeSet<String> = cfg
         .staged_doorknobs
@@ -652,14 +845,15 @@ fn main() -> ExitCode {
     };
 
     let tree_merkle = merkle_tree_hex(&file_digests);
+    let seal_merkle = build_combined_seal_merkle(&repo_root, &cfg, &file_digests);
     let existing_receipt = load_verification_gate_receipt(&gate_receipt_path);
     let unverified_seal_reason = check_release_seal_freshness(
         existing_receipt.as_ref(),
-        &tree_merkle,
+        &seal_merkle,
         baton_snap.clean_baseline_green_gate_verified,
     );
 
-    let (ram_total_mib, ram_avail_mib) = detect_total_and_available_ram_mib();
+    let mem_tel = read_linux_memory_and_cgroup_headroom();
     let elapsed_secs = read_or_init_elapsed_secs();
     let hard_web_violations =
         spoke_rep.hard_ceiling_violations.len() + spoke_rep.sideways_spoke_imports.len();
@@ -675,22 +869,27 @@ fn main() -> ExitCode {
         next_hard_card: baton_snap.next_hard_card.clone(),
         dead_candidates: dead_candidates.len(),
         unverified_seal_reason: unverified_seal_reason.clone(),
-        container_ram_mib: ram_total_mib,
+        container_ram_mib: mem_tel.total_mib,
     });
 
-    let marathon_dir =
-        evaluate_marathon_pacing(elapsed_secs, target_secs, ram_avail_mib, &priority_stage);
+    let marathon_dir = evaluate_marathon_pacing(
+        elapsed_secs,
+        target_secs,
+        mem_tel.effective_avail_mib,
+        &priority_stage,
+    );
 
     match cmd {
         "optimal-batches" => {
             let (b_e, c_e) =
-                optimal_tier_batch_size(0.96, 45.0, 6.0, 0.05, 1100.0, 45.0, ram_total_mib);
+                optimal_tier_batch_size(0.96, 45.0, 6.0, 0.05, 1100.0, 45.0, mem_tel.total_mib);
             let (b_m, c_m) =
-                optimal_tier_batch_size(0.84, 45.0, 18.0, 4.5, 1300.0, 220.0, ram_total_mib);
+                optimal_tier_batch_size(0.84, 45.0, 18.0, 4.5, 1300.0, 220.0, mem_tel.total_mib);
             let (b_h, c_h) =
-                optimal_tier_batch_size(0.45, 45.0, 60.0, 35.0, 1650.0, 450.0, ram_total_mib);
+                optimal_tier_batch_size(0.45, 45.0, 60.0, 35.0, 1650.0, 450.0, mem_tel.total_mib);
             println!(
-                "CRAFT-RIG BATCH SCHEDULE (MemTotal={ram_total_mib:.0} MiB, MemAvailable={ram_avail_mib:.0} MiB): Easy={b_e} ({c_e:.1}s/card) | Medium={b_m} ({c_m:.1}s/card) | Hard={b_h} ({c_h:.1}s/card, singleton locked)"
+                "CRAFT-RIG BATCH SCHEDULE (MemTotal={:.0} MiB, EffectiveAvail={:.0} MiB, Shmem={:.0} MiB): Easy={b_e} ({c_e:.1}s/card) | Medium={b_m} ({c_m:.1}s/card) | Hard={b_h} ({c_h:.1}s/card, singleton locked)",
+                mem_tel.total_mib, mem_tel.effective_avail_mib, mem_tel.shmem_mib
             );
             ExitCode::SUCCESS
         }
@@ -741,7 +940,7 @@ fn main() -> ExitCode {
         }
         "audit-tidy" => {
             println!(
-                "CRAFT-RIG v0.4 TIDY & ANTI-WEB REPORT ({}): {} .rs files ({total_lines} lines)",
+                "CRAFT-RIG v0.5 TIDY & ANTI-WEB REPORT ({}): {} .rs files ({total_lines} lines)",
                 cfg.project_name,
                 scanned_only.len()
             );
@@ -786,6 +985,12 @@ fn main() -> ExitCode {
         }
         "verify-green" => {
             let static_only = args.iter().any(|a| a == "--static-only");
+            let force_fresh = args.iter().any(|a| a == "--fresh");
+            let only_step_filter = args
+                .windows(2)
+                .find(|w| w[0] == "--only-step")
+                .map(|w| w[1].as_str());
+
             let mut oracle_buf = Vec::new();
             for rel in &cfg.oracle_anchor_files {
                 let p = repo_root.join(rel);
@@ -819,35 +1024,39 @@ fn main() -> ExitCode {
 
             if !static_only {
                 println!(
-                    "CRAFT-RIG v0.4 RUNNING FULL MULTI-MANIFEST COMPILE, GPUI, TAURI, CARGO-DENY & NODE REFEREE..."
+                    "CRAFT-RIG v0.5 STREAMING MULTI-MANIFEST COMPILE & INCREMENTAL CI REFEREE (heavy-git-last, debug=line-tables-only/false)..."
                 );
-                let (checked_manifests, deny_ok, node_cnt) =
-                    match execute_full_compile_and_ci_gates(&repo_root, &cfg) {
-                        Ok(res) => res,
-                        Err(gate_err) => {
-                            eprintln!("VERIFY_GREEN_REJECTED (compile/CI referee): {gate_err}");
-                            return ExitCode::from(1);
-                        }
-                    };
-                let _ = set_baton_clean_baseline_verified(&baton_path, true);
-                let receipt = VerificationGateReceipt {
-                    verified_tree_merkle_sha256: tree_merkle.clone(),
-                    checked_manifests_count: checked_manifests,
-                    cargo_deny_verified: deny_ok,
-                    node_verifiers_count: node_cnt,
+                let _ = io::stdout().flush();
+                let opts = GateRunOptions {
+                    seal_merkle: &seal_merkle,
+                    receipt_path: &gate_receipt_path,
+                    force_fresh,
+                    only_step_filter,
                 };
-                if let Err(e) = save_verification_gate_receipt(&gate_receipt_path, &receipt) {
-                    eprintln!("failed writing VERIFICATION_GATE_RECEIPT.json: {e}");
-                    return ExitCode::from(1);
+                match execute_full_compile_and_ci_gates(&repo_root, &cfg, &opts) {
+                    Ok(_) => {
+                        if only_step_filter.is_none() {
+                            let _ = set_baton_clean_baseline_verified(&baton_path, true);
+                        }
+                    }
+                    Err(gate_err) => {
+                        eprintln!("VERIFY_GREEN_REJECTED (compile/CI referee): {gate_err}");
+                        return ExitCode::from(1);
+                    }
                 }
             }
 
             println!("{witness}");
-            let post_stage = RigStageSummary::ConvergedGreen;
+            let post_mem = read_linux_memory_and_cgroup_headroom();
+            let post_stage = if only_step_filter.is_some() {
+                priority_stage
+            } else {
+                RigStageSummary::ConvergedGreen
+            };
             let post_dir = evaluate_marathon_pacing(
                 read_or_init_elapsed_secs(),
                 target_secs,
-                ram_avail_mib,
+                post_mem.effective_avail_mib,
                 &post_stage,
             );
             print_marathon_banner_and_menu(
@@ -863,12 +1072,24 @@ fn main() -> ExitCode {
         _ => {
             println!("========================================================================");
             println!(
-                "CRAFT-RIG v0.4 STATUS : project=`{}` | cartridge=`{}` | files={} ({total_lines} lines) | MemAvail={ram_avail_mib:.0}/{ram_total_mib:.0} MiB",
+                "CRAFT-RIG v0.5 STATUS : project=`{}` | cartridge=`{}` | files={} ({total_lines} lines)",
                 cfg.project_name,
                 cfg.discipline_cartridge.profile_id,
                 scanned_only.len()
             );
-            println!("TREE MERKLE SHA  : {}", &tree_merkle[..32]);
+            println!(
+                "CONTAINER RAM    : EffectiveAvail={:.0}/{:.0} MiB | ProcAvail={:.0} MiB | Shmem(tmpfs)={:.0} MiB | CgroupRem={:?}",
+                mem_tel.effective_avail_mib,
+                mem_tel.total_mib,
+                mem_tel.proc_avail_mib,
+                mem_tel.shmem_mib,
+                mem_tel.cgroup_headroom_mib.map(|m| m as usize)
+            );
+            println!(
+                "SEAL MERKLE SHA  : {} (rs_tree={})",
+                &seal_merkle[..24],
+                &tree_merkle[..16]
+            );
             println!(
                 "DISCIPLINE       : violations={} (forbidden_files={}, banned_tokens={}, layer_breaches={}, usurped_human_gates={})",
                 discipline_rep.total_violations(),

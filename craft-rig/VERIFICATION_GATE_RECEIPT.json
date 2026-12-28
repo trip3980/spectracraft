@@ -1,0 +1,9 @@
+{
+  "schema_version": 2,
+  "verified_tree_merkle_sha256": "",
+  "in_progress_tree_merkle_sha256": "2bb3afe200c6878d81038e0522b038232479c5449967f712bac79784d2bbcb88",
+  "completed_gate_steps": ["cargo-deny", "ffi:vectracraft-mono", "manifest:Cargo.toml", "manifest:craft-rig/Cargo.toml", "manifest:research/vectracraft-causal-lab/Cargo.toml", "node-verifiers", "manifest:src-tauri/Cargo.toml"],
+  "checked_manifests_count": 4,
+  "cargo_deny_verified": false,
+  "node_verifiers_count": 0
+}
