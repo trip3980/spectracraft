@@ -1442,7 +1442,7 @@ mod v07_tests {
 
     #[test]
     fn v07_stale_pkgconfig_shim_detector_and_single_stage_clock_budget_are_enforced() {
-        assert_eq!(SINGLE_STAGE_SANDBOX_TARGET_SECS, 22 * 60);
+        assert_eq!(SINGLE_STAGE_SANDBOX_TARGET_SECS, 55 * 60);
 
         let tmp = std::env::temp_dir().join(format!("craftrig_v07_shim_{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);

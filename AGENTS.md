@@ -2,12 +2,12 @@
 
 This repository separates **Universal Epistemic Convergence Logic** ([`craft-rig/DOCTRINE.md`](./craft-rig/DOCTRINE.md)) from **Creator Engineering & Licensing Discipline** ([`DISCIPLINE.md`](./DISCIPLINE.md), [`LICENSE`](./LICENSE), [`LICENSE-COMMERCIAL.md`](./LICENSE-COMMERCIAL.md), and [`craft-rig.json`](./craft-rig.json)). Every model vendor (Google AI, OpenAI Codex/ChatGPT, xAI Grok, DeepSeek, local Rust agents) reads this single root contract.
 
-## 1. Mandatory Startup & 45-Minute Marathon Sequence
+## 1. Mandatory Startup & 55-Minute Multi-Phase Marathon Sequence
 
 1. Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` once at the start of every turn.
 2. Read [`DISCIPLINE.md`](./DISCIPLINE.md), [`craft-rig/DOCTRINE.md`](./craft-rig/DOCTRINE.md), [`.agents/AGENTS.md`](./.agents/AGENTS.md), and [`STATE.json`](./STATE.json).
 3. Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- status` (`< 50 ms`).
-4. **Single-Stage Marathon Auto-Chaining & Mandatory Post-Pass Recommendation (`1 Stage Per Turn; Bite Size != Session Length`)**: Dedicate each turn strictly to **one complete stage** rather than stopping after a single `35–60`-second bite or quick status check. Keep each individual compile/edit bite small (`<= 3–4` files persisted to disk before compiling, deleting `/tmp/*-target` in the same shell call so container RAM stays `< 2.2 GiB`), and loop consecutive bites inside that single stage until **100% of that stage reaches `0`**—or `craft-rig status` prints `YIELD_CLEAN_CHECKPOINT`, `YIELD_LOW_RAM_SAFETY` (`< 1800 MiB`), or `YIELD_CONVERGED_GREEN_SINGLE_STAGE_COMPLETE`. At the end of **every** completed pass or `YIELD` boundary, present the `[1]..[6]` single-stage Prompt Menu **and always highlight CraftRig's concrete `Recommended Next Stage: [Slot N]` with a 1-line live rationale**.
+4. **55-Minute Multi-Phase Marathon Auto-Chaining & Mandatory Post-Pass Recommendation (`Bite Size != Session Length`)**: Utilize the full `55`-minute session budget (`SINGLE_STAGE_SANDBOX_TARGET_SECS = 55 * 60`). Keep each individual compile/edit bite small (`<= 3–4` files persisted to disk before compiling, deleting `/tmp/*-target` in the same shell call so container RAM stays `< 2.2 GiB`), and automatically chain consecutive bites and advance into the next queued phase whenever a phase completes while `< 47` minutes have elapsed (reserving the final `~8` minutes for `craft-rig verify-green` and scoreboard seal) and `EffectiveAvail >= 1800 MiB`. At the end of every turn, seal `CRAFT_RIG_CONVERGED_GREEN`, present the `[1]..[6]` Prompt Menu, **and always highlight CraftRig's concrete `Recommended Next Stage: [Slot N]` with a 1-line live rationale**.
 
 ## 2. Local CraftRig Binding Table for VectraCraft VX
 

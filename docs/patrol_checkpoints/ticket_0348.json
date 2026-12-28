@@ -1,0 +1,19 @@
+{
+  "ticket_seq": 348,
+  "nonce": "9368d52b76f5b38d",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "research/vectracraft-causal-lab/tests/rosetta_204_multirate_stress.rs",
+      "file_sha256": "6188955b92f267c873b9b1f830111b80df9a18243f15fd6789826693245568c5",
+      "block_index": 3,
+      "verified_anchors": [
+        "id: \"fender_telecaster_52_bridge_baseplate\",",
+        "id: \"rickenbacker_4001_horseshoe_bass\",",
+        "#[path = \"rosetta_204_families_late/mod.rs\"]"
+      ],
+      "audit_note": "Block 3 of rosetta_204_multirate_stress.rs verified: Family 5 ElectricGuitarsAndBasses 26-specimen Zollner/Lemme pickup RLC priors and out-of-line rosetta_204_families_late wiring remain intact.",
+      "findings": []
+    }
+  ]
+}

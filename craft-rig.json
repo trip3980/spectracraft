@@ -35,6 +35,7 @@
     "crates/vc-instruments",
     "crates/vx-workstation-spine",
     "crates/vx-stage-sync",
+    "crates/vx-stage-player",
     "vectracraft-mono",
     "apps/vectracraft-gpui",
     "src-tauri",
@@ -49,7 +50,8 @@
     "crates/vc-reperform/ -> extern crate gpui",
     "crates/vc-instruments/ -> gpui::",
     "crates/vx-workstation-spine/ -> gpui::",
-    "crates/vx-stage-sync/ -> gpui::"
+    "crates/vx-stage-sync/ -> gpui::",
+    "crates/vx-stage-player/ -> gpui::"
   ],
   "human_sensory_gates": [
     "v18_human_listening"
@@ -71,11 +73,13 @@
     "path:research/vectracraft-causal-lab/",
     "path:crates/vc-instruments/src/book_priors/",
     "path:crates/vc-instruments/src/acoustics_physics.rs",
+    "path:crates/vc-instruments/src/acoustics_preamp_and_loudness.rs",
     "path:crates/vc-instruments/src/studio_catalog.rs",
     "path:crates/vc-reperform/src/string_state.rs",
     "path:crates/vc-reperform/src/vector_bezier.rs",
     "path:crates/vx-workstation-spine/",
     "path:crates/vx-stage-sync/",
+    "path:crates/vx-stage-player/",
     "path:vectracraft-mono/src/",
     "scale_invariant_window_size_sec",
     "frequency_from_wavelength_hz",
@@ -93,12 +97,20 @@
     "apps/vectracraft-gpui/src/inspector.rs": 1440,
     "apps/vectracraft-gpui/src/inspector_pro_spokes.rs": 1445,
     "crates/vc-codec/src/wave_image_mount.rs": 1410,
+    "crates/vc-instruments/src/acoustics_physics.rs": 1425,
+    "crates/vc-qa/src/source_qualification/campaign.rs": 1434,
     "crates/vc-qa/src/source_qualification/scorer.rs": 1468,
+    "crates/vc-reperform/src/equal_depth_canvas.rs": 1425,
+    "research/vectracraft-causal-lab/src/equal_depth_canvas.rs": 1425,
+    "research/vectracraft-causal-lab/tests/rosetta_204_multirate_stress.rs": 1420,
     "src-tauri/src/lib.rs": 1440,
     "src-tauri/src/tauri_render_and_export_commands.rs": 1365,
+    "vectracraft-mono/src/app_jobs.rs": 1350,
     "vectracraft-mono/src/capture.rs": 1460,
     "vectracraft-mono/src/pipeline.rs": 1445,
-    "vectracraft-mono/src/plugin_host.rs": 1460
+    "vectracraft-mono/src/plugin_host.rs": 1460,
+    "vectracraft-mono/src/reperform/pitched_analyzer.rs": 1450,
+    "vectracraft-mono/src/session_ledger.rs": 1475
   },
   "enforced_doorknobs": [
     "load_settings(",

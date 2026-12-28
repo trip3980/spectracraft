@@ -1088,8 +1088,8 @@ pub fn mint_machine_green_witness_v06(
 
 /// Preserved `45-minute` constant for `v0.2..v0.6` unit-test compatibility.
 pub const DEFAULT_MARATHON_TARGET_SECS: u64 = 45 * 60;
-/// `v0.7+` token-safe single-stage CLI duty cycle (`22 minutes`) preventing `1h+` context token exhaustion!
-pub const SINGLE_STAGE_SANDBOX_TARGET_SECS: u64 = 22 * 60;
+/// Full `55-minute` marathon session clock budget (`3,300 seconds`) supporting multi-phase auto-chaining.
+pub const SINGLE_STAGE_SANDBOX_TARGET_SECS: u64 = 55 * 60;
 pub const MIN_AUTO_CHAIN_FREE_RAM_MIB: f64 = 1800.0;
 
 #[derive(Clone, PartialEq, Eq, Debug)]

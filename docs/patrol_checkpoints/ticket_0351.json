@@ -1,0 +1,55 @@
+{
+  "ticket_seq": 351,
+  "nonce": "32edaa93b44922d0",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vx-stage-player/src/multiformat_io.rs",
+      "file_sha256": "fb8ce28a99357d51b19a2ebaa7865c014e1294e8a2e765125150fccd7d06b96b",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn encode_stereo_flac_lossless(interleaved_lr: &[f32], sample_rate_hz: u32) -> Vec<u8> {",
+        "pub fn encode_stereo_ogg_lossless(interleaved_lr: &[f32], sample_rate_hz: u32) -> Vec<u8> {",
+        "pub fn encode_stereo_mp3_320kbps_48khz(interleaved_lr: &[f32]) -> Vec<u8> {"
+      ],
+      "audit_note": "Block 1 of multiformat_io.rs verified: RFC 9639 FLAC, RFC 3533 Ogg audio, ISO/IEC 11172-3 320 kbps MP3 Layer III, and unified export_player_audio_in_format avoid unchecked indexing.",
+      "findings": []
+    },
+    {
+      "file": "crates/vx-stage-player/src/multiformat_io.rs",
+      "file_sha256": "fb8ce28a99357d51b19a2ebaa7865c014e1294e8a2e765125150fccd7d06b96b",
+      "block_index": 2,
+      "verified_anchors": [
+        "bezier_u1: 0.25,",
+        "pub fn run_unified_player_self_verification() -> Result<(), PlayerError> {",
+        "app.step_audio_block(&mut audio_buf)?;"
+      ],
+      "audit_note": "Block 2 of multiformat_io.rs verified: 4-hour synthetic VXS fixture builder and run_unified_player_self_verification validate 21 exact rates, zero-blur theme tokens, and 6-channel rendering.",
+      "findings": []
+    },
+    {
+      "file": "crates/vx-stage-player/src/native_ui.rs",
+      "file_sha256": "41b7724acf47f70c290a886e51eb999ca934edeaa4faeb2c04e323cf91abb28e",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub struct NativeVxPlayerApp<S: ByteSource> {",
+        "pub fn new_idle(player: VxStagePlayer<S>) -> Self {",
+        "pub fn build_top_cascading_menubar(&self) -> Vec<(TopMenuCategory, Vec<CascadingMenuEntry>)> {"
+      ],
+      "audit_note": "Block 0 of native_ui.rs verified: NativeVxPlayerApp idle constructor, WAV/VXS loader, recent-media cap, and Media/Playback/Audio cascading menu builders preserve clean idle defaults.",
+      "findings": []
+    },
+    {
+      "file": "crates/vx-stage-player/src/native_ui.rs",
+      "file_sha256": "41b7724acf47f70c290a886e51eb999ca934edeaa4faeb2c04e323cf91abb28e",
+      "block_index": 1,
+      "verified_anchors": [
+        "submenu_id: TopSubmenuId::AudioVisualizations,",
+        "pub fn handle_control_action(&mut self, action: PlayerControlId) -> Result<(), PlayerError> {",
+        "pub fn render_native_ui<B: RustUiBackend>(&self, backend: &mut B) {"
+      ],
+      "audit_note": "Block 1 of native_ui.rs verified: Tools/View/Help menu builders, handle_control_action state transitions, and step_audio_block gain/mute guards operate without unwraps.",
+      "findings": []
+    }
+  ]
+}

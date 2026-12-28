@@ -1,0 +1,55 @@
+{
+  "ticket_seq": 353,
+  "nonce": "0408406f59ab5910",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vx-stage-player/src/turnkey_and_bwf.rs",
+      "file_sha256": "a793f467cfc55438a978e2aa35e831ab1a26b692769abdbb576eadf7bff14a25",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn generate_tauri_v2_turnkey_config_json(version: &str) -> String {",
+        "pub fn export_standalone_player_from_desktop_app(",
+        "pub fn export_theatrical_bwf_rf64_wav<S, W>("
+      ],
+      "audit_note": "Block 0 of turnkey_and_bwf.rs verified: Phase 1 desktop bundle exporter, Apple UTI, Windows HKCU registry, Linux XDG MIME manifest generators, and BWF/RF64 header writer pass audit.",
+      "findings": []
+    },
+    {
+      "file": "crates/vx-stage-player/src/turnkey_and_bwf.rs",
+      "file_sha256": "a793f467cfc55438a978e2aa35e831ab1a26b692769abdbb576eadf7bff14a25",
+      "block_index": 1,
+      "verified_anchors": [
+        "player.render_interleaved_block(&mut float_buf[..sample_count])?;",
+        "if promote_rf64 {",
+        "pub fn inspect_bwf_rf64_wav_header<S: ByteSource + ?Sized>("
+      ],
+      "audit_note": "Block 1 of turnkey_and_bwf.rs verified: 24-bit PCM chunk encoder, automatic >4 GiB RF64 ds64 promotion, and checked-arithmetic BWF/RF64 header inspector avoid integer overflow.",
+      "findings": []
+    },
+    {
+      "file": "crates/vx-stage-player/src/vxs_engine.rs",
+      "file_sha256": "9df257b773342aa9305e150893aa693269b34dadc2eadaff7b38d1bf8c04b45f",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub enum SpeakerLayout {",
+        "pub struct LinkwitzRiley4Crossover {",
+        "pub struct VectorGestureEvent {"
+      ],
+      "audit_note": "Block 0 of vxs_engine.rs verified: 5 room speaker layouts, 70 Hz LR4 zero-phase crossover, 3D cardioid power panning, bounded 18-step causal Bezier solver, and 19-mode voice setup pass audit.",
+      "findings": []
+    },
+    {
+      "file": "crates/vx-stage-player/src/vxs_engine.rs",
+      "file_sha256": "9df257b773342aa9305e150893aa693269b34dadc2eadaff7b38d1bf8c04b45f",
+      "block_index": 1,
+      "verified_anchors": [
+        "let body_poles_hz = [195.0, 480.0, 1150.0];",
+        "pub fn write_vxs_container(",
+        "pub fn read_vxs_manifest<S: ByteSource + ?Sized>(src: &S) -> Result<VxsManifest, PlayerError> {"
+      ],
+      "audit_note": "Block 1 of vxs_engine.rs verified: Nyquist-guarded modal resonator, fixed-pole broadband body filter, bounded 10-second tile writer, and lightweight VXS manifest reader enforce hard caps.",
+      "findings": []
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "ticket_seq": 357,
+  "nonce": "7921b0d5763d3124",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "vectracraft-mono/src/reperform/pitched_note_segmentation.rs",
+      "file_sha256": "d726a4701824fd0ff979c25206a6c0c3aaba4d15fe798c5793b2b142b7c9f125",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub(super) struct PitchedNoteSegmentationCtx<'a> {",
+        "pub(super) fn smooth_contour_and_segment_pitched_notes(",
+        "calibrate_sustained_level_steps(&note, &raw_levels[a..b], rate, kind)"
+      ],
+      "audit_note": "Block 0 of pitched_note_segmentation.rs verified: subharmonic blip smoothing, boundary glitch filtering, periodic cancellation check, plateau/attack note cuts, and repick detection pass audit.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/session_ledger_tests.rs",
+      "file_sha256": "482a9f76b45be074d0c0c266f8370729eb6d4cc99b8b450204f2b913055aa941",
+      "block_index": 0,
+      "verified_anchors": [
+        "fn unified_ledger_uses_1_based_head_generation_and_all_or_nothing_restore() {",
+        "fn a05_symlinked_temp_root_succeeds_while_symlink_escape_outside_workdir_is_rejected() {",
+        "fn a17_eviction_deletes_only_unreferenced_files_preserves_shared_cues_and_bounds_tombstones() {"
+      ],
+      "audit_note": "Block 0 of session_ledger_tests.rs verified: out-of-line tests validate 1-based head_generation, A07 off-lock corrupt WAV rejection, A05 symlink escape containment, and A17 shared-cue LRU retention.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/session_ledger.rs",
+      "file_sha256": "ee22597437ffacff11584c94b5a1048cc92a9f5b18f3bdedddd98853ccfab9dc",
+      "block_index": 0,
+      "verified_anchors": [
+        "struct StreamingSha256 {",
+        "pub struct RevisionLedgerError {",
+        "pub fn rel_inside_dir(base: &Path, target: &Path) -> Option<String> {"
+      ],
+      "audit_note": "Block 0 of session_ledger.rs verified: bounded file reader, streaming SHA-256 digest, typed RevisionLedgerError codes, and canonicalized symlink-confined path helpers pass audit.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/session_ledger.rs",
+      "file_sha256": "ee22597437ffacff11584c94b5a1048cc92a9f5b18f3bdedddd98853ccfab9dc",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub struct PreparedSessionRestore {",
+        "pub struct RevisionLedger {",
+        "fn cleanup_unreferenced_paths(&self, candidates: &[PathBuf]) {"
+      ],
+      "audit_note": "Block 1 of session_ledger.rs verified: 3-phase PreparedSessionRestore off-lock validator, LedgerRollbackPoint snapshots, and reference-counted work_dir file cleanup pass audit.",
+      "findings": []
+    }
+  ]
+}

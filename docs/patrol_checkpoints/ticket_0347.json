@@ -1,0 +1,55 @@
+{
+  "ticket_seq": 347,
+  "nonce": "fa42e091320f24b6",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "research/vectracraft-causal-lab/tests/rosetta_204_family4_plucked/mod.rs",
+      "file_sha256": "29b4f2a559ddb9098a7458658786240cd926b5b2aa75cdef8297429cc452bad7",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub(super) const FAMILY_4_PRIORS: &[RosettaPriorView<'static>] = &[",
+        "id: \"torres_1888_se114_classical\",",
+        "fn unit05_family4_plucked_multirate_stress() -> Result<(), String> {"
+      ],
+      "audit_note": "Extracted Unit 05 Family 4 AcousticAndWorldPluckedStrings 28-specimen multi-rate stress leaf spoke verified: all 28 Fletcher stiff-string priors and impulsive-decay valley-excess contract assertions execute cleanly.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/tests/rosetta_204_multirate_stress.rs",
+      "file_sha256": "6188955b92f267c873b9b1f830111b80df9a18243f15fd6789826693245568c5",
+      "block_index": 0,
+      "verified_anchors": [
+        "const STUDIO_RATES_FULL: [u32; 12] = [",
+        "fn synthesize_physical_probe(",
+        "fn run_family_multirate_stress("
+      ],
+      "audit_note": "Block 0 of rosetta_204_multirate_stress.rs verified: deterministic XorShift64 PRNG, FNV-1a specimen seeder, physical probe synthesizer, and SCV2 multi-rate roundtrip and subnormal auditor remain intact.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/tests/rosetta_204_multirate_stress.rs",
+      "file_sha256": "6188955b92f267c873b9b1f830111b80df9a18243f15fd6789826693245568c5",
+      "block_index": 1,
+      "verified_anchors": [
+        "fn unit01_tick_grid_and_scaffolding_smoke() -> Result<(), String> {",
+        "const FAMILY_1_PRIORS: &[RosettaPriorView<'static>] = &[",
+        "fn unit02_family1_pianos_multirate_stress() -> Result<(), String> {"
+      ],
+      "audit_note": "Block 1 of rosetta_204_multirate_stress.rs verified: 56.448 MHz LCM tick grid exact-divisibility smoke test, 18-specimen GrandAndUprightPianos Family 1 priors, Bosendorfer C0 16.35 Hz edge check, and Family 2 electromechanical start remain intact.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/tests/rosetta_204_multirate_stress.rs",
+      "file_sha256": "6188955b92f267c873b9b1f830111b80df9a18243f15fd6789826693245568c5",
+      "block_index": 2,
+      "verified_anchors": [
+        "fn unit03_family2_keys_multirate_stress() -> Result<(), String> {",
+        "const FAMILY_3_PRIORS: &[RosettaPriorView<'static>] = &[",
+        "#[path = \"rosetta_204_family4_plucked/mod.rs\"]"
+      ],
+      "audit_note": "Block 2 of rosetta_204_multirate_stress.rs verified: Family 2 keys multi-rate stress test, 22-specimen BowedStrings Family 3 Helmholtz stick-slip multi-rate test, and out-of-line rosetta_204_family4_plucked leaf spoke wiring remain clean.",
+      "findings": []
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "ticket_seq": 356,
+  "nonce": "35d0251e5134b81f",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "vectracraft-mono/src/app_jobs.rs",
+      "file_sha256": "933a892b29fe1c9dc128499871c2cf52bd55536beb9ecc365e1c76b4c006c45d",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub struct JobError {",
+        "pub enum JobRequest {",
+        "pub struct JobRunner {"
+      ],
+      "audit_note": "Block 0 of app_jobs.rs verified: owned Send+Sync JobError, OverviewVisual max_hz sanitizer, coalescing lane keys, and bounded multi-worker JobRunner constructor pass audit.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/app_jobs.rs",
+      "file_sha256": "933a892b29fe1c9dc128499871c2cf52bd55536beb9ecc365e1c76b4c006c45d",
+      "block_index": 1,
+      "verified_anchors": [
+        "if self.worker_count == 0 {",
+        "pub fn cancel_all_pending(&self) {",
+        "pub fn execute_job(req: JobRequest) -> Option<JobOutcome> {"
+      ],
+      "audit_note": "Block 1 of app_jobs.rs verified: bounded queue eviction emits terminal cancellation outcomes, cancel_all_pending signals active workers, and catch_unwind guards worker panics.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/app_jobs.rs",
+      "file_sha256": "933a892b29fe1c9dc128499871c2cf52bd55536beb9ecc365e1c76b4c006c45d",
+      "block_index": 2,
+      "verified_anchors": [
+        "match load_validated_wav_artifact_with_inspection(&path, artifact_id) {",
+        "let safe_max_hz = sanitize_overview_max_hz(max_hz, artifact.sample_rate);",
+        "fn execute_dry_job("
+      ],
+      "audit_note": "Block 2 of app_jobs.rs verified: LoadWav, RegionEdit, PostDry HDR solidification, PrewarmVectorStems, OverviewVisual, SpectrogramTile, and DryRegen re-check cancellation before and after DSP.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/app_jobs.rs",
+      "file_sha256": "933a892b29fe1c9dc128499871c2cf52bd55536beb9ecc365e1c76b4c006c45d",
+      "block_index": 3,
+      "verified_anchors": [
+        "woke_cb.fetch_add(1, Ordering::SeqCst);",
+        "fn overview_visual_per_artifact_coalescing_and_terminal_cancellation_outcomes() {",
+        "mod app_jobs_tests;"
+      ],
+      "audit_note": "Block 3 of app_jobs.rs verified: tile cancellation wakeup tests, per-artifact overview coalescing assertions, and out-of-line app_jobs_tests module binding pass audit.",
+      "findings": []
+    }
+  ]
+}

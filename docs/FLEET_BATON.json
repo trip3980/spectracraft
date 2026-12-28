@@ -1,8 +1,8 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "updated_at": "2026-12-28T12:38:45.000Z",
-  "last_ticket_seq": 343,
+  "updated_at": "2026-12-28T14:30:06.345Z",
+  "last_ticket_seq": 359,
   "post_v4_initial_patrol_complete": true,
   "clean_baseline_green_gate_verified": true,
   "active_ticket": null,
@@ -1911,8 +1911,8 @@
     },
     "crates/vc-instruments/src/acoustics_physics.rs": {
       "role": "production_module",
-      "lines": 1699,
-      "sha256": "8fa80ddd5068de4536d46b5f5a2c5792edb30ca53f667d6e3cb945221a9e1da6",
+      "lines": 1413,
+      "sha256": "f1c1cb4e50e9dae81fb776fa6796090afa40edb35eafc24890787e7283990616",
       "blocks": [
         {
           "block_index": 0,
@@ -1953,7 +1953,7 @@
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1600,
+          "end_line": 1413,
           "patrolled": true,
           "anchors": [
             "for_source",
@@ -1961,17 +1961,6 @@
             "synthesize_onset_transient"
           ],
           "note": "Verified verbatim Stage-1 spoke-split block 3 (crates/vc-instruments/src/acoustics_physics.rs L1201..1600, anchors: for_source, process_inplace, synthesize_onset_transient): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
-        },
-        {
-          "block_index": 4,
-          "start_line": 1601,
-          "end_line": 1699,
-          "patrolled": true,
-          "anchors": [
-            "quantize_i24_tpdf",
-            "tests"
-          ],
-          "note": "Verified verbatim Stage-1 spoke-split block 4 (crates/vc-instruments/src/acoustics_physics.rs L1601..1687, anchors: quantize_i24_tpdf, tests): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
         }
       ]
     },
@@ -2003,6 +1992,25 @@
             "SourceRegenKind"
           ],
           "note": "Verified verbatim Stage-1 spoke-split block 1 (crates/vc-instruments/src/acoustics_physics/tests.rs L401..410, anchors: ModalBodyResonator, for_source, SourceRegenKind): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
+        }
+      ]
+    },
+    "crates/vc-instruments/src/acoustics_preamp_and_loudness.rs": {
+      "role": "production_module",
+      "lines": 296,
+      "sha256": "7ba4d15303d9a44260020e528ce3729ff1fbb4aba39bf6d0d5fe464930643b14",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 296,
+          "patrolled": true,
+          "anchors": [
+            "pub struct PreampStage {",
+            "pub fn measure_loudness_bs1770(channels: &[&[f32]], rate: u32) -> LoudnessMetrics {",
+            "pub fn quantize_i24_tpdf(samples: &[f32], seed: u64) -> Vec<i32> {"
+          ],
+          "note": "Block 0 of acoustics_preamp_and_loudness.rs verified: 2x oversampled PreampStage, 8-tap sinc 4x true-peak, ITU-R BS.1770-4 gated loudness, and 24-bit TPDF dither clamp all non-finite inputs cleanly."
         }
       ]
     },
@@ -2910,6 +2918,25 @@
         }
       ]
     },
+    "crates/vc-qa/src/source_qualification/campaign_evidence_and_matrix.rs": {
+      "role": "production_module",
+      "lines": 305,
+      "sha256": "584715d9b2b101d06d35c627c3c3eb61bd52c839145e88d34de03a2053ccec6f",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 305,
+          "patrolled": true,
+          "anchors": [
+            "pub fn package_qualification_evidence_with_backend_and_placement(",
+            "pub fn build_coverage_matrix(manifest_path: &Path) -> Result<serde_json::Value> {",
+            "pub fn generate_coverage_matrix_file("
+          ],
+          "note": "Extracted qualification evidence packager and 138-source coverage matrix generator leaf spoke verified: deterministic SHA-256 evidence manifests, non-redistributed recording hashes, and atomic coverage-matrix writes route cleanly."
+        }
+      ]
+    },
     "crates/vc-qa/src/source_qualification/campaign_tests.rs": {
       "role": "production_module",
       "lines": 276,
@@ -2931,8 +2958,8 @@
     },
     "crates/vc-qa/src/source_qualification/campaign.rs": {
       "role": "production_module",
-      "lines": 1719,
-      "sha256": "932ba80e88988d346c6838a7b4e91fbae74d28a9b68c209a8a9495201ff17dd0",
+      "lines": 1429,
+      "sha256": "a7e338c94ee302b53456d25e3de59566634fb3900d0b23869d093d59e05b0f03",
       "blocks": [
         {
           "block_index": 0,
@@ -2973,7 +3000,7 @@
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1600,
+          "end_line": 1429,
           "patrolled": true,
           "anchors": [
             "let source_cap = super::capability::source_analysis_capability(source_entry);",
@@ -2981,18 +3008,6 @@
             "let audio_identical = cmp.legacy_dry == cmp.current_dry;"
           ],
           "note": "Verified post-fix block 3 of crates/vc-qa/src/source_qualification/campaign.rs: routing comparison, manifest runners, and report writers remain panic-free with zero unwrap/expect."
-        },
-        {
-          "block_index": 4,
-          "start_line": 1601,
-          "end_line": 1719,
-          "patrolled": true,
-          "anchors": [
-            "pub fn build_coverage_matrix(manifest_path: &Path) -> Result<serde_json::Value> {",
-            "let manifest: QualificationManifest =",
-            "serde_json::from_str(&std::fs::read_to_string(manifest_path)?)?;"
-          ],
-          "note": "Verified post-fix block 4 of crates/vc-qa/src/source_qualification/campaign.rs: build_coverage_matrix and campaign tests module linkage pass cleanly."
         }
       ]
     },
@@ -3337,10 +3352,29 @@
         }
       ]
     },
+    "crates/vc-reperform/src/equal_depth_canvas_tests.rs": {
+      "role": "production_module",
+      "lines": 299,
+      "sha256": "7c7ceb9f7a4fa422fe9398a7411e79a5ecceae7bc5c30bb4a1edca269a3a80e8",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 299,
+          "patrolled": true,
+          "anchors": [
+            "fn synthesize_piano_like_16bit(",
+            "fn law49_prenormalized_16bit_imposter_quantum_step_and_hiss_suppression() {",
+            "fn adversarial_equal_depth_canvas_rejects_nan_config_bad_wav_and_unbounded_sr() {"
+          ],
+          "note": "Extracted Law 49 Equal-Depth Studio-Canvas test leaf spoke verified: 16-bit imposter quantum lattice test, gate-immune pre-roll and continuous sawtooth fidelity tests, and NaN/unbounded-sample-rate adversarial tests all pass with zero behavior changes."
+        }
+      ]
+    },
     "crates/vc-reperform/src/equal_depth_canvas.rs": {
       "role": "production_module",
-      "lines": 1715,
-      "sha256": "20487b2e02d794bab6df8daa5107b2c3341eee508875f22609d86e1ed8830e49",
+      "lines": 1418,
+      "sha256": "45d5f327261cac9649cdd5c8a445f31b0b22c85b449323ee475b0e607d5baff8",
       "blocks": [
         {
           "block_index": 0,
@@ -3348,11 +3382,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "if !(1..=64).contains(&channels) {",
-            "if !matches!((sub_fmt, bps), (1, 16) | (1, 24) | (1, 32) | (3, 32)) {",
-            "if samples.is_empty() || !ac_peak.is_finite() || ac_peak <= 1.0e-15 {"
+            "pub fn fft_radix2_eq(re: &mut [f64], im: &mut [f64], inverse: bool) {",
+            "pub fn decode_universal_wav_bytes(",
+            "pub fn detect_true_quantization_bits("
           ],
-          "note": "Verified equal_depth_canvas.rs lines 1..400: WAV decoder validates channels and format before allocation, TPDF encoder caps RIFF frames and clamps sr, and quantization detector rejects non-finite ac_peak."
+          "note": "Block 0 of equal_depth_canvas.rs verified: radix-2 FFT, RIFF/EXTENSIBLE WAV decoder with channel and frame-size overflow guards, 24-bit TPDF encoder, and Law 49.1 coarse quantum-lattice imposter detector remain bit-exact."
         },
         {
           "block_index": 1,
@@ -3360,11 +3394,11 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "let flush_sub = |v: f64| {",
-            "let safe_target_lufs = if config.target_lufs.is_finite() {",
-            "let mut applied_lift_db = gain_lufs_db.min(gain_peak_cap_db).clamp(-96.0, 96.0);"
+            "pub fn measure_active_k_loudness_lufs(channels: &[Vec<f64>], onset_frame: usize, sr: u32) -> f64 {",
+            "pub struct EqualDepthZoneReceipt {",
+            "pub fn rerecord_to_equal_depth_studio_canvas("
           ],
-          "note": "Verified equal_depth_canvas.rs lines 401..800: K-weighted biquad flushes subnormals/non-finite states, EqualDepthConfig thresholds are finite-sanitized, and DC/onset loops clamp extreme finite inputs."
+          "note": "Block 1 of equal_depth_canvas.rs verified: sample-rate-adapting BS.1770-4 K-weighted loudness with subnormal flush, NaN-guarded EqualDepthConfig clamps, un-gated DC bias estimator, and gate-immune onset detector remain intact."
         },
         {
           "block_index": 2,
@@ -3372,35 +3406,23 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
+            "let mut spec_re = vec![[0.0_f64; EQ_NUM_BINS]; num_hops];",
             "let needed_peel_db = (boosted_floor_dbfs - safe_clean_floor_dbfs).max(0.0);",
-            "let g_floor = 10.0_f64.powf(-72.0 * peel_rho / 20.0);",
             "let mut out_re = vec![[0.0_f64; EQ_NUM_BINS]; num_hops];"
           ],
-          "note": "Verified equal_depth_canvas.rs lines 801..1200: 4x-COLA STFT floor peeling, transient shield, and phasor de-gritting consume sanitized safe_clean_floor_dbfs and bounded gains."
+          "note": "Block 2 of equal_depth_canvas.rs verified: 4x-COLA Sine-window transform, Rayleigh Q_1/3 and upper-band phase-jitter noise floor paths, self-scaling peel rho, second-order phase-acceleration coherence gate, and complex phasor de-gritting remain intact."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1600,
+          "end_line": 1418,
           "patrolled": true,
           "anchors": [
-            "let ceil_lin = 10.0_f64.powf(safe_peak_ceiling_dbfs / 20.0);",
-            "let safe_gap = gap_frames.min(max_gap);",
-            "let total_len = take_frames"
+            "pub fn apply_dynamic_velocity_blend(",
+            "pub fn build_locked_two_take_ab_wav_24bit(",
+            "#[path = \"equal_depth_canvas_tests.rs\"]"
           ],
-          "note": "Verified equal_depth_canvas.rs lines 1201..1600: peak ceiling trim uses safe_peak_ceiling_dbfs, velocity blend sanitizes non-finite gain/samples, and two-take A/B builder caps gap_frames and total_len against OOM."
-        },
-        {
-          "block_index": 4,
-          "start_line": 1601,
-          "end_line": 1715,
-          "patrolled": true,
-          "anchors": [
-            "fn adversarial_equal_depth_canvas_rejects_nan_config_bad_wav_and_unbounded_sr() {",
-            "assert!(decode_universal_wav_bytes(&bad_wav, None).is_err());",
-            "assert!(res.out_channels[0].iter().all(|v| v.is_finite()));"
-          ],
-          "note": "Verified equal_depth_canvas.rs lines 1601..1715: Law 49 convergence test and new adversarial_equal_depth_canvas test pass with zero warnings."
+          "note": "Block 3 of equal_depth_canvas.rs verified: inverse FFT overlap-add synthesis, anti-clip peak trim, EqualDepthZoneReceipt assembly, finite-clamped dynamic velocity blend, locked two-take 24-bit A/B exporter, and out-of-line test spoke wiring are clean."
         }
       ]
     },
@@ -4234,6 +4256,321 @@
         }
       ]
     },
+    "crates/vx-stage-player/src/emblem_and_theme.rs": {
+      "role": "production_module",
+      "lines": 431,
+      "sha256": "7676625a416439935a9b953268c3d953b7084644469938e6eb6dabe2bc06e2b7",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub const PLAYER_APP_NAME: &str = \"VectraCraft VX Player\";",
+            "pub struct WarmClusterSolidTheme {",
+            "pub fn encode_rgba_png(width: u32, height: u32, rgba: &[u8]) -> Result<Vec<u8>, PlayerError> {"
+          ],
+          "note": "Block 0 of emblem_and_theme.rs verified: WarmClusterSolidTheme solid tokens (uses_backdrop_blur = false), checked RLE base64 emblem decoding, and RFC 2083 RGBA PNG chunk writer avoid overflows."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 431,
+          "patrolled": true,
+          "anchors": [
+            "png.extend_from_slice(b\"\\x89PNG\\r\\n\\x1a\\n\");",
+            "pub fn header_emblem_png_bytes() -> Result<Vec<u8>, PlayerError> {",
+            "pub fn header_emblem_data_uri() -> Result<String, PlayerError> {"
+          ],
+          "note": "Block 1 of emblem_and_theme.rs verified: PNG IHDR/IDAT/IEND framing and header/ribbon emblem helper functions return typed PlayerError results."
+        }
+      ]
+    },
+    "crates/vx-stage-player/src/lib.rs": {
+      "role": "production_module",
+      "lines": 240,
+      "sha256": "97904ac55c7649ba3bfff3b941e502eae6ecca614b78011ddfbc414d1fd508aa",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 240,
+          "patrolled": true,
+          "anchors": [
+            "#![forbid(unsafe_code)]",
+            "pub const FLICKS_PER_SECOND: u64 = 705_600_000;",
+            "pub trait ByteSource {"
+          ],
+          "note": "Block 0 of vx-stage-player lib.rs verified: forbid(unsafe_code), strict Clippy unwrap/panic denies, hostile-input safety constants, ByteSource random-access trait, and checked ByteCursor bounds are intact."
+        }
+      ]
+    },
+    "crates/vx-stage-player/src/menus_and_modals.rs": {
+      "role": "production_module",
+      "lines": 870,
+      "sha256": "1370908158a254c44a62ea423fa7fed73be69972cd68fc94d9a476bf47546571",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub enum TopMenuCategory {",
+            "pub const fn evaluate_player_clickwrap_eula_gate(",
+            "pub enum CascadingMenuEntry {"
+          ],
+          "note": "Block 0 of menus_and_modals.rs verified: 6-category TopMenuCategory, 7-format AudioExportFormat, ClickwrapEulaGateDecision, JSON-RPC encoderCraft submitter, and M3U8 playlist writer are safe."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 800,
+          "patrolled": true,
+          "anchors": [
+            "pub enum SyncDisplayMode {",
+            "pub struct CapillaryMeterBank {",
+            "pub fn build_modal_document(&self, dialog: PlayerModalDialog) -> PlayerModalDocument {"
+          ],
+          "note": "Block 1 of menus_and_modals.rs verified: CapillaryMeterBank 12-channel attack/release follower, HeadlessUiCommandRecorder hit-testing, and PlayerModalDialog builders avoid panics."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 870,
+          "patrolled": true,
+          "anchors": [
+            "\"Active Media\"",
+            "PlayerModalDialog::LegalVcsalAndEulaNotices => PlayerModalDocument {",
+            "PlayerModalDialog::AboutVectraCraftVxPlayer => PlayerModalDocument {"
+          ],
+          "note": "Block 2 of menus_and_modals.rs verified: Studio Integration, Legal VCSAL-1.0 / EULA Notices, and About VectraCraft VX Player modal metadata mirror workstation anchors."
+        }
+      ]
+    },
+    "crates/vx-stage-player/src/multiformat_io.rs": {
+      "role": "production_module",
+      "lines": 871,
+      "sha256": "fb8ce28a99357d51b19a2ebaa7865c014e1294e8a2e765125150fccd7d06b96b",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub fn import_simple_audio_bytes(raw: &[u8]) -> Result<SimpleImportedAsset, PlayerError> {",
+            "pub fn encode_stereo_wav_24bit(",
+            "pub fn encode_stereo_aiff_24bit(interleaved_lr: &[f32], sample_rate_hz: u32) -> Vec<u8> {"
+          ],
+          "note": "Block 0 of multiformat_io.rs verified: RIFF/RF64/VXD1/VXS hostile-input byte importer, 24-bit WAV encoder, 24-bit AIFF encoder, and FLAC CRC8/CRC16 helpers enforce checked bounds."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 800,
+          "patrolled": true,
+          "anchors": [
+            "pub fn encode_stereo_flac_lossless(interleaved_lr: &[f32], sample_rate_hz: u32) -> Vec<u8> {",
+            "pub fn encode_stereo_ogg_lossless(interleaved_lr: &[f32], sample_rate_hz: u32) -> Vec<u8> {",
+            "pub fn encode_stereo_mp3_320kbps_48khz(interleaved_lr: &[f32]) -> Vec<u8> {"
+          ],
+          "note": "Block 1 of multiformat_io.rs verified: RFC 9639 FLAC, RFC 3533 Ogg audio, ISO/IEC 11172-3 320 kbps MP3 Layer III, and unified export_player_audio_in_format avoid unchecked indexing."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 871,
+          "patrolled": true,
+          "anchors": [
+            "bezier_u1: 0.25,",
+            "pub fn run_unified_player_self_verification() -> Result<(), PlayerError> {",
+            "app.step_audio_block(&mut audio_buf)?;"
+          ],
+          "note": "Block 2 of multiformat_io.rs verified: 4-hour synthetic VXS fixture builder and run_unified_player_self_verification validate 21 exact rates, zero-blur theme tokens, and 6-channel rendering."
+        }
+      ]
+    },
+    "crates/vx-stage-player/src/native_ui.rs": {
+      "role": "production_module",
+      "lines": 1149,
+      "sha256": "41b7724acf47f70c290a886e51eb999ca934edeaa4faeb2c04e323cf91abb28e",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub struct NativeVxPlayerApp<S: ByteSource> {",
+            "pub fn new_idle(player: VxStagePlayer<S>) -> Self {",
+            "pub fn build_top_cascading_menubar(&self) -> Vec<(TopMenuCategory, Vec<CascadingMenuEntry>)> {"
+          ],
+          "note": "Block 0 of native_ui.rs verified: NativeVxPlayerApp idle constructor, WAV/VXS loader, recent-media cap, and Media/Playback/Audio cascading menu builders preserve clean idle defaults."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 800,
+          "patrolled": true,
+          "anchors": [
+            "submenu_id: TopSubmenuId::AudioVisualizations,",
+            "pub fn handle_control_action(&mut self, action: PlayerControlId) -> Result<(), PlayerError> {",
+            "pub fn render_native_ui<B: RustUiBackend>(&self, backend: &mut B) {"
+          ],
+          "note": "Block 1 of native_ui.rs verified: Tools/View/Help menu builders, handle_control_action state transitions, and step_audio_block gain/mute guards operate without unwraps."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 1149,
+          "patrolled": true,
+          "anchors": [
+            "for cat in TopMenuCategory::ALL {",
+            "\"Drop audio file here or choose Media -> Open File...\",",
+            "if let Some(dialog) = self.active_modal {"
+          ],
+          "note": "Block 2 of native_ui.rs verified: solid ArtCraft stage renderer, 6-category top menubar hit boxes, channel meters, seek bar, cascading flyouts, and modal overlay operate cleanly."
+        }
+      ]
+    },
+    "crates/vx-stage-player/src/sync_and_ltc.rs": {
+      "role": "production_module",
+      "lines": 1142,
+      "sha256": "683326998808b51815c3eb97b1e711821d492ea3d461dd7a15cbb955c1e1f64b",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub const LTC_SYNC_FORWARD_LSB_FIRST: u16 = 0xBFFC;",
+            "pub struct FrameRateSpec {",
+            "pub struct SmpteTimecode {"
+          ],
+          "note": "Block 0 of sync_and_ltc.rs verified: 21 exact rational cinema/PAL/HFR/240Hz rates in 705,600,000 Hz Flicks and SMPTE drop-frame arithmetic guard zero denominators without panics."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 800,
+          "patrolled": true,
+          "anchors": [
+            "pub fn encode_ltc_80bit(&self, rate: FrameRateSpec) -> Result<u128, SyncError> {",
+            "pub struct LtcBiphaseEncoder {",
+            "pub struct LtcBiphaseDecoder {"
+          ],
+          "note": "Block 1 of sync_and_ltc.rs verified: 80-bit SMPTE ST 12-1 / PAL / ST 12-3 LTC packer, biphase parity correction, and Manchester waveform encoder/decoder avoid unchecked operations."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 1142,
+          "patrolled": true,
+          "anchors": [
+            "pub enum TvRefreshCadence {",
+            "pub fn negotiate_display_sync(",
+            "pub struct VxStageSyncClock {"
+          ],
+          "note": "Block 2 of sync_and_ltc.rs verified: 120Hz/240Hz QMS-VRR cadence negotiator, HDMI eARC delay clamping, critically damped zero-warble PLL clock, and monotonic VFR PTS table mapper pass audit."
+        }
+      ]
+    },
+    "crates/vx-stage-player/src/turnkey_and_bwf.rs": {
+      "role": "production_module",
+      "lines": 566,
+      "sha256": "a793f467cfc55438a978e2aa35e831ab1a26b692769abdbb576eadf7bff14a25",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub fn generate_tauri_v2_turnkey_config_json(version: &str) -> String {",
+            "pub fn export_standalone_player_from_desktop_app(",
+            "pub fn export_theatrical_bwf_rf64_wav<S, W>("
+          ],
+          "note": "Block 0 of turnkey_and_bwf.rs verified: Phase 1 desktop bundle exporter, Apple UTI, Windows HKCU registry, Linux XDG MIME manifest generators, and BWF/RF64 header writer pass audit."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 566,
+          "patrolled": true,
+          "anchors": [
+            "player.render_interleaved_block(&mut float_buf[..sample_count])?;",
+            "if promote_rf64 {",
+            "pub fn inspect_bwf_rf64_wav_header<S: ByteSource + ?Sized>("
+          ],
+          "note": "Block 1 of turnkey_and_bwf.rs verified: 24-bit PCM chunk encoder, automatic >4 GiB RF64 ds64 promotion, and checked-arithmetic BWF/RF64 header inspector avoid integer overflow."
+        }
+      ]
+    },
+    "crates/vx-stage-player/src/vxs_engine.rs": {
+      "role": "production_module",
+      "lines": 1158,
+      "sha256": "9df257b773342aa9305e150893aa693269b34dadc2eadaff7b38d1bf8c04b45f",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub enum SpeakerLayout {",
+            "pub struct LinkwitzRiley4Crossover {",
+            "pub struct VectorGestureEvent {"
+          ],
+          "note": "Block 0 of vxs_engine.rs verified: 5 room speaker layouts, 70 Hz LR4 zero-phase crossover, 3D cardioid power panning, bounded 18-step causal Bezier solver, and 19-mode voice setup pass audit."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 800,
+          "patrolled": true,
+          "anchors": [
+            "let body_poles_hz = [195.0, 480.0, 1150.0];",
+            "pub fn write_vxs_container(",
+            "pub fn read_vxs_manifest<S: ByteSource + ?Sized>(src: &S) -> Result<VxsManifest, PlayerError> {"
+          ],
+          "note": "Block 1 of vxs_engine.rs verified: Nyquist-guarded modal resonator, fixed-pole broadband body filter, bounded 10-second tile writer, and lightweight VXS manifest reader enforce hard caps."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 1158,
+          "patrolled": true,
+          "anchors": [
+            "pub fn set_language_slot(&mut self, slot: usize) -> Result<(), PlayerError> {",
+            "pub struct Aes67RtpPacketizer {",
+            "pub fn unpack_aes67_l24_packet(packet: &[u8]) -> Result<(u16, u32, Vec<f32>), PlayerError> {"
+          ],
+          "note": "Block 2 of vxs_engine.rs verified: 2-tile rolling cache prefetch, live dialogue language swap, LFE vs VX 12.0 bass fold, soft peak ceiling, and RFC 3550 AES67 L24 RTP packetizer pass audit."
+        }
+      ]
+    },
+    "crates/vx-stage-player/tests/player_verification.rs": {
+      "role": "test_or_example",
+      "lines": 239,
+      "sha256": "0fc168b9c941c4b1cf120e20803177d825d72a9a18bf82e809f22c5e81fb977b",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 239,
+          "patrolled": true,
+          "anchors": [
+            "fn unified_self_verification_entrypoint_succeeds() -> Result<(), PlayerError> {",
+            "fn four_hour_vxs_instant_seek_and_lfe_vs_12_0_bass_routing() -> Result<(), PlayerError> {",
+            "fn theatrical_24bit_bwf_rf64_and_aes67_udp_loopback_stay_bit_accurate() -> Result<(), PlayerError> {"
+          ],
+          "note": "Block 0 of player_verification.rs verified: 7 Result-returning integration tests exercise 21 rational rates, 4-hour VXS seek, 6 VLC menus, 7 export formats, Phase 1 bundles, and AES67 loopback."
+        }
+      ]
+    },
     "crates/vx-stage-sync/src/lib.rs": {
       "role": "production_module",
       "lines": 1288,
@@ -4516,10 +4853,29 @@
         }
       ]
     },
+    "research/vectracraft-causal-lab/src/equal_depth_canvas_tests.rs": {
+      "role": "production_module",
+      "lines": 252,
+      "sha256": "75db3e6460052cf45e9acffb7093cae44f792a5b5d9613cf183bddde57108451",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 252,
+          "patrolled": true,
+          "anchors": [
+            "fn law49_prenormalized_16bit_imposter_quantum_step_and_hiss_suppression() {",
+            "fn law49_gate_immune_preroll_continuous_sawtooth_and_multidynamic_convergence() -> Result<(), String>",
+            "let decoded_ab = decode_universal_wav_bytes(&ab_wav, None)?;"
+          ],
+          "note": "Block 0 of equal_depth_canvas_tests.rs verified: Result-returning Law 49 test spoke eliminates unwrap calls while validating 16-bit imposter steps, -300 dBFS pre-rolls, and 24-bit WAV A/B export."
+        }
+      ]
+    },
     "research/vectracraft-causal-lab/src/equal_depth_canvas.rs": {
       "role": "production_module",
-      "lines": 1657,
-      "sha256": "ce1dc69bb0fc67461bf43f6e5bbc2286975d221cc48846160d6d2d6752c2de3e",
+      "lines": 1409,
+      "sha256": "109eb8c1c6e8747adb7f0a5111dec4d55edc5c271e221a9dce5e78ef53ba2423",
       "blocks": [
         {
           "block_index": 0,
@@ -4527,11 +4883,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "let inv = 1.0 / (n as f64);",
-            "f64::from(s) / 2_147_483_648.0",
-            "/// resolution `B_true = log2(2 * A_AC,peak * 2^(B_file - 1) / Delta_LSB)`."
+            "pub fn fft_radix2_eq(re: &mut [f64], im: &mut [f64], inverse: bool) {",
+            "pub struct UniversalWav {",
+            "pub fn detect_true_quantization_bits("
           ],
-          "note": "Stage-4 verified pre-allocation WAV header validation, 256 MiB bounded read, i64::MIN-safe gcd, and finiteness guards in equal_depth_canvas block 0."
+          "note": "Block 0 of equal_depth_canvas.rs verified: radix-2 f64 FFT, bounded 256 MiB UniversalWav reader, TPDF 24-bit WAV encoder, and Law 49.1 coarse quantum-lattice detector guard all bounds."
         },
         {
           "block_index": 1,
@@ -4539,11 +4895,11 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "let (mut z1_a, mut z2_a) = (0.0_f64, 0.0_f64);",
-            "raw_analog_floor_dbfs: -144.0,",
-            "let num_env = n_frames / env_blk;"
+            "fn k_weighting_biquads_for_sample_rate(sr: u32) -> ([f64; 3], [f64; 2], [f64; 3], [f64; 2]) {",
+            "pub fn measure_active_k_loudness_lufs(channels: &[Vec<f64>], onset_frame: usize, sr: u32) -> f64 {",
+            "pub fn rerecord_to_equal_depth_studio_canvas("
           ],
-          "note": "Stage-4 verified sample-rate clamping, finite EqualDepthConfig sanitization, and ch_data-bounded channel allocation in equal_depth_canvas block 1."
+          "note": "Block 1 of equal_depth_canvas.rs verified: sample-rate-adapting ITU-R BS.1770-4 K-weighting biquads, foreground gated LUFS meter, cycle-locked DC bias estimator, and onset detector pass audit."
         },
         {
           "block_index": 2,
@@ -4551,35 +4907,23 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "let mut noise_psd = [1.0e-15_f64; EQ_NUM_BINS];",
-            "if p >= spec_pow[h][b - 1]",
-            "let vr = spec_re[hh][b] * gain[hh][b];"
+            "let expected_step = TAU * (EQ_HOP_LEN as f64) / (EQ_WIN_LEN as f64);",
+            "let g_floor = 10.0_f64.powf(-72.0 * peel_rho / 20.0);",
+            "let omega_step = TAU * inst_bin[h][b] * (EQ_HOP_LEN as f64) / (EQ_WIN_LEN as f64);"
           ],
-          "note": "Stage-4 verified spectral noise-floor estimation and finite phase-coherent reconstruction in equal_depth_canvas block 2."
+          "note": "Block 2 of equal_depth_canvas.rs verified: 4x-COLA Sine-window STFT, dual-path Rayleigh/jitter noise floor estimator, phase-acceleration transient shield, and phasor de-gritting pass audit."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1600,
+          "end_line": 1409,
           "patrolled": true,
           "anchors": [
-            "original_capture_gain_offset_db: -applied_lift_db,",
-            "#[path = \"equal_depth_archival_splicer.rs\"]",
-            "let wav_gated = UniversalWav {"
+            "fft_radix2_eq(&mut re, &mut im, true);",
+            "pub fn apply_dynamic_velocity_blend(",
+            "pub fn build_locked_two_take_ab_wav_24bit("
           ],
-          "note": "Stage-4 verified bounded locked two-take A/B WAV assembly and safe_gap_frames cap in equal_depth_canvas block 3."
-        },
-        {
-          "block_index": 4,
-          "start_line": 1601,
-          "end_line": 1657,
-          "patrolled": true,
-          "anchors": [
-            "let wav_wind = UniversalWav {",
-            "let min_lu = lufs_vals.iter().copied().fold(f64::INFINITY, f64::min);",
-            "let ab_wav = build_locked_two_take_ab_wav_24bit(&wav_pp, &r_pp, Some(8_820), 2_205);"
-          ],
-          "note": "Stage-4 verified Law 49 unit test suite in equal_depth_canvas block 4."
+          "note": "Block 3 of equal_depth_canvas.rs verified: COLA synthesis inverse transform, -2.20 dBFS ceiling trim, dynamic velocity blend, and locked two-take 24-bit WAV A/B builder guard all bounds."
         }
       ]
     },
@@ -5704,10 +6048,29 @@
         }
       ]
     },
+    "research/vectracraft-causal-lab/tests/rosetta_204_family4_plucked/mod.rs": {
+      "role": "test_or_example",
+      "lines": 305,
+      "sha256": "29b4f2a559ddb9098a7458658786240cd926b5b2aa75cdef8297429cc452bad7",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 305,
+          "patrolled": true,
+          "anchors": [
+            "pub(super) const FAMILY_4_PRIORS: &[RosettaPriorView<'static>] = &[",
+            "id: \"torres_1888_se114_classical\",",
+            "fn unit05_family4_plucked_multirate_stress() -> Result<(), String> {"
+          ],
+          "note": "Extracted Unit 05 Family 4 AcousticAndWorldPluckedStrings 28-specimen multi-rate stress leaf spoke verified: all 28 Fletcher stiff-string priors and impulsive-decay valley-excess contract assertions execute cleanly."
+        }
+      ]
+    },
     "research/vectracraft-causal-lab/tests/rosetta_204_multirate_stress.rs": {
       "role": "test_or_example",
-      "lines": 1709,
-      "sha256": "ba8562c8cc792ec1df69ff140ed64c93de140f85c9951bc8e42d3c3192c673d0",
+      "lines": 1413,
+      "sha256": "6188955b92f267c873b9b1f830111b80df9a18243f15fd6789826693245568c5",
       "blocks": [
         {
           "block_index": 0,
@@ -5715,10 +6078,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
+            "const STUDIO_RATES_FULL: [u32; 12] = [",
             "fn synthesize_physical_probe(",
             "fn run_family_multirate_stress("
           ],
-          "note": "Audited rosetta_204_multirate_stress block 0 covering physical probe waveform synthesis, SCV2 binary roundtrip harness, and multirate render telemetry."
+          "note": "Block 0 of rosetta_204_multirate_stress.rs verified: deterministic XorShift64 PRNG, FNV-1a specimen seeder, physical probe synthesizer, and SCV2 multi-rate roundtrip and subnormal auditor remain intact."
         },
         {
           "block_index": 1,
@@ -5727,9 +6091,10 @@
           "patrolled": true,
           "anchors": [
             "fn unit01_tick_grid_and_scaffolding_smoke() -> Result<(), String> {",
+            "const FAMILY_1_PRIORS: &[RosettaPriorView<'static>] = &[",
             "fn unit02_family1_pianos_multirate_stress() -> Result<(), String> {"
           ],
-          "note": "Audited rosetta_204_multirate_stress block 1 covering tick grid divisibility smoke checks, Family 1 GrandAndUprightPianos priors, and initial Family 2 priors."
+          "note": "Block 1 of rosetta_204_multirate_stress.rs verified: 56.448 MHz LCM tick grid exact-divisibility smoke test, 18-specimen GrandAndUprightPianos Family 1 priors, Bosendorfer C0 16.35 Hz edge check, and Family 2 electromechanical start remain intact."
         },
         {
           "block_index": 2,
@@ -5738,32 +6103,22 @@
           "patrolled": true,
           "anchors": [
             "fn unit03_family2_keys_multirate_stress() -> Result<(), String> {",
-            "fn unit04_family3_bowed_multirate_stress() -> Result<(), String> {"
+            "const FAMILY_3_PRIORS: &[RosettaPriorView<'static>] = &[",
+            "#[path = \"rosetta_204_family4_plucked/mod.rs\"]"
           ],
-          "note": "Audited rosetta_204_multirate_stress block 2 covering Family 2 ElectromechanicalAndPipeKeys, Family 3 BowedStrings priors, and Family 4 plucked priors."
+          "note": "Block 2 of rosetta_204_multirate_stress.rs verified: Family 2 keys multi-rate stress test, 22-specimen BowedStrings Family 3 Helmholtz stick-slip multi-rate test, and out-of-line rosetta_204_family4_plucked leaf spoke wiring remain clean."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1600,
+          "end_line": 1413,
           "patrolled": true,
           "anchors": [
-            "fn unit05_family4_plucked_multirate_stress() -> Result<(), String> {",
-            "        id: \"fender_strat_vintage_neck_alnico5\","
-          ],
-          "note": "Audited rosetta_204_multirate_stress block 3 covering Family 4 AcousticAndWorldPluckedStrings stress test and Family 5 ElectricGuitarsAndBasses specimen descriptors."
-        },
-        {
-          "block_index": 4,
-          "start_line": 1601,
-          "end_line": 1709,
-          "patrolled": true,
-          "anchors": [
-            "id: \"fender_precision_bass_62_split_coil\",",
+            "id: \"fender_telecaster_52_bridge_baseplate\",",
             "id: \"rickenbacker_4001_horseshoe_bass\",",
             "#[path = \"rosetta_204_families_late/mod.rs\"]"
           ],
-          "note": "Verified Family 5 electric guitar and bass stiff-string Fletcher priors and submodule delegation to `rosetta_204_families_late/mod.rs` across lines 1601..1709."
+          "note": "Block 3 of rosetta_204_multirate_stress.rs verified: Family 5 ElectricGuitarsAndBasses 26-specimen Zollner/Lemme pickup RLC priors and out-of-line rosetta_204_families_late wiring remain intact."
         }
       ]
     },
@@ -6038,10 +6393,29 @@
         }
       ]
     },
+    "vectracraft-mono/src/app_jobs_tests.rs": {
+      "role": "production_module",
+      "lines": 337,
+      "sha256": "022ed443820926680b3b2f74ac4f0c0d5809cf10062bac38d30d33e28affe54d",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 337,
+          "patrolled": true,
+          "anchors": [
+            "fn f02_dry_regen_job_uses_source_aware_analyzer_for_low_bass() {",
+            "fn post_dry_job_preserves_dry_bypass_and_executes_hdr_solidifier_when_enabled() {",
+            "fn cancel_all_pending_cancels_in_flight_worker_and_evicts_measurements_and_sanitizes_inf_hz() {"
+          ],
+          "note": "Block 0 of app_jobs_tests.rs verified: out-of-line worker tests validate low-bass cue synthesis, PostDry bit-identical bypass vs HDR solidifier, NaN/Inf Hz sanitization, and in-flight cancellation."
+        }
+      ]
+    },
     "vectracraft-mono/src/app_jobs.rs": {
       "role": "production_module",
-      "lines": 1675,
-      "sha256": "641e6da71fb02333900d4b9f51ba563fd2224afe78ef5aca00dc58773b677a94",
+      "lines": 1335,
+      "sha256": "933a892b29fe1c9dc128499871c2cf52bd55536beb9ecc365e1c76b4c006c45d",
       "blocks": [
         {
           "block_index": 0,
@@ -6050,9 +6424,10 @@
           "patrolled": true,
           "anchors": [
             "pub struct JobError {",
-            "pub fn submit(&self, req: JobRequest) -> Result<(), JobError> {"
+            "pub enum JobRequest {",
+            "pub struct JobRunner {"
           ],
-          "note": "Audited app_jobs block 0 covering JobRequest variants, JobOutcome definitions, bounded worker pool creation, and JobRunner::submit start."
+          "note": "Block 0 of app_jobs.rs verified: owned Send+Sync JobError, OverviewVisual max_hz sanitizer, coalescing lane keys, and bounded multi-worker JobRunner constructor pass audit."
         },
         {
           "block_index": 1,
@@ -6060,10 +6435,11 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "    pub fn cancel_all_pending(&self) {",
+            "if self.worker_count == 0 {",
+            "pub fn cancel_all_pending(&self) {",
             "pub fn execute_job(req: JobRequest) -> Option<JobOutcome> {"
           ],
-          "note": "Audited app_jobs block 1 covering lane coalescing, queue eviction cancellation outcomes, graceful shutdown, and catch_unwind worker loop."
+          "note": "Block 1 of app_jobs.rs verified: bounded queue eviction emits terminal cancellation outcomes, cancel_all_pending signals active workers, and catch_unwind guards worker panics."
         },
         {
           "block_index": 2,
@@ -6071,32 +6447,23 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "        JobRequest::RegionEdit { spec, cancel } => {",
+            "match load_validated_wav_artifact_with_inspection(&path, artifact_id) {",
+            "let safe_max_hz = sanitize_overview_max_hz(max_hz, artifact.sample_rate);",
             "fn execute_dry_job("
           ],
-          "note": "Audited app_jobs block 2 covering RegionEdit, PostDry, PrewarmVectorStems, OverviewVisual, SpectrogramTile, ComputeMeasurement, and execute_dry_job."
+          "note": "Block 2 of app_jobs.rs verified: LoadWav, RegionEdit, PostDry HDR solidification, PrewarmVectorStems, OverviewVisual, SpectrogramTile, and DryRegen re-check cancellation before and after DSP."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1600,
+          "end_line": 1335,
           "patrolled": true,
           "anchors": [
-            "    fn overview_visual_per_artifact_coalescing_and_terminal_cancellation_outcomes() {",
-            "    fn post_dry_job_preserves_dry_bypass_and_executes_hdr_solidifier_when_enabled() {"
+            "woke_cb.fetch_add(1, Ordering::SeqCst);",
+            "fn overview_visual_per_artifact_coalescing_and_terminal_cancellation_outcomes() {",
+            "mod app_jobs_tests;"
           ],
-          "note": "Audited app_jobs block 3 covering unit tests for cancellation outcomes, artifact coalescing, bass dry regen, HDR solidifier, and inf Hz sanitization."
-        },
-        {
-          "block_index": 4,
-          "start_line": 1601,
-          "end_line": 1675,
-          "patrolled": true,
-          "anchors": [
-            "        // Wait until the worker thread pops DryRegen from pending and begins executing it.",
-            "            \"evicted/cancelled ComputeMeasurement must emit MeasurementCancelled\""
-          ],
-          "note": "Audited app_jobs block 4 covering lines 1601 to 1675 verifying in-flight worker cancellation and ComputeMeasurement eviction test assertions."
+          "note": "Block 3 of app_jobs.rs verified: tile cancellation wakeup tests, per-artifact overview coalescing assertions, and out-of-line app_jobs_tests module binding pass audit."
         }
       ]
     },
@@ -7766,8 +8133,8 @@
     },
     "vectracraft-mono/src/reperform/pitched_analyzer.rs": {
       "role": "production_module",
-      "lines": 1662,
-      "sha256": "0452cb80bb881be78bfd0ffa3b9b8eaff0ad6a820ccf2a863527e96cb1f3292c",
+      "lines": 1443,
+      "sha256": "85a463f13baf25eef24cf1c3973a6b4f51909b37ba29733a86f18ab43451d840",
       "blocks": [
         {
           "block_index": 0,
@@ -7808,7 +8175,7 @@
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1600,
+          "end_line": 1443,
           "patrolled": true,
           "anchors": [
             "status",
@@ -7816,18 +8183,25 @@
             "Silence"
           ],
           "note": "Verified verbatim Stage-1 spoke-split block 3 (vectracraft-mono/src/reperform/pitched_analyzer.rs L1201..1600, anchors: status, EvidenceStatus, Silence): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
-        },
+        }
+      ]
+    },
+    "vectracraft-mono/src/reperform/pitched_note_segmentation.rs": {
+      "role": "production_module",
+      "lines": 311,
+      "sha256": "d726a4701824fd0ff979c25206a6c0c3aaba4d15fe798c5793b2b142b7c9f125",
+      "blocks": [
         {
-          "block_index": 4,
-          "start_line": 1601,
-          "end_line": 1662,
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 311,
           "patrolled": true,
           "anchors": [
-            "calibrate_sustained_level_steps",
-            "raw_levels",
-            "source_struck_kind"
+            "pub(super) struct PitchedNoteSegmentationCtx<'a> {",
+            "pub(super) fn smooth_contour_and_segment_pitched_notes(",
+            "calibrate_sustained_level_steps(&note, &raw_levels[a..b], rate, kind)"
           ],
-          "note": "Verified verbatim Stage-1 spoke-split block 4 (vectracraft-mono/src/reperform/pitched_analyzer.rs L1601..1662, anchors: calibrate_sustained_level_steps, raw_levels, source_struck_kind): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
+          "note": "Block 0 of pitched_note_segmentation.rs verified: subharmonic blip smoothing, boundary glitch filtering, periodic cancellation check, plateau/attack note cuts, and repick detection pass audit."
         }
       ]
     },
@@ -8146,10 +8520,29 @@
         }
       ]
     },
+    "vectracraft-mono/src/session_ledger_tests.rs": {
+      "role": "production_module",
+      "lines": 238,
+      "sha256": "482a9f76b45be074d0c0c266f8370729eb6d4cc99b8b450204f2b913055aa941",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 238,
+          "patrolled": true,
+          "anchors": [
+            "fn unified_ledger_uses_1_based_head_generation_and_all_or_nothing_restore() {",
+            "fn a05_symlinked_temp_root_succeeds_while_symlink_escape_outside_workdir_is_rejected() {",
+            "fn a17_eviction_deletes_only_unreferenced_files_preserves_shared_cues_and_bounds_tombstones() {"
+          ],
+          "note": "Block 0 of session_ledger_tests.rs verified: out-of-line tests validate 1-based head_generation, A07 off-lock corrupt WAV rejection, A05 symlink escape containment, and A17 shared-cue LRU retention."
+        }
+      ]
+    },
     "vectracraft-mono/src/session_ledger.rs": {
       "role": "production_module",
-      "lines": 1703,
-      "sha256": "a343fcf6427603df55e91c4e28c2c45d97cab8ddde1c7dcda39c05914c8bee5b",
+      "lines": 1466,
+      "sha256": "ee22597437ffacff11584c94b5a1048cc92a9f5b18f3bdedddd98853ccfab9dc",
       "blocks": [
         {
           "block_index": 0,
@@ -8157,10 +8550,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "fn read_bounded_bytes(",
+            "struct StreamingSha256 {",
+            "pub struct RevisionLedgerError {",
             "pub fn rel_inside_dir(base: &Path, target: &Path) -> Option<String> {"
           ],
-          "note": "vectracraft-mono/src/session_ledger.rs lines 1..400: Bounded regular-file reading, streaming SHA-256 computation, and symlink-aware directory path confinement via normalize_confined_path are hardened cleanly."
+          "note": "Block 0 of session_ledger.rs verified: bounded file reader, streaming SHA-256 digest, typed RevisionLedgerError codes, and canonicalized symlink-confined path helpers pass audit."
         },
         {
           "block_index": 1,
@@ -8168,10 +8562,11 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub fn validate_on_disk(",
+            "pub struct PreparedSessionRestore {",
+            "pub struct RevisionLedger {",
             "fn cleanup_unreferenced_paths(&self, candidates: &[PathBuf]) {"
           ],
-          "note": "vectracraft-mono/src/session_ledger.rs lines 401..800: Two-phase PreparedSessionRestore validation, rollback checkpoints, head_generation checks, and confined cleanup references operate soundly."
+          "note": "Block 1 of session_ledger.rs verified: 3-phase PreparedSessionRestore off-lock validator, LedgerRollbackPoint snapshots, and reference-counted work_dir file cleanup pass audit."
         },
         {
           "block_index": 2,
@@ -8180,31 +8575,22 @@
           "patrolled": true,
           "anchors": [
             "fn enforce_cues_and_pipeline_budgets(&mut self) {",
-            "pub fn prepare_restore("
+            "pub fn activate_dry_revision(",
+            "pub fn commit_restore("
           ],
-          "note": "vectracraft-mono/src/session_ledger.rs lines 801..1200: LRU/disk budget eviction, shared-cue protection, pipeline parent verification, dry activation rollback, and prepare/commit restore phases contain zero flaws."
+          "note": "Block 2 of session_ledger.rs verified: disk-byte and run-count LRU eviction budgets, lineage parent verification, transactional dry activation, and rollback-protected commit_restore pass audit."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1600,
+          "end_line": 1466,
           "patrolled": true,
           "anchors": [
+            "pub fn plan_and_apply_restore(",
             "pub fn persist_manifest(&self) -> Result<(), RevisionLedgerError> {",
             "pub fn load_from_manifest(work_dir: &Path) -> Option<Self> {"
           ],
-          "note": "vectracraft-mono/src/session_ledger.rs lines 1201..1600: Manifest persistence and reload enforce schema bounds, canonicalize confinement against symlinks, and verify file types cleanly."
-        },
-        {
-          "block_index": 4,
-          "start_line": 1601,
-          "end_line": 1703,
-          "patrolled": true,
-          "anchors": [
-            "fn a05_symlinked_temp_root_succeeds_while_symlink_escape_outside_workdir_is_rejected() {",
-            "fn a17_eviction_deletes_only_unreferenced_files_preserves_shared_cues_and_bounds_tombstones() {"
-          ],
-          "note": "vectracraft-mono/src/session_ledger.rs lines 1601..1703: Regression tests validating symlink confinement and shared-cue eviction protection contain zero issues."
+          "note": "Block 3 of session_ledger.rs verified: atomic session-manifest.json persistence, symlink-escape rejection, schema-checked reload, and out-of-line session_ledger_tests binding pass audit."
         }
       ]
     },

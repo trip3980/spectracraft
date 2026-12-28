@@ -1,0 +1,19 @@
+{
+  "ticket_seq": 346,
+  "nonce": "09c6049697c94086",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vc-reperform/src/equal_depth_canvas.rs",
+      "file_sha256": "45d5f327261cac9649cdd5c8a445f31b0b22c85b449323ee475b0e607d5baff8",
+      "block_index": 3,
+      "verified_anchors": [
+        "pub fn apply_dynamic_velocity_blend(",
+        "pub fn build_locked_two_take_ab_wav_24bit(",
+        "#[path = \"equal_depth_canvas_tests.rs\"]"
+      ],
+      "audit_note": "Block 3 of equal_depth_canvas.rs verified: inverse FFT overlap-add synthesis, anti-clip peak trim, EqualDepthZoneReceipt assembly, finite-clamped dynamic velocity blend, locked two-take 24-bit A/B exporter, and out-of-line test spoke wiring are clean.",
+      "findings": []
+    }
+  ]
+}

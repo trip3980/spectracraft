@@ -960,7 +960,7 @@ fn print_marathon_banner_and_menu(
             remaining_secs,
         } => {
             println!(
-                "MARATHON PACING  : CONTINUE_ACTIVE_STAGE (elapsed {}m {:02}s / {}m single-stage budget, {}m {:02}s remaining)",
+                "MARATHON PACING  : CONTINUE_ACTIVE_MARATHON (elapsed {}m {:02}s / {}m marathon budget, {}m {:02}s remaining)",
                 elapsed_secs / 60,
                 elapsed_secs % 60,
                 target_secs / 60,
@@ -968,7 +968,7 @@ fn print_marathon_banner_and_menu(
                 remaining_secs % 60
             );
             println!(
-                "AGENT DIRECTIVE  : Finish ACTIVE STAGE below (up to {}m budget), then STOP CLEANLY—do NOT chain a second major stage!",
+                "AGENT DIRECTIVE  : Keep chaining small RAM-safe bites and advance to the next phase inside the {}m marathon window (reserve ~8m at end for verify-green seal)!",
                 target_secs / 60
             );
         }
@@ -977,13 +977,13 @@ fn print_marathon_banner_and_menu(
             target_secs,
         } => {
             println!(
-                "MARATHON PACING  : YIELD_CLEAN_CHECKPOINT (elapsed {}m {:02}s >= {}m token-safe stage budget)",
+                "MARATHON PACING  : YIELD_CLEAN_CHECKPOINT (elapsed {}m {:02}s >= {}m marathon session budget)",
                 elapsed_secs / 60,
                 elapsed_secs % 60,
                 target_secs / 60
             );
             println!(
-                "AGENT DIRECTIVE  : Single-stage time budget reached! Refresh scoreboard, commit cleanly, and present Menu [1]..[6] + Recommended Next Stage."
+                "AGENT DIRECTIVE  : Marathon 55m session budget reached! Refresh scoreboard, seal cleanly, and present Menu [1]..[6] + Recommended Next Stage."
             );
         }
         MarathonDirective::YieldLowRamSafetyFloor {
@@ -998,12 +998,12 @@ fn print_marathon_banner_and_menu(
         }
         MarathonDirective::YieldConvergedGreen { elapsed_secs } => {
             println!(
-                "MARATHON PACING  : YIELD_CONVERGED_GREEN_SINGLE_STAGE_COMPLETE (sealed at HEAD after {}m {:02}s)",
+                "MARATHON PACING  : YIELD_CONVERGED_GREEN_CHECKPOINT (sealed at HEAD after {}m {:02}s)",
                 elapsed_secs / 60,
                 elapsed_secs % 60
             );
             println!(
-                "AGENT DIRECTIVE  : SINGLE-STAGE TURN COMPLETE! Cloud Build Scoreboard refreshed. Finish fast preview check, commit, present Menu [1]..[6] + Recommended Next Stage, and STOP CLEANLY (do NOT start a second crate stage in this turn!)."
+                "AGENT DIRECTIVE  : Workspace sealed green at HEAD! If substantial time remains in the 55m marathon window and next phases remain queued, chain the next phase; otherwise present Menu [1]..[6] + Recommended Next Stage."
             );
         }
     }
@@ -1155,7 +1155,7 @@ fn main() -> ExitCode {
     if cmd == "session-start" {
         let started = reset_session_clock();
         println!(
-            "CRAFT-RIG v0.8 SINGLE-STAGE CLOCK STARTED at epoch={started} (token-safe single-stage budget = {} minutes; stop cleanly after 1 stage completes!)",
+            "CRAFT-RIG v0.8 MARATHON CLOCK STARTED at epoch={started} (full session budget = {} minutes; chain consecutive bites & phases while reserving ~8m for final verify-green seal!)",
             target_secs / 60
         );
         return ExitCode::SUCCESS;

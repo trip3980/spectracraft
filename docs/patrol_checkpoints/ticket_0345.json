@@ -1,0 +1,55 @@
+{
+  "ticket_seq": 345,
+  "nonce": "00a7b63a7136bbb0",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vc-reperform/src/equal_depth_canvas_tests.rs",
+      "file_sha256": "7c7ceb9f7a4fa422fe9398a7411e79a5ecceae7bc5c30bb4a1edca269a3a80e8",
+      "block_index": 0,
+      "verified_anchors": [
+        "fn synthesize_piano_like_16bit(",
+        "fn law49_prenormalized_16bit_imposter_quantum_step_and_hiss_suppression() {",
+        "fn adversarial_equal_depth_canvas_rejects_nan_config_bad_wav_and_unbounded_sr() {"
+      ],
+      "audit_note": "Extracted Law 49 Equal-Depth Studio-Canvas test leaf spoke verified: 16-bit imposter quantum lattice test, gate-immune pre-roll and continuous sawtooth fidelity tests, and NaN/unbounded-sample-rate adversarial tests all pass with zero behavior changes.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-reperform/src/equal_depth_canvas.rs",
+      "file_sha256": "45d5f327261cac9649cdd5c8a445f31b0b22c85b449323ee475b0e607d5baff8",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn fft_radix2_eq(re: &mut [f64], im: &mut [f64], inverse: bool) {",
+        "pub fn decode_universal_wav_bytes(",
+        "pub fn detect_true_quantization_bits("
+      ],
+      "audit_note": "Block 0 of equal_depth_canvas.rs verified: radix-2 FFT, RIFF/EXTENSIBLE WAV decoder with channel and frame-size overflow guards, 24-bit TPDF encoder, and Law 49.1 coarse quantum-lattice imposter detector remain bit-exact.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-reperform/src/equal_depth_canvas.rs",
+      "file_sha256": "45d5f327261cac9649cdd5c8a445f31b0b22c85b449323ee475b0e607d5baff8",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn measure_active_k_loudness_lufs(channels: &[Vec<f64>], onset_frame: usize, sr: u32) -> f64 {",
+        "pub struct EqualDepthZoneReceipt {",
+        "pub fn rerecord_to_equal_depth_studio_canvas("
+      ],
+      "audit_note": "Block 1 of equal_depth_canvas.rs verified: sample-rate-adapting BS.1770-4 K-weighted loudness with subnormal flush, NaN-guarded EqualDepthConfig clamps, un-gated DC bias estimator, and gate-immune onset detector remain intact.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-reperform/src/equal_depth_canvas.rs",
+      "file_sha256": "45d5f327261cac9649cdd5c8a445f31b0b22c85b449323ee475b0e607d5baff8",
+      "block_index": 2,
+      "verified_anchors": [
+        "let mut spec_re = vec![[0.0_f64; EQ_NUM_BINS]; num_hops];",
+        "let needed_peel_db = (boosted_floor_dbfs - safe_clean_floor_dbfs).max(0.0);",
+        "let mut out_re = vec![[0.0_f64; EQ_NUM_BINS]; num_hops];"
+      ],
+      "audit_note": "Block 2 of equal_depth_canvas.rs verified: 4x-COLA Sine-window transform, Rayleigh Q_1/3 and upper-band phase-jitter noise floor paths, self-scaling peel rho, second-order phase-acceleration coherence gate, and complex phasor de-gritting remain intact.",
+      "findings": []
+    }
+  ]
+}

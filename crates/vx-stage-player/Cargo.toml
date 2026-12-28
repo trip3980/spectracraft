@@ -1,0 +1,9 @@
+[package]
+name = "vx-stage-player"
+version = "0.8.0"
+edition = "2024"
+license = "LicenseRef-VectraCraft-Source-Available-1.0"
+publish = false
+description = "VectraCraft VX Player: clean-room 6-menu VLC-style cross-platform player, VX-Stage (.vxs) 2-tile vector streamer, 705.6 MHz 21-rate sync & LTC, multi-format WAV/MP3/FLAC/OGG/AIFF/BWF exporter, and solid 1:1 Rust UI engine."
+
+[dependencies]

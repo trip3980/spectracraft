@@ -1,0 +1,55 @@
+{
+  "ticket_seq": 349,
+  "nonce": "aaa5e975882e081e",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vc-instruments/src/acoustics_preamp_and_loudness.rs",
+      "file_sha256": "7ba4d15303d9a44260020e528ce3729ff1fbb4aba39bf6d0d5fe464930643b14",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub struct PreampStage {",
+        "pub fn measure_loudness_bs1770(channels: &[&[f32]], rate: u32) -> LoudnessMetrics {",
+        "pub fn quantize_i24_tpdf(samples: &[f32], seed: u64) -> Vec<i32> {"
+      ],
+      "audit_note": "Block 0 of acoustics_preamp_and_loudness.rs verified: 2x oversampled PreampStage, 8-tap sinc 4x true-peak, ITU-R BS.1770-4 gated loudness, and 24-bit TPDF dither clamp all non-finite inputs cleanly.",
+      "findings": []
+    },
+    {
+      "file": "crates/vx-stage-player/src/emblem_and_theme.rs",
+      "file_sha256": "7676625a416439935a9b953268c3d953b7084644469938e6eb6dabe2bc06e2b7",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub const PLAYER_APP_NAME: &str = \"VectraCraft VX Player\";",
+        "pub struct WarmClusterSolidTheme {",
+        "pub fn encode_rgba_png(width: u32, height: u32, rgba: &[u8]) -> Result<Vec<u8>, PlayerError> {"
+      ],
+      "audit_note": "Block 0 of emblem_and_theme.rs verified: WarmClusterSolidTheme solid tokens (uses_backdrop_blur = false), checked RLE base64 emblem decoding, and RFC 2083 RGBA PNG chunk writer avoid overflows.",
+      "findings": []
+    },
+    {
+      "file": "crates/vx-stage-player/src/emblem_and_theme.rs",
+      "file_sha256": "7676625a416439935a9b953268c3d953b7084644469938e6eb6dabe2bc06e2b7",
+      "block_index": 1,
+      "verified_anchors": [
+        "png.extend_from_slice(b\"\\x89PNG\\r\\n\\x1a\\n\");",
+        "pub fn header_emblem_png_bytes() -> Result<Vec<u8>, PlayerError> {",
+        "pub fn header_emblem_data_uri() -> Result<String, PlayerError> {"
+      ],
+      "audit_note": "Block 1 of emblem_and_theme.rs verified: PNG IHDR/IDAT/IEND framing and header/ribbon emblem helper functions return typed PlayerError results.",
+      "findings": []
+    },
+    {
+      "file": "crates/vx-stage-player/src/lib.rs",
+      "file_sha256": "97904ac55c7649ba3bfff3b941e502eae6ecca614b78011ddfbc414d1fd508aa",
+      "block_index": 0,
+      "verified_anchors": [
+        "#![forbid(unsafe_code)]",
+        "pub const FLICKS_PER_SECOND: u64 = 705_600_000;",
+        "pub trait ByteSource {"
+      ],
+      "audit_note": "Block 0 of vx-stage-player lib.rs verified: forbid(unsafe_code), strict Clippy unwrap/panic denies, hostile-input safety constants, ByteSource random-access trait, and checked ByteCursor bounds are intact.",
+      "findings": []
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "ticket_seq": 355,
+  "nonce": "e3fc7d8915ba20e5",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "research/vectracraft-causal-lab/src/equal_depth_canvas.rs",
+      "file_sha256": "109eb8c1c6e8747adb7f0a5111dec4d55edc5c271e221a9dce5e78ef53ba2423",
+      "block_index": 1,
+      "verified_anchors": [
+        "fn k_weighting_biquads_for_sample_rate(sr: u32) -> ([f64; 3], [f64; 2], [f64; 3], [f64; 2]) {",
+        "pub fn measure_active_k_loudness_lufs(channels: &[Vec<f64>], onset_frame: usize, sr: u32) -> f64 {",
+        "pub fn rerecord_to_equal_depth_studio_canvas("
+      ],
+      "audit_note": "Block 1 of equal_depth_canvas.rs verified: sample-rate-adapting ITU-R BS.1770-4 K-weighting biquads, foreground gated LUFS meter, cycle-locked DC bias estimator, and onset detector pass audit.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/equal_depth_canvas.rs",
+      "file_sha256": "109eb8c1c6e8747adb7f0a5111dec4d55edc5c271e221a9dce5e78ef53ba2423",
+      "block_index": 2,
+      "verified_anchors": [
+        "let expected_step = TAU * (EQ_HOP_LEN as f64) / (EQ_WIN_LEN as f64);",
+        "let g_floor = 10.0_f64.powf(-72.0 * peel_rho / 20.0);",
+        "let omega_step = TAU * inst_bin[h][b] * (EQ_HOP_LEN as f64) / (EQ_WIN_LEN as f64);"
+      ],
+      "audit_note": "Block 2 of equal_depth_canvas.rs verified: 4x-COLA Sine-window STFT, dual-path Rayleigh/jitter noise floor estimator, phase-acceleration transient shield, and phasor de-gritting pass audit.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/equal_depth_canvas.rs",
+      "file_sha256": "109eb8c1c6e8747adb7f0a5111dec4d55edc5c271e221a9dce5e78ef53ba2423",
+      "block_index": 3,
+      "verified_anchors": [
+        "fft_radix2_eq(&mut re, &mut im, true);",
+        "pub fn apply_dynamic_velocity_blend(",
+        "pub fn build_locked_two_take_ab_wav_24bit("
+      ],
+      "audit_note": "Block 3 of equal_depth_canvas.rs verified: COLA synthesis inverse transform, -2.20 dBFS ceiling trim, dynamic velocity blend, and locked two-take 24-bit WAV A/B builder guard all bounds.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/app_jobs_tests.rs",
+      "file_sha256": "022ed443820926680b3b2f74ac4f0c0d5809cf10062bac38d30d33e28affe54d",
+      "block_index": 0,
+      "verified_anchors": [
+        "fn f02_dry_regen_job_uses_source_aware_analyzer_for_low_bass() {",
+        "fn post_dry_job_preserves_dry_bypass_and_executes_hdr_solidifier_when_enabled() {",
+        "fn cancel_all_pending_cancels_in_flight_worker_and_evicts_measurements_and_sanitizes_inf_hz() {"
+      ],
+      "audit_note": "Block 0 of app_jobs_tests.rs verified: out-of-line worker tests validate low-bass cue synthesis, PostDry bit-identical bypass vs HDR solidifier, NaN/Inf Hz sanitization, and in-flight cancellation.",
+      "findings": []
+    }
+  ]
+}
