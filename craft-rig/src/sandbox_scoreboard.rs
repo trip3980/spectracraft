@@ -59,6 +59,9 @@ pub struct SandboxScoreboardExtrasV08 {
     pub clipboard_total_rooms: usize,
     pub clipboard_tickets_logged: usize,
     pub shopkeeper_next_aisle_summary: String,
+    pub recommended_slot: u8,
+    pub recommended_headline: String,
+    pub recommended_rationale: String,
 }
 
 impl Default for SandboxScoreboardExtrasV08 {
@@ -70,6 +73,11 @@ impl Default for SandboxScoreboardExtrasV08 {
             clipboard_total_rooms: 0,
             clipboard_tickets_logged: 0,
             shopkeeper_next_aisle_summary: "Ready (run `craft-rig shopkeeper-plan`)".to_string(),
+            recommended_slot: 4,
+            recommended_headline: "Run `craft-rig status` to compute live Recommended Next Stage"
+                .to_string(),
+            recommended_rationale:
+                "CraftRig recommends one concrete single-stage slot after every pass.".to_string(),
         }
     }
 }
@@ -229,6 +237,23 @@ pub fn render_cloud_build_scoreboard_html_v08(
       gap: 14px;
       margin-bottom: 18px;
     }}
+    .rec-banner {{
+      background: #172554;
+      border: 1px solid #38bdf8;
+      border-radius: 8px;
+      padding: 13px 16px;
+      margin-bottom: 14px;
+    }}
+    .rec-title {{
+      font-size: 14px;
+      font-weight: 700;
+      color: #f0f9ff;
+    }}
+    .rec-why {{
+      margin-top: 4px;
+      font-size: 13px;
+      color: #bae6fd;
+    }}
     .upkeep-strip {{
       background: #0f172a;
       border: 1px solid #334155;
@@ -320,6 +345,11 @@ pub fn render_cloud_build_scoreboard_html_v08(
       </div>
     </section>
 
+    <section class="rec-banner" aria-label="Recommended Next Stage">
+      <div class="rec-title">&#9733; Recommended Next Stage: <code>[Slot {rec_slot}]</code> &mdash; {rec_head}</div>
+      <div class="rec-why"><strong>Why:</strong> {rec_why}</div>
+    </section>
+
     <section class="upkeep-strip">
       <strong>Clipboard Walk [Slot 2]:</strong> <code>{clip_head}</code> (scope=<code>{clip_scope}</code>, logged={clip_tickets}) &nbsp;&bull;&nbsp;
       <strong>Shopkeeper One-Aisle Shift [Slot 3]:</strong> <code>{shopkeeper}</code>
@@ -371,6 +401,9 @@ pub fn render_cloud_build_scoreboard_html_v08(
         mem_av = snap.mem_avail_mib,
         mem_tot = snap.mem_total_mib,
         shmem = snap.shmem_mib,
+        rec_slot = extras.recommended_slot,
+        rec_head = html_escape(&extras.recommended_headline),
+        rec_why = html_escape(&extras.recommended_rationale),
         clip_head = html_escape(&clipboard_headline),
         clip_scope = html_escape(&extras.clipboard_scope),
         clip_tickets = extras.clipboard_tickets_logged,

@@ -32,9 +32,10 @@ use craft_rig::container_diet::{
     read_linux_memory_and_cgroup_headroom,
 };
 use craft_rig::cruncher_and_scheduler::{
-    GreenWitnessInputs, MarathonDirective, PriorityStageInputs, RigStageSummary,
-    SINGLE_STAGE_SANDBOX_TARGET_SECS, build_prompt_menu_v08, decide_priority_stage,
-    evaluate_marathon_pacing, mint_machine_green_witness_v06, optimal_tier_batch_size,
+    GreenWitnessInputs, MarathonDirective, PriorityStageInputs, RecommendedNextStage,
+    RigStageSummary, SINGLE_STAGE_SANDBOX_TARGET_SECS, build_prompt_menu_v08,
+    decide_priority_stage, evaluate_marathon_pacing, mint_machine_green_witness_v06,
+    optimal_tier_batch_size, recommend_next_stage_v08,
 };
 use craft_rig::discipline_compiler::{
     audit_workspace_against_discipline, discover_discipline_archaeology,
@@ -925,6 +926,7 @@ fn build_live_scoreboard_snapshot(
 fn build_v08_scoreboard_extras(
     clipboard_state: &ClipboardWalkState,
     shopkeeper_plan: &ShopkeeperShiftPlan,
+    recommended: &RecommendedNextStage,
 ) -> SandboxScoreboardExtrasV08 {
     SandboxScoreboardExtrasV08 {
         clipboard_walk_active: clipboard_state.active,
@@ -933,6 +935,9 @@ fn build_v08_scoreboard_extras(
         clipboard_total_rooms: clipboard_state.total_rooms_snapshot,
         clipboard_tickets_logged: clipboard_state.tickets_logged_this_walk,
         shopkeeper_next_aisle_summary: shopkeeper_plan.short_scoreboard_summary(),
+        recommended_slot: recommended.slot,
+        recommended_headline: recommended.headline.clone(),
+        recommended_rationale: recommended.rationale.clone(),
     }
 }
 
@@ -978,7 +983,7 @@ fn print_marathon_banner_and_menu(
                 target_secs / 60
             );
             println!(
-                "AGENT DIRECTIVE  : Single-stage time budget reached! Refresh scoreboard, commit cleanly, and present Menu [1]..[6]."
+                "AGENT DIRECTIVE  : Single-stage time budget reached! Refresh scoreboard, commit cleanly, and present Menu [1]..[6] + Recommended Next Stage."
             );
         }
         MarathonDirective::YieldLowRamSafetyFloor {
@@ -988,7 +993,7 @@ fn print_marathon_banner_and_menu(
                 "MARATHON PACING  : YIELD_LOW_RAM_SAFETY (EffectiveAvail={free_ram_mib_rounded} MiB < 1800 MiB floor)"
             );
             println!(
-                "AGENT DIRECTIVE  : Run `craft-rig prune-caches --purge-git-db`, checkpoint cleanly, and present Menu [1]..[6]."
+                "AGENT DIRECTIVE  : Run `craft-rig prune-caches --purge-git-db`, checkpoint cleanly, and present Menu [1]..[6] + Recommended Next Stage."
             );
         }
         MarathonDirective::YieldConvergedGreen { elapsed_secs } => {
@@ -998,11 +1003,18 @@ fn print_marathon_banner_and_menu(
                 elapsed_secs % 60
             );
             println!(
-                "AGENT DIRECTIVE  : SINGLE-STAGE TURN COMPLETE! Cloud Build Scoreboard refreshed. Finish fast preview check, commit, and STOP CLEANLY (do NOT start a second crate stage in this turn—preserve context token headroom!)."
+                "AGENT DIRECTIVE  : SINGLE-STAGE TURN COMPLETE! Cloud Build Scoreboard refreshed. Finish fast preview check, commit, present Menu [1]..[6] + Recommended Next Stage, and STOP CLEANLY (do NOT start a second crate stage in this turn!)."
             );
         }
     }
     let next_monolith = pick_largest_monolith_hint(backlog);
+    let recommended = recommend_next_stage_v08(
+        stage,
+        next_unhardened_crate,
+        hardened_progress,
+        clipboard_state,
+        Some(shopkeeper_plan),
+    );
     let menu = build_prompt_menu_v08(
         stage,
         dead_count,
@@ -1017,9 +1029,27 @@ fn print_marathon_banner_and_menu(
     println!("WHAT STAGE WOULD YOU LIKE TO RUN NEXT? (Model-Agnostic Menu 1..6)");
     println!("------------------------------------------------------------------------");
     for entry in &menu {
-        println!("[{}] ({}) {}", entry.slot, entry.badge, entry.headline);
+        let rec_tag = if entry.slot == recommended.slot {
+            " ★ RECOMMENDED"
+        } else {
+            ""
+        };
+        println!(
+            "[{}]{rec_tag} ({}) {}",
+            entry.slot, entry.badge, entry.headline
+        );
         println!("    Prompt: \"{}\"", entry.copy_paste_prompt);
     }
+    println!("------------------------------------------------------------------------");
+    println!(
+        "★ RECOMMENDED NEXT : [Slot {}] ({}) {}",
+        recommended.slot, recommended.badge, recommended.headline
+    );
+    println!("  WHY THIS NEXT    : {}", recommended.rationale);
+    println!(
+        "  POST-PASS RULE   : Always include this `Recommended Next Stage` (`[Slot {}]`) and rationale at the end of every pass!",
+        recommended.slot
+    );
     println!("========================================================================");
 }
 
@@ -1450,53 +1480,6 @@ fn main() -> ExitCode {
         require_full_native,
     );
 
-    let scoreboard_snap = build_live_scoreboard_snapshot(
-        &cfg,
-        scanned_only.len(),
-        total_lines,
-        &seal_merkle,
-        &tree_merkle,
-        unverified_seal_reason.as_deref(),
-        existing_receipt.as_ref(),
-        &live_crate_merkles,
-        &hardening_ledger,
-        hardened_done,
-        hardened_total,
-        next_unhardened_crate.as_deref(),
-        &baton_snap,
-        discipline_rep.total_violations(),
-        ui_contract_rep.violations.len(),
-        doorknobs_wired,
-        cfg.enforced_doorknobs.len(),
-    );
-    let scoreboard_extras = build_v08_scoreboard_extras(&clipboard_state, &shopkeeper_plan);
-
-    if cmd == "sync-scoreboard" {
-        match sync_sandbox_cloud_scoreboard_v08(&repo_root, &scoreboard_snap, &scoreboard_extras) {
-            Ok(paths) => {
-                let rels: Vec<String> = paths
-                    .iter()
-                    .map(|p| {
-                        p.strip_prefix(&repo_root)
-                            .unwrap_or(p)
-                            .to_string_lossy()
-                            .to_string()
-                    })
-                    .collect();
-                println!(
-                    "CRAFT-RIG v0.8 CLOUD BUILD SCOREBOARD SYNCED ({} file(s)): {:?}",
-                    rels.len(),
-                    rels
-                );
-                return ExitCode::SUCCESS;
-            }
-            Err(e) => {
-                eprintln!("sync-scoreboard failed: {e}");
-                return ExitCode::from(1);
-            }
-        }
-    }
-
     let mem_tel = read_linux_memory_and_cgroup_headroom();
     let elapsed_secs = read_or_init_elapsed_secs();
     let hard_web_violations =
@@ -1517,6 +1500,64 @@ fn main() -> ExitCode {
         unverified_seal_reason: unverified_seal_reason.clone(),
         container_ram_mib: mem_tel.total_mib,
     });
+
+    let live_recommended = recommend_next_stage_v08(
+        &priority_stage,
+        next_unhardened_crate.as_deref(),
+        (hardened_done, hardened_total),
+        &clipboard_state,
+        Some(&shopkeeper_plan),
+    );
+
+    let scoreboard_snap = build_live_scoreboard_snapshot(
+        &cfg,
+        scanned_only.len(),
+        total_lines,
+        &seal_merkle,
+        &tree_merkle,
+        unverified_seal_reason.as_deref(),
+        existing_receipt.as_ref(),
+        &live_crate_merkles,
+        &hardening_ledger,
+        hardened_done,
+        hardened_total,
+        next_unhardened_crate.as_deref(),
+        &baton_snap,
+        discipline_rep.total_violations(),
+        ui_contract_rep.violations.len(),
+        doorknobs_wired,
+        cfg.enforced_doorknobs.len(),
+    );
+    let scoreboard_extras =
+        build_v08_scoreboard_extras(&clipboard_state, &shopkeeper_plan, &live_recommended);
+
+    if cmd == "sync-scoreboard" {
+        match sync_sandbox_cloud_scoreboard_v08(&repo_root, &scoreboard_snap, &scoreboard_extras) {
+            Ok(paths) => {
+                let rels: Vec<String> = paths
+                    .iter()
+                    .map(|p| {
+                        p.strip_prefix(&repo_root)
+                            .unwrap_or(p)
+                            .to_string_lossy()
+                            .to_string()
+                    })
+                    .collect();
+                println!(
+                    "CRAFT-RIG v0.8 CLOUD BUILD SCOREBOARD SYNCED ({} file(s)): {:?} | recommended=[Slot {}] {}",
+                    rels.len(),
+                    rels,
+                    live_recommended.slot,
+                    live_recommended.headline
+                );
+                return ExitCode::SUCCESS;
+            }
+            Err(e) => {
+                eprintln!("sync-scoreboard failed: {e}");
+                return ExitCode::from(1);
+            }
+        }
+    }
 
     let marathon_dir = evaluate_marathon_pacing(
         elapsed_secs,
@@ -1758,15 +1799,24 @@ fn main() -> ExitCode {
                 doorknobs_wired,
                 cfg.enforced_doorknobs.len(),
             );
-            let _ = sync_sandbox_cloud_scoreboard_v08(&repo_root, &post_snap, &scoreboard_extras);
-
-            println!("{witness}::tier={minted_tier}");
-            let post_mem = read_linux_memory_and_cgroup_headroom();
             let post_stage = if only_step_filter.is_some() {
                 priority_stage
             } else {
                 RigStageSummary::ConvergedGreen
             };
+            let post_recommended = recommend_next_stage_v08(
+                &post_stage,
+                next_unhardened_crate.as_deref(),
+                (hardened_done, hardened_total),
+                &clipboard_state,
+                Some(&shopkeeper_plan),
+            );
+            let post_extras =
+                build_v08_scoreboard_extras(&clipboard_state, &shopkeeper_plan, &post_recommended);
+            let _ = sync_sandbox_cloud_scoreboard_v08(&repo_root, &post_snap, &post_extras);
+
+            println!("{witness}::tier={minted_tier}");
+            let post_mem = read_linux_memory_and_cgroup_headroom();
             let post_dir = evaluate_marathon_pacing(
                 read_or_init_elapsed_secs(),
                 target_secs,

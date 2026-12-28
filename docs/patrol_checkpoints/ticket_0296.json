@@ -1,0 +1,18 @@
+{
+  "ticket_seq": 296,
+  "nonce": "20585e6924236fbc",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "vectracraft-mono/src/capture/image_source_setup.rs",
+      "file_sha256": "d2aa1fc9b38244698aaff9d8399bb1c628356ed434ab0e08d1799f5414073605",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub(super) fn paths(setup: Setup) -> (Prediction, Vec<(f32, f32)>) {",
+        "fn render_length(input: &[f32], rate: u32, s: Setup, tail: bool) -> Vec<f32> {"
+      ],
+      "audit_note": "Verified forbid(unsafe_code), zero sideways spoke imports, Setup::clamp 0.2 m point-source guard, 6th-order 3D image-source paths reflection loop, and 384 kHz/30-second bounded FFT convolution.",
+      "findings": []
+    }
+  ]
+}

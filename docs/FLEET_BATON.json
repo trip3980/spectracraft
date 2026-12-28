@@ -1,8 +1,8 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "updated_at": "2026-12-28T05:03:40.143Z",
-  "last_ticket_seq": 294,
+  "updated_at": "2026-12-28T05:37:17.135Z",
+  "last_ticket_seq": 296,
   "post_v4_initial_patrol_complete": true,
   "clean_baseline_green_gate_verified": true,
   "active_ticket": null,
@@ -6327,8 +6327,8 @@
     },
     "vectracraft-mono/src/capture.rs": {
       "role": "production_module",
-      "lines": 1785,
-      "sha256": "3264ce06daee340ac60c0497d078b5b99b6f85d2b7ee6c358b6e4adfceeaede7",
+      "lines": 1441,
+      "sha256": "d21aeba29642e056e5020c7ff5d6ee888c6752732fcfd6b6d9ea5bf52e7e8bae",
       "blocks": [
         {
           "block_index": 0,
@@ -6336,11 +6336,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "Room",
-            "CATALOG",
-            "label"
+            "pub fn load_wav_for_capture(path: &Path) -> Result<(u32, Vec<f32>, Recording)> {",
+            "pub fn enforce_editing_headroom(samples: &[f32], peak_ceiling: f32) -> (Vec<f32>, f32) {"
           ],
-          "note": "Verified verbatim Stage-1 spoke-split block 0 (vectracraft-mono/src/capture.rs L1..400, anchors: Room, CATALOG, label): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
+          "note": "Verified image_source_setup leaf-spoke re-exports, 30-second WAV bounds and NaN rejection in load_wav_for_capture, subnormal/NaN guards in Biquad::process, and finite headroom scaling."
         },
         {
           "block_index": 1,
@@ -6348,11 +6347,10 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "DryReviewStatus",
-            "label",
-            "ExportVariant"
+            "pub fn predict_studio_rig(",
+            "pub fn render_studio_rig_with_timing_order_and_status("
           ],
-          "note": "Verified verbatim Stage-1 spoke-split block 1 (vectracraft-mono/src/capture.rs L401..800, anchors: DryReviewStatus, label, ExportVariant): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
+          "note": "Verified 600-second load_wav_for_studio frame validation, 6-band DRR StudioPrediction conversion, Stage 3 proximity/128-tap FIR/preamp mic response, and offline FDN room tail sizing."
         },
         {
           "block_index": 2,
@@ -6360,35 +6358,40 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "StudioPrediction",
-            "plan_to_prediction",
-            "predict_studio_rig"
+            "pub fn render_studio_rig_with_timing(",
+            "pub fn render_studio_rig_stereo_with_timing_and_status("
           ],
-          "note": "Verified verbatim Stage-1 spoke-split block 2 (vectracraft-mono/src/capture.rs L801..1200, anchors: StudioPrediction, plan_to_prediction, predict_studio_rig): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
+          "note": "Verified -96 dBFS CaptureTailStatus completeness checks, trailing silence trim with 16-sample margin, and stereo Householder FDN late-room parity across Physical and AlignDirect timing modes."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1600,
+          "end_line": 1441,
           "patrolled": true,
           "anchors": [
-            "render_studio_rig_with_timing",
-            "render_studio_rig_with_options",
-            "render_studio_rig_stereo_with_timing_and_status"
+            "pub fn natural_sm7_room_setup() -> Setup {",
+            "pub fn render_analog_circuit(dry: &[f32], rate: u32) -> Vec<f32> {",
+            "pub fn render_guitar_variant_checked("
           ],
-          "note": "Verified verbatim Stage-1 spoke-split block 3 (vectracraft-mono/src/capture.rs L1201..1600, anchors: render_studio_rig_with_timing, render_studio_rig_with_options, render_studio_rig_stereo_with_timing_and_status): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
-        },
+          "note": "Verified Natural SM7-class room setup, Digital direct voicing, 2x oversampled asymmetric triode/sag Analog circuit with zero hum, human DryReviewStatus gate, and three-stage studio bridge."
+        }
+      ]
+    },
+    "vectracraft-mono/src/capture/image_source_setup.rs": {
+      "role": "production_module",
+      "lines": 362,
+      "sha256": "d2aa1fc9b38244698aaff9d8399bb1c628356ed434ab0e08d1799f5414073605",
+      "blocks": [
         {
-          "block_index": 4,
-          "start_line": 1601,
-          "end_line": 1785,
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 362,
           "patrolled": true,
           "anchors": [
-            "render_digital_direct",
-            "render_analog_circuit",
-            "render_guitar_variant_checked"
+            "pub(super) fn paths(setup: Setup) -> (Prediction, Vec<(f32, f32)>) {",
+            "fn render_length(input: &[f32], rate: u32, s: Setup, tail: bool) -> Vec<f32> {"
           ],
-          "note": "Verified verbatim Stage-1 spoke-split block 4 (vectracraft-mono/src/capture.rs L1601..1785, anchors: render_digital_direct, render_analog_circuit, render_guitar_variant_checked): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
+          "note": "Verified forbid(unsafe_code), zero sideways spoke imports, Setup::clamp 0.2 m point-source guard, 6th-order 3D image-source paths reflection loop, and 384 kHz/30-second bounded FFT convolution."
         }
       ]
     },

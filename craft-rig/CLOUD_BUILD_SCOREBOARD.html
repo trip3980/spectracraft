@@ -65,6 +65,23 @@
       gap: 14px;
       margin-bottom: 18px;
     }
+    .rec-banner {
+      background: #172554;
+      border: 1px solid #38bdf8;
+      border-radius: 8px;
+      padding: 13px 16px;
+      margin-bottom: 14px;
+    }
+    .rec-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #f0f9ff;
+    }
+    .rec-why {
+      margin-top: 4px;
+      font-size: 13px;
+      color: #bae6fd;
+    }
     .upkeep-strip {
       background: #0f172a;
       border: 1px solid #334155;
@@ -129,7 +146,7 @@
         <div class="seal-sub">All 8 workspace verification steps sealed cleanly at current workspace Merkle.</div>
       </div>
       <div>
-        <code>seal=d8745de5278193b8</code> &bull; <code>tree=64dd6506c1ec76c1</code>
+        <code>seal=a8efacf56ad71a76</code> &bull; <code>tree=eade6b48956366f8</code>
       </div>
     </section>
 
@@ -151,14 +168,19 @@
       </div>
       <div class="card">
         <div class="card-label">Rust Source &amp; Sandbox RAM</div>
-        <div class="card-val">234 files</div>
-        <div class="card-sub">193757 lines &bull; RAM 2236/4096 MiB (Shmem 1503 MiB)</div>
+        <div class="card-val">235 files</div>
+        <div class="card-sub">193775 lines &bull; RAM 2238/4096 MiB (Shmem 1504 MiB)</div>
       </div>
+    </section>
+
+    <section class="rec-banner" aria-label="Recommended Next Stage">
+      <div class="rec-title">&#9733; Recommended Next Stage: <code>[Slot 3]</code> &mdash; Peel One `200..=400L` Leaf Spoke From `vectracraft-mono/src/plugin_host.rs` (1763L -&gt; &lt;= 1478L)</div>
+      <div class="rec-why"><strong>Why:</strong> `vectracraft-mono/src/plugin_host.rs` is at 1763L (tight against the 1800L ceiling); peel one cohesive leaf spoke first so subsequent crate hardening has safe line-budget headroom.</div>
     </section>
 
     <section class="upkeep-strip">
       <strong>Clipboard Walk [Slot 2]:</strong> <code>ON-DEMAND READY</code> (scope=<code>ALL</code>, logged=0) &nbsp;&bull;&nbsp;
-      <strong>Shopkeeper One-Aisle Shift [Slot 3]:</strong> <code>1-spoke peel on vectracraft-mono/src/capture.rs (1785L -&gt; &lt;= 1500L) | Easy&lt;=0 | Tidy&lt;=0</code>
+      <strong>Shopkeeper One-Aisle Shift [Slot 3]:</strong> <code>1-spoke peel on vectracraft-mono/src/plugin_host.rs (1763L -&gt; &lt;= 1478L) | Easy&lt;=0 | Tidy&lt;=0</code>
     </section>
 
     <table>
@@ -175,7 +197,7 @@
 <tr><td><code>crates/vc-codec</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>03128c4773852fb6</code></td></tr>
 <tr><td><code>crates/vc-core</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>ad85e496d6dff075</code></td></tr>
 <tr><td><code>crates/vc-instruments</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>9ef1090004fbbf4c</code></td></tr>
-<tr><td><code>vectracraft-mono</code></td><td><span class="pill" style="background:#1e3a8a;color:#93c5fd">QUEUED NEXT</span></td><td><code>00b48b461407c97e</code></td></tr>
+<tr><td><code>vectracraft-mono</code></td><td><span class="pill" style="background:#1e3a8a;color:#93c5fd">QUEUED NEXT</span></td><td><code>8c0e61c6de7957d8</code></td></tr>
 <tr><td><code>apps/vectracraft-gpui</code></td><td><span class="pill" style="background:#1e293b;color:#cbd5e1">PENDING AUDIT</span></td><td><code>e2dfb9d236d584fa</code></td></tr>
 <tr><td><code>src-tauri</code></td><td><span class="pill" style="background:#1e293b;color:#cbd5e1">PENDING AUDIT</span></td><td><code>aed27716a088ad05</code></td></tr>
 <tr><td><code>research/vectracraft-causal-lab</code></td><td><span class="pill" style="background:#1e293b;color:#cbd5e1">PENDING AUDIT</span></td><td><code>a609055c52ff98fe</code></td></tr>

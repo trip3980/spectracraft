@@ -1467,7 +1467,7 @@ mod v07_tests {
 mod v08_tests {
     use crate::cruncher_and_scheduler::{
         RigStageSummary, build_prompt_menu_v04, build_prompt_menu_v08,
-        build_prompt_menu_with_backlog,
+        build_prompt_menu_with_backlog, recommend_next_stage_v08,
     };
     use crate::sandbox_scoreboard::{
         SandboxScoreboardExtrasV08, SandboxScoreboardSnapshot, ScoreboardCrateRow,
@@ -1688,11 +1688,98 @@ mod v08_tests {
             clipboard_tickets_logged: 2,
             shopkeeper_next_aisle_summary: "1-spoke peel on panels.rs (2150L -> <= 1865L)"
                 .to_string(),
+            recommended_slot: 2,
+            recommended_headline: "Advance Active Clipboard Walk (`crates/vc-core`: 8/32 rooms)"
+                .to_string(),
+            recommended_rationale:
+                "An on-demand clipboard walk is active at room 8/32; inspect the next 8-room slice."
+                    .to_string(),
         };
 
         let html = render_cloud_build_scoreboard_html_v08(&snap, &extras);
         assert!(html.contains("WALK ACTIVE (8 / 32 rooms)"));
         assert!(html.contains("Shopkeeper One-Aisle Shift [Slot 3]"));
+        assert!(html.contains("Recommended Next Stage: <code>[Slot 2]</code>"));
         assert!(!html.contains("<script"));
+    }
+
+    #[test]
+    fn v08_recommendation_engine_prioritizes_blockers_clipboard_tight_peels_and_crate_hardening() {
+        let idle_clip = ClipboardWalkState::default();
+
+        // 1. Unconverged blocker / unverified seal -> Slot [1]
+        let rec_blocker = recommend_next_stage_v08(
+            &RigStageSummary::PatrolUnreadRooms { unread_rooms: 4 },
+            Some("vectracraft-mono"),
+            (5, 9),
+            &idle_clip,
+            None,
+        );
+        assert_eq!(rec_blocker.slot, 1);
+        assert!(rec_blocker.rationale.contains("4 modified or unpatrolled"));
+
+        // 2. Active clipboard walk while ConvergedGreen -> Slot [2]
+        let active_clip = ClipboardWalkState {
+            active: true,
+            scope_prefix: "vectracraft-mono".to_string(),
+            cursor_index: 8,
+            total_rooms_snapshot: 40,
+            ..Default::default()
+        };
+        let rec_clip = recommend_next_stage_v08(
+            &RigStageSummary::ConvergedGreen,
+            Some("vectracraft-mono"),
+            (5, 9),
+            &active_clip,
+            None,
+        );
+        assert_eq!(rec_clip.slot, 2);
+        assert!(rec_clip.headline.contains("8/40"));
+
+        // 3. Tight >= 1,650L file inside next_unhardened_crate -> Slot [3] Shopkeeper peel first!
+        let mut tight_counts = BTreeMap::new();
+        tight_counts.insert("vectracraft-mono/src/capture.rs".to_string(), 1785);
+        let tight_plan = plan_shopkeeper_upkeep_shift(&[], &tight_counts, 1200, 0, 0, 0, 0);
+        let rec_peel = recommend_next_stage_v08(
+            &RigStageSummary::ConvergedGreen,
+            Some("vectracraft-mono"),
+            (5, 9),
+            &idle_clip,
+            Some(&tight_plan),
+        );
+        assert_eq!(rec_peel.slot, 3);
+        assert!(rec_peel.headline.contains("capture.rs"));
+
+        // 4. After peeling capture.rs down to <= 1,400L, next_unhardened_crate has headroom -> Slot [4]!
+        let mut comfortable_counts = BTreeMap::new();
+        comfortable_counts.insert("vectracraft-mono/src/capture.rs".to_string(), 1395);
+        comfortable_counts.insert(
+            "apps/vectracraft-gpui/src/other_panel.rs".to_string(),
+            1520,
+        );
+        let comfortable_plan =
+            plan_shopkeeper_upkeep_shift(&[], &comfortable_counts, 1200, 0, 0, 0, 0);
+        let rec_harden = recommend_next_stage_v08(
+            &RigStageSummary::ConvergedGreen,
+            Some("vectracraft-mono"),
+            (5, 9),
+            &idle_clip,
+            Some(&comfortable_plan),
+        );
+        assert_eq!(rec_harden.slot, 4);
+        assert!(rec_harden.headline.contains("vectracraft-mono"));
+        assert!(rec_harden.headline.contains("5/9 -> 6/9"));
+
+        // 5. All 9/9 crates hardened at HEAD with 0 peels pending -> Slot [2] fresh Clipboard Walk!
+        let empty_plan = plan_shopkeeper_upkeep_shift(&[], &BTreeMap::new(), 1200, 0, 0, 0, 0);
+        let rec_all_done = recommend_next_stage_v08(
+            &RigStageSummary::ConvergedGreen,
+            None,
+            (9, 9),
+            &idle_clip,
+            Some(&empty_plan),
+        );
+        assert_eq!(rec_all_done.slot, 2);
+        assert!(rec_all_done.headline.contains("9/9"));
     }
 }

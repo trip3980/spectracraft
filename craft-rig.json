@@ -81,7 +81,9 @@
   ],
   "soft_warn_lines": 1200,
   "hard_ceiling_lines": 1800,
-  "grandfathered_line_budgets": {},
+  "grandfathered_line_budgets": {
+    "vectracraft-mono/src/capture.rs": 1460
+  },
   "enforced_doorknobs": [
     "load_settings(",
     "save_settings(",

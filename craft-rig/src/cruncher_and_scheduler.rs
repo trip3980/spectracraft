@@ -753,6 +753,270 @@ pub fn build_cross_vendor_scout_prompt(crate_label: &str) -> PromptMenuEntry {
     }
 }
 
+/// Line-count threshold (`1,650L`, i.e. within `150L` of the `1,800L` hard ceiling) at which
+/// CraftRig recommends a calm `[3]` One-Aisle Shopkeeper leaf-spoke peel on a file inside the
+/// next queued crate before running `[4]` Deep Single-Crate Hardening.
+pub const TIGHT_CEILING_PRE_PEEL_LINES: usize = 1650;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RecommendedNextStage {
+    pub slot: u8,
+    pub badge: &'static str,
+    pub headline: String,
+    pub rationale: String,
+}
+
+fn file_belongs_to_crate_scope(file_rel: &str, crate_scope: &str) -> bool {
+    let trimmed = crate_scope.trim().trim_end_matches('/');
+    file_rel == trimmed
+        || file_rel
+            .strip_prefix(trimmed)
+            .is_some_and(|rest| rest.starts_with('/'))
+}
+
+/// Deterministically computes the single best next stage (`[Slot 1]..[Slot 6]`) and a 1-line
+/// epistemic rationale after every CraftRig pass (`status`, `verify-green`, `sync-scoreboard`):
+/// 1. Any unconverged blocker or unverified workspace seal -> `Slot [1]` (restore convergence first).
+/// 2. An active in-progress On-Demand Clipboard Walk -> `Slot [2]` (advance active inspection cursor).
+/// 3. Any grandfathered `> 1,800L` monolith OR a tight `>= 1,650L` file inside `next_unhardened_crate`
+///    -> `Slot [3]` (peel one `200..400L` leaf spoke first so subsequent hardening has headroom).
+/// 4. Next unhardened target crate queued (`done < total`) -> `Slot [4]` (deep single-crate hardening).
+/// 5. All target crates hardened at `HEAD` -> `Slot [3]` if optional `> 1,400L` hub peel exists,
+///    otherwise `Slot [2]` fresh On-Demand Clipboard Walk (with `Slot [6]` ready for new R&D).
+pub fn recommend_next_stage_v08(
+    stage: &RigStageSummary,
+    next_unhardened_crate: Option<&str>,
+    hardened_progress: (usize, usize),
+    clipboard_state: &ClipboardWalkState,
+    shopkeeper_plan: Option<&ShopkeeperShiftPlan>,
+) -> RecommendedNextStage {
+    let (hard_done, hard_total) = hardened_progress;
+
+    match stage {
+        RigStageSummary::ActiveInterruptBite {
+            update_id,
+            bite_index,
+        } => {
+            return RecommendedNextStage {
+                slot: 1,
+                badge: "STAGE 1: ACTIVE INTERRUPT BITE",
+                headline: format!(
+                    "Complete Active Update `{update_id}` Starting at Bite #{bite_index}"
+                ),
+                rationale: format!(
+                    "Preempted update `{update_id}` is parked on `interrupt_stack` at Bite #{bite_index}; finish remaining vertical bites before resuming steady-state stages."
+                ),
+            };
+        }
+        RigStageSummary::DisciplineViolationRepair { violations } => {
+            return RecommendedNextStage {
+                slot: 1,
+                badge: "STAGE 1: DISCIPLINE & UI CONTRACT REPAIR",
+                headline: format!("Resolve All {violations} Discipline / UI Contract Violation(s)"),
+                rationale: format!(
+                    "{violations} discipline or static UI-contract violation(s) are active; repair red-line breaches before starting new crate work."
+                ),
+            };
+        }
+        RigStageSummary::MidtermDoorknobAlignment { pending_doorknobs } => {
+            return RecommendedNextStage {
+                slot: 1,
+                badge: "STAGE 1: UI DOORKNOB WIRING",
+                headline: format!("Wire All {pending_doorknobs} Pending UI Doorknob(s)"),
+                rationale: format!(
+                    "{pending_doorknobs} staged UI doorknob token(s) await production UI call sites; complete Midterm Blast-Radius wiring before steady-state audits."
+                ),
+            };
+        }
+        RigStageSummary::AntiWebSpokeSplit { violations } => {
+            return RecommendedNextStage {
+                slot: 1,
+                badge: "STAGE 1: ANTI-WEB SPOKE SPLIT",
+                headline: format!(
+                    "Split All {violations} Over-Ceiling Hub / Sideways-Spoke Violation(s)"
+                ),
+                rationale: format!(
+                    "{violations} module(s) breached hard line ceilings or sideways spoke-import rules; restore hub-and-spoke topology first."
+                ),
+            };
+        }
+        RigStageSummary::PatrolUnreadRooms { unread_rooms } => {
+            return RecommendedNextStage {
+                slot: 1,
+                badge: "STAGE 1: 400-LINE ROOM PATROL",
+                headline: format!("Patrol All {unread_rooms} Unread / Modified 400-Line Room(s)"),
+                rationale: format!(
+                    "{unread_rooms} modified or unpatrolled 400-line room(s) lack proof-of-reading anchors at HEAD; complete room patrol before sealing."
+                ),
+            };
+        }
+        RigStageSummary::DrainEasyBatch { count, batch_size } => {
+            return RecommendedNextStage {
+                slot: 1,
+                badge: "STAGE 1: DRAIN EASY QUEUE",
+                headline: format!("Drain Easy Queue ({count} open, batch_size={batch_size})"),
+                rationale: format!(
+                    "{count} `TIER_1` Easy ticket(s) are open on `docs/FLEET_BATON.json`; drain low-coupling guards first per Law 6 batch gradient."
+                ),
+            };
+        }
+        RigStageSummary::DrainMediumSlice { count, batch_size } => {
+            return RecommendedNextStage {
+                slot: 1,
+                badge: "STAGE 1: DRAIN MEDIUM QUEUE",
+                headline: format!("Drain Medium Queue ({count} open, slice={batch_size})"),
+                rationale: format!(
+                    "Easy queue is empty and {count} `TIER_2` Medium structural card(s) remain; resolve Medium slices before singleton Hard crunching."
+                ),
+            };
+        }
+        RigStageSummary::CrunchSingleHardCard {
+            card_id,
+            remaining_hard,
+        } => {
+            return RecommendedNextStage {
+                slot: 1,
+                badge: "STAGE 1: SINGLE-HARD CRUNCH",
+                headline: format!(
+                    "Crunch Single Hard Card `{card_id}` (`batch_size=1`, {remaining_hard} left)"
+                ),
+                rationale: format!(
+                    "Easy and Medium queues are clear; isolate Hard card `{card_id}` at `batch_size=1` across Sub-steps A..D."
+                ),
+            };
+        }
+        RigStageSummary::SafeDeadCodeTidy { candidate_count } => {
+            return RecommendedNextStage {
+                slot: 1,
+                badge: "STAGE 1: SAFE DEAD-CODE TIDY",
+                headline: format!(
+                    "Close All {candidate_count} Reachability-Proven Dead / Zombie Symbol(s)"
+                ),
+                rationale: format!(
+                    "{candidate_count} unreviewed `D1/D2/D3` dead-code candidate(s) remain in `audit-tidy`; prune or classify before minting a clean seal."
+                ),
+            };
+        }
+        RigStageSummary::FinalWorkspaceVerificationAndSeal { dirty_reason } => {
+            return RecommendedNextStage {
+                slot: 1,
+                badge: "STAGE 1: FULL COMPILE & CI SEAL REQUIRED",
+                headline: "Complete Time-Sliced Workspace Verification & Scoreboard Seal"
+                    .to_string(),
+                rationale: format!(
+                    "Workspace Merkle changed ({dirty_reason}); run `craft-rig verify-green` so the release receipt matches HEAD."
+                ),
+            };
+        }
+        RigStageSummary::ConvergedGreen => {}
+    }
+
+    if clipboard_state.active {
+        return RecommendedNextStage {
+            slot: 2,
+            badge: "STAGE 2: RESUME ON-DEMAND CLIPBOARD WALK",
+            headline: format!(
+                "Advance Active Clipboard Walk (`{}`: {}/{} rooms, {} tickets filed)",
+                clipboard_state.scope_prefix,
+                clipboard_state.cursor_index,
+                clipboard_state.total_rooms_snapshot,
+                clipboard_state.tickets_logged_this_walk
+            ),
+            rationale: format!(
+                "An on-demand clipboard walk is currently active at room {}/{}; inspect the next `<= {}`-room slice so the walk finishes cleanly.",
+                clipboard_state.cursor_index,
+                clipboard_state.total_rooms_snapshot,
+                clipboard_state.rooms_per_bite
+            ),
+        };
+    }
+
+    if let Some(plan) = shopkeeper_plan
+        && let Some(peel) = &plan.single_chunk_peel
+    {
+        let blocks_next_crate = next_unhardened_crate
+            .is_none_or(|cr| file_belongs_to_crate_scope(&peel.target_file, cr));
+        if plan.total_monoliths_in_backlog > 0
+            || (peel.current_lines >= TIGHT_CEILING_PRE_PEEL_LINES && blocks_next_crate)
+        {
+            let ceiling_display = if plan.total_monoliths_in_backlog == 0 {
+                peel.current_budget_ceiling.max(1800)
+            } else {
+                peel.current_budget_ceiling
+            };
+            return RecommendedNextStage {
+                slot: 3,
+                badge: "STAGE 3: CALM ONE-AISLE SHOPKEEPER PEEL",
+                headline: format!(
+                    "Peel One `{}..={}L` Leaf Spoke From `{}` ({}L -> <= {}L)",
+                    peel.peel_lines_min,
+                    peel.peel_lines_max,
+                    peel.target_file,
+                    peel.current_lines,
+                    peel.recommended_new_budget_ceiling
+                ),
+                rationale: format!(
+                    "`{}` is at {}L (tight against the {}L ceiling); peel one cohesive leaf spoke first so subsequent crate hardening has safe line-budget headroom.",
+                    peel.target_file, peel.current_lines, ceiling_display
+                ),
+            };
+        }
+    }
+
+    if let Some(cr) = next_unhardened_crate {
+        let next_done = (hard_done + 1).min(hard_total.max(hard_done + 1));
+        let shopkeeper_note = shopkeeper_plan
+            .and_then(|p| p.single_chunk_peel.as_ref())
+            .map(|peel| {
+                format!(
+                    " (`[3]` also available for optional peel on `{}` at {}L)",
+                    peel.target_file, peel.current_lines
+                )
+            })
+            .unwrap_or_default();
+        return RecommendedNextStage {
+            slot: 4,
+            badge: "STAGE 4: DEEP SINGLE-CRATE HARDENING",
+            headline: format!(
+                "Run Deep Room-by-Room Edge-Case Hardening on `{cr}` ({hard_done}/{hard_total} -> {next_done}/{hard_total})"
+            ),
+            rationale: format!(
+                "Workspace is sealed green at HEAD with comfortable file-ceiling headroom; harden `{cr}` next to advance the crate ledger from {hard_done}/{hard_total} to {next_done}/{hard_total}.{shopkeeper_note}"
+            ),
+        };
+    }
+
+    if let Some(peel) = shopkeeper_plan.and_then(|p| p.single_chunk_peel.as_ref()) {
+        return RecommendedNextStage {
+            slot: 3,
+            badge: "STAGE 3: CALM ONE-AISLE SHOPKEEPER PEEL",
+            headline: format!(
+                "Peel One `{}..={}L` Leaf Spoke From `{}` ({}L -> <= {}L)",
+                peel.peel_lines_min,
+                peel.peel_lines_max,
+                peel.target_file,
+                peel.current_lines,
+                peel.recommended_new_budget_ceiling
+            ),
+            rationale: format!(
+                "All {hard_done}/{hard_total} crates are hardened at HEAD; peel one leaf spoke off `{}` ({}L) to keep every hub comfortably below soft warnings.",
+                peel.target_file, peel.current_lines
+            ),
+        };
+    }
+
+    RecommendedNextStage {
+        slot: 2,
+        badge: "STAGE 2: ON-DEMAND CLIPBOARD WALK",
+        headline: format!(
+            "All {hard_done}/{hard_total} Crates Hardened & Sealed — Run Fresh 8-Room Clipboard Walk (or `[6]` New R&D)"
+        ),
+        rationale: format!(
+            "All {hard_done}/{hard_total} target crates are hardened and sealed green at HEAD with zero open tickets; run a fresh read-only 8-room clipboard cross-check or `[6]` new R&D feature."
+        ),
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct GreenWitnessInputs<'a> {
     pub tree_merkle_sha256: &'a str,
