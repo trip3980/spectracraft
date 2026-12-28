@@ -138,7 +138,11 @@ impl Mic {
         }
     }
     pub fn pressure(self, cosine: f32) -> f32 {
-        let c = cosine.clamp(-1., 1.);
+        let c = if cosine.is_finite() {
+            cosine.clamp(-1., 1.)
+        } else {
+            0.
+        };
         match self {
             Self::Omni => 1.,
             Self::Wide => 0.70 + 0.30 * c,
@@ -314,13 +318,22 @@ pub fn render_with_tail(input: &[f32], rate: u32, s: Setup) -> Vec<f32> {
     render_length(input, rate, s, true)
 }
 
+#[inline]
+fn clean_f32(v: f32) -> f32 {
+    if v.is_finite() && v.abs() >= f32::MIN_POSITIVE {
+        v
+    } else {
+        0.0
+    }
+}
+
 fn render_length(input: &[f32], rate: u32, s: Setup, tail: bool) -> Vec<f32> {
     if input.is_empty() || rate == 0 || rate > 384_000 || s.room == Room::Direct {
-        return input.to_vec();
+        return input.iter().copied().map(clean_f32).collect();
     }
     let (p, taps) = paths(s);
     if taps.len() == 1 {
-        return input.to_vec();
+        return input.iter().copied().map(clean_f32).collect();
     }
     let ir_len = ((p.last_path_ms * rate as f32 / 1000.).ceil() as usize + 2)
         .min((rate as usize).saturating_mul(30));
@@ -332,7 +345,7 @@ fn render_length(input: &[f32], rate: u32, s: Setup, tail: bool) -> Vec<f32> {
     let mut a = vec![Complex32::default(); n];
     let mut b = vec![Complex32::default(); n];
     for (i, v) in input.iter().copied().enumerate() {
-        a[i].re = v;
+        a[i].re = clean_f32(v);
     }
     for (delay, gain) in taps {
         let f = delay * rate as f32;
@@ -357,6 +370,6 @@ fn render_length(input: &[f32], rate: u32, s: Setup, tail: bool) -> Vec<f32> {
         input.len()
     }]
         .iter()
-        .map(|x| x.re / n as f32)
+        .map(|x| clean_f32(x.re / n as f32))
         .collect()
 }

@@ -343,6 +343,15 @@ impl Biquad {
     }
 }
 
+#[inline]
+fn clean_f32(v: f32) -> f32 {
+    if v.is_finite() && v.abs() >= f32::MIN_POSITIVE {
+        v
+    } else {
+        0.0
+    }
+}
+
 fn apply_biquad_chain(input: &[f32], filters: &mut [Biquad]) -> Vec<f32> {
     input
         .iter()
@@ -351,7 +360,7 @@ fn apply_biquad_chain(input: &[f32], filters: &mut [Biquad]) -> Vec<f32> {
             for f in filters.iter_mut() {
                 v = f.process(v);
             }
-            v as f32
+            clean_f32(v as f32)
         })
         .collect()
 }
@@ -359,7 +368,7 @@ fn apply_biquad_chain(input: &[f32], filters: &mut [Biquad]) -> Vec<f32> {
 /// Keep unmastered editing headroom (no brickwall limiting; constant scale only if peak > ceiling).
 pub fn enforce_editing_headroom(samples: &[f32], peak_ceiling: f32) -> (Vec<f32>, f32) {
     if !peak_ceiling.is_finite() || peak_ceiling <= 0.0 {
-        return (samples.to_vec(), 1.0);
+        return (samples.iter().copied().map(clean_f32).collect(), 1.0);
     }
     let peak = samples
         .iter()
@@ -371,13 +380,7 @@ pub fn enforce_editing_headroom(samples: &[f32], peak_ceiling: f32) -> (Vec<f32>
     } else {
         1.0
     };
-    (
-        samples
-            .iter()
-            .map(|&v| if v.is_finite() { v * gain } else { 0.0 })
-            .collect(),
-        gain,
-    )
+    (samples.iter().map(|&v| clean_f32(v * gain)).collect(), gain)
 }
 
 /// Load a mono or stereo WAV up to 10 minutes (600 s) for full-timeline studio navigation.
@@ -1238,7 +1241,8 @@ pub fn natural_sm7_room_setup() -> Setup {
 /// Natural: clean combo amp voicing -> padded 10x10x10 ft room at ~2 ft -> SM7-class
 /// dynamic microphone approximation (labeled model, not a measured unit IR).
 pub fn render_natural_amp_mic(dry: &[f32], rate: u32) -> Vec<f32> {
-    let fs = f64::from(rate);
+    let safe_rate = rate.clamp(8_000, 384_000);
+    let fs = f64::from(safe_rate);
     // Clean 1x12 open-back guitar combo speaker voicing (linear, clean headroom).
     let mut amp_voicing = vec![
         Biquad::highpass(fs, 75., 0.72),
@@ -1248,7 +1252,7 @@ pub fn render_natural_amp_mic(dry: &[f32], rate: u32) -> Vec<f32> {
         Biquad::lowpass(fs, 5400., 0.78),
     ];
     let amped = apply_biquad_chain(dry, &mut amp_voicing);
-    let in_room = render(&amped, rate, natural_sm7_room_setup());
+    let in_room = render(&amped, safe_rate, natural_sm7_room_setup());
     // Labeled approximation of SM7-class dynamic capsule response (smooth sub-55 Hz rolloff,
     // mild 200 Hz body, gentle 3.4 kHz presence rise, smooth >10 kHz air rolloff).
     let mut sm7_approx = vec![
@@ -1264,7 +1268,7 @@ pub fn render_natural_amp_mic(dry: &[f32], rate: u32) -> Vec<f32> {
 /// Digital: clean direct/modeled capture path (linear high-Z buffer, crisp articulation,
 /// zero room reflections, unmastered editing headroom).
 pub fn render_digital_direct(dry: &[f32], rate: u32) -> Vec<f32> {
-    let fs = f64::from(rate);
+    let fs = f64::from(rate.clamp(8_000, 384_000));
     let mut direct_path = vec![
         Biquad::highpass(fs, 42., 0.707),
         Biquad::peaking(fs, 2900., 0.85, 1.4),
@@ -1279,7 +1283,8 @@ pub fn render_digital_direct(dry: &[f32], rate: u32) -> Vec<f32> {
 /// power-supply sag on transients, passive tone stack & output-transformer shaping,
 /// and tight damped booth reflection. Adds ZERO synthetic 50/60 Hz hum or noise.
 pub fn render_analog_circuit(dry: &[f32], rate: u32) -> Vec<f32> {
-    let fs = f64::from(rate);
+    let safe_rate = rate.clamp(8_000, 384_000);
+    let fs = f64::from(safe_rate);
     let os_fs = fs * 2.0;
     // Input high-Z / grid-stopper pre-emphasis.
     let mut pre = vec![
@@ -1342,7 +1347,7 @@ pub fn render_analog_circuit(dry: &[f32], rate: u32) -> Vec<f32> {
             let xformer = triode * (1.0 - 0.10 * (triode * drive).abs().min(1.0));
             out_s = aa_dn.process(xformer);
         }
-        sat.push(dc_block.process(out_s) as f32);
+        sat.push(clean_f32(dc_block.process(out_s) as f32));
     }
 
     // Passive tone stack (slight mid scoop + transformer low-mid warmth + 4.4 kHz speaker rolloff).
@@ -1362,7 +1367,7 @@ pub fn render_analog_circuit(dry: &[f32], rate: u32) -> Vec<f32> {
         custom_materials: Some([Material::HeavyTreatment; 3]),
         offset: [0.04, 0.32, -0.02],
     };
-    let captured = render(&shaped, rate, booth);
+    let captured = render(&shaped, safe_rate, booth);
     enforce_editing_headroom(&captured, 0.707).0
 }
 

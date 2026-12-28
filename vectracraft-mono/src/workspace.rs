@@ -48,6 +48,15 @@ pub struct Rendered {
     pub breath_onsets: Vec<f64>,
     pub spans: [Vec<[f64; 2]>; 4],
 }
+#[inline]
+fn clean_f32(v: f32) -> f32 {
+    if v.is_finite() && v.abs() >= f32::MIN_POSITIVE {
+        v
+    } else {
+        0.0
+    }
+}
+
 impl Rendered {
     pub fn mix(&self, c: &Controls) -> Result<Vec<f32>> {
         let gains = c.gains()?;
@@ -60,7 +69,7 @@ impl Rendered {
             return Err("Invalid generated stems".into());
         }
         Ok((0..n)
-            .map(|i| (0..4).map(|j| gains[j] * self.stems[j][i]).sum())
+            .map(|i| clean_f32((0..4).map(|j| gains[j] * self.stems[j][i]).sum::<f32>()))
             .collect())
     }
     pub fn headroom(&self, reference: &[f32]) -> f32 {
@@ -111,7 +120,7 @@ impl Rendered {
             let i = start + offset;
             let u = ((i - start).min(end - 1 - i) as f64 / fade as f64).min(1.);
             let w = (0.5 - 0.5 * (std::f64::consts::PI * u).cos()) as f32;
-            *sample *= 1. + (gain - 1.) * w;
+            *sample = clean_f32(*sample * (1. + (gain - 1.) * w));
         }
         Ok(())
     }
@@ -152,7 +161,19 @@ pub fn breath_control(p: &harmonic::Packet) -> (Vec<f64>, Vec<f64>) {
         .texture
         .iter()
         .take(n)
-        .map(|tex| tex.iter().zip(weights).map(|(p, w)| p * w).sum::<f64>())
+        .map(|tex| {
+            tex.iter()
+                .zip(weights)
+                .map(|(&band_p, w)| {
+                    let safe_p = if band_p.is_finite() && band_p > 0.0 {
+                        band_p
+                    } else {
+                        0.0
+                    };
+                    safe_p * w
+                })
+                .sum::<f64>()
+        })
         .collect();
     let mut control = vec![0_f64; n];
     let mut active = Vec::new();
@@ -176,7 +197,7 @@ pub fn breath_control(p: &harmonic::Packet) -> (Vec<f64>, Vec<f64>) {
         let floor = dsp::median(&reference);
         let amp: Vec<_> = energy.iter().map(|v| (v - floor).max(0.).sqrt()).collect();
         let peak = gate.iter().map(|&i| amp[i]).fold(0., f64::max);
-        if peak < 1e-9 || peak * peak < 3. * floor.max(1e-18) {
+        if !peak.is_finite() || peak < 1e-9 || peak * peak < 3. * floor.max(1e-18) {
             continue;
         }
         for i in gate {
@@ -191,6 +212,9 @@ pub fn breath_control(p: &harmonic::Packet) -> (Vec<f64>, Vec<f64>) {
     (control, active)
 }
 fn spans(flag: &[bool], rate: u32) -> Vec<[f64; 2]> {
+    if rate == 0 || flag.is_empty() {
+        return Vec::new();
+    }
     let mut out = Vec::new();
     let mut start = None;
     for i in 0..=flag.len() {
@@ -223,7 +247,10 @@ pub fn render(p: &edge::Packet, seed: u64) -> Result<Rendered> {
         .iter()
         .enumerate()
         .map(|(i, v)| {
-            ((10_f64.powf(7. * dsp::interp(&control, i as f64 / HOP as f64) / 20.) - 1.) * v) as f32
+            clean_f32(
+                ((10_f64.powf(7. * dsp::interp(&control, i as f64 / HOP as f64) / 20.) - 1.) * v)
+                    as f32,
+            )
         })
         .collect();
     let pitch_spans = spans(&p.base.voiced, p.base.rate);
@@ -284,5 +311,51 @@ mod tests {
         assert!(w.stems[2][40] > before[2][40]);
         assert!(fixed > 0.);
         assert_eq!(original, vec![0.1; 100]);
+    }
+
+    #[test]
+    fn breath_control_zero_rate_and_subnormal_mix_stay_finite_and_denormal_free() {
+        assert!(spans(&[true; 16], 0).is_empty());
+
+        let mut voiced = vec![false; 120];
+        for slot in &mut voiced[60..110] {
+            *slot = true;
+        }
+        let mut tex = vec![[1.0e-6_f64; 10]; 120];
+        tex[60] = [f64::NAN; 10];
+        tex[61] = [f64::INFINITY; 10];
+        let pkt = harmonic::Packet {
+            version: 1,
+            rate: 48_000,
+            samples: 120 * HOP,
+            profile: harmonic::Profile::FluteReference,
+            pitch: vec![440.0; 120],
+            voiced,
+            amplitudes: vec![[0.0; 9]; 120],
+            texture: tex,
+            envelope: vec![0.0; 120],
+            attacks: Vec::new(),
+        };
+        let (ctrl, onsets) = breath_control(&pkt);
+        assert_eq!(ctrl.len(), 120);
+        assert!(ctrl.iter().all(|v| v.is_finite()));
+        assert!(onsets.iter().all(|v| v.is_finite()));
+
+        let mut tiny = Rendered {
+            stems: std::array::from_fn(|_| vec![1.0e-36_f32; 12]),
+            breath_onsets: Vec::new(),
+            spans: std::array::from_fn(|_| Vec::new()),
+        };
+        let mixed = tiny
+            .mix(&Controls {
+                gain_db: [-60.0; 4],
+                ..Controls::default()
+            })
+            .unwrap();
+        assert!(mixed.iter().all(|&v| v == 0.0));
+        tiny.apply_region_gain(0, 2, 10, -60.0, 2).unwrap();
+        assert!(tiny.stems[0]
+            .iter()
+            .all(|&v| v == 0.0 || v.abs() >= f32::MIN_POSITIVE));
     }
 }

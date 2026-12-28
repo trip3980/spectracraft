@@ -5,6 +5,7 @@
     "crates/vc-core": "ad85e496d6dff075eae8cc9a19ec48a752dc839a8d2118de08109f80fbf8f242",
     "crates/vc-instruments": "9ef1090004fbbf4c5ad8b73936c33a46c7ce595b4315af6b1914a3f75442348b",
     "crates/vc-qa": "a497d3832bb3cd4b252dad462d0ace2ef6b4a37bcb7e98c0d4c8774afa86a999",
-    "crates/vc-reperform": "9d3b098d6effe4696576d81cd80caccfa25cfdceead91b35b229b57400d2b67e"
+    "crates/vc-reperform": "9d3b098d6effe4696576d81cd80caccfa25cfdceead91b35b229b57400d2b67e",
+    "vectracraft-mono": "f9d523cab28ad8836885562e96a3ead7eaf253cd41da4d0a920736587732e5a3"
   }
 }

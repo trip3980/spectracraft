@@ -40,7 +40,7 @@ impl Stems {
             .tonal
             .iter()
             .zip(&self.texture)
-            .map(|(a, b)| a * gains[0] + b * gains[1])
+            .map(|(a, b)| flush_subnormal_f32(a * gains[0] + b * gains[1]))
             .collect())
     }
 }
@@ -100,4 +100,26 @@ pub fn render(packet: &Packet, seed: u64, entry_shape: bool) -> Result<Stems> {
         }
     }
     Ok(Stems { tonal, texture })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn layer_stems_mix_flushes_subnormals_under_deep_attenuation() {
+        let stems = Stems {
+            tonal: vec![1.0e-36_f32, 0.25_f32],
+            texture: vec![0.0_f32, 1.0e-36_f32],
+        };
+        let mixed = stems
+            .mix(Controls {
+                gain_db: [-60.0, -60.0],
+                muted: [false, false],
+                solo: None,
+            })
+            .unwrap();
+        assert_eq!(mixed[0], 0.0);
+        assert!(mixed[1].is_finite() && mixed[1].abs() >= f32::MIN_POSITIVE);
+    }
 }

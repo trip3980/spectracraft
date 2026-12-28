@@ -404,6 +404,12 @@ pub fn synthesize(model: &Model, seed: u64) -> Result<Vec<f32>> {
     }
     if !model.texture.is_empty() {
         add_texture(&mut y, model, seed);
+    } else {
+        for v in &mut y {
+            if !v.is_finite() || v.abs() < f32::MIN_POSITIVE {
+                *v = 0.0;
+            }
+        }
     }
     Ok(y)
 }
@@ -1271,5 +1277,32 @@ mod gpui_volume_v_contract_tests {
         assert!(sfz_txt.contains("<region>") && sfz_txt.contains("amplitude_oncc74=100"));
 
         let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[test]
+    fn textureless_model_synthesis_flushes_ieee754_f32_subnormals() {
+        use crate::{synthesize, Model, Partial, MAX_TRACKS, OFF, VERSION};
+        let mut frame = [OFF; MAX_TRACKS];
+        frame[0] = Partial {
+            hz: 440.0,
+            amplitude: 1.0e-38,
+        };
+        let model = Model {
+            version: VERSION,
+            sample_rate: 48_000,
+            frames: 480,
+            hop: 240,
+            partials: vec![frame, frame, frame],
+            texture: Vec::new(),
+        };
+        let y = synthesize(&model, 7).unwrap();
+        assert_eq!(y.len(), 480);
+        for (idx, &s) in y.iter().enumerate() {
+            assert!(s.is_finite(), "sample {idx} must be finite");
+            assert!(
+                s == 0.0 || s.abs() >= f32::MIN_POSITIVE,
+                "sample {idx} leaked IEEE-754 f32 subnormal {s:e}"
+            );
+        }
     }
 }

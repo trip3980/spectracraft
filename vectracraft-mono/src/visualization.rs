@@ -51,7 +51,12 @@ pub fn measure_peaks_bins(wave: &[f32], max_bins: usize) -> Peaks {
 
 /// Convert linear amplitude into dBFS with a `-200 dBFS` numeric floor.
 pub fn to_dbfs(amplitude: f32) -> f32 {
-    20.0 * amplitude.max(1e-10).log10()
+    let safe_amp = if amplitude.is_finite() {
+        amplitude.clamp(1e-10, 1.0e10)
+    } else {
+        1e-10
+    };
+    20.0 * safe_amp.log10()
 }
 
 /// Map a dBFS spectrogram value onto the VectraCraft perceptual dark-mode RGB ramp using the
@@ -127,12 +132,22 @@ pub fn spectrum_color_rgb_mapped(
 
 /// Convert Hz (`>= 0`) to perceptual Mel scale (`2595 * log10(1 + hz / 700)`).
 pub fn hz_to_mel(hz: f32) -> f32 {
-    2595.0 * (1.0 + hz.max(0.0) / 700.0).log10()
+    let safe_hz = if hz.is_finite() {
+        hz.clamp(0.0, 1.0e7)
+    } else {
+        0.0
+    };
+    2595.0 * (1.0 + safe_hz / 700.0).log10()
 }
 
 /// Convert perceptual Mel value (`>= 0`) back to Hz.
 pub fn mel_to_hz(mel: f32) -> f32 {
-    700.0 * (10.0_f32.powf(mel.max(0.0) / 2595.0) - 1.0)
+    let safe_mel = if mel.is_finite() {
+        mel.clamp(0.0, 12_000.0)
+    } else {
+        0.0
+    };
+    700.0 * (10.0_f32.powf(safe_mel / 2595.0) - 1.0)
 }
 
 /// Map normalized vertical spectrogram position (`0.0` = bottom / low Hz, `1.0` = top / `max_hz`)
@@ -237,11 +252,19 @@ pub fn measure_cursor_at(
     let max_idx = samples.len() - 1;
     let frame_idx = ((time_s.max(0.0) * f64::from(sample_rate)).round() as usize).min(max_idx);
     let clamped_time_s = frame_idx as f64 / f64::from(sample_rate);
-    let sample_value = samples[frame_idx];
+    let raw_sample = samples[frame_idx];
+    let sample_value = if raw_sample.is_finite() && raw_sample.abs() >= f32::MIN_POSITIVE {
+        raw_sample
+    } else {
+        0.0
+    };
 
-    let half_win = ((sample_rate as usize) / 100).max(8); // ~20 ms total window
+    let half_win = ((sample_rate as usize) / 100).clamp(8, 192_000); // ~20 ms bounded window
     let w0 = frame_idx.saturating_sub(half_win);
-    let w1 = (frame_idx + half_win + 1).min(samples.len());
+    let w1 = frame_idx
+        .saturating_add(half_win)
+        .saturating_add(1)
+        .min(samples.len());
     let win = &samples[w0..w1];
     let mut sum_sq = 0.0_f64;
     let mut peak = 0.0_f32;
@@ -316,7 +339,7 @@ impl Spectrum {
             .len()
             .div_ceil((rate as usize / 100).max(1))
             .clamp(1, 700);
-        let n = (rate as usize / 24).next_power_of_two().max(64);
+        let n = (rate as usize / 24).next_power_of_two().clamp(64, 16_384);
         let window: Vec<f32> = (0..n)
             .map(|i| 0.5 - 0.5 * (std::f32::consts::TAU * i as f32 / n as f32).cos())
             .collect();
@@ -1078,5 +1101,30 @@ mod tests {
         assert!(cache.get(&key_a).is_none(), "oldest tile should be evicted");
         assert!(cache.get(&key_b).is_some());
         assert!(cache.get(&key_c).is_some());
+    }
+
+    #[test]
+    fn extreme_sample_rate_and_non_finite_inputs_stay_bounded_and_finite() {
+        assert!(to_dbfs(f32::NAN).is_finite());
+        assert!(to_dbfs(f32::INFINITY).is_finite());
+        assert!(hz_to_mel(f32::INFINITY).is_finite());
+        assert!(mel_to_hz(1.0e6).is_finite());
+
+        let dirty = [
+            f32::NAN,
+            f32::INFINITY,
+            1.0e-40_f32,
+            0.25_f32,
+            f32::NEG_INFINITY,
+        ];
+        let spec = Spectrum::measure(&dirty, u32::MAX);
+        assert_eq!(spec.dbfs.len(), spec.width * SPECTRUM_H);
+        assert_eq!(spec.to_rgba8().len(), spec.width * SPECTRUM_H * 4);
+
+        let cur_nan = measure_cursor_at(&dirty, u32::MAX, 0.0, Some(f32::NAN)).unwrap();
+        assert_eq!(cur_nan.sample_value, 0.0);
+        assert!(cur_nan.window_rms_dbfs.is_finite());
+        assert!(cur_nan.window_peak_dbfs.is_finite());
+        assert!(cur_nan.freq_hz.is_none());
     }
 }

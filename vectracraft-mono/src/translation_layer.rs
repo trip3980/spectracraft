@@ -287,14 +287,24 @@ fn estimate_stationary_noise_and_active_power(input: &[f32], rate: u32) -> (f64,
 /// rather than room boxiness, fan hiss, or AC hum.
 ///
 /// The returned buffer is ONLY for cue analysis and must NEVER be written as Stage 1 output.
+#[inline]
+fn clean_f32(v: f32) -> f32 {
+    if v.is_finite() && v.abs() >= f32::MIN_POSITIVE {
+        v
+    } else {
+        0.0
+    }
+}
+
 pub fn condition_bedroom_for_analysis(input: &[f32], rate: u32) -> (Vec<f32>, BedroomProfile) {
     let n = input.len();
     let safe_rate = rate.clamp(8_000, 384_000);
     let fs = f64::from(safe_rate);
     if n < 512 {
-        let raw_db = rms_dbfs(input);
+        let sanitized: Vec<f32> = input.iter().copied().map(clean_f32).collect();
+        let raw_db = rms_dbfs(&sanitized);
         return (
-            input.to_vec(),
+            sanitized,
             BedroomProfile {
                 raw_rms_dbfs: raw_db,
                 noise_floor_dbfs: raw_db,
@@ -496,7 +506,7 @@ pub fn condition_bedroom_for_analysis(input: &[f32], rate: u32) -> (Vec<f32>, Be
         } else {
             0.0
         };
-        conditioned[i] = if v.is_finite() { v as f32 } else { 0.0 };
+        conditioned[i] = clean_f32(v as f32);
     }
 
     // Measure post-conditioning noise-floor improvement with the same calibrated estimator
@@ -832,5 +842,14 @@ mod tests {
         let frames_10ms = extract_spectral_envelope_trajectory(&sig, 48_000, 0.01);
         assert_eq!(frames_nan.len(), frames_10ms.len());
         assert!(!frames_nan.is_empty());
+
+        let dirty_short = [0.2_f32, f32::NAN, 1.0e-40_f32, f32::INFINITY, -0.1_f32];
+        let (clean_short, short_prof) = condition_bedroom_for_analysis(&dirty_short, 0);
+        assert_eq!(clean_short.len(), dirty_short.len());
+        assert!(short_prof.raw_rms_dbfs.is_finite());
+        for &s in &clean_short {
+            assert!(s.is_finite());
+            assert!(s == 0.0 || s.abs() >= f32::MIN_POSITIVE);
+        }
     }
 }

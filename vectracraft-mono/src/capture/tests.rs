@@ -201,3 +201,70 @@ fn opt_in_three_stage_studio_capture_connects_96khz_bezier_rebody_and_preserves_
     assert!(studio_out.integrated_lufs.is_finite());
     assert_ne!(&studio_out.audio_mono[..dry_96k.len()], &dry_96k[..]);
 }
+
+#[test]
+fn edge_case_nan_subnormal_and_zero_rate_inputs_remain_finite_across_capture_paths() {
+    for mic in Mic::CATALOG {
+        let g = mic.pressure(f32::NAN);
+        assert!(g.is_finite(), "Mic::pressure(NaN) must stay finite");
+    }
+
+    let dirty = [
+        0.25_f32,
+        f32::NAN,
+        1.0e-40_f32,
+        f32::INFINITY,
+        -0.15_f32,
+        f32::NEG_INFINITY,
+    ];
+    let assert_clean = |buf: &[f32], label: &str| {
+        for (idx, &s) in buf.iter().enumerate() {
+            assert!(s.is_finite(), "{label}[{idx}] must be finite, got {s}");
+            assert!(
+                s == 0.0 || s.abs() >= f32::MIN_POSITIVE,
+                "{label}[{idx}] leaked IEEE-754 f32 subnormal {s:e}"
+            );
+        }
+    };
+
+    assert_clean(&render(&dirty, 48_000, Setup::default()), "studio_render");
+    assert_clean(
+        &render_with_tail(&dirty, 48_000, Setup::default()),
+        "studio_render_tail",
+    );
+    assert_clean(
+        &render(
+            &dirty,
+            48_000,
+            Setup {
+                room: Room::Direct,
+                ..Setup::default()
+            },
+        ),
+        "direct_render",
+    );
+    assert_clean(&render(&dirty, 0, Setup::default()), "zero_rate_render");
+
+    let (hr_nan, gain_nan) = enforce_editing_headroom(&dirty, f32::NAN);
+    assert_eq!(gain_nan, 1.0);
+    assert_clean(&hr_nan, "headroom_nan_ceiling");
+
+    let (hr_sub, _) = enforce_editing_headroom(&[2.0_f32, 1.5e-38_f32], 0.5);
+    assert_clean(&hr_sub, "headroom_scaled_subnormal");
+    assert_eq!(hr_sub[1], 0.0);
+
+    for &bad_rate in &[0_u32, 1, u32::MAX] {
+        assert_clean(
+            &render_natural_amp_mic(&dirty, bad_rate),
+            "natural_amp_bad_rate",
+        );
+        assert_clean(
+            &render_digital_direct(&dirty, bad_rate),
+            "digital_direct_bad_rate",
+        );
+        assert_clean(
+            &render_analog_circuit(&dirty, bad_rate),
+            "analog_circuit_bad_rate",
+        );
+    }
+}

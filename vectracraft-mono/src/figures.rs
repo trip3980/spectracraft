@@ -44,7 +44,12 @@ pub fn heatmap(
             for row in 0..64 {
                 let hz = (row as f64 + 0.5) * 8000. / 64.;
                 let bin = f.partition_point(|v| *v < hz).min(f.len() - 1);
-                let db = 20. * (2. * z[frame][bin]).max(1e-9).log10();
+                let mag = if z[frame][bin].is_finite() && z[frame][bin] >= 0.0 {
+                    z[frame][bin].min(1.0e9)
+                } else {
+                    0.0
+                };
+                let db = 20. * (2. * mag).max(1e-9).log10();
                 let u = ((db - range.0) / (range.1 - range.0)).clamp(0., 1.);
                 let r = (255. * u.sqrt()) as u8;
                 let g = (230. * u.powi(2)) as u8;
@@ -53,8 +58,11 @@ pub fn heatmap(
             }
         }
         for &(center, width) in windows {
+            if !center.is_finite() || !width.is_finite() {
+                continue;
+            }
             for edge in [center - width, center + width] {
-                if edge >= *lo && edge <= *hi {
+                if edge.is_finite() && edge >= *lo && edge <= *hi {
                     let x = 70. + 840. * (edge - lo) / (hi - lo);
                     write!(svg,"<path d=\"M{x:.2},{top}v144\" stroke=\"#a1dcf7\" stroke-dasharray=\"4 3\"/>")?;
                 }
@@ -112,17 +120,22 @@ pub fn rms_plot(
                 if t < *lo || t > *hi {
                     continue;
                 }
+                let safe_v = if v.is_finite() && *v > 0.0 {
+                    v.min(1.0e9)
+                } else {
+                    1e-4
+                };
                 write!(
                     path,
                     "{}{:0.2},{:0.2}",
                     if path.is_empty() { "M" } else { "L" },
                     70. + 840. * (t - lo) / (hi - lo),
-                    top as f64 - 20. * v.max(1e-4).log10() / 80. * 180.
+                    top as f64 - 20. * safe_v.max(1e-4).log10() / 80. * 180.
                 )?;
             }
             write!(svg,"<path d=\"{path}\" stroke=\"{color}\" fill=\"none\" stroke-width=\"1.5\"/><text x=\"{}\" y=\"{}\" fill=\"{color}\">{}</text>",70+i*270,top+220,escape(name))?;
         }
-        if marker >= *lo && marker <= *hi {
+        if marker.is_finite() && marker >= *lo && marker <= *hi {
             let x = 70. + 840. * (marker - lo) / (hi - lo);
             write!(
                 svg,
@@ -227,15 +240,20 @@ pub fn line_panels(panels: &[LinePanelSpec<'_>]) -> Result<String> {
             let color = ["#114e7d", "#892c53", "#006d62"][j % 3];
             let mut path = String::new();
             for &[x, y] in points {
-                if x < range[0] || x > range[1] {
+                if !x.is_finite() || !y.is_finite() || x < range[0] || x > range[1] {
+                    continue;
+                }
+                let x_norm = ((x - range[0]) / (range[1] - range[0])).clamp(0.0, 1.0);
+                let y_norm = ((y - range[2]) / (range[3] - range[2])).clamp(-10.0, 10.0);
+                if !x_norm.is_finite() || !y_norm.is_finite() {
                     continue;
                 }
                 write!(
                     path,
                     "{}{:.2},{:.2}",
                     if path.is_empty() { "M" } else { "L" },
-                    70. + 840. * (x - range[0]) / (range[1] - range[0]),
-                    top as f64 + 200. - 200. * (y - range[2]) / (range[3] - range[2])
+                    70. + 840. * x_norm,
+                    top as f64 + 200. - 200. * y_norm
                 )?;
             }
             write!(svg,"<path d=\"{path}\" fill=\"none\" stroke=\"{color}\" stroke-width=\"1.5\"/><text x=\"{}\" y=\"{}\" fill=\"{color}\">{}</text>",70+j*280,top+250,escape(name))?;
@@ -279,7 +297,12 @@ pub fn waveform_panels(
         let start_idx = ((*lo * rate as f64).floor().max(0.) as usize).min(x.len());
         let end_idx = ((*hi * rate as f64).ceil().max(0.) as usize).min(x.len());
         let slice = &x[start_idx..end_idx.max(start_idx)];
-        let peak_val = slice.iter().map(|v| v.abs()).fold(0_f32, f32::max);
+        let peak_val = slice
+            .iter()
+            .copied()
+            .filter(|v| v.is_finite())
+            .map(f32::abs)
+            .fold(0_f32, f32::max);
         let peak_str = if peak_val > 0. {
             format!("{:+.1} dBFS peak", 20. * (peak_val as f64).log10())
         } else {
@@ -312,7 +335,9 @@ pub fn waveform_panels(
                 let b = ((col + 1) * slice.len() / cols).max(a + 1).min(slice.len());
                 let (lo_v, hi_v) = slice[a..b]
                     .iter()
-                    .fold((0_f32, 0_f32), |(mn, mx), &v| (mn.min(v), mx.max(v)));
+                    .copied()
+                    .filter(|v| v.is_finite())
+                    .fold((0_f32, 0_f32), |(mn, mx), v| (mn.min(v), mx.max(v)));
                 let y1 = mid - (hi_v as f64 / scale).clamp(-1., 1.) * half_h;
                 let y2 = mid - (lo_v as f64 / scale).clamp(-1., 1.) * half_h;
                 let xx = 70. + col as f64 + 0.5;
@@ -357,5 +382,49 @@ mod tests {
         assert!(line_panels(&[]).is_err());
         assert!(line_panels(&[("bad", vec![], [100.0, 100.0, 0.0, 1.0])]).is_err());
         assert!(line_panels(&[("nan", vec![], [0.0, 1.0, f64::NAN, 1.0])]).is_err());
+    }
+
+    #[test]
+    fn figure_helpers_sanitize_nan_and_infinite_series_and_waveforms() {
+        let mut dirty = vec![0.2_f32; 2048];
+        dirty[12] = f32::NAN;
+        dirty[64] = f32::INFINITY;
+        dirty[128] = f32::NEG_INFINITY;
+
+        let svg_line = line_panels(&[(
+            "Panel",
+            vec![(
+                "Series".to_string(),
+                vec![
+                    [0.2, 0.5],
+                    [f64::NAN, 0.5],
+                    [0.4, f64::NAN],
+                    [0.6, f64::INFINITY],
+                    [0.8, 0.7],
+                ],
+            )],
+            [0.0, 1.0, 0.0, 1.0],
+        )])
+        .unwrap();
+        let svg_wave = waveform_panels(&[("Wave", &dirty, 0.0, 0.04)], 48_000, 1.0).unwrap();
+        let svg_rms = rms_plot(&[("Rms", &dirty)], 48_000, &[(0.0, 0.04)], f64::NAN).unwrap();
+        let svg_heat = heatmap(
+            &[("Heat", &dirty, 0.0, 0.04)],
+            48_000,
+            (-90.0, 0.0),
+            &[(f64::NAN, 0.01), (0.02, f64::INFINITY)],
+        )
+        .unwrap();
+
+        for (label, svg) in [
+            ("line_panels", &svg_line),
+            ("waveform_panels", &svg_wave),
+            ("rms_plot", &svg_rms),
+            ("heatmap", &svg_heat),
+        ] {
+            assert!(!svg.contains("NaN"), "{label} emitted NaN in SVG");
+            assert!(!svg.contains("inf"), "{label} emitted inf in SVG");
+            assert!(!svg.contains("Inf"), "{label} emitted Inf in SVG");
+        }
     }
 }
