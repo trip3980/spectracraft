@@ -1,0 +1,51 @@
+{
+  "ticket_seq": 290,
+  "nonce": "4551b1037d8c74b0",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vc-instruments/src/codec_and_library_autodiscovery.rs",
+      "file_sha256": "e365bdec1233db43f936a17300b19428d79b4ac02c0951601af87ddb77fe1c60",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub const CRAFT_LIBS_SYNCED_REV: &str = \"4557d965013a5472dd75436a9748c15bbd4c4444\";",
+        "pub fn save_discovery_state_ledger_atomic("
+      ],
+      "audit_note": "Verified forbid(unsafe_code), DISCOVERY_SUBNORMAL_FLOOR flush helper, craft_docpath local directory guard, atomic DiscoveryStateLedger persistence, and OS library root discovery.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/codec_and_library_autodiscovery.rs",
+      "file_sha256": "e365bdec1233db43f936a17300b19428d79b4ac02c0951601af87ddb77fe1c60",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn default_platform_host_codec_roots() -> Vec<PathBuf> {",
+        "fn enumerate_native_clean_room_codecs(run_self_tests: bool) -> Vec<DiscoveredCodecDescriptor> {"
+      ],
+      "audit_note": "Verified read-only host codec root enumeration, micro-probe FLAC/QOA/DSD roundtrip self-tests, and clean-room native audio codec descriptor inventory.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/codec_and_library_autodiscovery.rs",
+      "file_sha256": "e365bdec1233db43f936a17300b19428d79b4ac02c0951601af87ddb77fe1c60",
+      "block_index": 2,
+      "verified_anchors": [
+        "pub fn discover_universal_codec_inventory(",
+        "pub fn decode_any_supported_audio_bytes("
+      ],
+      "audit_note": "Verified symlink-safe host audio bundle probing, 24-codec first-launch inventory sweep, bounded 128M sample_cap clamp in decode_any_supported_audio_bytes, and subnormal flush.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/codec_and_library_autodiscovery.rs",
+      "file_sha256": "e365bdec1233db43f936a17300b19428d79b4ac02c0951601af87ddb77fe1c60",
+      "block_index": 3,
+      "verified_anchors": [
+        "if frames == 0 {",
+        "let safe_rate = sample_rate.clamp(8_000, 384_000);"
+      ],
+      "audit_note": "Verified finalize_decoded_asset zero-frame rejection, 8k..=384k sample-rate clamp, channel truncation to minimum length, subnormal flush, and Peaks overview pyramid build.",
+      "findings": []
+    }
+  ]
+}

@@ -259,10 +259,11 @@ pub fn estimate_signal_character<P: PerformanceCuesView>(
     band_relative_db: &[f64; 6],
     mean_tonal_fraction: f64,
 ) -> SignalCharacterEstimate {
+    let safe_rate = sample_rate.clamp(8_000, 384_000);
     let lib = loose_profile_library();
     let notes = perf.notes();
     let frame_evidence = perf.frame_evidence();
-    let frame_len = ((sample_rate as usize) / 20).max(256); // 50 ms windows
+    let frame_len = ((safe_rate as usize) / 20).max(256); // 50 ms windows
     let mut frame_rms: Vec<f64> = Vec::new();
     let mut global_peak = 0.0_f64;
     let mut global_sq = 0.0_f64;
@@ -270,7 +271,11 @@ pub fn estimate_signal_character<P: PerformanceCuesView>(
     for chunk in samples.chunks(frame_len) {
         let mut sq = 0.0_f64;
         for &s in chunk {
-            let v = if s.is_finite() { f64::from(s) } else { 0.0 };
+            let v = if s.is_finite() {
+                f64::from(s).clamp(-1.0e6, 1.0e6)
+            } else {
+                0.0
+            };
             global_peak = global_peak.max(v.abs());
             sq += v * v;
         }
@@ -306,8 +311,10 @@ pub fn estimate_signal_character<P: PerformanceCuesView>(
     // Estimate inter-note / room tail floor using frames outside supported note bodies
     let mut quiet_gap_rms = Vec::new();
     for (idx, &rms) in frame_rms.iter().enumerate() {
-        let t = idx as f64 * (frame_len as f64 / f64::from(sample_rate.max(1)));
-        let inside_note = notes.iter().any(|n| t >= n.start && t <= n.end);
+        let t = idx as f64 * (frame_len as f64 / f64::from(safe_rate));
+        let inside_note = notes
+            .iter()
+            .any(|n| n.start.is_finite() && n.end.is_finite() && t >= n.start && t <= n.end);
         if !inside_note && rms > 1e-6 {
             quiet_gap_rms.push(rms);
         }
@@ -320,7 +327,13 @@ pub fn estimate_signal_character<P: PerformanceCuesView>(
     };
 
     // High-frequency rolloff ratio: 4 kHz band vs 1 kHz + 2 kHz average (linear power ratio)
-    let clean_band_db = |v: f64| if v.is_finite() { v } else { -60.0 };
+    let clean_band_db = |v: f64| {
+        if v.is_finite() {
+            v.clamp(-120.0, 60.0)
+        } else {
+            -60.0
+        }
+    };
     let mid_db = 0.5 * (clean_band_db(band_relative_db[3]) + clean_band_db(band_relative_db[4]));
     let hf_diff_db = clean_band_db(band_relative_db[5]) - mid_db;
     let hf_rolloff_ratio = 10.0_f64.powf((hf_diff_db / 20.0).clamp(-3.0, 1.5));
@@ -334,11 +347,25 @@ pub fn estimate_signal_character<P: PerformanceCuesView>(
             continue;
         }
         for w in note.hz.windows(3) {
+            if !w[0].is_finite()
+                || !w[1].is_finite()
+                || !w[2].is_finite()
+                || w[0] <= 1.0
+                || w[1] <= 1.0
+                || w[2] <= 1.0
+            {
+                continue;
+            }
             total_note_frames += 1;
-            let d1 = 1200.0 * (w[1] / w[0].max(1e-6)).log2();
-            let d2 = 1200.0 * (w[2] / w[1].max(1e-6)).log2();
+            let d1 = 1200.0 * (w[1] / w[0]).log2();
+            let d2 = 1200.0 * (w[2] / w[1]).log2();
             // Alternating-sign jitter > 7 cents indicates wobble/instability rather than smooth bend
-            if d1 * d2 < 0.0 && d1.abs().max(d2.abs()) > 7.0 && d1.abs().max(d2.abs()) < 120.0 {
+            if d1.is_finite()
+                && d2.is_finite()
+                && d1 * d2 < 0.0
+                && d1.abs().max(d2.abs()) > 7.0
+                && d1.abs().max(d2.abs()) < 120.0
+            {
                 wandering_frames += 1;
             }
         }
@@ -419,7 +446,8 @@ pub fn estimate_signal_character<P: PerformanceCuesView>(
     };
 
     // Convert 6-band relative dB to 3 broad percentages (body: 125+250, presence: 500+1k+2k, high: 4k)
-    let lin: [f64; 6] = std::array::from_fn(|i| 10.0_f64.powf(band_relative_db[i] / 10.0));
+    let lin: [f64; 6] =
+        std::array::from_fn(|i| 10.0_f64.powf(clean_band_db(band_relative_db[i]) / 10.0));
     let body = lin[0] + lin[1];
     let presence = lin[2] + lin[3] + lin[4];
     let high = lin[5];
@@ -647,5 +675,47 @@ mod tests {
         assert!(est.room_energy_estimate.is_finite());
         assert!(est.hf_rolloff_ratio.is_finite());
         assert!(est.linearity_score.is_finite());
+    }
+
+    #[test]
+    fn estimate_signal_character_survives_nan_band_db_extreme_rates_and_poisoned_note_hz() {
+        let perf = SimplePerformanceCues {
+            rate: 0,
+            samples: 4_096,
+            hop_s: f64::NAN,
+            notes: vec![Note {
+                string_id: None,
+                re_picks: None,
+                start: f64::NAN,
+                end: f64::INFINITY,
+                hz: vec![0.0, -50.0, f64::NAN, f64::INFINITY, 440.0, 444.0, 439.0],
+                level_steps: vec![f64::NAN, 0.3],
+                _accent: None,
+                shape: Shape::default(),
+            }],
+            frame_evidence: vec![],
+        };
+        let samples = vec![0.25_f32; 4_096];
+        let poisoned_bands = [
+            f64::NAN,
+            f64::INFINITY,
+            4000.0,
+            f64::NEG_INFINITY,
+            0.0,
+            f64::NAN,
+        ];
+        for &sr in &[0_u32, 8_000, 384_000, u32::MAX] {
+            let est = estimate_signal_character(&samples, sr, &perf, &poisoned_bands, f64::NAN);
+            assert!(est.noise_floor_dbfs.is_finite());
+            assert!(est.hf_rolloff_ratio.is_finite());
+            assert!(est.crest_factor_db.is_finite());
+            assert!(est.room_energy_estimate.is_finite());
+            assert!(est.linearity_score.is_finite());
+            assert!(est.wandering_frame_pct.is_finite());
+            assert!(est.source_family_guess.score.is_finite());
+            assert!(!est.source_family_guess.note.contains("NaN"));
+            assert!(est.mic_style_guess.score.is_finite());
+            assert!(est.room_category_guess.score.is_finite());
+        }
     }
 }

@@ -1,0 +1,51 @@
+{
+  "ticket_seq": 293,
+  "nonce": "903e4c005a4ba441",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vc-instruments/src/reference_profiles.rs",
+      "file_sha256": "1e86a9012e4a1ed06e4478c7341cc7ad3a624518217e3ce29450a8eb3e431c75",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn loose_profile_library() -> LooseProfileLibrary {",
+        "pub fn estimate_signal_character<P: PerformanceCuesView>("
+      ],
+      "audit_note": "Verified editable loose spectral reference profiles, 8k..=384k rate clamp, 1e6 sample clamp preventing squared overflow, finite band_relative_db guard, and pitch-wander Hz > 1.0 check.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/reference_profiles.rs",
+      "file_sha256": "1e86a9012e4a1ed06e4478c7341cc7ad3a624518217e3ce29450a8eb3e431c75",
+      "block_index": 1,
+      "verified_anchors": [
+        "let source_family_guess = if notes.is_empty() || inst_score < 0.45 {",
+        "fn estimate_signal_character_survives_nan_band_db_extreme_rates_and_poisoned_note_hz() {"
+      ],
+      "audit_note": "Verified finite spectral body/presence/high percentages, honest Unclear confidence gating, and adversarial NaN band_relative_db + extreme-rate unit tests.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/rosetta_204_signature_bank.rs",
+      "file_sha256": "847df020b1a351d77f0b7548073df4446dc52d79ddb7e60355bbaded8de5621f",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub const EXPECTED_ROSETTA_204_RSB2_CRC32: u32 = 0x963B_DB25;",
+        "pub fn materialize_rosetta_204_signature_bank() -> Rosetta204SignatureBank {"
+      ],
+      "audit_note": "Verified deterministic 17,960-byte RSB2 bank materialization, 8k..=384k and 1e6 FFT input clamp, and finite custom InstrumentBookPrior guards preserving 0x963B_DB25 CRC-32.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/rosetta_204_signature_bank.rs",
+      "file_sha256": "847df020b1a351d77f0b7548073df4446dc52d79ddb7e60355bbaded8de5621f",
+      "block_index": 1,
+      "verified_anchors": [
+        "let (_, sig_sim_pct) = compare_sonic_signature(&probe_sig, &entry.signature_v1);",
+        "fn rosetta_204_matcher_and_healer_survive_1e200_overflow_nan_priors_and_extreme_rates() {"
+      ],
+      "audit_note": "Verified compare_sonic_signature percentage extraction fix, 0..=100% similarity clamp, finite clip_rail guard in 4-band Rosetta healer, and 1e200/NaN/extreme-rate unit tests.",
+      "findings": []
+    }
+  ]
+}

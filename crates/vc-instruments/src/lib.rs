@@ -50,18 +50,27 @@ pub trait PerformanceCuesView: Serialize {
             .filter_map(|n| n.re_picks.as_ref())
             .map(Vec::len)
             .sum();
-        let hop_s = self.hop_s();
+        let raw_hop_s = self.hop_s();
+        let hop_s = if raw_hop_s.is_finite() && raw_hop_s > 0.0 {
+            raw_hop_s.clamp(1.0e-4, 1.0)
+        } else {
+            0.005
+        };
         let overlapping_ring_notes = self
             .notes()
             .windows(2)
-            .filter(|pair| pair[0].end > pair[1].start + hop_s * 1.5)
+            .filter(|pair| {
+                pair[0].end.is_finite()
+                    && pair[1].start.is_finite()
+                    && pair[0].end > pair[1].start + hop_s * 1.5
+            })
             .count();
-        let rate = self.rate();
+        let rate = self.rate().clamp(8_000, 384_000);
         let samples = self.samples();
         PerformanceSummary {
             rate,
             samples,
-            duration_s: samples as f64 / f64::from(rate.max(1)),
+            duration_s: samples as f64 / f64::from(rate),
             hop_s,
             note_count: self.notes().len(),
             total_repicks,
@@ -105,5 +114,60 @@ impl PerformanceCuesView for SimplePerformanceCues {
 
     fn frame_evidence(&self) -> &[FrameEvidence] {
         &self.frame_evidence
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use vc_reperform::reperform::Shape;
+
+    #[test]
+    fn performance_cues_summary_sanitizes_non_finite_hop_extreme_rates_and_corrupt_note_bounds() {
+        let poisoned = SimplePerformanceCues {
+            rate: 0,
+            samples: 48_000,
+            hop_s: f64::NAN,
+            notes: vec![
+                Note {
+                    string_id: None,
+                    re_picks: None,
+                    start: f64::NAN,
+                    end: f64::INFINITY,
+                    hz: vec![440.0],
+                    level_steps: vec![0.2],
+                    _accent: None,
+                    shape: Shape::default(),
+                },
+                Note {
+                    string_id: None,
+                    re_picks: None,
+                    start: 0.0,
+                    end: f64::NAN,
+                    hz: vec![440.0],
+                    level_steps: vec![0.2],
+                    _accent: None,
+                    shape: Shape::default(),
+                },
+            ],
+            frame_evidence: vec![],
+        };
+        let summary = poisoned.summary();
+        assert_eq!(summary.rate, 8_000);
+        assert!(summary.hop_s.is_finite() && (summary.hop_s - 0.005).abs() < 1e-12);
+        assert!(summary.duration_s.is_finite() && summary.duration_s > 0.0);
+        assert_eq!(summary.overlapping_ring_notes, 0);
+
+        let high_rate = SimplePerformanceCues {
+            rate: u32::MAX,
+            samples: 384_000,
+            hop_s: f64::INFINITY,
+            notes: vec![],
+            frame_evidence: vec![],
+        };
+        let hi_summary = high_rate.summary();
+        assert_eq!(hi_summary.rate, 384_000);
+        assert!((hi_summary.duration_s - 1.0).abs() < 1e-12);
+        assert!(hi_summary.hop_s.is_finite());
     }
 }

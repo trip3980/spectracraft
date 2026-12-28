@@ -534,10 +534,21 @@ pub fn synthesize_swatch_for_book_prior(
     book: &InstrumentBookPrior,
     sr: u32,
 ) -> vc_reperform::rosetta_swatches::HarvestedRosettaSwatch {
-    let f0 =
-        ((book.f0_range_hz.0.max(27.5) * book.f0_range_hz.1.max(55.0)).sqrt()).clamp(45.0, 1760.0);
+    let safe_sr = sr.clamp(8_000, 384_000);
+    let f0_lo = if book.f0_range_hz.0.is_finite() && book.f0_range_hz.0 > 0.0 {
+        book.f0_range_hz.0.max(27.5)
+    } else {
+        110.0
+    };
+    let f0_hi = if book.f0_range_hz.1.is_finite() && book.f0_range_hz.1 > 0.0 {
+        book.f0_range_hz.1.max(f0_lo.max(55.0))
+    } else {
+        (f0_lo * 4.0).max(220.0)
+    };
+    let f0 = (f0_lo * f0_hi).sqrt().clamp(45.0, 1760.0);
     let stiffness_b = match book.dispersion {
-        PhysicalDispersionLaw::StiffStringFletcher(b) => b,
+        PhysicalDispersionLaw::StiffStringFletcher(b) if b.is_finite() => b.clamp(0.0, 0.05),
+        PhysicalDispersionLaw::StiffStringFletcher(_) => 0.0,
         PhysicalDispersionLaw::ScaleMappedPiano(_) => 0.000_25,
         _ => 0.000_02,
     };
@@ -552,8 +563,18 @@ pub fn synthesize_swatch_for_book_prior(
         | InstrumentFamily::HumanVocalArchetypes => 38.0,
         _ => 4.5,
     };
-    let tilt = (-8.5 + 0.45 * book.dynamic_bloom_db_per_oct).clamp(-14.0, -3.5);
-    let decay = book.decay_fast_slow_db_per_s.1.clamp(-45.0, -2.0);
+    let bloom = if book.dynamic_bloom_db_per_oct.is_finite() {
+        book.dynamic_bloom_db_per_oct
+    } else {
+        0.0
+    };
+    let tilt = (-8.5 + 0.45 * bloom).clamp(-14.0, -3.5);
+    let raw_decay = if book.decay_fast_slow_db_per_s.1.is_finite() {
+        book.decay_fast_slow_db_per_s.1
+    } else {
+        -8.0
+    };
+    let decay = raw_decay.clamp(-45.0, -2.0);
     let pcm = vc_reperform::rosetta_swatches::synthesize_physical_swatch_specimen(
         f0,
         stiffness_b,
@@ -562,23 +583,29 @@ pub fn synthesize_swatch_for_book_prior(
         even_gain,
         attack_ms,
         decay,
-        sr.max(8_000),
+        safe_sr,
     );
     let midi = (69.0 + 12.0 * (f0 / 440.0).log2())
         .round()
         .clamp(0.0, 127.0) as u8;
+    let fallback_formant = if book.characteristic_cutoff_or_peak_hz.is_finite() {
+        book.characteristic_cutoff_or_peak_hz
+    } else {
+        f0 * 2.0
+    };
     let formant_hz = book
         .modal_or_formant_hz
         .first()
         .copied()
-        .unwrap_or(book.characteristic_cutoff_or_peak_hz)
+        .filter(|v| v.is_finite() && *v > 0.0)
+        .unwrap_or(fallback_formant)
         .clamp(80.0, 4500.0);
     vc_reperform::rosetta_swatches::harvest_single_instrument_swatch_from_pcm(
         book.id,
         book.display_name,
         midi,
         formant_hz,
-        sr.max(8_000),
+        safe_sr,
         &pcm,
     )
 }
@@ -606,4 +633,40 @@ pub fn load_rosetta_204_catalog_with_optional_rsb1(
             attached_swatch: loaded_map.remove(book.id),
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn synthesize_swatch_for_book_prior_clamps_extreme_rates_and_heals_nan_fields() {
+        let mut bad_book = CATALOG_204[0];
+        bad_book.f0_range_hz = (f64::NAN, f64::INFINITY);
+        bad_book.dispersion = PhysicalDispersionLaw::StiffStringFletcher(f64::NAN);
+        bad_book.dynamic_bloom_db_per_oct = f64::NAN;
+        bad_book.decay_fast_slow_db_per_s = (f64::NAN, f64::NAN);
+        bad_book.characteristic_cutoff_or_peak_hz = f64::NAN;
+        const BAD_MODES: [f64; 2] = [f64::NAN, f64::INFINITY];
+        bad_book.modal_or_formant_hz = &BAD_MODES;
+
+        for &sr in &[0_u32, 8_000, 384_000, u32::MAX] {
+            let sw = synthesize_swatch_for_book_prior(&bad_book, sr);
+            assert_eq!(sw.rosetta_id, bad_book.id);
+            assert!(sw.textbook_formant_hz.is_finite() && sw.textbook_formant_hz >= 80.0);
+            assert!(sw.tonal_spine_fidelity.is_finite());
+            assert!(!sw.vcs1_bytes.is_empty());
+            assert!(sw.signature.observed_f0_hz.is_finite() && sw.signature.observed_f0_hz > 0.0);
+            assert!(sw
+                .signature
+                .harmonic_amp_ratios
+                .iter()
+                .all(|v| v.is_finite()));
+            assert!(sw
+                .signature
+                .body_formant_shape
+                .iter()
+                .all(|v| v.is_finite()));
+        }
+    }
 }

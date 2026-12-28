@@ -29,9 +29,12 @@ impl PhysicalDispersionLaw {
     /// or non-integer modal ratios require dispersion-warped rotor phase accumulators (Law 33).
     #[inline]
     pub fn supports_integer_chebyshev_recurrence(self, overtone_ratios: &[f64]) -> bool {
+        if overtone_ratios.is_empty() {
+            return false;
+        }
         let integer_grid = overtone_ratios
             .iter()
-            .all(|&r| r >= 1.0 && (r - r.round()).abs() <= 1.0e-6);
+            .all(|&r| r.is_finite() && r >= 1.0 && (r - r.round()).abs() <= 1.0e-6);
         if !integer_grid {
             return false;
         }
@@ -43,9 +46,9 @@ impl PhysicalDispersionLaw {
             | Self::HammeredShellFacet => true,
             Self::ScaleMappedPiano(preset) => {
                 let b = PianoScaleParameters::for_model(preset).predicted_inharmonicity_b(60);
-                b <= 1.0e-9
+                b.is_finite() && b <= 1.0e-9
             }
-            Self::StiffStringFletcher(b) => b <= 1.0e-9,
+            Self::StiffStringFletcher(b) => b.is_finite() && b <= 1.0e-9,
             Self::CantileverTineOrReed
             | Self::UndercutArchBar
             | Self::FreeTubeVirtualPitch
@@ -140,7 +143,11 @@ impl<'a> RosettaPriorView<'a> {
             },
             RosettaFamily::ElectricGuitarsAndBasses => RosettaAcousticContract {
                 excitation: ExcitationRegime::ImpulsiveFreeDecay,
-                sub_fundamental_or_body_q: self.loaded_q_or_brassiness.clamp(0.7, 3.5),
+                sub_fundamental_or_body_q: if self.loaded_q_or_brassiness.is_finite() {
+                    self.loaded_q_or_brassiness.clamp(0.7, 3.5)
+                } else {
+                    1.4
+                },
                 noise_law: NoiseCouplingLaw::SilentSustainOnsetContactOnly,
                 onset_transient_window_ms: 1.8,
                 max_allowed_valley_excess_db: 1.0,
@@ -266,26 +273,41 @@ impl<'a> RosettaPriorView<'a> {
     /// undercut marimba bars (`1 : 4 : 10`), and carillon bells preserve authentic stretch.
     pub fn partial_frequency_ratios(&self, max_partials: usize) -> Vec<f64> {
         let cap = max_partials.clamp(1, 32);
+        let clean_base: Vec<f64> = self
+            .overtone_ratios
+            .iter()
+            .copied()
+            .filter(|k| k.is_finite() && *k > 0.0 && *k <= 1.0e6)
+            .take(cap)
+            .collect();
+        if clean_base.is_empty() {
+            return vec![1.0];
+        }
         match self.dispersion {
             PhysicalDispersionKind::ScaleMappedPiano(preset) => {
-                let b = PianoScaleParameters::for_model(preset)
-                    .predicted_inharmonicity_b(60)
-                    .max(0.0);
-                self.overtone_ratios
-                    .iter()
-                    .take(cap)
-                    .map(|&k| k * (1.0 + b * k * k).sqrt())
+                let raw_b = PianoScaleParameters::for_model(preset).predicted_inharmonicity_b(60);
+                let b = if raw_b.is_finite() {
+                    raw_b.clamp(0.0, 1.0)
+                } else {
+                    0.0
+                };
+                clean_base
+                    .into_iter()
+                    .map(|k| k * (1.0 + b * k * k).sqrt())
                     .collect()
             }
             PhysicalDispersionKind::StiffStringFletcher(b_mid) => {
-                let b = b_mid.max(0.0);
-                self.overtone_ratios
-                    .iter()
-                    .take(cap)
-                    .map(|&k| k * (1.0 + b * k * k).sqrt())
+                let b = if b_mid.is_finite() {
+                    b_mid.clamp(0.0, 1.0)
+                } else {
+                    0.0
+                };
+                clean_base
+                    .into_iter()
+                    .map(|k| k * (1.0 + b * k * k).sqrt())
                     .collect()
             }
-            _ => self.overtone_ratios.iter().take(cap).copied().collect(),
+            _ => clean_base,
         }
     }
 
@@ -295,11 +317,18 @@ impl<'a> RosettaPriorView<'a> {
     /// Boehm concert flute), upper harmonics naturally roll off below `0.1%` without triggering
     /// a false "lifeless synthetic sine" rejection.
     pub fn expected_min_upper_harmonic_ratio(&self, nominal_f0_hz: f64, sample_rate: u32) -> f64 {
+        if !nominal_f0_hz.is_finite() || nominal_f0_hz <= 0.0 {
+            return 0.0;
+        }
         let nyquist = 0.45 * f64::from(sample_rate.clamp(8_000, 384_000));
         if 2.2 * nominal_f0_hz >= nyquist {
             return 0.0;
         }
-        let cutoff = self.characteristic_cutoff_or_peak_hz.max(350.0);
+        let cutoff = if self.characteristic_cutoff_or_peak_hz.is_finite() {
+            self.characteristic_cutoff_or_peak_hz.max(350.0)
+        } else {
+            2_000.0
+        };
         if nominal_f0_hz >= 0.88 * cutoff {
             0.0001
         } else if nominal_f0_hz >= 0.55 * cutoff {
@@ -487,5 +516,47 @@ mod tests {
             "expected Fletcher stiffness stretch on H8, got {}",
             piano_ratios[7]
         );
+    }
+
+    #[test]
+    fn rosetta_v2_contract_handles_nan_loaded_q_empty_ratios_and_extreme_f0() {
+        assert!(!PhysicalDispersionKind::ConicalOrOpenHarmonic
+            .supports_integer_chebyshev_recurrence(&[]));
+        assert!(!PhysicalDispersionKind::StiffStringFletcher(f64::NAN)
+            .supports_integer_chebyshev_recurrence(&[1.0, 2.0]));
+        assert!(!PhysicalDispersionKind::ConicalOrOpenHarmonic
+            .supports_integer_chebyshev_recurrence(&[1.0, f64::NAN]));
+
+        let poisoned_view = RosettaPriorView {
+            id: "adversarial_electric_specimen",
+            family: RosettaFamily::ElectricGuitarsAndBasses,
+            dispersion: PhysicalDispersionKind::StiffStringFletcher(f64::INFINITY),
+            f0_range_hz: (f64::NAN, f64::INFINITY),
+            overtone_ratios: &[f64::NAN, -2.0, 1.0e200],
+            characteristic_cutoff_or_peak_hz: f64::NAN,
+            loaded_q_or_brassiness: f64::NAN,
+            decay_fast_slow_db_per_s: (f64::NAN, f64::NAN),
+        };
+        let contract = poisoned_view.acoustic_contract();
+        assert!(
+            contract.sub_fundamental_or_body_q.is_finite()
+                && (0.7..=3.5).contains(&contract.sub_fundamental_or_body_q)
+        );
+        let ratios = poisoned_view.partial_frequency_ratios(0);
+        assert_eq!(ratios, vec![1.0]);
+
+        for &sr in &[0_u32, 8_000, 384_000, u32::MAX] {
+            assert_eq!(
+                poisoned_view.expected_min_upper_harmonic_ratio(f64::NAN, sr),
+                0.0
+            );
+            assert_eq!(
+                poisoned_view.expected_min_upper_harmonic_ratio(-100.0, sr),
+                0.0
+            );
+            assert!(poisoned_view
+                .expected_min_upper_harmonic_ratio(440.0, sr)
+                .is_finite());
+        }
     }
 }

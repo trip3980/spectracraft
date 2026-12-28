@@ -1,0 +1,51 @@
+{
+  "ticket_seq": 291,
+  "nonce": "a5381f4dc45466de",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vc-instruments/src/lib.rs",
+      "file_sha256": "5453b0d8915c392dc5ec806f43335971f9efd3fb5a0a1434814b8972c35f7b8e",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub trait PerformanceCuesView: Serialize {",
+        "fn performance_cues_summary_sanitizes_non_finite_hop_extreme_rates_and_corrupt_note_bounds() {"
+      ],
+      "audit_note": "Verified crate-root forbid(unsafe_code), 8k..=384k sample-rate clamp, finite hop/time sanitization in PerformanceCuesSummary, reversed note-span guard, and adversarial boundary test.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/library_autodiscovery_spokes.rs",
+      "file_sha256": "6317e5b17e180253ec261d1622477b860f45325e809ec3899f0fe41df0d10e76",
+      "block_index": 0,
+      "verified_anchors": [
+        "fn compute_library_fingerprint_crc32(",
+        "pub fn scan_codecs_and_sample_libraries_fast("
+      ],
+      "audit_note": "Verified forbid(unsafe_code), symlink-free directory walking, depth-bounded audio asset counting, deterministic CRC32 library fingerprinting, and fast incremental scanner.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/library_autodiscovery_spokes.rs",
+      "file_sha256": "6317e5b17e180253ec261d1622477b860f45325e809ec3899f0fe41df0d10e76",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn set_library_opt_in_decision(",
+        "pub fn ingest_opted_in_libraries_into_catalog("
+      ],
+      "audit_note": "Verified explicit opt-in consent gate, finite subnormal-flushed RMS/peak/duration metrics, 8k..=384k sample-rate clamp, and non-destructive read-only catalog ingestion.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/library_autodiscovery_spokes.rs",
+      "file_sha256": "6317e5b17e180253ec261d1622477b860f45325e809ec3899f0fe41df0d10e76",
+      "block_index": 2,
+      "verified_anchors": [
+        "fn first_launch_vlc_style_codec_autodiscovery_verifies_all_24_clean_room_families() {",
+        "fn universal_decoder_rejects_empty_and_zero_frame_streams_and_clamps_extreme_rates() {"
+      ],
+      "audit_note": "Verified 24-codec self-test suite, explicit opt-in ingestion test, and adversarial zero-byte/zero-frame/extreme-rate decoder tests.",
+      "findings": []
+    }
+  ]
+}

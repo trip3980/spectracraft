@@ -558,8 +558,15 @@ impl VisualBloomEnvelopePyramid {
         let Some(col) = self.columns.get(col_idx) else {
             return (0.0, 0.0);
         };
+        let clean_peak = |p: f32| {
+            if p.is_finite() {
+                p.clamp(0.0, 1.0)
+            } else {
+                0.0
+            }
+        };
         if sliders.solo_removed_air || sliders.pro_solo_stem == SoloVectorStem::RemovedAir {
-            let p = col.removed_air_peak.clamp(0.0, 1.0);
+            let p = clean_peak(col.removed_air_peak);
             return (p, p);
         }
         let s_full = if sliders.fullness_and_depth_0_to_1.is_finite() {
@@ -582,11 +589,14 @@ impl VisualBloomEnvelopePyramid {
         let g_pluck = ((2.0 * s_pluck - 1.0) * 0.55) as f32;
         let g_halo = (1.0 - s_clean) as f32;
 
-        let dry = (col.dry_peak + g_halo * col.halo_peak + g_pluck.max(0.0) * col.pluck_peak)
-            .clamp(0.0, 1.0);
-        let total =
-            (dry + 0.72 * g_wood * col.wood_bloom_peak + 0.85 * g_stage * col.stage_depth_peak)
-                .clamp(0.0, 1.0);
+        let dry = (clean_peak(col.dry_peak)
+            + g_halo * clean_peak(col.halo_peak)
+            + g_pluck.max(0.0) * clean_peak(col.pluck_peak))
+        .clamp(0.0, 1.0);
+        let total = (dry
+            + 0.72 * g_wood * clean_peak(col.wood_bloom_peak)
+            + 0.85 * g_stage * clean_peak(col.stage_depth_peak))
+        .clamp(0.0, 1.0);
         (dry, total.max(dry))
     }
 }
@@ -812,12 +822,35 @@ pub fn peel_gabor_exposure_mono(
 
     let fs = f64::from(sample_rate.clamp(8_000, 384_000));
     let dt = 1.0 / fs;
-    let win_len = (n_win.max(64) / 4) * 4;
+    let win_len = (n_win.clamp(64, 65_536) / 4) * 4;
     let hop = win_len / 4;
     let n_len = input_mono.len();
     if n_len == 0 {
         return (Vec::new(), Vec::new(), 0);
     }
+    let safe_f_min = if f_min_hz.is_finite() {
+        f_min_hz.max(25.0)
+    } else {
+        25.0
+    };
+    let safe_f_max = if f_max_hz.is_finite() {
+        f_max_hz.min(0.46 * fs)
+    } else {
+        0.46 * fs
+    };
+    if safe_f_max <= safe_f_min {
+        return (vec![0.0; n_len], Vec::new(), 0);
+    }
+    let safe_snr_persist = if snr_persist.is_finite() {
+        snr_persist.clamp(0.5, 1.0e4)
+    } else {
+        2.55
+    };
+    let safe_snr_orphan = if snr_orphan.is_finite() {
+        snr_orphan.clamp(safe_snr_persist, 1.0e4)
+    } else {
+        5.80_f64.max(safe_snr_persist)
+    };
 
     let mut win = vec![0.0_f64; win_len];
     let mut syn_win = vec![0.0_f64; win_len];
@@ -834,8 +867,8 @@ pub fn peel_gabor_exposure_mono(
 
     let n_grid = win_len * 2;
     let df = fs / (n_grid as f64);
-    let b_lo = ((f_min_hz.max(25.0) / df).ceil() as usize).max(2);
-    let b_hi = ((f_max_hz.min(0.46 * fs) / df).floor() as usize).min(win_len - 3);
+    let b_lo = ((safe_f_min / df).ceil() as usize).max(2);
+    let b_hi = ((safe_f_max / df).floor() as usize).min(win_len - 3);
     if b_hi <= b_lo {
         return (vec![0.0; n_len], Vec::new(), 0);
     }
@@ -876,7 +909,11 @@ pub fn peel_gabor_exposure_mono(
     let pad = win_len;
     let mut sig_pad = vec![0.0_f64; n_len + 2 * pad];
     for (idx, &s) in input_mono.iter().enumerate() {
-        sig_pad[pad + idx] = if s.is_finite() { s } else { 0.0 };
+        sig_pad[pad + idx] = if s.is_finite() {
+            s.clamp(-1.0e6, 1.0e6)
+        } else {
+            0.0
+        };
     }
     let n_frames = (n_len + pad) / hop + 1;
 
@@ -944,7 +981,7 @@ pub fn peel_gabor_exposure_mono(
                 }
             }
             let pk_snr = pk_amp / floor_amp;
-            if pk_snr < snr_persist {
+            if !pk_snr.is_finite() || pk_snr < safe_snr_persist {
                 break;
             }
 
@@ -1019,9 +1056,9 @@ pub fn peel_gabor_exposure_mono(
                     .iter()
                     .any(|n| (n.freq_hz - atom.freq_hz).abs() <= tol);
             let thr = if has_prev || has_next {
-                snr_persist
+                safe_snr_persist
             } else {
-                snr_orphan
+                safe_snr_orphan
             };
             if atom.snr < thr {
                 continue;

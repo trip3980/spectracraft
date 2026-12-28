@@ -104,20 +104,26 @@ pub fn jca_reflection_magnitude(
     let tcl_m = f64::from(biot.tcl_um?) * 1e-6;
     let d_m = f64::from(thickness_mm?) * 1e-3;
 
+    let omega = TAU * freq_hz;
     if !freq_hz.is_finite()
         || freq_hz <= 0.0
+        || !omega.is_finite()
         || !incidence_rad.is_finite()
+        || !phi.is_finite()
         || !(0.01..=1.0).contains(&phi)
+        || !sigma.is_finite()
         || sigma <= 0.0
+        || !alpha_inf.is_finite()
         || alpha_inf < 1.0
+        || !vcl_m.is_finite()
         || vcl_m <= 0.0
+        || !tcl_m.is_finite()
         || tcl_m <= 0.0
+        || !d_m.is_finite()
         || d_m <= 0.0
     {
         return None;
     }
-
-    let omega = TAU * freq_hz;
     let rho0 = 1.204_f64; // air density at 20 °C (kg/m³)
     let c0 = 343.0_f64; // speed of sound (m/s)
     let z0 = rho0 * c0; // characteristic acoustic impedance of air
@@ -837,13 +843,19 @@ pub(crate) fn flush_subnormal_f32(v: f32) -> f32 {
 /// Returns exact `k` when `inharmonicity_b <= 0.0`.
 #[inline]
 pub fn stiff_string_ratio(harmonic: f64, inharmonicity_b: f64) -> f64 {
-    if !harmonic.is_finite() {
+    if !harmonic.is_finite() || harmonic <= 0.0 {
         return 0.0;
     }
     if inharmonicity_b <= 0.0 || !inharmonicity_b.is_finite() {
         harmonic
     } else {
-        harmonic * (1.0 + inharmonicity_b * harmonic * harmonic).sqrt()
+        let b = inharmonicity_b.min(1.0);
+        let ratio = harmonic * (1.0 + b * harmonic * harmonic).sqrt();
+        if ratio.is_finite() {
+            ratio
+        } else {
+            1.0e12
+        }
     }
 }
 

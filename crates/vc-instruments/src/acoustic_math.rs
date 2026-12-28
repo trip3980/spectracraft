@@ -29,12 +29,22 @@ pub fn distance_to_delay_s(distance_m: f64, speed_mps: f64) -> f64 {
     if !distance_m.is_finite() || !speed_mps.is_finite() || speed_mps <= 1.0 {
         return 0.0;
     }
-    distance_m.max(0.0) / speed_mps
+    let delay = distance_m.max(0.0) / speed_mps;
+    if delay.is_finite() {
+        delay.min(1.0e9)
+    } else {
+        1.0e9
+    }
 }
 
 /// Physical propagation delay in milliseconds at a given speed of sound.
 pub fn distance_to_delay_ms(distance_m: f64, speed_mps: f64) -> f64 {
-    distance_to_delay_s(distance_m, speed_mps) * 1000.0
+    let ms = distance_to_delay_s(distance_m, speed_mps) * 1000.0;
+    if ms.is_finite() {
+        ms
+    } else {
+        1.0e12
+    }
 }
 
 /// Wavelength in metres: `λ = c / f`.
@@ -42,7 +52,8 @@ pub fn wavelength_m(freq_hz: f64, speed_mps: f64) -> Option<f64> {
     if !freq_hz.is_finite() || !speed_mps.is_finite() || freq_hz <= 0.0 || speed_mps <= 1.0 {
         return None;
     }
-    Some(speed_mps / freq_hz)
+    let wl = speed_mps / freq_hz;
+    wl.is_finite().then_some(wl)
 }
 
 /// Frequency in Hz from wavelength in metres: `f = c / λ`.
@@ -50,7 +61,8 @@ pub fn frequency_from_wavelength_hz(lambda_m: f64, speed_mps: f64) -> Option<f64
     if !lambda_m.is_finite() || !speed_mps.is_finite() || lambda_m <= 0.0 || speed_mps <= 1.0 {
         return None;
     }
-    Some(speed_mps / lambda_m)
+    let hz = speed_mps / lambda_m;
+    hz.is_finite().then_some(hz)
 }
 
 /// Decibel conversion for acoustic pressure / voltage ratios: `20 * log10(|ratio|)`.
@@ -79,7 +91,12 @@ pub fn inverse_square_pressure_ratio(distance_m: f64, reference_m: f64) -> f64 {
     {
         return 1.0;
     }
-    reference_m / distance_m
+    let ratio = reference_m / distance_m;
+    if ratio.is_finite() {
+        ratio.clamp(1.0e-12, 1.0e12)
+    } else {
+        1.0e12
+    }
 }
 
 /// Free-field inverse-square SPL / level change in dB relative to `reference_m`:
@@ -87,7 +104,7 @@ pub fn inverse_square_pressure_ratio(distance_m: f64, reference_m: f64) -> f64 {
 /// Doubling distance yields `-6.0206 dB`.
 pub fn inverse_square_level_db(distance_m: f64, reference_m: f64) -> f64 {
     let ratio = inverse_square_pressure_ratio(distance_m, reference_m);
-    20.0 * ratio.log10()
+    (20.0 * ratio.log10()).clamp(-240.0, 240.0)
 }
 
 /// Clamp raw published absorption to passive effective absorption `[0.0, 1.0]`.
@@ -115,7 +132,8 @@ pub fn sabine_rt60_s(volume_m3: f64, total_absorption_sabins_m2: f64) -> Option<
     {
         return None;
     }
-    Some(SABINE_CONSTANT_METRIC * volume_m3 / total_absorption_sabins_m2)
+    let rt = SABINE_CONSTANT_METRIC * volume_m3 / total_absorption_sabins_m2;
+    rt.is_finite().then_some(rt)
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -151,6 +169,9 @@ pub fn axial_room_modes(
         for n in 1..=max_harmonic {
             let freq_hz = f64::from(n) * speed_mps / (2.0 * len_m);
             let wl = (2.0 * len_m) / f64::from(n);
+            if !freq_hz.is_finite() || !wl.is_finite() {
+                continue;
+            }
             modes.push(AxialRoomMode {
                 axis: axis_label.to_owned(),
                 axis_key: axis_key.to_owned(),
@@ -214,31 +235,61 @@ pub fn evaluate_direct_mic_trigonometry(
     source_radiation_gain: f64,
     speed_mps: f64,
 ) -> MicAngularAnalysis {
+    let clean_pos = |v: f64| {
+        if v.is_finite() {
+            v.clamp(-1.0e6, 1.0e6)
+        } else {
+            0.0
+        }
+    };
+    let clean_deg = |d: f64| {
+        if d.is_finite() {
+            d.clamp(-360.0, 360.0)
+        } else {
+            0.0
+        }
+    };
     let off = [
-        mic_pos_m[0] - source_pos_m[0],
-        mic_pos_m[1] - source_pos_m[1],
-        mic_pos_m[2] - source_pos_m[2],
+        (clean_pos(mic_pos_m[0]) - clean_pos(source_pos_m[0])).clamp(-1.0e6, 1.0e6),
+        (clean_pos(mic_pos_m[1]) - clean_pos(source_pos_m[1])).clamp(-1.0e6, 1.0e6),
+        (clean_pos(mic_pos_m[2]) - clean_pos(source_pos_m[2])).clamp(-1.0e6, 1.0e6),
     ];
-    let dist = (off[0] * off[0] + off[1] * off[1] + off[2] * off[2])
-        .sqrt()
-        .max(0.20);
+    let raw_dist = (off[0] * off[0] + off[1] * off[1] + off[2] * off[2]).sqrt();
+    let dist = raw_dist.max(0.20);
     // Unit vector pointing from mic toward source (incoming direct wave direction)
-    let to_src = [-off[0] / dist, -off[1] / dist, -off[2] / dist];
-    let aim_len =
-        (aim_unit[0] * aim_unit[0] + aim_unit[1] * aim_unit[1] + aim_unit[2] * aim_unit[2])
-            .sqrt()
-            .max(1e-9);
-    let aim_norm = [
-        aim_unit[0] / aim_len,
-        aim_unit[1] / aim_len,
-        aim_unit[2] / aim_len,
+    let to_src = if raw_dist > 1.0e-6 {
+        [-off[0] / raw_dist, -off[1] / raw_dist, -off[2] / raw_dist]
+    } else {
+        [0.0, -1.0, 0.0]
+    };
+    let clean_aim = [
+        clean_pos(aim_unit[0]),
+        clean_pos(aim_unit[1]),
+        clean_pos(aim_unit[2]),
     ];
+    let aim_len =
+        (clean_aim[0] * clean_aim[0] + clean_aim[1] * clean_aim[1] + clean_aim[2] * clean_aim[2])
+            .sqrt();
+    let aim_norm = if aim_len > 1.0e-6 && aim_len.is_finite() {
+        [
+            clean_aim[0] / aim_len,
+            clean_aim[1] / aim_len,
+            clean_aim[2] / aim_len,
+        ]
+    } else {
+        [0.0, -1.0, 0.0]
+    };
     let cos_theta = (to_src[0] * aim_norm[0] + to_src[1] * aim_norm[1] + to_src[2] * aim_norm[2])
         .clamp(-1.0, 1.0);
     let off_axis_deg = cos_theta.acos().to_degrees();
     let polar_gain_linear = pattern.pressure(cos_theta);
     let polar_gain_db = pressure_ratio_to_db(polar_gain_linear);
-    let combined_direct_gain = (source_radiation_gain * polar_gain_linear).clamp(-1.0, 1.0);
+    let safe_source_rad_gain = if source_radiation_gain.is_finite() {
+        source_radiation_gain.clamp(-1.0, 1.0)
+    } else {
+        1.0
+    };
+    let combined_direct_gain = (safe_source_rad_gain * polar_gain_linear).clamp(-1.0, 1.0);
 
     MicAngularAnalysis {
         distance_m: dist,
@@ -246,9 +297,9 @@ pub fn evaluate_direct_mic_trigonometry(
         inverse_square_pressure_vs_1m: inverse_square_pressure_ratio(dist, 1.0),
         inverse_square_db_vs_1m: inverse_square_level_db(dist, 1.0),
         aim_unit: aim_norm,
-        heading_z_deg,
-        tilt_x_deg,
-        roll_y_deg,
+        heading_z_deg: clean_deg(heading_z_deg),
+        tilt_x_deg: clean_deg(tilt_x_deg),
+        roll_y_deg: clean_deg(roll_y_deg),
         follow_source,
         off_axis_deg,
         cos_theta,
@@ -257,7 +308,7 @@ pub fn evaluate_direct_mic_trigonometry(
         polar_gain_linear,
         polar_gain_db,
         source_radiation_label: source_radiation_label.to_owned(),
-        source_radiation_gain,
+        source_radiation_gain: safe_source_rad_gain,
         combined_direct_gain,
     }
 }
@@ -276,7 +327,7 @@ pub fn three_to_one_min_distance_m(nearest_source_distance_m: f64) -> f64 {
     if !nearest_source_distance_m.is_finite() || nearest_source_distance_m <= 0.0 {
         return 0.0;
     }
-    nearest_source_distance_m * 3.0
+    (nearest_source_distance_m * 3.0).min(1.0e12)
 }
 
 /// Free-field level difference estimate between two mic distances from the same source:
@@ -285,7 +336,11 @@ pub fn distance_ratio_level_diff_db(d_other_m: f64, d_ref_m: f64) -> f64 {
     if !d_other_m.is_finite() || !d_ref_m.is_finite() || d_other_m <= 1e-6 || d_ref_m <= 1e-6 {
         return 0.0;
     }
-    20.0 * (d_other_m / d_ref_m).log10()
+    let ratio = d_other_m / d_ref_m;
+    if !ratio.is_finite() || ratio <= 0.0 {
+        return 0.0;
+    }
+    (20.0 * ratio.log10()).clamp(-240.0, 240.0)
 }
 
 /// Spaced-pair stereo spacing guidance: `spacing ≈ source_distance * tan(desired_width / 2)`,
@@ -910,5 +965,49 @@ mod tests {
         );
         let y_ortf = render_rig_6band(&impulse, 48000, &ortf, &sources, &mics, &surfaces);
         assert_ne!(y_ortf, y_clear);
+    }
+
+    #[test]
+    fn acoustic_math_rejects_overflow_and_sanitizes_adversarial_mic_trigonometry() {
+        assert!(wavelength_m(1.0e-308, 1.0e308).is_none());
+        assert!(frequency_from_wavelength_hz(1.0e-308, 1.0e308).is_none());
+        assert!(sabine_rt60_s(1.0e308, 1.0e-5).is_none());
+
+        let db_extreme = inverse_square_level_db(1.0e-5, 1.0e308);
+        assert!(db_extreme.is_finite() && db_extreme <= 240.0);
+        let diff_extreme = distance_ratio_level_diff_db(1.0e308, 1.0e-5);
+        assert!(diff_extreme.is_finite());
+        let modes_overflow = axial_room_modes([0.06, 1.0, 1.0], 1.0e308, 4);
+        assert!(modes_overflow
+            .iter()
+            .all(|m| m.freq_hz.is_finite() && m.wavelength_m.is_finite()));
+
+        let trig_nan = evaluate_direct_mic_trigonometry(
+            [f64::NAN, 1.0e200, f64::NEG_INFINITY],
+            [f64::INFINITY, -1.0e200, 0.0],
+            [0.0, 0.0, 0.0],
+            f64::NAN,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            false,
+            Pattern::Cardioid,
+            "Omni",
+            f64::NAN,
+            f64::NAN,
+        );
+        assert!(trig_nan.distance_m.is_finite() && trig_nan.distance_m >= 0.20);
+        assert!(trig_nan.direct_delay_ms.is_finite());
+        assert!(trig_nan.inverse_square_db_vs_1m.is_finite());
+        assert!(trig_nan.aim_unit.iter().all(|v| v.is_finite()));
+        let aim_norm_sq: f64 = trig_nan.aim_unit.iter().map(|v| v * v).sum();
+        assert!((aim_norm_sq - 1.0).abs() < 1e-9);
+        assert!(trig_nan.off_axis_deg.is_finite());
+        assert!(trig_nan.cos_theta.is_finite());
+        assert!(trig_nan.polar_gain_linear.is_finite());
+        assert!(trig_nan.source_radiation_gain.is_finite());
+        assert!(trig_nan.combined_direct_gain.is_finite());
+        assert!(trig_nan.heading_z_deg.is_finite());
+        assert!(trig_nan.tilt_x_deg.is_finite());
+        assert!(trig_nan.roll_y_deg.is_finite());
     }
 }

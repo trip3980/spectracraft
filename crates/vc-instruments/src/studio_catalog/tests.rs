@@ -719,4 +719,30 @@ fn seam08_catalog_capture_handles_8k_to_384k_micro_buffers_scproj_json_roundtrip
         decayed.iter().all(|s| s.is_finite() && !s.is_subnormal()),
         "render_capture_6band 384 kHz silence tail must contain zero f32 subnormals"
     );
+
+    // 4. Directivity::Measured1d rejects empty and non-finite PolarSample tables cleanly
+    const EMPTY_POLAR: [PolarSample; 0] = [];
+    const NAN_ANGLE_POLAR: [PolarSample; 1] = [PolarSample {
+        angle_deg: f64::NAN,
+        pressure: 1.0,
+    }];
+    const INF_PRESSURE_POLAR: [PolarSample; 2] = [
+        PolarSample {
+            angle_deg: 0.0,
+            pressure: f64::INFINITY,
+        },
+        PolarSample {
+            angle_deg: 180.0,
+            pressure: 0.0,
+        },
+    ];
+    assert!(Directivity::Measured1d(&EMPTY_POLAR)
+        .pressure(1.0)
+        .is_none());
+    assert!(Directivity::Measured1d(&NAN_ANGLE_POLAR)
+        .pressure(0.5)
+        .is_none());
+    assert!(Directivity::Measured1d(&INF_PRESSURE_POLAR)
+        .pressure(0.5)
+        .is_none());
 }

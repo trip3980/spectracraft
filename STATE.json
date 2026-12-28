@@ -119,7 +119,7 @@
         "crates/vc-instruments/src/book_priors/hdr_solid_pipeline.rs"
       ],
       "verified_sha256_map": {
-        "crates/vc-instruments/src/book_priors/hdr_solid_pipeline.rs": "829c1c46649a79f777cc6bab1e410d67c11dcbcfe671c0d4526fb886c0a03a85"
+        "crates/vc-instruments/src/book_priors/hdr_solid_pipeline.rs": "20fdf5cced48fe5f642ebfdf4c1844ffb88b7af7315533acbccea250b4e1392b"
       },
       "proof_test_symbols": [
         "book_priors::hdr_solid_pipeline::tests::subnormal_silence_decay_384khz_and_four_distribution_passivity_hold",
@@ -250,8 +250,8 @@
       ],
       "verified_sha256_map": {
         "crates/vc-instruments/src/book_priors/studio_pipeline.rs": "221b9c34c9a9d6f84ded6341503eb357c7510e6c0585687bb85b38e8a5cdd1e3",
-        "crates/vc-instruments/src/acoustics_physics.rs": "b50469c845eddc4a31362bea666cb46536185f2b7466f309cd956b280ad9df98",
-        "crates/vc-instruments/src/studio_catalog.rs": "0e6f1360c4560b77a3b523e4f9c0865d872859e726b7ed9761fb2f2f7526e83c"
+        "crates/vc-instruments/src/acoustics_physics.rs": "8fa80ddd5068de4536d46b5f5a2c5792edb30ca53f667d6e3cb945221a9e1da6",
+        "crates/vc-instruments/src/studio_catalog.rs": "28725d62834b6e3bcd526a1da3e36eb1c06feca58a00425b84e9acb066d6d3d6"
       },
       "proof_test_symbols": [
         "book_priors::studio_pipeline::tests::seam08_three_stage_studio_handles_8k_to_384k_micro_buffers_roundtrip_and_subnormal_decay",
@@ -297,8 +297,8 @@
         "research/vectracraft-causal-lab/src/scvec_v2_engine.rs"
       ],
       "verified_sha256_map": {
-        "crates/vc-instruments/src/book_priors/mod.rs": "85b4463a60b61854f9df644338419e247c20e718b1c5f1eccb467716123dc244",
-        "crates/vc-instruments/src/book_priors/rosetta_v2_contract.rs": "9fa918cca369240994985ce61c12b51e970ae84f2fb8f6b7ea596a63ba419c05",
+        "crates/vc-instruments/src/book_priors/mod.rs": "b5fca7bd27bd78a7f845b97567d2eeb5f2ea83cd371cd029ad3e2fd18f888658",
+        "crates/vc-instruments/src/book_priors/rosetta_v2_contract.rs": "d51da26cabe70a2e43cc1dcaaea015eb4ae6878cb7fa2bdf5c51bf332b38eb35",
         "crates/vc-reperform/src/lib.rs": "2b320fa93512b19c47b561c8c31ae01b28171244172ffb73bba54a3b94370aa5",
         "crates/vc-reperform/src/rosetta_v2_contract.rs": "7e7bdcd8b21652ca18077ac8361bdbd964eb314fe5c3c5898252b7305ff6981c",
         "crates/vc-reperform/src/real_recording_acoustic_guard_and_healer.rs": "fb1e1f4ad6d601264ae179f63d48b4e0c50ace18ab95483d9682b9479694e695",
@@ -471,6 +471,62 @@
         "reperform::cues::tests::adversarial_cues_guards_non_finite_reports_and_infinite_note_duration"
       ],
       "mutation_kill_verified": "reperform::cues::validate_note_patch_against_notes raw_dur.is_finite() guard bypass (allowing repick offset_s=100.0 on f64::INFINITY note duration) killed with exit code 101 by adversarial_cues_guards_non_finite_reports_and_infinite_note_duration",
+      "passes": true
+    },
+    "seam_14_vc_instruments_adversarial_hardening": {
+      "files": [
+        "crates/vc-instruments/src/lib.rs",
+        "crates/vc-instruments/src/acoustic_math.rs",
+        "crates/vc-instruments/src/acoustics_physics.rs",
+        "crates/vc-instruments/src/acoustics_physics/tests.rs",
+        "crates/vc-instruments/src/reference_profiles.rs",
+        "crates/vc-instruments/src/shape_profile.rs",
+        "crates/vc-instruments/src/rosetta_204_signature_bank.rs",
+        "crates/vc-instruments/src/studio_catalog.rs",
+        "crates/vc-instruments/src/studio_catalog/tests.rs",
+        "crates/vc-instruments/src/book_priors/mod.rs",
+        "crates/vc-instruments/src/book_priors/rosetta_v2_contract.rs",
+        "crates/vc-instruments/src/book_priors/hdr_solid_pipeline.rs",
+        "crates/vc-instruments/src/book_priors/hdr_solid_pipeline/pipeline_impl.rs",
+        "crates/vc-instruments/src/book_priors/hdr_solid_pipeline/tests.rs",
+        "crates/vc-instruments/src/codec_and_library_autodiscovery.rs",
+        "crates/vc-instruments/src/library_autodiscovery_spokes.rs",
+        "crates/vc-instruments/src/non_destructive_batch_mirror.rs"
+      ],
+      "verified_sha256_map": {
+        "crates/vc-instruments/src/lib.rs": "5453b0d8915c392dc5ec806f43335971f9efd3fb5a0a1434814b8972c35f7b8e",
+        "crates/vc-instruments/src/acoustic_math.rs": "a0f99d755cefc74254302cca08eb2c9c0ac787db563c28cc28073e7869ab118a",
+        "crates/vc-instruments/src/acoustics_physics.rs": "8fa80ddd5068de4536d46b5f5a2c5792edb30ca53f667d6e3cb945221a9e1da6",
+        "crates/vc-instruments/src/acoustics_physics/tests.rs": "f43eabee5fa1d22a6c1da1ac6d31c45197ec87e486efb890ad1dd176f0e858b9",
+        "crates/vc-instruments/src/reference_profiles.rs": "1e86a9012e4a1ed06e4478c7341cc7ad3a624518217e3ce29450a8eb3e431c75",
+        "crates/vc-instruments/src/shape_profile.rs": "feb1ab313310975d200cf27b8d804142f292d2e93a32d25d088e6ed76dae0160",
+        "crates/vc-instruments/src/rosetta_204_signature_bank.rs": "847df020b1a351d77f0b7548073df4446dc52d79ddb7e60355bbaded8de5621f",
+        "crates/vc-instruments/src/studio_catalog.rs": "28725d62834b6e3bcd526a1da3e36eb1c06feca58a00425b84e9acb066d6d3d6",
+        "crates/vc-instruments/src/studio_catalog/tests.rs": "d525e8c69250e905936610971a178e0fff00f32d5398c4d94ac3c16adb9b660b",
+        "crates/vc-instruments/src/book_priors/mod.rs": "b5fca7bd27bd78a7f845b97567d2eeb5f2ea83cd371cd029ad3e2fd18f888658",
+        "crates/vc-instruments/src/book_priors/rosetta_v2_contract.rs": "d51da26cabe70a2e43cc1dcaaea015eb4ae6878cb7fa2bdf5c51bf332b38eb35",
+        "crates/vc-instruments/src/book_priors/hdr_solid_pipeline.rs": "20fdf5cced48fe5f642ebfdf4c1844ffb88b7af7315533acbccea250b4e1392b",
+        "crates/vc-instruments/src/book_priors/hdr_solid_pipeline/pipeline_impl.rs": "d6829c827dd3ce8f5f5572e71d3cdd9e9017f984ee3ad3bd9a7a95340e6032bb",
+        "crates/vc-instruments/src/book_priors/hdr_solid_pipeline/tests.rs": "aa6e8add5d4f5c3794e375440502adf9a38c3ad583a2e46564effbe4b03cffa5",
+        "crates/vc-instruments/src/codec_and_library_autodiscovery.rs": "e365bdec1233db43f936a17300b19428d79b4ac02c0951601af87ddb77fe1c60",
+        "crates/vc-instruments/src/library_autodiscovery_spokes.rs": "6317e5b17e180253ec261d1622477b860f45325e809ec3899f0fe41df0d10e76",
+        "crates/vc-instruments/src/non_destructive_batch_mirror.rs": "6e78849495aa0114c71b0807bc5c5b8f72a0e4d6a15a7d4fe1192fa0e8456202"
+      },
+      "proof_test_symbols": [
+        "tests::performance_cues_summary_sanitizes_non_finite_hop_extreme_rates_and_corrupt_note_bounds",
+        "acoustic_math::tests::acoustic_math_rejects_overflow_and_sanitizes_adversarial_mic_trigonometry",
+        "reference_profiles::tests::estimate_signal_character_survives_nan_band_db_extreme_rates_and_poisoned_note_hz",
+        "shape_profile::tests::extract_reference_shape_survives_poisoned_cues_extreme_rates_and_f32_max_samples",
+        "acoustics_physics::tests::seam08_physics_handles_8k_to_384k_micro_buffers_nan_healing_and_subnormal_free_decay",
+        "rosetta_204_signature_bank::tests::rosetta_204_matcher_and_healer_survive_1e200_overflow_nan_priors_and_extreme_rates",
+        "studio_catalog::tests::hypercardioid_and_measured_1d_directivity_behave_honestly",
+        "book_priors::tests::synthesize_swatch_for_book_prior_clamps_extreme_rates_and_heals_nan_fields",
+        "book_priors::rosetta_v2_contract::tests::rosetta_v2_contract_handles_nan_loaded_q_empty_ratios_and_extreme_f0",
+        "book_priors::hdr_solid_pipeline::tests::hdr_peeler_pyramid_and_mixer_survive_usize_max_window_mismatched_stems_and_nan_inputs",
+        "codec_and_library_autodiscovery::library_autodiscovery_spokes::tests::universal_decoder_rejects_empty_and_zero_frame_streams_and_clamps_extreme_rates",
+        "non_destructive_batch_mirror::tests::attach_pocket_by_extension_sanitizes_non_finite_samples_and_extreme_rates"
+      ],
+      "mutation_kill_verified": "rosetta_204_signature_bank::match_top3_rosetta_204_signatures compare_sonic_signature (dist, pct) destructuring swap ((sig_sim_pct, _) emitting >100% inverted distance scores) killed with exit code 101 by rosetta_204_matcher_and_healer_survive_1e200_overflow_nan_priors_and_extreme_rates",
       "passes": true
     }
   },

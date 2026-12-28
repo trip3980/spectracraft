@@ -1002,4 +1002,36 @@ mod tests {
 
         let _ = fs::remove_dir_all(&dir);
     }
+
+    #[test]
+    fn universal_decoder_rejects_empty_and_zero_frame_streams_and_clamps_extreme_rates() {
+        assert!(decode_any_supported_audio_bytes(&[], Some("wav"), u64::MAX).is_err());
+        assert!(decode_any_supported_audio_bytes(
+            b"RIFF\x00\x00\x00\x00WAVE",
+            Some("wav"),
+            u64::MAX
+        )
+        .is_err());
+        assert!(finalize_decoded_asset("Test", None, 48_000, vec![vec![]], None).is_err());
+        assert!(finalize_decoded_asset("Test", None, 0, vec![vec![0.1]], None).is_err());
+
+        let finalized = finalize_decoded_asset(
+            "AdversarialPCM",
+            None,
+            u32::MAX,
+            vec![
+                vec![f32::NAN, f32::INFINITY, 1.0e-42, 0.5, 0.25],
+                vec![0.25, f32::NEG_INFINITY, 1.0e-42],
+            ],
+            None,
+        )
+        .expect("non-empty channels sanitize cleanly");
+        assert_eq!(finalized.sample_rate, 384_000);
+        assert_eq!(finalized.frames, 3);
+        assert!(finalized.global_peak_linear.is_finite());
+        assert!(finalized
+            .planar_channels
+            .iter()
+            .all(|ch| ch.len() == 3 && ch.iter().all(|s| s.is_finite() && !s.is_subnormal())));
+    }
 }

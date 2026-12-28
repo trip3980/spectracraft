@@ -454,3 +454,116 @@ fn subnormal_silence_decay_384khz_and_four_distribution_passivity_hold() {
         }
     }
 }
+
+#[test]
+fn hdr_peeler_pyramid_and_mixer_survive_usize_max_window_mismatched_stems_and_nan_inputs() {
+    let mut poisoned_gabor = vec![1.0e200_f64; 128];
+    poisoned_gabor[0] = f64::NAN;
+    poisoned_gabor[1] = f64::INFINITY;
+    poisoned_gabor[2] = f64::NEG_INFINITY;
+    let (out_gabor, frames_gabor, _kept) = peel_gabor_exposure_mono(
+        &poisoned_gabor,
+        u32::MAX,
+        usize::MAX,
+        f64::NAN,
+        f64::NAN,
+        usize::MAX,
+        f64::NAN,
+        f64::NAN,
+    );
+    assert_eq!(out_gabor.len(), poisoned_gabor.len());
+    assert!(out_gabor.iter().all(|v| v.is_finite()));
+    assert!(frames_gabor
+        .iter()
+        .flatten()
+        .all(|a| a.freq_hz.is_finite() && a.amp.is_finite() && a.phase_rad.is_finite()));
+
+    let pyramid = VisualBloomEnvelopePyramid {
+        columns: vec![VisualBloomColumn {
+            dry_peak: f32::NAN,
+            halo_peak: f32::INFINITY,
+            pluck_peak: f32::NEG_INFINITY,
+            wood_bloom_peak: f32::NAN,
+            stage_depth_peak: f32::NAN,
+            removed_air_peak: f32::NAN,
+        }],
+    };
+    let mut sliders = RealtimeSliderParams {
+        fullness_and_depth_0_to_1: f64::NAN,
+        pluck_clarity_0_to_1: f64::INFINITY,
+        floor_cleanliness_0_to_1: f64::NEG_INFINITY,
+        solo_removed_air: false,
+        pro_solo_stem: SoloVectorStem::FullMix,
+    };
+    let (dry_env, tot_env) = pyramid.evaluate_column_envelope(0, &sliders);
+    assert!(dry_env.is_finite() && tot_env.is_finite());
+    sliders.solo_removed_air = true;
+    let (air_a, air_b) = pyramid.evaluate_column_envelope(0, &sliders);
+    assert!(air_a.is_finite() && air_b.is_finite());
+
+    // Mismatched deserialized CachedHdrVectorStems lengths + NaN anchors/samples must never panic
+    let mismatched_stems = CachedHdrVectorStems {
+        sample_rate: 0,
+        dry_core_strings_mono: vec![0.4, f32::NAN, 1.0e-42, 0.2, 0.1],
+        soft_persistence_halo_mono: vec![0.1, f32::INFINITY, 0.0],
+        pluck_transient_detail_mono: vec![0.05, -0.05],
+        fullness_wood_bloom_mono: vec![f32::NAN, 0.1, 0.2, 0.3],
+        wooden_stage_depth_mono: vec![0.02, 1.0e-42, 0.01],
+        discarded_trash_bin_mono: vec![f32::NAN],
+        ear_mid_dry_rms: f64::NAN,
+        ear_mid_full100_rms: f64::NAN,
+        visual_pyramid_1200: pyramid,
+        telemetry: HdrSolidTelemetry {
+            peeled_shadow_atoms: 0,
+            peeled_highlight_atoms: 0,
+            healed_upper_partials: 0,
+            trash_bin_rms_dbfs: f64::NAN,
+            max_passive_energy_delta: 0.0,
+        },
+    };
+    for solo_mode in [
+        SoloVectorStem::FullMix,
+        SoloVectorStem::PluckDetail,
+        SoloVectorStem::DryStrings,
+        SoloVectorStem::WoodenBody,
+        SoloVectorStem::StageDepth,
+        SoloVectorStem::RemovedAir,
+    ] {
+        let s_cfg = RealtimeSliderParams {
+            fullness_and_depth_0_to_1: 0.7,
+            pluck_clarity_0_to_1: 0.8,
+            floor_cleanliness_0_to_1: 0.3,
+            solo_removed_air: false,
+            pro_solo_stem: solo_mode,
+        };
+        let mixed = AcousticHdrSolidPipeline::mix_realtime_from_stems(&mismatched_stems, &s_cfg);
+        assert_eq!(mixed.len(), mismatched_stems.dry_core_strings_mono.len());
+        assert!(mixed.iter().all(|v| v.is_finite() && !v.is_subnormal()));
+    }
+
+    // Poisoned custom prior + infinite dropout window in solidify_and_grade_mono
+    let mut bad_prior = crate::book_priors::CATALOG_204[0];
+    bad_prior.f0_range_hz = (f64::NAN, f64::INFINITY);
+    bad_prior.decay_fast_slow_db_per_s = (f64::NAN, f64::NAN);
+    let bad_controls = HdrSolidGradingControls {
+        dropout_window_s: Some([0.005, f64::INFINITY]),
+        damaged_cutoff_hz: 1_200.0,
+        overtone_shimmer: f64::NAN,
+        ..HdrSolidGradingControls::default()
+    };
+    let mut input_f32 = vec![0.25_f32; 1_024];
+    input_f32[0] = f32::MAX;
+    input_f32[1] = f32::NAN;
+    let (graded, trash, telem) = AcousticHdrSolidPipeline::solidify_and_grade_mono(
+        &input_f32,
+        u32::MAX,
+        &bad_prior,
+        &[f64::NAN, -80.0],
+        &bad_controls,
+    );
+    assert_eq!(graded.len(), input_f32.len());
+    assert_eq!(trash.len(), input_f32.len());
+    assert!(graded.iter().all(|v| v.is_finite()));
+    assert!(trash.iter().all(|v| v.is_finite()));
+    assert!(telem.trash_bin_rms_dbfs.is_finite());
+}

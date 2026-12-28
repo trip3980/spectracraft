@@ -199,7 +199,11 @@ impl Directivity {
         match self {
             Self::Ideal(p) => Some(p.pressure(c)),
             Self::Measured1d(samples) => {
-                if samples.is_empty() {
+                if samples.is_empty()
+                    || samples
+                        .iter()
+                        .any(|s| !s.angle_deg.is_finite() || !s.pressure.is_finite())
+                {
                     return None;
                 }
                 let deg = c.acos().to_degrees();
@@ -211,10 +215,12 @@ impl Directivity {
                     if deg >= a.angle_deg && deg <= b.angle_deg {
                         let span = (b.angle_deg - a.angle_deg).max(1e-9);
                         let t = (deg - a.angle_deg) / span;
-                        return Some(a.pressure + (b.pressure - a.pressure) * t);
+                        let p = a.pressure + (b.pressure - a.pressure) * t;
+                        return p.is_finite().then_some(p);
                     }
                 }
-                Some(samples.last()?.pressure)
+                let last_p = samples.last()?.pressure;
+                last_p.is_finite().then_some(last_p)
             }
         }
     }

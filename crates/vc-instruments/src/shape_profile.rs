@@ -173,15 +173,20 @@ fn compute_spectral_envelope(samples: &[f32], rate: u32) -> SpectralEnvelopeShap
         (2828.4, 5656.9),
     ];
 
+    let safe_rate = rate.clamp(8_000, 384_000);
     let mut buf = vec![Complex::new(0.0_f64, 0.0_f64); n];
-    let bin_hz = f64::from(rate) / n as f64;
+    let bin_hz = f64::from(safe_rate) / n as f64;
 
     let mut pos = 0_usize;
     while pos < samples.len() {
         let mut frame_energy = 0.0_f64;
         for i in 0..n {
             let raw = samples.get(pos + i).copied().unwrap_or(0.0);
-            let s = if raw.is_finite() { f64::from(raw) } else { 0.0 };
+            let s = if raw.is_finite() {
+                f64::from(raw).clamp(-1.0e6, 1.0e6)
+            } else {
+                0.0
+            };
             frame_energy += s * s;
             buf[i] = Complex::new(s * win[i], 0.0);
         }
@@ -267,6 +272,11 @@ pub fn extract_reference_shape<P: PerformanceCuesView>(
     perf: &P,
     selected_source: Option<&SourceEntry>,
 ) -> Result<ReferenceShape> {
+    let safe_rate = if rate == 0 {
+        0
+    } else {
+        rate.clamp(8_000, 384_000)
+    };
     let cues_json = serde_json::to_vec(perf)?;
     let shape_sha256 = digest::sha256(&cues_json);
     let summary = perf.summary();
@@ -294,7 +304,7 @@ pub fn extract_reference_shape<P: PerformanceCuesView>(
             .hz
             .iter()
             .copied()
-            .filter(|v| v.is_finite() && *v > 0.0)
+            .filter(|v| v.is_finite() && *v > 0.0 && *v <= 1.0e6)
             .collect();
         if hz_vals.is_empty() {
             continue;
@@ -373,7 +383,7 @@ pub fn extract_reference_shape<P: PerformanceCuesView>(
     let mut sum_sq = 0.0_f64;
     for &v in samples {
         if v.is_finite() {
-            let x = f64::from(v).abs();
+            let x = f64::from(v).abs().min(1.0e6);
             if x > peak_lin {
                 peak_lin = x;
             }
@@ -389,10 +399,22 @@ pub fn extract_reference_shape<P: PerformanceCuesView>(
     let rms_dbfs = to_dbfs(rms_lin);
     let dynamic_range_db = (peak_dbfs - rms_dbfs).max(0.0);
 
+    let clean_level = |v: f64| {
+        if v.is_finite() && v >= 0.0 {
+            v.min(1.0e6)
+        } else {
+            0.0
+        }
+    };
     let mut strongest: Option<(usize, f64)> = None;
     let mut quietest: Option<(usize, f64)> = None;
     for (idx, note) in notes.iter().enumerate() {
-        let p = note.level_steps.iter().copied().fold(0.0_f64, f64::max);
+        let p = note
+            .level_steps
+            .iter()
+            .copied()
+            .map(clean_level)
+            .fold(0.0_f64, f64::max);
         if p > 1e-6 {
             if strongest.is_none_or(|(_, best)| p > best) {
                 strongest = Some((idx, p));
@@ -417,7 +439,7 @@ pub fn extract_reference_shape<P: PerformanceCuesView>(
     };
 
     // 3. Broad spectral envelope / formant-like prominence regions
-    let spectral_envelope = compute_spectral_envelope(samples, rate);
+    let spectral_envelope = compute_spectral_envelope(samples, safe_rate);
 
     // 4. Harmonic vs noise balance & single-source bleed assessment
     let active_tonals: Vec<f64> = evidence
@@ -460,10 +482,22 @@ pub fn extract_reference_shape<P: PerformanceCuesView>(
             }
             let h0 = &f.hypotheses[0];
             let h1 = &f.hypotheses[1];
-            if h0.hz <= 1.0 || h0.explained_fraction >= 0.72 || h1.score < h0.score * 0.80 {
+            if !h0.hz.is_finite()
+                || !h1.hz.is_finite()
+                || !h0.explained_fraction.is_finite()
+                || !h0.score.is_finite()
+                || !h1.score.is_finite()
+                || h0.hz <= 1.0
+                || h1.hz <= 0.0
+                || h0.explained_fraction >= 0.72
+                || h1.score < h0.score * 0.80
+            {
                 return false;
             }
             let ratio = h1.hz / h0.hz;
+            if !ratio.is_finite() {
+                return false;
+            }
             let harmonic_ratios = [0.25, 0.3333, 0.5, 0.6667, 1.5, 2.0, 3.0, 4.0];
             let is_harmonic_alias = harmonic_ratios
                 .iter()
@@ -513,17 +547,28 @@ pub fn extract_reference_shape<P: PerformanceCuesView>(
     let mut sustain_ratios = Vec::with_capacity(notes.len());
     let mut low_decays = Vec::new();
     let mut high_decays = Vec::new();
-    let hop_ms = perf.hop_s() * 1000.0;
+    let raw_hop_s = perf.hop_s();
+    let safe_hop_s = if raw_hop_s.is_finite() && raw_hop_s > 0.0 {
+        raw_hop_s.clamp(1.0e-4, 1.0)
+    } else {
+        0.005
+    };
+    let hop_ms = safe_hop_s * 1000.0;
 
     for note in notes {
         if !note.level_steps.is_empty() {
-            let peak = note.level_steps.iter().copied().fold(0.0_f64, f64::max);
+            let peak = note
+                .level_steps
+                .iter()
+                .copied()
+                .map(clean_level)
+                .fold(0.0_f64, f64::max);
             if peak > 1e-6 {
                 let thresh_attack = peak * 0.85;
                 let rise_idx = note
                     .level_steps
                     .iter()
-                    .position(|&v| v >= thresh_attack)
+                    .position(|&v| clean_level(v) >= thresh_attack)
                     .unwrap_or(0);
                 attack_ms_vals.push(((rise_idx + 1) as f64 * hop_ms).max(hop_ms));
 
@@ -531,16 +576,20 @@ pub fn extract_reference_shape<P: PerformanceCuesView>(
                 let sustained_steps = note
                     .level_steps
                     .iter()
-                    .filter(|&&v| v >= thresh_sustain)
+                    .filter(|&&v| clean_level(v) >= thresh_sustain)
                     .count();
                 sustain_ratios.push(sustained_steps as f64 / note.level_steps.len() as f64);
             }
         }
         for (&k, &d) in &note.shape.decay_per_second {
+            if !d.is_finite() {
+                continue;
+            }
+            let safe_d = d.clamp(-1.0e4, 1.0e4);
             if k <= 3 {
-                low_decays.push(d);
+                low_decays.push(safe_d);
             } else {
-                high_decays.push(d);
+                high_decays.push(safe_d);
             }
         }
     }
@@ -590,6 +639,9 @@ pub fn extract_reference_shape<P: PerformanceCuesView>(
     let mut connected = 0_usize;
     let mut separated = 0_usize;
     for pair in notes.windows(2) {
+        if !pair[0].end.is_finite() || !pair[1].start.is_finite() {
+            continue;
+        }
         let gap = pair[1].start - pair[0].end;
         if gap <= 0.045 {
             connected += 1;
@@ -667,7 +719,7 @@ pub fn extract_reference_shape<P: PerformanceCuesView>(
 
     let signal_character = crate::reference_profiles::estimate_signal_character(
         samples,
-        rate,
+        safe_rate.max(8_000),
         perf,
         &spectral_envelope.band_relative_db,
         harmonic_vs_noise.mean_tonal_fraction,
@@ -675,7 +727,7 @@ pub fn extract_reference_shape<P: PerformanceCuesView>(
 
     Ok(ReferenceShape {
         shape_sha256,
-        sample_rate: rate,
+        sample_rate: if rate == 0 { 0 } else { safe_rate },
         duration_s: summary.duration_s,
         pitch_trajectory,
         dynamics,
@@ -877,5 +929,98 @@ mod tests {
             "expected non-zero uncertain or out-of-target frames on noise"
         );
         assert!(shape.harmonic_vs_noise.mean_noise_fraction > 0.5);
+    }
+
+    #[test]
+    fn extract_reference_shape_survives_poisoned_cues_extreme_rates_and_f32_max_samples() {
+        let mut samples = vec![f32::MAX; 4_096];
+        samples[0] = f32::NAN;
+        samples[1] = f32::INFINITY;
+        samples[2] = f32::NEG_INFINITY;
+        samples[3] = 1.0e-40_f32;
+
+        // Note: serde_json rejects NaN/Infinity during perf serialization, so exercise both
+        // extreme finite poisoned numbers in perf AND NaN/Inf in audio samples + extreme rates.
+        let mut shape_decay = Shape::default();
+        shape_decay.decay_per_second.insert(1, 1.0e200);
+        shape_decay.decay_per_second.insert(5, -1.0e200);
+
+        let perf = SimplePerformanceCues {
+            rate: u32::MAX,
+            samples: 4_096,
+            hop_s: -50.0,
+            notes: vec![
+                Note {
+                    string_id: None,
+                    re_picks: None,
+                    start: 0.0,
+                    end: 0.5,
+                    hz: vec![1.0e-300, 1.0e300, -40.0, 440.0],
+                    level_steps: vec![1.0e200, -5.0, 0.25],
+                    _accent: None,
+                    shape: shape_decay,
+                },
+                Note {
+                    string_id: None,
+                    re_picks: None,
+                    start: 0.48,
+                    end: 0.9,
+                    hz: vec![0.0, 330.0],
+                    level_steps: vec![0.01, 0.02],
+                    _accent: None,
+                    shape: Shape::default(),
+                },
+            ],
+            frame_evidence: vec![FrameEvidence {
+                time_s: 0.0,
+                status: EvidenceStatus::Uncertain,
+                level_rms: 1.0e100,
+                tonal_fraction: 5.0,
+                selected_hz: Some(440.0),
+                hypotheses: vec![
+                    PitchHypothesis {
+                        hz: 440.0,
+                        score: 0.9,
+                        explained_fraction: 0.5,
+                        harmonic_count: 3,
+                        odd_harmonic_ratio: 0.5,
+                        autocorr: 0.7,
+                        yin_confidence: None,
+                    },
+                    PitchHypothesis {
+                        hz: -100.0,
+                        score: 0.88,
+                        explained_fraction: 0.4,
+                        harmonic_count: 2,
+                        odd_harmonic_ratio: 0.5,
+                        autocorr: 0.6,
+                        yin_confidence: None,
+                    },
+                ],
+            }],
+        };
+
+        for &sr in &[0_u32, 8_000, 384_000, u32::MAX] {
+            let out = extract_reference_shape(&samples, sr, &perf, None).expect("shape ok");
+            assert!(out.duration_s.is_finite());
+            assert!(out.pitch_trajectory.max_bend_semitones.is_finite());
+            assert!(out.pitch_trajectory.mean_pitch_span_semitones.is_finite());
+            assert!(out.dynamics.peak_dbfs.is_finite());
+            assert!(out.dynamics.rms_dbfs.is_finite());
+            assert!(out.dynamics.dynamic_range_db.is_finite());
+            assert!(out.dynamics.note_level_contrast_db.is_finite());
+            assert!(out.spectral_envelope.spectral_centroid_hz.is_finite());
+            assert!(out
+                .spectral_envelope
+                .band_relative_db
+                .iter()
+                .all(|v| v.is_finite()));
+            assert!(out.harmonic_vs_noise.mean_tonal_fraction.is_finite());
+            assert!(out.attack_and_decay.median_attack_ms.is_finite());
+            assert!(out.attack_and_decay.median_low_decay_per_s.is_finite());
+            assert!(out.attack_and_decay.median_high_decay_per_s.is_finite());
+            assert!(out.attack_and_decay.sustain_ratio.is_finite());
+            assert!(out.transitions.continuity_ratio.is_finite());
+        }
     }
 }

@@ -1,0 +1,40 @@
+{
+  "ticket_seq": 294,
+  "nonce": "bfa98f5870a78b58",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vc-instruments/src/shape_profile.rs",
+      "file_sha256": "feb1ab313310975d200cf27b8d804142f292d2e93a32d25d088e6ed76dae0160",
+      "block_index": 0,
+      "verified_anchors": [
+        "fn compute_spectral_envelope(samples: &[f32], rate: u32) -> SpectralEnvelopeShape {",
+        "pub fn extract_reference_shape<P: PerformanceCuesView>("
+      ],
+      "audit_note": "Verified empty/zero-rate spectral envelope guard, 8k..=384k rate clamp, 1e6 sample clamp preventing squared overflow, and finite >0..=1e6 Hz trajectory filter.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/shape_profile.rs",
+      "file_sha256": "feb1ab313310975d200cf27b8d804142f292d2e93a32d25d088e6ed76dae0160",
+      "block_index": 1,
+      "verified_anchors": [
+        "let clean_level = |v: f64| {",
+        "let signal_character = crate::reference_profiles::estimate_signal_character("
+      ],
+      "audit_note": "Verified clean_level non-negative finite clamp, harmonic hypothesis finite > 1.0 Hz guard, safe_hop_s clamp, finite decay_per_second clamp, and uncertainty flags.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/shape_profile.rs",
+      "file_sha256": "feb1ab313310975d200cf27b8d804142f292d2e93a32d25d088e6ed76dae0160",
+      "block_index": 2,
+      "verified_anchors": [
+        "fn noisy_ambiguous_audio_preserves_uncertainty_instead_of_inventing_notes() {",
+        "fn extract_reference_shape_survives_poisoned_cues_extreme_rates_and_f32_max_samples() {"
+      ],
+      "audit_note": "Verified shape_sha256 invariance across voicing sources, broadband noise uncertainty preservation, and f32::MAX/NaN/Inf/extreme-rate unit tests.",
+      "findings": []
+    }
+  ]
+}

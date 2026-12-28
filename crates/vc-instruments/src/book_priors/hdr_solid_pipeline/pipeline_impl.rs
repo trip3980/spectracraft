@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
 //! Acoustic HDR solid pipeline implementation spoke.
 use super::*;
+use crate::acoustics_physics::flush_subnormal_f32;
 
 pub struct AcousticHdrSolidPipeline;
 
@@ -30,11 +31,18 @@ impl AcousticHdrSolidPipeline {
             );
         }
 
-        let fs = f64::from(sample_rate.clamp(8_000, 384_000));
+        let safe_sr = sample_rate.clamp(8_000, 384_000);
+        let fs = f64::from(safe_sr);
         let dt = 1.0 / fs;
         let x_in: Vec<f64> = input_mono
             .iter()
-            .map(|&s| if s.is_finite() { f64::from(s) } else { 0.0 })
+            .map(|&s| {
+                if s.is_finite() {
+                    f64::from(s).clamp(-1.0e6, 1.0e6)
+                } else {
+                    0.0
+                }
+            })
             .collect();
 
         let floor_mult = if controls.floor_depth.is_finite() {
@@ -118,9 +126,9 @@ impl AcousticHdrSolidPipeline {
         // Stage 2 & 3A: Selective Fourth-Order Screened Biharmonic Dropout Healing (100% of intact anchors untouched!).
         let hop_shadow = win_shadow / 4;
         if let Some([gap_a, gap_b]) = controls.dropout_window_s {
-            if gap_b > gap_a + 1.0e-4 && gap_a >= 0.0 {
-                let g0 = ((gap_a * fs).round() as usize).min(n_len);
-                let g1 = ((gap_b * fs).round() as usize).min(n_len);
+            if gap_a.is_finite() && gap_b.is_finite() && gap_b > gap_a + 1.0e-4 && gap_a >= 0.0 {
+                let g0 = ((gap_a * fs).min(n_len as f64).round() as usize).min(n_len);
+                let g1 = ((gap_b * fs).min(n_len as f64).round() as usize).min(n_len);
                 if g1 > g0 + 8 {
                     let fr_left = ((g0 + win_shadow / 2) / hop_shadow).saturating_sub(2);
                     let fr_right = (((g1 + win_shadow / 2) / hop_shadow) + 2)
@@ -137,7 +145,12 @@ impl AcousticHdrSolidPipeline {
 
                         if i_r > i_l + 8 {
                             let mut patch = vec![0.0_f64; i_r - i_l];
-                            let decay_db_s = prior.decay_fast_slow_db_per_s.1.clamp(2.0, 40.0);
+                            let raw_decay_db_s = if prior.decay_fast_slow_db_per_s.1.is_finite() {
+                                prior.decay_fast_slow_db_per_s.1.abs()
+                            } else {
+                                8.0
+                            };
+                            let decay_db_s = raw_decay_db_s.clamp(2.0, 40.0);
                             let sigma_base = decay_db_s * (10.0_f64.ln() / 20.0);
 
                             for atom_l in &shadow_frames[fr_left] {
@@ -252,10 +265,15 @@ impl AcousticHdrSolidPipeline {
             }
             let mut up_pad = vec![0.0_f64; n_len + 2 * win_shadow];
 
+            let f0_floor = if prior.f0_range_hz.0.is_finite() && prior.f0_range_hz.0 > 0.0 {
+                prior.f0_range_hz.0 * 0.8
+            } else {
+                40.0
+            };
             for (fr, atoms) in shadow_frames.iter().enumerate() {
                 let Some(fund) = atoms
                     .iter()
-                    .filter(|a| a.freq_hz >= prior.f0_range_hz.0 * 0.8 && a.freq_hz <= 900.0)
+                    .filter(|a| a.freq_hz >= f0_floor && a.freq_hz <= 900.0)
                     .max_by(|a, b| a.amp.total_cmp(&b.amp))
                 else {
                     continue;
@@ -446,10 +464,11 @@ impl AcousticHdrSolidPipeline {
         open_string_tuning_hz: &[f64],
         base_controls: &HdrSolidGradingControls,
     ) -> CachedHdrVectorStems {
+        let safe_sr = sample_rate.clamp(8_000, 384_000);
         let n_len = input_mono.len();
         if n_len == 0 {
             return CachedHdrVectorStems {
-                sample_rate,
+                sample_rate: safe_sr,
                 dry_core_strings_mono: Vec::new(),
                 soft_persistence_halo_mono: Vec::new(),
                 pluck_transient_detail_mono: Vec::new(),
@@ -469,10 +488,16 @@ impl AcousticHdrSolidPipeline {
             };
         }
 
-        let fs = f64::from(sample_rate.clamp(8_000, 384_000));
+        let fs = f64::from(safe_sr);
         let x_in: Vec<f64> = input_mono
             .iter()
-            .map(|&s| if s.is_finite() { f64::from(s) } else { 0.0 })
+            .map(|&s| {
+                if s.is_finite() {
+                    f64::from(s).clamp(-1.0e6, 1.0e6)
+                } else {
+                    0.0
+                }
+            })
             .collect();
 
         let valid_hi_hz = if base_controls.damaged_cutoff_hz.is_finite()
@@ -773,13 +798,31 @@ impl AcousticHdrSolidPipeline {
         }
 
         CachedHdrVectorStems {
-            sample_rate,
-            dry_core_strings_mono: dry_core.iter().map(|&v| v as f32).collect(),
-            soft_persistence_halo_mono: rec_halo.iter().map(|&v| v as f32).collect(),
-            pluck_transient_detail_mono: pluck_detail.iter().map(|&v| v as f32).collect(),
-            fullness_wood_bloom_mono: wood_bloom_delta.iter().map(|&v| v as f32).collect(),
-            wooden_stage_depth_mono: stage_depth.iter().map(|&v| v as f32).collect(),
-            discarded_trash_bin_mono: trash_bin.iter().map(|&v| v as f32).collect(),
+            sample_rate: safe_sr,
+            dry_core_strings_mono: dry_core
+                .iter()
+                .map(|&v| flush_subnormal_f32(v as f32))
+                .collect(),
+            soft_persistence_halo_mono: rec_halo
+                .iter()
+                .map(|&v| flush_subnormal_f32(v as f32))
+                .collect(),
+            pluck_transient_detail_mono: pluck_detail
+                .iter()
+                .map(|&v| flush_subnormal_f32(v as f32))
+                .collect(),
+            fullness_wood_bloom_mono: wood_bloom_delta
+                .iter()
+                .map(|&v| flush_subnormal_f32(v as f32))
+                .collect(),
+            wooden_stage_depth_mono: stage_depth
+                .iter()
+                .map(|&v| flush_subnormal_f32(v as f32))
+                .collect(),
+            discarded_trash_bin_mono: trash_bin
+                .iter()
+                .map(|&v| flush_subnormal_f32(v as f32))
+                .collect(),
             ear_mid_dry_rms,
             ear_mid_full100_rms,
             visual_pyramid_1200: VisualBloomEnvelopePyramid { columns },
@@ -801,56 +844,49 @@ impl AcousticHdrSolidPipeline {
         start_idx: usize,
         out_buf: &mut [f32],
     ) {
-        let total_len = stems.dry_core_strings_mono.len();
+        let total_len = stems
+            .dry_core_strings_mono
+            .len()
+            .min(stems.soft_persistence_halo_mono.len())
+            .min(stems.pluck_transient_detail_mono.len())
+            .min(stems.fullness_wood_bloom_mono.len())
+            .min(stems.wooden_stage_depth_mono.len())
+            .min(stems.discarded_trash_bin_mono.len());
         if start_idx >= total_len {
             out_buf.fill(0.0);
             return;
         }
         let copy_len = out_buf.len().min(total_len - start_idx);
-        if sliders.solo_removed_air || sliders.pro_solo_stem == SoloVectorStem::RemovedAir {
-            out_buf[..copy_len].copy_from_slice(
-                &stems.discarded_trash_bin_mono[start_idx..(start_idx + copy_len)],
-            );
-            if copy_len < out_buf.len() {
-                out_buf[copy_len..].fill(0.0);
+        let copy_sanitized_solo = |src: &[f32], dst: &mut [f32]| {
+            for (d, &s) in dst[..copy_len]
+                .iter_mut()
+                .zip(src[start_idx..(start_idx + copy_len)].iter())
+            {
+                *d = flush_subnormal_f32(s);
             }
+            if copy_len < dst.len() {
+                dst[copy_len..].fill(0.0);
+            }
+        };
+        if sliders.solo_removed_air || sliders.pro_solo_stem == SoloVectorStem::RemovedAir {
+            copy_sanitized_solo(&stems.discarded_trash_bin_mono, out_buf);
             return;
         }
         match sliders.pro_solo_stem {
             SoloVectorStem::PluckDetail => {
-                out_buf[..copy_len].copy_from_slice(
-                    &stems.pluck_transient_detail_mono[start_idx..(start_idx + copy_len)],
-                );
-                if copy_len < out_buf.len() {
-                    out_buf[copy_len..].fill(0.0);
-                }
+                copy_sanitized_solo(&stems.pluck_transient_detail_mono, out_buf);
                 return;
             }
             SoloVectorStem::DryStrings => {
-                out_buf[..copy_len].copy_from_slice(
-                    &stems.dry_core_strings_mono[start_idx..(start_idx + copy_len)],
-                );
-                if copy_len < out_buf.len() {
-                    out_buf[copy_len..].fill(0.0);
-                }
+                copy_sanitized_solo(&stems.dry_core_strings_mono, out_buf);
                 return;
             }
             SoloVectorStem::WoodenBody => {
-                out_buf[..copy_len].copy_from_slice(
-                    &stems.fullness_wood_bloom_mono[start_idx..(start_idx + copy_len)],
-                );
-                if copy_len < out_buf.len() {
-                    out_buf[copy_len..].fill(0.0);
-                }
+                copy_sanitized_solo(&stems.fullness_wood_bloom_mono, out_buf);
                 return;
             }
             SoloVectorStem::StageDepth => {
-                out_buf[..copy_len].copy_from_slice(
-                    &stems.wooden_stage_depth_mono[start_idx..(start_idx + copy_len)],
-                );
-                if copy_len < out_buf.len() {
-                    out_buf[copy_len..].fill(0.0);
-                }
+                copy_sanitized_solo(&stems.wooden_stage_depth_mono, out_buf);
                 return;
             }
             SoloVectorStem::FullMix | SoloVectorStem::RemovedAir => {}
@@ -876,18 +912,35 @@ impl AcousticHdrSolidPipeline {
         let g_stage = s_full.powf(1.15);
         let g_pluck = (2.0 * s_pluck - 1.0) * 0.55;
         let g_halo = 1.0 - s_clean;
-        let ratio_100 =
-            (stems.ear_mid_dry_rms / stems.ear_mid_full100_rms.max(1.0e-6)).clamp(0.55, 1.35);
+        let dry_anchor = if stems.ear_mid_dry_rms.is_finite() && stems.ear_mid_dry_rms > 0.0 {
+            stems.ear_mid_dry_rms
+        } else {
+            1.0e-3
+        };
+        let full_anchor =
+            if stems.ear_mid_full100_rms.is_finite() && stems.ear_mid_full100_rms > 0.0 {
+                stems.ear_mid_full100_rms
+            } else {
+                dry_anchor
+            };
+        let ratio_100 = (dry_anchor / full_anchor.max(1.0e-6)).clamp(0.55, 1.35);
         let mid_parity = 1.0 + s_full.powf(0.85) * (ratio_100 - 1.0);
+        let clean_stem = |v: f32| {
+            if v.is_finite() {
+                f64::from(v)
+            } else {
+                0.0
+            }
+        };
 
         for k in 0..copy_len {
             let i = start_idx + k;
-            let raw = f64::from(stems.dry_core_strings_mono[i])
-                + g_halo * f64::from(stems.soft_persistence_halo_mono[i])
-                + g_pluck * f64::from(stems.pluck_transient_detail_mono[i])
-                + g_wood * f64::from(stems.fullness_wood_bloom_mono[i])
-                + g_stage * f64::from(stems.wooden_stage_depth_mono[i]);
-            out_buf[k] = soft_mastering_ceiling(mid_parity * raw, 0.80, 0.94);
+            let raw = clean_stem(stems.dry_core_strings_mono[i])
+                + g_halo * clean_stem(stems.soft_persistence_halo_mono[i])
+                + g_pluck * clean_stem(stems.pluck_transient_detail_mono[i])
+                + g_wood * clean_stem(stems.fullness_wood_bloom_mono[i])
+                + g_stage * clean_stem(stems.wooden_stage_depth_mono[i]);
+            out_buf[k] = flush_subnormal_f32(soft_mastering_ceiling(mid_parity * raw, 0.80, 0.94));
         }
         if copy_len < out_buf.len() {
             out_buf[copy_len..].fill(0.0);

@@ -1,8 +1,8 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "updated_at": "2026-12-28T03:17:10.555Z",
-  "last_ticket_seq": 287,
+  "updated_at": "2026-12-28T05:03:40.143Z",
+  "last_ticket_seq": 294,
   "post_v4_initial_patrol_complete": true,
   "clean_baseline_green_gate_verified": true,
   "active_ticket": null,
@@ -1834,8 +1834,8 @@
     },
     "crates/vc-instruments/src/acoustic_math.rs": {
       "role": "production_module",
-      "lines": 914,
-      "sha256": "3e6ffca6d1a308df1273547d0f074ed82c816a9b44fe55862c4f77c72d6c9fd5",
+      "lines": 1013,
+      "sha256": "a0f99d755cefc74254302cca08eb2c9c0ac787db563c28cc28073e7869ab118a",
       "blocks": [
         {
           "block_index": 0,
@@ -1843,12 +1843,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "sabine_rt60_s",
-            "axial_room_modes",
-            "evaluate_direct_mic_trigonometry",
-            "spaced_pair_spacing_m"
+            "pub fn evaluate_direct_mic_trigonometry(",
+            "pub fn distance_ratio_level_diff_db(d_other_m: f64, d_ref_m: f64) -> f64 {"
           ],
-          "note": "Acoustic delay, wavelength, dB, Sabine RT60, axial mode, inverse-square, and direct-path trigonometry calculators reject non-finite or non-positive divisors cleanly."
+          "note": "Verified finite overflow guards on propagation delay, wavelength, inverse-square SPL ratios, Sabine RT60, axial modes, and 3D microphone direct-path trigonometry."
         },
         {
           "block_index": 1,
@@ -1856,29 +1854,28 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "analyze_studio_rig",
-            "two_feet_distance_delay_matches_1_777_ms_at_343_mps",
-            "core_audio_math_formulas_match_reference_identities"
+            "pub fn analyze_studio_rig(",
+            "fn core_audio_math_formulas_match_reference_identities() {"
           ],
-          "note": "Full StudioRig acoustic analyzer computes 6-band absorption, Sabine RT60, direct-path gain, and 3:1 multi-mic guidance safely without production unwraps."
+          "note": "Verified analyze_studio_rig face absorption Sabins, enclosed Sabine RT60 estimates, 3:1 multi-mic placement shortfall rows, and 2-foot 343 m/s delay unit proofs."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 914,
+          "end_line": 1013,
           "patrolled": true,
           "anchors": [
-            "changing_room_dimensions_updates_modes_and_rt60_and_aim_changes_polar_without_moving_mic",
-            "two_mic_three_to_one_rule_updates_with_position_and_capture_follows_actual_geometry"
+            "fn two_mic_three_to_one_rule_updates_with_position_and_capture_follows_actual_geometry() {",
+            "fn acoustic_math_rejects_overflow_and_sanitizes_adversarial_mic_trigonometry() {"
           ],
-          "note": "Unit tests confirm room geometry, wall absorption, mic aiming, and ORTF pair placement updates propagate accurately into geometric capture audio."
+          "note": "Verified wall-material swap RT60 tests, ORTF stereo splay geometry checks, and adversarial 1e308 overflow plus NaN/zero-aim microphone trigonometry regression proofs."
         }
       ]
     },
     "crates/vc-instruments/src/acoustics_physics.rs": {
       "role": "production_module",
-      "lines": 1687,
-      "sha256": "b50469c845eddc4a31362bea666cb46536185f2b7466f309cd956b280ad9df98",
+      "lines": 1699,
+      "sha256": "8fa80ddd5068de4536d46b5f5a2c5792edb30ca53f667d6e3cb945221a9e1da6",
       "blocks": [
         {
           "block_index": 0,
@@ -1931,7 +1928,7 @@
         {
           "block_index": 4,
           "start_line": 1601,
-          "end_line": 1687,
+          "end_line": 1699,
           "patrolled": true,
           "anchors": [
             "quantize_i24_tpdf",
@@ -1943,8 +1940,8 @@
     },
     "crates/vc-instruments/src/acoustics_physics/tests.rs": {
       "role": "production_module",
-      "lines": 410,
-      "sha256": "81c5a4951f540b601dba0c435fbda526355d7173b5e697f2f835cfe8ad1ebd68",
+      "lines": 437,
+      "sha256": "f43eabee5fa1d22a6c1da1ac6d31c45197ec87e486efb890ad1dd176f0e858b9",
       "blocks": [
         {
           "block_index": 0,
@@ -1961,7 +1958,7 @@
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 410,
+          "end_line": 437,
           "patrolled": true,
           "anchors": [
             "ModalBodyResonator",
@@ -2005,8 +2002,8 @@
     },
     "crates/vc-instruments/src/book_priors/hdr_solid_pipeline.rs": {
       "role": "production_module",
-      "lines": 1063,
-      "sha256": "829c1c46649a79f777cc6bab1e410d67c11dcbcfe671c0d4526fb886c0a03a85",
+      "lines": 1100,
+      "sha256": "20fdf5cced48fe5f642ebfdf4c1844ffb88b7af7315533acbccea250b4e1392b",
       "blocks": [
         {
           "block_index": 0,
@@ -2035,7 +2032,7 @@
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1063,
+          "end_line": 1100,
           "patrolled": true,
           "anchors": [
             "peel_gabor_exposure_mono",
@@ -2048,8 +2045,8 @@
     },
     "crates/vc-instruments/src/book_priors/hdr_solid_pipeline/pipeline_impl.rs": {
       "role": "production_module",
-      "lines": 906,
-      "sha256": "e77ceea4edcea1d2d8087336da3395838b652377107c9141a063c448acd58a9f",
+      "lines": 959,
+      "sha256": "d6829c827dd3ce8f5f5572e71d3cdd9e9017f984ee3ad3bd9a7a95340e6032bb",
       "blocks": [
         {
           "block_index": 0,
@@ -2068,15 +2065,15 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "prepare_realtime_vector_stems_mono",
-            "mix_realtime_slice_into"
+            "pub fn prepare_realtime_vector_stems_mono(",
+            "let mut columns = vec![VisualBloomColumn::default(); VISUAL_BLOOM_COLUMNS];"
           ],
-          "note": "Verified verbatim Stage-1 spoke-split block 1 (crates/vc-instruments/src/book_priors/hdr_solid_pipeline/pipeline_impl.rs L401..800, anchors: prepare_realtime_vector_stems_mono, mix_realtime_slice_into): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
+          "note": "Verified prepare_realtime_vector_stems_mono sample-rate clamping, finite sample clamping, Farbman pluck transient split, passive sympathetic body loop, and 1200-column pyramid."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 906,
+          "end_line": 959,
           "patrolled": true,
           "anchors": [
             "mix_realtime_from_stems",
@@ -2089,8 +2086,8 @@
     },
     "crates/vc-instruments/src/book_priors/hdr_solid_pipeline/tests.rs": {
       "role": "production_module",
-      "lines": 456,
-      "sha256": "c97c3b89c5a8dfa719c7e81849057a92dd54f51eaea76c49f815189985225bf1",
+      "lines": 569,
+      "sha256": "aa6e8add5d4f5c3794e375440502adf9a38c3ad583a2e46564effbe4b03cffa5",
       "blocks": [
         {
           "block_index": 0,
@@ -2107,7 +2104,7 @@
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 456,
+          "end_line": 569,
           "patrolled": true,
           "anchors": [
             "tick_mono_with_palm_mute",
@@ -2120,8 +2117,8 @@
     },
     "crates/vc-instruments/src/book_priors/mod.rs": {
       "role": "production_module",
-      "lines": 609,
-      "sha256": "85b4463a60b61854f9df644338419e247c20e718b1c5f1eccb467716123dc244",
+      "lines": 672,
+      "sha256": "b5fca7bd27bd78a7f845b97567d2eeb5f2ea83cd371cd029ad3e2fd18f888658",
       "blocks": [
         {
           "block_index": 0,
@@ -2129,31 +2126,28 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "InstrumentFamily",
-            "PhysicalDispersionLaw",
-            "InstrumentBookPrior",
-            "bridge_legacy_studio_source"
+            "pub enum PhysicalDispersionLaw {",
+            "pub fn bridge_legacy_studio_source(legacy_hint: &str) -> Option<&'static InstrumentBookPrior> {"
           ],
-          "note": "Module exports, nine InstrumentFamily variants, twelve PhysicalDispersionLaw equations, lookup_book_prior, and bridge_legacy_studio_source string normalization compile cleanly without unsafe math."
+          "note": "Verified InstrumentFamily, PhysicalDispersionLaw, InstrumentBookPrior schema, search_book_priors case-folding, and deterministic bridge_legacy_studio_source mapping."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 609,
+          "end_line": 672,
           "patrolled": true,
           "anchors": [
-            "RosettaInstrumentPrior",
-            "synthesize_swatch_for_book_prior",
-            "load_rosetta_204_catalog_with_optional_rsb1"
+            "pub fn synthesize_swatch_for_book_prior(",
+            "fn synthesize_swatch_for_book_prior_clamps_extreme_rates_and_heals_nan_fields() {"
           ],
-          "note": "RosettaInstrumentPrior hydration, synthesize_swatch_for_book_prior clamped f0/attack/decay formulas, and optional RSB1 disk loading fail gracefully on missing files."
+          "note": "Verified synthesize_swatch_for_book_prior 8k..=384k sample-rate clamp, non-finite f0/dispersion/bloom/decay sanitization, optional RSB1 loader, and swatch finiteness unit test."
         }
       ]
     },
     "crates/vc-instruments/src/book_priors/rosetta_v2_contract.rs": {
       "role": "production_module",
-      "lines": 491,
-      "sha256": "9fa918cca369240994985ce61c12b51e970ae84f2fb8f6b7ea596a63ba419c05",
+      "lines": 562,
+      "sha256": "d51da26cabe70a2e43cc1dcaaea015eb4ae6878cb7fa2bdf5c51bf332b38eb35",
       "blocks": [
         {
           "block_index": 0,
@@ -2161,23 +2155,21 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "supports_integer_chebyshev_recurrence",
-            "ExcitationRegime",
-            "NoiseCouplingLaw",
-            "acoustic_contract"
+            "pub fn supports_integer_chebyshev_recurrence(self, overtone_ratios: &[f64]) -> bool {",
+            "pub fn expected_min_upper_harmonic_ratio(&self, nominal_f0_hz: f64, sample_rate: u32) -> f64 {"
           ],
-          "note": "Rosetta v2 contract enums, supports_integer_chebyshev_recurrence, acoustic_contract dispatch, partial_frequency_ratios, and expected_min_upper_harmonic_ratio preserve finite clamped outputs."
+          "note": "Verified supports_integer_chebyshev_recurrence empty/non-finite guards, acoustic_contract finite loaded_q clamp, partial_frequency_ratios stretch bounds, and Nyquist cutoff guard."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 491,
+          "end_line": 562,
           "patrolled": true,
           "anchors": [
-            "boehm_1847_unsw_pearl_concert_flute",
-            "rosetta_branches_chebyshev_for_flute_and_fletcher_rotors_for_steinway"
+            "fn rosetta_branches_chebyshev_for_flute_and_fletcher_rotors_for_steinway() {",
+            "fn rosetta_v2_contract_handles_nan_loaded_q_empty_ratios_and_extreme_f0() {"
           ],
-          "note": "Unit tests validate all 204 Rosetta specimens, air-jet flute Q=26 laws, dispersive Fletcher stretch, Hammond B3 zero turbulence, and bowed Helmholtz coupling."
+          "note": "Verified 204-specimen contract audit loop, Boehm flute Chebyshev vs Steinway Fletcher dispersion branch test, and adversarial NaN loaded-Q / empty ratio regression tests."
         }
       ]
     },
@@ -2272,8 +2264,8 @@
     },
     "crates/vc-instruments/src/codec_and_library_autodiscovery.rs": {
       "role": "production_module",
-      "lines": 1228,
-      "sha256": "6b3620cbd324a7d7d70ecf9b4bd19f674517473f51d52d386966ab7d125eafe6",
+      "lines": 1234,
+      "sha256": "e365bdec1233db43f936a17300b19428d79b4ac02c0951601af87ddb77fe1c60",
       "blocks": [
         {
           "block_index": 0,
@@ -2281,12 +2273,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "CodecSurfaceCategory",
-            "DiscoveryStateLedger",
-            "save_discovery_state_ledger_atomic",
-            "default_platform_sample_library_roots"
+            "pub const CRAFT_LIBS_SYNCED_REV: &str = \"4557d965013a5472dd75436a9748c15bbd4c4444\";",
+            "pub fn save_discovery_state_ledger_atomic("
           ],
-          "note": "Auto-discovery data structures, flush_subnormal_f32, craft_docpath safety filtering, atomic ledger persistence, and default sample roots handle missing paths safely."
+          "note": "Verified forbid(unsafe_code), DISCOVERY_SUBNORMAL_FLOOR flush helper, craft_docpath local directory guard, atomic DiscoveryStateLedger persistence, and OS library root discovery."
         },
         {
           "block_index": 1,
@@ -2294,12 +2284,10 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "default_platform_host_codec_roots",
-            "verify_encode_decode_format",
-            "verify_qoa_roundtrip",
-            "enumerate_native_clean_room_codecs"
+            "pub fn default_platform_host_codec_roots() -> Vec<PathBuf> {",
+            "fn enumerate_native_clean_room_codecs(run_self_tests: bool) -> Vec<DiscoveredCodecDescriptor> {"
           ],
-          "note": "Host codec root resolution, bounded probe buffer encoding/decoding self-tests for FLAC/QOA/DSD, and native clean-room codec descriptors execute without unwraps."
+          "note": "Verified read-only host codec root enumeration, micro-probe FLAC/QOA/DSD roundtrip self-tests, and clean-room native audio codec descriptor inventory."
         },
         {
           "block_index": 2,
@@ -2307,48 +2295,46 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "probe_host_audio_codec_surfaces",
-            "discover_universal_codec_inventory",
-            "decode_any_supported_audio_bytes"
+            "pub fn discover_universal_codec_inventory(",
+            "pub fn decode_any_supported_audio_bytes("
           ],
-          "note": "Read-only host bundle probing skips symlinks, bounds header reads to SNIFF_HEAD_BYTES without dlopen, and decode_any_supported_audio_bytes dispatches FLAC, QOA, DSD, and PCM safely."
+          "note": "Verified symlink-safe host audio bundle probing, 24-codec first-launch inventory sweep, bounded 128M sample_cap clamp in decode_any_supported_audio_bytes, and subnormal flush."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1228,
+          "end_line": 1234,
           "patrolled": true,
           "anchors": [
-            "let overview = Peaks::build(&planar[0]);",
-            "mod library_autodiscovery_spokes;",
-            "pub use library_autodiscovery_spokes::*;"
+            "if frames == 0 {",
+            "let safe_rate = sample_rate.clamp(8_000, 384_000);"
           ],
-          "note": "Verified decoded audio asset finalizer building craft-audio Peaks overview pyramid, computing global linear peak amplitude, and re-exporting library_autodiscovery_spokes cleanly."
+          "note": "Verified finalize_decoded_asset zero-frame rejection, 8k..=384k sample-rate clamp, channel truncation to minimum length, subnormal flush, and Peaks overview pyramid build."
         }
       ]
     },
     "crates/vc-instruments/src/lib.rs": {
       "role": "production_module",
-      "lines": 109,
-      "sha256": "8ae834d486ae09edacfd65322c55f60bb816976eea871b756f8555f6d3dbe6b2",
+      "lines": 173,
+      "sha256": "5453b0d8915c392dc5ec806f43335971f9efd3fb5a0a1434814b8972c35f7b8e",
       "blocks": [
         {
           "block_index": 0,
           "start_line": 1,
-          "end_line": 109,
+          "end_line": 173,
           "patrolled": true,
           "anchors": [
-            "PerformanceCuesView",
-            "SimplePerformanceCues"
+            "pub trait PerformanceCuesView: Serialize {",
+            "fn performance_cues_summary_sanitizes_non_finite_hop_extreme_rates_and_corrupt_note_bounds() {"
           ],
-          "note": "Crate root enforces #![forbid(unsafe_code)], exports instrument and codec submodules, and guards sample-rate division in PerformanceCuesView::summary with rate.max(1)."
+          "note": "Verified crate-root forbid(unsafe_code), 8k..=384k sample-rate clamp, finite hop/time sanitization in PerformanceCuesSummary, reversed note-span guard, and adversarial boundary test."
         }
       ]
     },
     "crates/vc-instruments/src/library_autodiscovery_spokes.rs": {
       "role": "production_module",
-      "lines": 1005,
-      "sha256": "e45e6c27230e9fa1a60ff3256ef851ab90c9157b314d920c543556b33f20c1cd",
+      "lines": 1037,
+      "sha256": "6317e5b17e180253ec261d1622477b860f45325e809ec3899f0fe41df0d10e76",
       "blocks": [
         {
           "block_index": 0,
@@ -2356,11 +2342,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "fn classify_single_sampler_file(",
-            "fn scan_directory_bounded(",
+            "fn compute_library_fingerprint_crc32(",
             "pub fn scan_codecs_and_sample_libraries_fast("
           ],
-          "note": "Verified symlink-safe bounded directory scanner classifying .dslibrary, .dspreset, .sfz, .sf2, .exs, .vcpack, multi-codec audio folders, and Law 40 DRM-protected .dsproduct files into explicit pending opt-in states."
+          "note": "Verified forbid(unsafe_code), symlink-free directory walking, depth-bounded audio asset counting, deterministic CRC32 library fingerprinting, and fast incremental scanner."
         },
         {
           "block_index": 1,
@@ -2369,29 +2354,27 @@
           "patrolled": true,
           "anchors": [
             "pub fn set_library_opt_in_decision(",
-            "fn ingest_one_approved_library(",
             "pub fn ingest_opted_in_libraries_into_catalog("
           ],
-          "note": "Verified explicit engineer opt-in decision gate refusing encrypted .dsproduct archives under Law 40, Zero-Handle PKZIP and SoundFont 2.04 ingestion, and automatic Rosetta-204 physical signature tagging."
+          "note": "Verified explicit opt-in consent gate, finite subnormal-flushed RMS/peak/duration metrics, 8k..=384k sample-rate clamp, and non-destructive read-only catalog ingestion."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1005,
+          "end_line": 1037,
           "patrolled": true,
           "anchors": [
-            "fn first_launch_vlc_style_codec_autodiscovery_verifies_all_24_clean_room_families()",
-            "fn universal_multi_codec_bridge_decodes_flac_wav_aiff_ogg_qoa_and_dsd()",
-            "fn sample_library_autoscanner_respects_user_opt_in_and_ingests_fast_with_rosetta_tag()"
+            "fn first_launch_vlc_style_codec_autodiscovery_verifies_all_24_clean_room_families() {",
+            "fn universal_decoder_rejects_empty_and_zero_frame_streams_and_clamps_extreme_rates() {"
           ],
-          "note": "Verified unit tests proving 24-family clean-room codec self-verification, multi-codec decode across WAV/AIFF/FLAC/ALAC/AAC/MP3/Ogg/QOA/DSD, and opt-in catalog ingestion with crash-safe atomic ledger persistence."
+          "note": "Verified 24-codec self-test suite, explicit opt-in ingestion test, and adversarial zero-byte/zero-frame/extreme-rate decoder tests."
         }
       ]
     },
     "crates/vc-instruments/src/non_destructive_batch_mirror.rs": {
       "role": "production_module",
-      "lines": 1358,
-      "sha256": "72f3f934bf7d3bb7c4c1e9b7bd4997fe130442bcd54315a66d4f5bb2c9a5137b",
+      "lines": 1399,
+      "sha256": "6e78849495aa0114c71b0807bc5c5b8f72a0e4d6a15a7d4fe1192fa0e8456202",
       "blocks": [
         {
           "block_index": 0,
@@ -2399,11 +2382,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "// SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0",
-            "pub struct BatchMirrorConfig {",
+            "pub enum BatchOutputMode {",
             "fn collect_read_only_audio_candidates("
           ],
-          "note": "Audited crates/vc-instruments/src/non_destructive_batch_mirror.rs lines 1..400 confirming VCSAL-1.0 header, traversal-guarded relative path normalization, and symlink-skipping read-only directory walker."
+          "note": "Verified forbid(unsafe_code), 1-MiB head/tail LinkIdentity fingerprinting, traversal-free relative path normalization, and symlink-skipping read-only directory walker."
         },
         {
           "block_index": 1,
@@ -2412,10 +2394,9 @@
           "patrolled": true,
           "anchors": [
             "fn plan_deterministic_mirror_paths(",
-            "fn attach_pocket_by_extension(",
             "pub fn run_non_destructive_batch_mirror("
           ],
-          "note": "Audited crates/vc-instruments/src/non_destructive_batch_mirror.rs lines 401..800 confirming permutation-invariant collision disambiguation, 6-container hybrid attachment, and incremental mtime/CRC-32 resume."
+          "note": "Verified permutation-invariant stem collision disambiguation, 8k..=384k rate clamp and finite sample guard in attach_pocket_by_extension, and subnormal flush in batch ingest."
         },
         {
           "block_index": 2,
@@ -2423,30 +2404,28 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "let import_res = execute_idempotent_engineer_audio_import(",
-            "pub fn lookup_mirrored_vector_for_source_file(",
+            "let safe_sr = decoded.sample_rate.clamp(8_000, 384_000);",
             "pub fn strip_hybrid_pockets_from_tree(target_root: &Path) -> Result<usize, String> {"
           ],
-          "note": "Audited crates/vc-instruments/src/non_destructive_batch_mirror.rs lines 801..1200 confirming idempotent engineer audio import, moved-folder LinkIdentity relinking, consolidated vault lookup, and tree strip."
+          "note": "Verified PriorCodecSignalState finite LUFS/lift guard, atomic_write across mirror/vault/hybrid outputs, pre-commit Dual-Codec CRC-32 self-check, and moved-drive relink lookup."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1358,
+          "end_line": 1399,
           "patrolled": true,
           "anchors": [
             "fn non_destructive_mirrored_shadow_folder_vault_and_mp3_hybrid_batch_roundtrip() {",
-            "let bank = materialize_rosetta_204_signature_bank();",
-            "let stripped_total = strip_hybrid_pockets_from_tree(&hybrid_copy_root).unwrap();"
+            "fn attach_pocket_by_extension_sanitizes_non_finite_samples_and_extreme_rates() {"
           ],
-          "note": "Audited crates/vc-instruments/src/non_destructive_batch_mirror.rs lines 1201..1358 confirming 63-file shadow-mirror, incremental resume, moved-drive lookup, vault archive, and bit-exact hybrid strip tests."
+          "note": "Verified 63-file shadow mirror, incremental resume, consolidated .vcpack vault, MP3 ID3v2.4 hybrid attach + bit-exact strip roundtrip, and non-finite/extreme-rate tests."
         }
       ]
     },
     "crates/vc-instruments/src/reference_profiles.rs": {
       "role": "production_module",
-      "lines": 651,
-      "sha256": "b94d0c4a95ba467cdc15ead2f0cd67a78bf7e489ad9ecd13266a82fad7a83320",
+      "lines": 721,
+      "sha256": "1e86a9012e4a1ed06e4478c7341cc7ad3a624518217e3ce29450a8eb3e431c75",
       "blocks": [
         {
           "block_index": 0,
@@ -2454,30 +2433,28 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "loose_profile_library",
-            "SignalCharacterEstimate",
-            "estimate_signal_character"
+            "pub fn loose_profile_library() -> LooseProfileLibrary {",
+            "pub fn estimate_signal_character<P: PerformanceCuesView>("
           ],
-          "note": "Loose reference profiles and estimate_signal_character sanitize non-finite input samples, bound log10/log2 arguments, and keep NaN values out of returned metrics."
+          "note": "Verified editable loose spectral reference profiles, 8k..=384k rate clamp, 1e6 sample clamp preventing squared overflow, finite band_relative_db guard, and pitch-wander Hz > 1.0 check."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 651,
+          "end_line": 721,
           "patrolled": true,
           "anchors": [
-            "source_family_guess",
-            "room_category_guess",
-            "estimate_signal_character_sanitizes_non_finite_samples_and_tonal_fraction"
+            "let source_family_guess = if notes.is_empty() || inst_score < 0.45 {",
+            "fn estimate_signal_character_survives_nan_band_db_extreme_rates_and_poisoned_note_hz() {"
           ],
-          "note": "Loose profile classification guards against infinite distances and tests confirm finite SignalCharacterEstimate outputs when fed NaN/Inf samples and NaN tonal fraction."
+          "note": "Verified finite spectral body/presence/high percentages, honest Unclear confidence gating, and adversarial NaN band_relative_db + extreme-rate unit tests."
         }
       ]
     },
     "crates/vc-instruments/src/rosetta_204_signature_bank.rs": {
       "role": "production_module",
-      "lines": 617,
-      "sha256": "f256090e8c24118241af800c64f80cc725e44433db32a38530e0ad271eb76df4",
+      "lines": 715,
+      "sha256": "847df020b1a351d77f0b7548073df4446dc52d79ddb7e60355bbaded8de5621f",
       "blocks": [
         {
           "block_index": 0,
@@ -2485,30 +2462,28 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "crc32_rsb2",
-            "derive_rosetta_signature_for_prior",
-            "materialize_rosetta_204_signature_bank",
-            "match_top3_rosetta_204_signatures"
+            "pub const EXPECTED_ROSETTA_204_RSB2_CRC32: u32 = 0x963B_DB25;",
+            "pub fn materialize_rosetta_204_signature_bank() -> Rosetta204SignatureBank {"
           ],
-          "note": "RSB2 signature bank derives deterministic 88-byte SonicSignatureV1 records across all 204 CATALOG_204 entries with finite-guarded FFT band shares and IEEE CRC-32."
+          "note": "Verified deterministic 17,960-byte RSB2 bank materialization, 8k..=384k and 1e6 FFT input clamp, and finite custom InstrumentBookPrior guards preserving 0x963B_DB25 CRC-32."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 617,
+          "end_line": 715,
           "patrolled": true,
           "anchors": [
-            "heal_stereo_with_rosetta_204_catalog",
-            "verify_hydrogen_install_rosetta_204_bank_and_4band_healer"
+            "let (_, sig_sim_pct) = compare_sonic_signature(&probe_sig, &entry.signature_v1);",
+            "fn rosetta_204_matcher_and_healer_survive_1e200_overflow_nan_priors_and_extreme_rates() {"
           ],
-          "note": "heal_stereo_with_rosetta_204_catalog resolves explicit or top-matched Rosetta priors safely, and test proves deterministic RSB2 CRC-32 plus >= +6 dB SNR healing gain."
+          "note": "Verified compare_sonic_signature percentage extraction fix, 0..=100% similarity clamp, finite clip_rail guard in 4-band Rosetta healer, and 1e200/NaN/extreme-rate unit tests."
         }
       ]
     },
     "crates/vc-instruments/src/shape_profile.rs": {
       "role": "production_module",
-      "lines": 881,
-      "sha256": "d6ccb6a8cc450da4c4549c0605a61fbe7e5160c530290806cdd2a9c032c60f70",
+      "lines": 1026,
+      "sha256": "feb1ab313310975d200cf27b8d804142f292d2e93a32d25d088e6ed76dae0160",
       "blocks": [
         {
           "block_index": 0,
@@ -2516,11 +2491,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "compute_spectral_envelope",
-            "extract_reference_shape",
-            "PitchTrajectoryShape"
+            "fn compute_spectral_envelope(samples: &[f32], rate: u32) -> SpectralEnvelopeShape {",
+            "pub fn extract_reference_shape<P: PerformanceCuesView>("
           ],
-          "note": "compute_spectral_envelope and extract_reference_shape handle zero rate/empty slices, sanitize non-finite FFT inputs, and preserve performed pitch trajectories without clamping."
+          "note": "Verified empty/zero-rate spectral envelope guard, 8k..=384k rate clamp, 1e6 sample clamp preventing squared overflow, and finite >0..=1e6 Hz trajectory filter."
         },
         {
           "block_index": 1,
@@ -2528,30 +2502,28 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "note_level_contrast_db",
-            "HarmonicNoiseShape",
-            "AttackDecayShape",
-            "UncertaintySummary"
+            "let clean_level = |v: f64| {",
+            "let signal_character = crate::reference_profiles::estimate_signal_character("
           ],
-          "note": "extract_reference_shape computes dynamics contrast, tonal/bleed fractions, median attack/decay, transitions, and uncertainty flags with zero-length and divisor guards."
+          "note": "Verified clean_level non-negative finite clamp, harmonic hypothesis finite > 1.0 Hz guard, safe_hop_s clamp, finite decay_per_second clamp, and uncertainty flags."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 881,
+          "end_line": 1026,
           "patrolled": true,
           "anchors": [
-            "noisy_ambiguous_audio_preserves_uncertainty_instead_of_inventing_notes",
-            "shape_sha256"
+            "fn noisy_ambiguous_audio_preserves_uncertainty_instead_of_inventing_notes() {",
+            "fn extract_reference_shape_survives_poisoned_cues_extreme_rates_and_f32_max_samples() {"
           ],
-          "note": "shape_profile tests verify deterministic shape_sha256 across sources, preserved pitch bends outside published ranges, and non-hallucinated uncertainty on noise."
+          "note": "Verified shape_sha256 invariance across voicing sources, broadband noise uncertainty preservation, and f32::MAX/NaN/Inf/extreme-rate unit tests."
         }
       ]
     },
     "crates/vc-instruments/src/studio_catalog.rs": {
       "role": "production_module",
-      "lines": 1310,
-      "sha256": "0e6f1360c4560b77a3b523e4f9c0865d872859e726b7ed9761fb2f2f7526e83c",
+      "lines": 1316,
+      "sha256": "28725d62834b6e3bcd526a1da3e36eb1c06feca58a00425b84e9acb066d6d3d6",
       "blocks": [
         {
           "block_index": 0,
@@ -2592,7 +2564,7 @@
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1310,
+          "end_line": 1316,
           "patrolled": true,
           "anchors": [
             "pressure_reflectance",
@@ -2670,8 +2642,8 @@
     },
     "crates/vc-instruments/src/studio_catalog/tests.rs": {
       "role": "production_module",
-      "lines": 722,
-      "sha256": "77ca78c8f384a420e76e8a5a0f47120301816aa2fc4dd2e28ce49f2bffc60963",
+      "lines": 748,
+      "sha256": "d525e8c69250e905936610971a178e0fff00f32d5398c4d94ac3c16adb9b660b",
       "blocks": [
         {
           "block_index": 0,
@@ -2688,7 +2660,7 @@
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 722,
+          "end_line": 748,
           "patrolled": true,
           "anchors": [
             "refactor_guard_display_only_actions_keep_audio_bit_identical",

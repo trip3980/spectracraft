@@ -1107,7 +1107,7 @@ pub fn decode_any_supported_audio_bytes(
         .ok()
         .flatten()
         .map(|(_kind, pocket)| pocket);
-    let sample_cap = max_samples.max(1_024);
+    let sample_cap = max_samples.clamp(1_024, 128 * 1024 * 1024);
 
     let is_flac = bytes.starts_with(b"fLaC")
         || sniffed_kind == Some(SniffKind::Flac)
@@ -1192,7 +1192,7 @@ fn finalize_decoded_asset(
     label: &str,
     sniffed_mime: Option<&'static str>,
     sample_rate: u32,
-    planar: Vec<Vec<f32>>,
+    mut planar: Vec<Vec<f32>>,
     dual_codec_pocket: Option<DecodedVcs1Pocket>,
 ) -> Result<UniversalDecodedAudioAsset, String> {
     if sample_rate == 0 || planar.is_empty() {
@@ -1201,18 +1201,24 @@ fn finalize_decoded_asset(
         ));
     }
     let frames = planar.iter().map(Vec::len).min().unwrap_or(0);
+    if frames == 0 {
+        return Err(String::from("decoded audio stream contained zero frames"));
+    }
+    let safe_rate = sample_rate.clamp(8_000, 384_000);
     let channels = u16::try_from(planar.len()).unwrap_or(u16::MAX);
-    let overview = Peaks::build(&planar[0]);
     let mut peak = 0.0_f32;
-    for ch in &planar {
-        for &s in ch {
+    for ch in &mut planar {
+        ch.truncate(frames);
+        for s in ch.iter_mut() {
+            *s = flush_subnormal_f32(*s);
             peak = peak.max(s.abs());
         }
     }
+    let overview = Peaks::build(&planar[0]);
     Ok(UniversalDecodedAudioAsset {
         detected_codec_label: String::from(label),
         sniffed_mime,
-        sample_rate,
+        sample_rate: safe_rate,
         channels,
         frames,
         planar_channels: planar,

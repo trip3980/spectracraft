@@ -569,24 +569,27 @@ fn attach_pocket_by_extension(
     sample_rate: u32,
     pocket_bytes: &[u8],
 ) -> Result<(Vec<u8>, bool), String> {
+    let safe_sr = sample_rate.clamp(8_000, 384_000);
+    let clean_s = |v: f32| {
+        if v.is_finite() {
+            v.clamp(-1.0, 1.0)
+        } else {
+            0.0
+        }
+    };
     match lower_ext {
         "wav" | "bw64" | "rf64" => {
             if raw_source.len() >= 12 && &raw_source[0..4] == b"BW64" {
                 let mut pcm16 = Vec::with_capacity(decoded_left.len() * 2);
                 for (i, &left_s) in decoded_left.iter().enumerate() {
-                    let l = (left_s.clamp(-1.0, 1.0) * 32767.0).round() as i16;
-                    let r = (decoded_right
-                        .get(i)
-                        .copied()
-                        .unwrap_or(left_s)
-                        .clamp(-1.0, 1.0)
-                        * 32767.0)
-                        .round() as i16;
+                    let l = (clean_s(left_s) * 32767.0).round() as i16;
+                    let r_raw = decoded_right.get(i).copied().unwrap_or(left_s);
+                    let r = (clean_s(r_raw) * 32767.0).round() as i16;
                     pcm16.push(l);
                     pcm16.push(r);
                 }
                 Ok((
-                    write_dual_codec_bw64(&pcm16, sample_rate, 2, pocket_bytes),
+                    write_dual_codec_bw64(&pcm16, safe_sr, 2, pocket_bytes),
                     false,
                 ))
             } else {
@@ -600,12 +603,9 @@ fn attach_pocket_by_extension(
         "aiff" | "aif" | "aifc" => {
             let mut pcm16 = Vec::with_capacity(decoded_left.len());
             for &s in decoded_left {
-                pcm16.push((s.clamp(-1.0, 1.0) * 32767.0).round() as i16);
+                pcm16.push((clean_s(s) * 32767.0).round() as i16);
             }
-            Ok((
-                write_dual_codec_aiff(&pcm16, sample_rate, pocket_bytes),
-                false,
-            ))
+            Ok((write_dual_codec_aiff(&pcm16, safe_sr, pocket_bytes), false))
         }
         "m4a" | "mp4" => Ok((inject_m4a_uuid_vcs1_pocket(raw_source, pocket_bytes), false)),
         "mp3" => embed_vcs1_in_mp3_id3v24(raw_source, pocket_bytes)
@@ -803,25 +803,39 @@ pub fn run_non_destructive_batch_mirror(
         };
 
         let prior_state = match &decoded.dual_codec_pocket {
-            Some(DecodedVcs1Pocket::MultiSignalBundle(prev_b)) => Some(PriorCodecSignalState {
-                already_upward_body_lift: f64::from(prev_b.ledger.upward_body_lift_amount),
-                already_peeled_room_hiss: (prev_b.ledger.signal_mask
-                    & SIG_PASSIVE_ROOM_HISS_PEELED)
-                    != 0,
-                already_healed_faults: (prev_b.ledger.signal_mask
-                    & (SIG_DROPOUT_HOLES_BRIDGED
-                        | SIG_CLIPPED_CRESTS_RESTORED
-                        | SIG_SUB_PLOSIVE_CONTAINED))
-                    != 0,
-                original_source_lufs: Some(f64::from(prev_b.ledger.source_lufs)),
-            }),
+            Some(DecodedVcs1Pocket::MultiSignalBundle(prev_b)) => {
+                let raw_lift = f64::from(prev_b.ledger.upward_body_lift_amount);
+                let raw_lufs = f64::from(prev_b.ledger.source_lufs);
+                Some(PriorCodecSignalState {
+                    already_upward_body_lift: if raw_lift.is_finite() {
+                        raw_lift.clamp(0.0, 1.0)
+                    } else {
+                        0.0
+                    },
+                    already_peeled_room_hiss: (prev_b.ledger.signal_mask
+                        & SIG_PASSIVE_ROOM_HISS_PEELED)
+                        != 0,
+                    already_healed_faults: (prev_b.ledger.signal_mask
+                        & (SIG_DROPOUT_HOLES_BRIDGED
+                            | SIG_CLIPPED_CRESTS_RESTORED
+                            | SIG_SUB_PLOSIVE_CONTAINED))
+                        != 0,
+                    original_source_lufs: raw_lufs.is_finite().then_some(raw_lufs),
+                })
+            }
             _ => None,
         };
 
-        let left_f64: Vec<f64> = raw_l_f32.iter().map(|&x| f64::from(x)).collect();
-        let right_f64: Vec<f64> = raw_r_f32.iter().map(|&x| f64::from(x)).collect();
-        let top_matches =
-            match_top3_rosetta_204_signatures(&left_f64, decoded.sample_rate.max(8_000), bank_ref);
+        let safe_sr = decoded.sample_rate.clamp(8_000, 384_000);
+        let left_f64: Vec<f64> = raw_l_f32
+            .iter()
+            .map(|&x| if x.is_finite() { f64::from(x) } else { 0.0 })
+            .collect();
+        let right_f64: Vec<f64> = raw_r_f32
+            .iter()
+            .map(|&x| if x.is_finite() { f64::from(x) } else { 0.0 })
+            .collect();
+        let top_matches = match_top3_rosetta_204_signatures(&left_f64, safe_sr, bank_ref);
         let matched_id = top_matches
             .first()
             .map(|m| m.id)
@@ -835,7 +849,7 @@ pub fn run_non_destructive_batch_mirror(
 
         let univ_wav = UniversalWav {
             channels: 2,
-            sample_rate: decoded.sample_rate.max(8_000),
+            sample_rate: safe_sr,
             bits_per_sample: 24,
             format_tag: 1,
             sub_format: 1,
@@ -893,7 +907,7 @@ pub fn run_non_destructive_batch_mirror(
         }
 
         let bundle = build_multi_signal_codec_bundle(
-            decoded.sample_rate.max(8_000),
+            safe_sr,
             to_codec_intent_tag(config.import_intent),
             sig_mask,
             Some(best_idx as u16),
@@ -949,7 +963,7 @@ pub fn run_non_destructive_batch_mirror(
                     &raw_bytes,
                     &carrier_l_f32,
                     &carrier_r_f32,
-                    decoded.sample_rate.max(8_000),
+                    safe_sr,
                     &vcs1_bytes,
                 ) else {
                     skipped_other = skipped_other.saturating_add(1);
@@ -1354,5 +1368,32 @@ mod tests {
         assert_eq!(stripped_wav, kick_wav_bytes);
 
         let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn attach_pocket_by_extension_sanitizes_non_finite_samples_and_extreme_rates() {
+        let nan_l = [f32::NAN, f32::INFINITY, -0.5, 0.5];
+        let nan_r = [f32::NEG_INFINITY, 0.25];
+        let dummy_pocket = [1_u8, 2, 3, 4, 5, 6, 7, 8];
+        let bw64_header = b"BW64\x00\x00\x00\x00WAVE";
+        let (bw64_out, _) = attach_pocket_by_extension(
+            "bw64",
+            bw64_header,
+            &nan_l,
+            &nan_r,
+            u32::MAX,
+            &dummy_pocket,
+        )
+        .expect("BW64 attach sanitizes non-finite samples and clamps u32::MAX rate");
+        assert!(!bw64_out.is_empty());
+
+        let (aiff_out, _) =
+            attach_pocket_by_extension("aiff", b"", &nan_l, &nan_r, 0, &dummy_pocket)
+                .expect("AIFF attach sanitizes non-finite samples and clamps 0 Hz rate");
+        assert!(!aiff_out.is_empty());
+        assert!(
+            attach_pocket_by_extension("ogg", b"OggS", &nan_l, &nan_r, 48_000, &dummy_pocket)
+                .is_err()
+        );
     }
 }

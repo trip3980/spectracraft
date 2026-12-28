@@ -407,4 +407,31 @@ fn seam08_physics_handles_8k_to_384k_micro_buffers_nan_healing_and_subnormal_fre
     body_buf[1] = 1.0e-28;
     body.process_inplace(&mut body_buf);
     assert!(body_buf.iter().all(|v| v.is_finite() && !v.is_subnormal()));
+
+    // 4. Stiff-string negative/overflow harmonics & JCA infinite Biot parameter rejection
+    assert_eq!(stiff_string_ratio(-3.0, 0.001), 0.0);
+    assert_eq!(stiff_string_ratio(0.0, 0.001), 0.0);
+    assert!(stiff_string_ratio(1.0e200, 1.0).is_finite());
+
+    let inf_biot = BiotParameters {
+        porosity: Some(0.95),
+        airflow_resistivity_pa_s_m2: Some(f32::INFINITY),
+        tortuosity: Some(1.05),
+        vcl_um: Some(100.0),
+        tcl_um: Some(200.0),
+        standard_ref: "ASTM E1050".into(),
+        status: "Adversarial".into(),
+    };
+    assert!(jca_reflection_magnitude(1000.0, 0.2, Some(50.0), &inf_biot).is_none());
+    let valid_biot = BiotParameters {
+        porosity: Some(0.95),
+        airflow_resistivity_pa_s_m2: Some(12_000.0),
+        tortuosity: Some(1.05),
+        vcl_um: Some(100.0),
+        tcl_um: Some(200.0),
+        standard_ref: "ASTM E1050".into(),
+        status: "Measured".into(),
+    };
+    assert!(jca_reflection_magnitude(1000.0, 0.2, Some(f32::INFINITY), &valid_biot).is_none());
+    assert!(jca_reflection_magnitude(1.0e308, 0.2, Some(50.0), &valid_biot).is_none());
 }

@@ -157,7 +157,11 @@ fn measure_4band_energy_shares(windowed_slice: &[f64], sample_rate: u32) -> [f64
     let mut im = [0.0_f64; BANK_WIN_N];
     for (i, slot) in re.iter_mut().enumerate() {
         let s = windowed_slice.get(i).copied().unwrap_or(0.0);
-        let clean_s = if s.is_finite() { s } else { 0.0 };
+        let clean_s = if s.is_finite() {
+            s.clamp(-1.0e6, 1.0e6)
+        } else {
+            0.0
+        };
         let w = (PI * ((i as f64) + 0.5) / (BANK_WIN_N as f64)).sin();
         *slot = clean_s * w;
     }
@@ -186,26 +190,49 @@ pub fn derive_rosetta_signature_for_prior(prior: &InstrumentBookPrior) -> Rosett
     let fs = f64::from(sr);
     let dur_frames = 4_096_usize;
 
-    let f_min = prior.f0_range_hz.0.clamp(16.0, 4_000.0);
-    let f_max = prior.f0_range_hz.1.clamp(f_min, 8_000.0);
+    let raw_f0_lo = if prior.f0_range_hz.0.is_finite() {
+        prior.f0_range_hz.0
+    } else {
+        110.0
+    };
+    let raw_f0_hi = if prior.f0_range_hz.1.is_finite() {
+        prior.f0_range_hz.1
+    } else {
+        raw_f0_lo * 4.0
+    };
+    let f_min = raw_f0_lo.clamp(16.0, 4_000.0);
+    let f_max = raw_f0_hi.clamp(f_min, 8_000.0);
     let ref_f0 = (f_min * f_max).sqrt().clamp(32.7, 1_318.5);
     let dom_formant = prior
         .modal_or_formant_hz
         .first()
         .copied()
+        .filter(|v| v.is_finite())
         .unwrap_or(ref_f0 * 2.0)
         .clamp(40.0, 12_000.0);
 
     let is_perc = prior.family == InstrumentFamily::TunedAndAcousticPercussion;
     let (is_odd, stiff_b) = match prior.dispersion {
         PhysicalDispersionLaw::CylindricalClosedOdd => (true, 0.0),
-        PhysicalDispersionLaw::StiffStringFletcher(b) => (false, b.clamp(0.0, 0.02)),
+        PhysicalDispersionLaw::StiffStringFletcher(b) => (
+            false,
+            if b.is_finite() {
+                b.clamp(0.0, 0.02)
+            } else {
+                0.0
+            },
+        ),
         PhysicalDispersionLaw::ScaleMappedPiano(_) => (false, 0.000_35),
         _ => (false, 0.000_1),
     };
 
     let att_tau = if is_perc { 0.001_8 } else { 0.008_5 };
-    let dec_slope_db_s = -prior.decay_fast_slow_db_per_s.1.abs().clamp(0.8, 60.0);
+    let raw_slow_decay = if prior.decay_fast_slow_db_per_s.1.is_finite() {
+        prior.decay_fast_slow_db_per_s.1
+    } else {
+        6.0
+    };
+    let dec_slope_db_s = -raw_slow_decay.abs().clamp(0.8, 60.0);
     let dec_rate = (-dec_slope_db_s / 8.685_889_638).clamp(0.5, 18.0);
     let tilt_db = match prior.family {
         InstrumentFamily::BrassInstruments => -4.5,
@@ -229,6 +256,9 @@ pub fn derive_rosetta_signature_for_prior(prior: &InstrumentBookPrior) -> Rosett
         let mut amp = 10.0_f64.powf((tilt_db * oct) / 20.0);
         let fh = (h as f64) * ref_f0 * (1.0 + stiff_b * ((h * h) as f64)).sqrt();
         for &fm in prior.modal_or_formant_hz.iter().take(4) {
+            if !fm.is_finite() || fm <= 0.0 {
+                continue;
+            }
             let bw = (0.24 * fm).max(40.0);
             let u = (fh - fm) / bw;
             amp *= 1.0 + 1.25 / (1.0 + u * u);
@@ -253,6 +283,7 @@ pub fn derive_rosetta_signature_for_prior(prior: &InstrumentBookPrior) -> Rosett
                 .overtone_ratios
                 .get(h_idx)
                 .copied()
+                .filter(|r| r.is_finite() && *r > 0.0)
                 .unwrap_or(h as f64);
             let fh = ratio * ref_f0 * (1.0 + stiff_b * ((h * h) as f64)).sqrt();
             if fh >= 0.46 * fs {
@@ -391,7 +422,11 @@ pub fn match_top3_rosetta_204_signatures(
     let mut pk = 1.0e-12_f64;
     let mut sq = 0.0_f64;
     for &v in mono_pcm {
-        let c = if v.is_finite() { v } else { 0.0 };
+        let c = if v.is_finite() {
+            v.clamp(-1.0e6, 1.0e6)
+        } else {
+            0.0
+        };
         pk = pk.max(c.abs());
         sq += c * c;
     }
@@ -411,14 +446,14 @@ pub fn match_top3_rosetta_204_signatures(
         .entries
         .iter()
         .map(|entry| {
-            let (sig_sim_pct, _) = compare_sonic_signature(&probe_sig, &entry.signature_v1);
+            let (_, sig_sim_pct) = compare_sonic_signature(&probe_sig, &entry.signature_v1);
             let l1_band: f64 = obs_shares
                 .iter()
                 .zip(entry.band_energy_share.iter())
                 .map(|(a, b)| (a - b).abs())
                 .sum();
             let band_sim_pct = (100.0 * (1.0 - 0.5 * l1_band)).clamp(0.0, 100.0);
-            let similarity_pct = 0.45 * sig_sim_pct + 0.55 * band_sim_pct;
+            let similarity_pct = (0.45 * sig_sim_pct + 0.55 * band_sim_pct).clamp(0.0, 100.0);
             Rosetta204CatalogMatch {
                 id: entry.id,
                 display_name: entry.display_name,
@@ -450,10 +485,16 @@ pub fn heal_stereo_with_rosetta_204_catalog(
     clip_rail: f64,
     bank: &Rosetta204SignatureBank,
 ) -> Rosetta204HealReport {
+    let safe_sr = sample_rate.clamp(8_000, 384_000);
+    let safe_rail = if clip_rail.is_finite() && clip_rail > 0.0 {
+        clip_rail.clamp(1.0e-4, 10.0)
+    } else {
+        0.95
+    };
     let matched_entry = instrument_id
         .and_then(|target_id| bank.entries.iter().find(|e| e.id == target_id))
         .or_else(|| {
-            let top = match_top3_rosetta_204_signatures(left, sample_rate, bank);
+            let top = match_top3_rosetta_204_signatures(left, safe_sr, bank);
             top.first()
                 .and_then(|m| bank.entries.iter().find(|e| e.id == m.id))
         });
@@ -464,7 +505,7 @@ pub fn heal_stereo_with_rosetta_204_catalog(
     };
 
     let (healed_left, healed_right, heal_summary) =
-        heal_4band_with_rosetta_prior(sample_rate, left, right, clip_rail, matched_sub_bass_share);
+        heal_4band_with_rosetta_prior(safe_sr, left, right, safe_rail, matched_sub_bass_share);
     Rosetta204HealReport {
         matched_rosetta_id,
         matched_sub_bass_share,
@@ -613,5 +654,62 @@ mod tests {
             ros_snr - wb_snr >= 6.0,
             "4-Band Rosetta Healer ({ros_snr:.2} dB) must beat single-band wideband HPF ({wb_snr:.2} dB) by >= +6.0 dB"
         );
+    }
+
+    #[test]
+    fn rosetta_204_matcher_and_healer_survive_1e200_overflow_nan_priors_and_extreme_rates() {
+        let bank = materialize_rosetta_204_signature_bank();
+        assert_eq!(bank.crc32, EXPECTED_ROSETTA_204_RSB2_CRC32);
+
+        let mut custom_prior = CATALOG_204[0];
+        custom_prior.f0_range_hz = (f64::NAN, f64::INFINITY);
+        custom_prior.dispersion = PhysicalDispersionLaw::StiffStringFletcher(f64::NAN);
+        custom_prior.decay_fast_slow_db_per_s = (f64::NAN, f64::NEG_INFINITY);
+        const BAD_MODES: [f64; 2] = [f64::NAN, -200.0];
+        const BAD_RATIOS: [f64; 3] = [f64::NAN, -1.0, f64::INFINITY];
+        custom_prior.modal_or_formant_hz = &BAD_MODES;
+        custom_prior.overtone_ratios = &BAD_RATIOS;
+        let custom_sig = derive_rosetta_signature_for_prior(&custom_prior);
+        assert!(custom_sig.band_energy_share.iter().all(|s| s.is_finite()));
+        assert!(custom_sig.signature_v1.observed_f0_hz.is_finite());
+        assert!(custom_sig.signature_v1.crest_factor_db.is_finite());
+
+        let mut poisoned_pcm = vec![1.0e200_f64; 2_048];
+        poisoned_pcm[0] = f64::NAN;
+        poisoned_pcm[1] = f64::INFINITY;
+        poisoned_pcm[2] = f64::NEG_INFINITY;
+        poisoned_pcm[3] = 1.0e-310;
+
+        for &sr in &[0_u32, 8_000, 384_000, u32::MAX] {
+            let empty_matches = match_top3_rosetta_204_signatures(&[], sr, &bank);
+            assert_eq!(empty_matches.len(), 3);
+            assert!(empty_matches.iter().all(|m| m.similarity_pct.is_finite()));
+
+            let matches = match_top3_rosetta_204_signatures(&poisoned_pcm, sr, &bank);
+            assert_eq!(matches.len(), 3);
+            assert!(
+                matches
+                    .iter()
+                    .all(|m| m.similarity_pct.is_finite()
+                        && (0.0..=100.0).contains(&m.similarity_pct))
+            );
+
+            let empty_heal =
+                heal_stereo_with_rosetta_204_catalog(sr, &[], &[], None, f64::NAN, &bank);
+            assert!(empty_heal.healed_left.is_empty() && empty_heal.healed_right.is_empty());
+
+            let short_l = [f64::NAN, 0.99, -0.99, f64::INFINITY, 1.0e-310];
+            let short_r = [0.2, f64::NEG_INFINITY, 0.0, 0.1, -0.1];
+            let healed = heal_stereo_with_rosetta_204_catalog(
+                sr,
+                &short_l,
+                &short_r,
+                Some("unknown_instrument_id"),
+                f64::NAN,
+                &bank,
+            );
+            assert!(healed.healed_left.iter().all(|v| v.is_finite()));
+            assert!(healed.healed_right.iter().all(|v| v.is_finite()));
+        }
     }
 }
