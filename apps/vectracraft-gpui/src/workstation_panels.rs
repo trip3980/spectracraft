@@ -820,7 +820,7 @@ pub use workstation_panels_modals::render_active_workstation_modal;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gpui::TestAppContext;
+    use gpui::{AppContext, TestAppContext};
 
     #[test]
     fn dual_codec_all_containers_and_drm_free_tiers_roundtrip() {

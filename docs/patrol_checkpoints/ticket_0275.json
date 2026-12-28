@@ -1,0 +1,19 @@
+{
+  "seq": 275,
+  "nonce": "3ab68a968cee7269",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-gpui/src/app.rs",
+      "block_index": 4,
+      "file_sha256": "63bbf355c0a1be6e0d5bfce63fb257e84357526fa27951e19239e4ea13094de4",
+      "verified_anchors": [
+        "pub(super) fn menu_item_btn(",
+        "impl Drop for VectraCraftGpuiApp {",
+        "mod app_stage_and_display;"
+      ],
+      "audit_note": "Re-verified apps/vectracraft-gpui/src/app.rs lines 1601..1671 confirming menu dismissal wrapper, Drop transport and worker bridge shutdown, and child spoke module declarations.",
+      "findings": []
+    }
+  ]
+}

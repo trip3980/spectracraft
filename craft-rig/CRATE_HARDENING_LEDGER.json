@@ -1,6 +1,7 @@
 {
   "schema_version": 1,
   "hardened_crate_merkles": {
+    "crates/vc-codec": "03128c4773852fb6f885d07d0198dc9d8bc256328db4519e736922cae4e9f8b9",
     "crates/vc-qa": "a497d3832bb3cd4b252dad462d0ace2ef6b4a37bcb7e98c0d4c8774afa86a999",
     "crates/vc-reperform": "9d3b098d6effe4696576d81cd80caccfa25cfdceead91b35b229b57400d2b67e"
   }

@@ -1,0 +1,35 @@
+{
+  "ticket_seq": 282,
+  "nonce": "6007215e7a8b4a83",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vc-codec/src/multi_signal_codec.rs",
+      "block_index": 0,
+      "verified_anchors": ["SourceSignalImpactLedgerV1", "fingerprint_stereo_pcm24_crc32"],
+      "audit_note": "Verified MAX_BODY_GAIN_CENTI_DB constant, 8000..=384000 Hz ledger sample-rate guard, finite f32 wire checks, and subnormal flushing.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/multi_signal_codec.rs",
+      "block_index": 1,
+      "verified_anchors": ["from_vcs1_bytes", "build_multi_signal_codec_bundle"],
+      "audit_note": "Verified [-2400, 2400] centi-dB envelope row validation, sparse patch exact payload length check, and pos == body_end trailing gap rejection.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/multi_signal_codec.rs",
+      "block_index": 2,
+      "verified_anchors": ["dial_carrier_between_source_and_lifted_body", "probe_and_decode_any_dual_codec_container"],
+      "audit_note": "Verified [-24.0, 24.0] dB inverse band gain clamping, finite f32 accumulator clamping, and 5-container Dual-Codec probing.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/multi_signal_codec.rs",
+      "block_index": 3,
+      "verified_anchors": ["multi_signal_bundle_and_dial_sanitize_nan_inf_and_subnormal_samples", "vcs1msb1_rejects_extreme_centi_db_gain_bomb_and_unparsed_trailing_bytes"],
+      "audit_note": "Verified 5-container round-trip recovery tests and adversarial tests for [i16::MIN; 4] centi-dB rows and trailing smuggled TLV bytes.",
+      "findings": []
+    }
+  ]
+}

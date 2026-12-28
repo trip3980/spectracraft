@@ -49,6 +49,7 @@ const TAG_EMBEDDED_LEGACY_POCKET: u8 = 0x06;
 const LEDGER_V1_WIRE_BYTES: usize = 72;
 const MAX_SPARSE_FAULT_PATCHES: usize = 256;
 const MAX_PATCH_SPAN_FRAMES: usize = 128;
+const MAX_BODY_GAIN_CENTI_DB: i16 = 2_400;
 
 /// Bitflag bit `0`: untouched archival source provenance recorded (`source_pcm_crc32`, `source_lufs`).
 pub const SIG_ARCHIVAL_SOURCE_BASELINE: u16 = 1 << 0;
@@ -532,12 +533,18 @@ impl MultiSignalCodecBundle {
                     let mut rows = Vec::with_capacity(hc);
                     for h_idx in 0..hc {
                         let base = 6 + h_idx * 8;
-                        rows.push([
+                        let row = [
                             i16::from_le_bytes([payload[base], payload[base + 1]]),
                             i16::from_le_bytes([payload[base + 2], payload[base + 3]]),
                             i16::from_le_bytes([payload[base + 4], payload[base + 5]]),
                             i16::from_le_bytes([payload[base + 6], payload[base + 7]]),
-                        ]);
+                        ];
+                        if row.iter().any(|&cdb| {
+                            !(-MAX_BODY_GAIN_CENTI_DB..=MAX_BODY_GAIN_CENTI_DB).contains(&cdb)
+                        }) {
+                            return Err(CodecError::InvalidContainer);
+                        }
+                        rows.push(row);
                     }
                     body_impact_envelope = Some(SourceBodyImpactEnvelope {
                         hop_frames,
@@ -593,6 +600,9 @@ impl MultiSignalCodecBundle {
                             delta_right_q15: dr,
                         });
                     }
+                    if p_off != payload.len() {
+                        return Err(CodecError::InvalidContainer);
+                    }
                     sparse_fault_patches = patches;
                 }
                 TAG_EMBEDDED_LEGACY_POCKET => {
@@ -602,6 +612,10 @@ impl MultiSignalCodecBundle {
                     // Forward-compatible skip for unknown future optional TLV tags
                 }
             }
+        }
+
+        if pos != body_end {
+            return Err(CodecError::InvalidContainer);
         }
 
         let ledger = ledger_opt.ok_or(CodecError::InvalidContainer)?;
@@ -965,15 +979,15 @@ pub fn dial_carrier_between_source_and_lifted_body(
         let mut acc_l = 0.0_f64;
         let mut acc_r = 0.0_f64;
         for b in 0..TRANSDUCER_BAND_COUNT {
-            let g0_db = f64::from(env.hop_band_gain_centi_db[h0][b]) * 0.01;
-            let g1_db = f64::from(env.hop_band_gain_centi_db[h1][b]) * 0.01;
+            let g0_db = (f64::from(env.hop_band_gain_centi_db[h0][b]) * 0.01).clamp(-24.0, 24.0);
+            let g1_db = (f64::from(env.hop_band_gain_centi_db[h1][b]) * 0.01).clamp(-24.0, 24.0);
             let interp_db = (1.0 - frac) * g0_db + frac * g1_db;
             let inv_lin = 10.0_f64.powf((-undo_frac * interp_db) / 20.0);
             acc_l += carr_bl[b][pad + i] * inv_lin;
             acc_r += carr_br[b][pad + i] * inv_lin;
         }
-        out_l[i] = sanitize_f32(acc_l as f32);
-        out_r[i] = sanitize_f32(acc_r as f32);
+        out_l[i] = sanitize_f32(acc_l.clamp(f64::from(f32::MIN), f64::from(f32::MAX)) as f32);
+        out_r[i] = sanitize_f32(acc_r.clamp(f64::from(f32::MIN), f64::from(f32::MAX)) as f32);
     }
     (out_l, out_r)
 }
@@ -1315,5 +1329,73 @@ mod tests {
             .iter()
             .chain(rr.iter())
             .all(|&v| v.is_finite() && (v == 0.0 || v.abs() >= 1.0e-15)));
+    }
+
+    #[test]
+    fn vcs1msb1_rejects_extreme_centi_db_gain_bomb_and_unparsed_trailing_bytes() {
+        let raw_l = vec![0.25_f32; 1_024];
+        let raw_r = vec![-0.25_f32; 1_024];
+        let mut bundle = build_multi_signal_codec_bundle(
+            48_000,
+            CodecImportIntentTag::CatalogSampleZone,
+            SIG_UPWARD_BODY_LIFT_APPLIED,
+            None,
+            None,
+            0.5,
+            -18.0,
+            -14.0,
+            -3.0,
+            0,
+            0,
+            0,
+            &raw_l,
+            &raw_r,
+            &raw_l,
+            &raw_r,
+            &raw_l,
+            &raw_r,
+        );
+
+        // Concrete breaking input 1 (>= 12 chars): VCS1MSB1 Tag 0x04 with [i16::MIN; 4] (-327.68 dB) row
+        bundle.body_impact_envelope = Some(SourceBodyImpactEnvelope {
+            hop_frames: 512,
+            hop_band_gain_centi_db: vec![[i16::MIN; TRANSDUCER_BAND_COUNT]; 2],
+        });
+        let poisoned_wire = bundle.to_vcs1_bytes();
+        assert_eq!(
+            MultiSignalCodecBundle::from_vcs1_bytes(&poisoned_wire),
+            Err(CodecError::InvalidContainer),
+            "VCS1MSB1 decoder must reject Tag 0x04 centi-dB rows outside [-2400, +2400]"
+        );
+
+        // Even when constructed directly in memory, dialing to 0.0 must clamp inverse band gain to <= +24 dB
+        let (dialed_l, dialed_r) =
+            dial_carrier_between_source_and_lifted_body(48_000, &raw_l, &raw_r, &bundle, 0.0);
+        let peak = dialed_l
+            .iter()
+            .chain(dialed_r.iter())
+            .fold(0.0_f32, |acc, &v| acc.max(v.abs()));
+        assert!(
+            peak.is_finite() && peak <= 16.0,
+            "Dialing in-memory extreme SourceBodyImpactEnvelope must stay bounded within +24 dB, got peak={peak}"
+        );
+
+        // Concrete breaking input 2 (>= 12 chars): VCS1MSB1 packet with smuggled trailing gap bytes before CRC-32
+        bundle.body_impact_envelope = Some(SourceBodyImpactEnvelope {
+            hop_frames: 512,
+            hop_band_gain_centi_db: vec![[300; TRANSDUCER_BAND_COUNT]; 2],
+        });
+        let clean_wire = bundle.to_vcs1_bytes();
+        let body_end = clean_wire.len() - 4;
+        let mut smuggled = Vec::with_capacity(clean_wire.len() + 16);
+        smuggled.extend_from_slice(&clean_wire[..body_end]);
+        smuggled.extend_from_slice(b"SMUGGLED_PAYLOAD");
+        let new_crc = crc32_ieee(&smuggled);
+        smuggled.extend_from_slice(&new_crc.to_le_bytes());
+        assert_eq!(
+            MultiSignalCodecBundle::from_vcs1_bytes(&smuggled),
+            Err(CodecError::InvalidContainer),
+            "VCS1MSB1 decoder must reject unparsed trailing bytes between final TLV chunk and CRC-32"
+        );
     }
 }

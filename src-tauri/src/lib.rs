@@ -18,7 +18,41 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
+#[cfg(feature = "tauri-native")]
 use tauri::{Manager, State};
+
+#[cfg(not(feature = "tauri-native"))]
+pub(crate) struct State<'r, T: Send + Sync + 'static> {
+    inner: &'r T,
+}
+
+#[cfg(not(feature = "tauri-native"))]
+impl<T: Send + Sync + 'static> std::ops::Deref for State<'_, T> {
+    type Target = T;
+
+    fn deref(&self) -> &Self::Target {
+        self.inner
+    }
+}
+
+pub(crate) async fn spawn_blocking_worker<F, R>(f: F) -> Result<R, String>
+where
+    F: FnOnce() -> R + Send + 'static,
+    R: Send + 'static,
+{
+    #[cfg(feature = "tauri-native")]
+    {
+        tauri::async_runtime::spawn_blocking(f)
+            .await
+            .map_err(|err| err.to_string())
+    }
+    #[cfg(not(feature = "tauri-native"))]
+    {
+        std::thread::spawn(f)
+            .join()
+            .map_err(|_| "background worker thread panicked".to_string())
+    }
+}
 use vectracraft_mono::{
     acoustic_math,
     daw_bridge::EditorTarget,
@@ -837,7 +871,7 @@ struct DawTargetInfo {
     name: &'static str,
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-native", tauri::command)]
 fn platform_info(state: State<'_, ManagedAppState>) -> PlatformInfo {
     let caps = platform::current_capabilities();
     let (data_dir, workspace_dir) = state
@@ -867,7 +901,7 @@ fn platform_info(state: State<'_, ManagedAppState>) -> PlatformInfo {
     }
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-native", tauri::command)]
 fn supported_daw_targets() -> Vec<DawTargetInfo> {
     EditorTarget::ALL
         .iter()
@@ -878,7 +912,7 @@ fn supported_daw_targets() -> Vec<DawTargetInfo> {
         .collect()
 }
 
-#[tauri::command(rename_all = "camelCase")]
+#[cfg_attr(feature = "tauri-native", tauri::command(rename_all = "camelCase"))]
 fn get_studio_catalogs(_reload: Option<bool>) -> Result<serde_json::Value, TauriError> {
     let source_list = studio_catalog::load_source_catalog_from_disk_or_embedded();
     let source_count = source_list.len();
@@ -1055,7 +1089,7 @@ fn get_studio_catalogs(_reload: Option<bool>) -> Result<serde_json::Value, Tauri
     }))
 }
 
-#[tauri::command(rename_all = "camelCase")]
+#[cfg_attr(feature = "tauri-native", tauri::command(rename_all = "camelCase"))]
 fn analyze_studio_rig(rig_config: serde_json::Value) -> Result<serde_json::Value, TauriError> {
     let sources = studio_catalog::load_source_catalog_from_disk_or_embedded();
     let mics = studio_catalog::mic_catalog();
@@ -1086,7 +1120,7 @@ where
         None => (None, None),
     };
     let tok_for_task = token.clone();
-    let join_res = tauri::async_runtime::spawn_blocking(move || {
+    let join_res = spawn_blocking_worker(move || {
         if is_job_cancelled(&tok_for_task) {
             return Err(TauriError::cancelled("Job cancelled before execution."));
         }
@@ -1105,7 +1139,7 @@ where
     inner
 }
 
-#[tauri::command(rename_all = "camelCase")]
+#[cfg_attr(feature = "tauri-native", tauri::command(rename_all = "camelCase"))]
 async fn load_reference_session(
     job_id: Option<String>,
     state: State<'_, ManagedAppState>,
@@ -1214,6 +1248,7 @@ pub(crate) use tauri_render_and_export_commands::*;
 mod tauri_vector_and_session_commands;
 pub(crate) use tauri_vector_and_session_commands::*;
 
+#[cfg(feature = "tauri-native")]
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     if let Err(err) = tauri::Builder::default()
@@ -1270,6 +1305,58 @@ pub fn run() {
     {
         eprintln!("error while running VectraCraft Tauri shell: {err}");
     }
+}
+
+#[cfg(not(feature = "tauri-native"))]
+pub fn run_headless_contract_probe() {
+    let probe_dir = platform::temp_dir().join("vectracraft-headless-probe");
+    let managed = ManagedAppState(Mutex::new(TauriAppState::with_dirs(
+        probe_dir.clone(),
+        Some(probe_dir.clone()),
+    )));
+    let state_view = State { inner: &managed };
+    let _ = platform_info(state_view);
+    let _ = std::fs::remove_dir_all(&probe_dir);
+    let _ = (
+        supported_daw_targets,
+        get_studio_catalogs,
+        get_book_priors_catalog,
+        analyze_studio_rig,
+        load_reference_session,
+        import_wav,
+        mount_external_library,
+        rerecord_equal_depth_take,
+        flatten_vector_layers,
+        unflatten_vector_layers,
+        get_reference_shape,
+        analyze_layers,
+        render_cues,
+        regenerate_source,
+        dry_region_edit,
+        render_vector_slider_mix,
+        pipeline_render,
+        repair_gap,
+        render_variants,
+        generate_technical_report,
+        export_technical_report,
+        export_daw_interchange,
+        activate_dry_revision,
+        restore_session,
+        get_settings,
+        save_settings,
+        reset_settings,
+        check_updates,
+        run_update_action,
+        read_scoped_media,
+        get_help_doc,
+        get_take_measurement,
+        cancel_job,
+    );
+}
+
+#[cfg(not(feature = "tauri-native"))]
+pub fn run() {
+    run_headless_contract_probe();
 }
 
 #[cfg(test)]

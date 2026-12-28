@@ -1,10 +1,10 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "updated_at": "2026-12-27T20:28:47.519Z",
-  "last_ticket_seq": 273,
+  "updated_at": "2026-12-28T02:13:36.924Z",
+  "last_ticket_seq": 284,
   "post_v4_initial_patrol_complete": true,
-  "clean_baseline_green_gate_verified": false,
+  "clean_baseline_green_gate_verified": true,
   "active_ticket": null,
   "tier1_peon_queue": [
     {
@@ -335,8 +335,8 @@
     },
     "apps/vectracraft-gpui/src/app_tests.rs": {
       "role": "production_module",
-      "lines": 1503,
-      "sha256": "1994ec448be86e8f0bcfc22b3e1dbd0a7e2a7f8688f8a8e5e442fd5698aca396",
+      "lines": 1502,
+      "sha256": "0571f1b35b6f41208bd2109237db6b4c34b056931f131e20218f404a8674d306",
       "blocks": [
         {
           "block_index": 0,
@@ -344,11 +344,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
+            "fn temp_wav(tag: &str, freq_hz: f64) -> PathBuf {",
             "fn gpui_view_handles_stage_toggles_undo_redo_and_display_isolation(cx: &mut TestAppContext) {",
-            "let state_bytes = std::fs::read(daw_dir.join(\"vectracraft-state.json\"))",
-            "fn gpui_full_standalone_journey_import_generate_edit_undo_export_save_close_reopen_play("
+            "fn gpui_end_to_end_reference_blind_report_and_daw_export(cx: &mut TestAppContext) {"
           ],
-          "note": "Verified GPUI Stage 1 dry regeneration tests, PDF report and vectracraft-state.json DAW bundle round-trip checks, stale preset epoch rejection, and producing-source signature fidelity."
+          "note": "Re-verified apps/vectracraft-gpui/src/app_tests.rs lines 1..400 confirming clean NoteSummaryReport import pruning, stage toggles, Undo/Redo, blind PDF report export, DAW bundle roundtrip, and producing-source signature invariants."
         },
         {
           "block_index": 1,
@@ -356,11 +356,11 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "let loaded = LoadedNativeProject::read_from_dir(&proj_dir).unwrap();",
             "fn a09_gpui_real_async_worker_and_utility_journey_with_same_folder_resave(",
-            "fn gpui_cascading_navigation_compare_view_and_reversible_note_refinement("
+            "fn gpui_cascading_navigation_compare_view_and_reversible_note_refinement(",
+            "let reloaded = LoadedNativeProject::read_from_dir(&proj_dir).unwrap();"
           ],
-          "note": "Verified full standalone project save, close, and reopen SHA-256 checks, async worker thread same-folder resave protection against overwriting external source WAVs, and category navigation."
+          "note": "Re-verified apps/vectracraft-gpui/src/app_tests.rs lines 401..800 confirming standalone import-to-reopen journey, real async worker and utility thread execution, same-folder project resave, and cascading source navigation."
         },
         {
           "block_index": 2,
@@ -372,26 +372,26 @@
             "fn gpui_priority6_transactional_preview_apply_cancel_and_preset_folder(",
             "fn gpui_priority6_explicit_targets_chord_editing_audition_and_cascading_menus("
           ],
-          "note": "Audited apps/vectracraft-gpui/src/app_tests.rs lines 801..1200 confirming VectraCraftGpuiApp priority-6 display isolation, transactional preview cancel rollback, and chord target audition assertions contain zero legacy brand identifiers."
+          "note": "Re-verified apps/vectracraft-gpui/src/app_tests.rs lines 801..1200 confirming reversible note refinements, import inspection spectral modes, Nyquist cursor readouts, and transactional candidate preview apply/cancel workflows."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1503,
+          "end_line": 1502,
           "patrolled": true,
           "anchors": [
             "fn gpui_checkpoint9_chromatic_consistency_and_initial_50pct_strength_reconciliation(",
             "fn gpui_checkpoint9_rendered_pitch_lineage_binds_to_measured_audio_sha() {",
-            "assert!(poly_line.contains(\"Rendered pitch: AMBIGUOUS (poly) · Chord (3)\"));"
+            "use vectracraft_mono::reperform::NoteSummaryReport;"
           ],
-          "note": "Audited apps/vectracraft-gpui/src/app_tests.rs lines 1201..1503 confirming checkpoint-9 chromatic consistency, measured SHA-256 pitch lineage binding, and polyphonic chord readout tests pass cleanly."
+          "note": "Re-verified apps/vectracraft-gpui/src/app_tests.rs lines 1201..1502 confirming dyad chord editing, note and region audition cursor preservation, chromatic consistency strength reconciliation, and SHA-bound pitch lineage."
         }
       ]
     },
     "apps/vectracraft-gpui/src/app.rs": {
       "role": "production_module",
-      "lines": 1673,
-      "sha256": "621a8c48b6b5c9c29e4b9fd1efbe607b0d35d50ea74963469b020711e4253e45",
+      "lines": 1671,
+      "sha256": "63bbf355c0a1be6e0d5bfce63fb257e84357526fa27951e19239e4ea13094de4",
       "blocks": [
         {
           "block_index": 0,
@@ -399,11 +399,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "register_keybindings",
-            "VectraCraftGpuiApp",
-            "apply_preset_loaded_outcome"
+            "pub fn register_keybindings(cx: &mut App) {",
+            "pub struct VectraCraftGpuiApp {",
+            "pub fn apply_preset_loaded_outcome("
           ],
-          "note": "Verified register_keybindings, VectraCraftGpuiApp initialization from VectraCraftSettings, weak-view async wakeup loop, schedule_shutdown handle transfer, and session_epoch plus request_seq stale guards inside apply_preset_loaded_outcome."
+          "note": "Re-verified apps/vectracraft-gpui/src/app.rs lines 1..400 after replacing needless pub(self) imports with private imports; clamped workspace preferences, shutdown sink transfer, and epoch-checked preset load remain intact."
         },
         {
           "block_index": 1,
@@ -411,11 +411,11 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "apply_project_loaded_outcome",
-            "poll_worker_outcomes",
-            "open_wav_path"
+            "pub fn apply_project_loaded_outcome(",
+            "pub(super) fn start_playhead_observer(&self, cx: &mut Context<Self>) {",
+            "pub fn poll_worker_outcomes(&mut self, cx: &mut Context<Self>) {"
           ],
-          "note": "Verified apply_project_loaded_outcome, start_playhead_observer weak-handle timer loop, poll_worker_outcomes handling for JobOutcome and UtilityOutcome with bounded SHA-256 slice prefixes, and open_wav_path submission."
+          "note": "Re-verified apps/vectracraft-gpui/src/app.rs lines 401..800 confirming epoch-guarded project reload, authoritative playhead observer loop, and non-panicking background worker and utility outcome polling."
         },
         {
           "block_index": 2,
@@ -423,11 +423,11 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "load_builtin_reference",
-            "trigger_export_dialog",
-            "close_current_session"
+            "pub fn load_builtin_reference(&mut self, cx: &mut Context<Self>) {",
+            "pub fn trigger_region_edit(&mut self, cx: &mut Context<Self>) {",
+            "pub fn close_current_session(&mut self, cx: &mut Context<Self>) {"
           ],
-          "note": "Verified load_builtin_reference 48 kHz mono setup, Stage 1 and Stage 2 dry request triggers, off-thread trigger_export_dialog preflight_export_paths and capture_stale checks, preset/project dialogs, and close_current_session cleanup."
+          "note": "Re-verified apps/vectracraft-gpui/src/app.rs lines 801..1200 confirming clickwrap EULA gating on WAV import and export, Take-2 dry surgical edit guard, off-thread preset and project bundle serialization, and clean session teardown."
         },
         {
           "block_index": 3,
@@ -437,21 +437,21 @@
           "anchors": [
             "pub fn trigger_export_report_dialog(&mut self, cx: &mut Context<Self>) {",
             "pub fn trigger_export_daw_dialog(&mut self, cx: &mut Context<Self>) {",
-            "pub(super) fn header_btn("
+            "pub(super) fn primary_cta_btn("
           ],
-          "note": "Audited apps/vectracraft-gpui/src/app.rs lines 1201..1600 confirming off-thread Before/After blind report export, protected staged DAW bundle export, and shared header button styling."
+          "note": "Re-verified apps/vectracraft-gpui/src/app.rs lines 1201..1600 confirming off-thread blind technical report export, protected DAW stem bundle preflight and export, and ArtCraft header button builders."
         },
         {
           "block_index": 4,
           "start_line": 1601,
-          "end_line": 1673,
+          "end_line": 1671,
           "patrolled": true,
           "anchors": [
             "pub(super) fn menu_item_btn(",
             "impl Drop for VectraCraftGpuiApp {",
-            "#[path = \"app_render_shell.rs\"]"
+            "mod app_stage_and_display;"
           ],
-          "note": "Audited apps/vectracraft-gpui/src/app.rs lines 1601..1674 confirming primary CTA button styling, clean transport/bridge Drop shutdown, and spoke submodule paths."
+          "note": "Re-verified apps/vectracraft-gpui/src/app.rs lines 1601..1671 confirming menu dismissal wrapper, Drop transport and worker bridge shutdown, and child spoke module declarations."
         }
       ]
     },
@@ -1005,7 +1005,7 @@
     "apps/vectracraft-gpui/src/workstation_panels.rs": {
       "role": "production_module",
       "lines": 959,
-      "sha256": "073674edfb087f2e834e318329b7c2ef5813eeccf113038f2d4b64f26b5b2a99",
+      "sha256": "ba3dfdd19af6bab25fc4ffb997b0a7b1b280b4e91f9bbe3b31971cb653c85563",
       "blocks": [
         {
           "block_index": 0,
@@ -1013,11 +1013,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "// SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0",
-            "pub struct WorkstationHubState {",
-            "pub fn new(initial_settings: &VectraCraftSettings) -> Self {"
+            "pub enum ActiveWorkstationModal {",
+            "pub enum ExportContainerChoice {",
+            "pub struct WorkstationHubState {"
           ],
-          "note": "Audited apps/vectracraft-gpui/src/workstation_panels.rs lines 1..400 confirming VCSAL-1.0 license header, ExportContainerChoice variants, and WorkstationHubState initialization with VectraCraftSettings."
+          "note": "Re-verified apps/vectracraft-gpui/src/workstation_panels.rs lines 1..400 confirming workstation modal enums, 7-format Dual-Codec container choices, Four-Layer Triangulation focus tabs, and WorkstationHubState initialization."
         },
         {
           "block_index": 1,
@@ -1025,11 +1025,11 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "execute_batch_stem_pass",
-            "build_live_canvas_layers",
-            "build_dual_codec_or_tier_bytes"
+            "pub fn filtered_mics(&self) -> Vec<(usize, &MicEntry)> {",
+            "pub fn execute_batch_stem_pass(",
+            "pub fn build_dual_codec_or_tier_bytes("
           ],
-          "note": "Batch stem exports, dual-codec container packaging with CRC-32 self-verification, full-song band splicing, and dirty-close modal guards propagate errors cleanly without unwraps."
+          "note": "Re-verified apps/vectracraft-gpui/src/workstation_panels.rs lines 401..800 confirming 972-microphone catalog search filter, Laws 31-34 batch stem Wasserstein dropout heal pass, and Dual-Codec CRC-32 self-probe verification."
         },
         {
           "block_index": 2,
@@ -1037,11 +1037,11 @@
           "end_line": 959,
           "patrolled": true,
           "anchors": [
-            "fn dual_codec_all_containers_and_drm_free_tiers_roundtrip() {",
-            "async fn phase4_workstation_hub_wires_prefs_flatten_bypass_drm_and_dirty_guard(",
-            "let view = cx.new(VectraCraftGpuiApp::new);"
+            "mod workstation_panels_actions;",
+            "use gpui::{AppContext, TestAppContext};",
+            "async fn phase4_workstation_hub_wires_prefs_flatten_bypass_drm_and_dirty_guard("
           ],
-          "note": "Audited apps/vectracraft-gpui/src/workstation_panels.rs lines 801..959 confirming 7-container Dual-Codec roundtrip tests, DRM-free tier exports, and Phase-4 workstation GPUI spoke wiring tests."
+          "note": "Re-verified apps/vectracraft-gpui/src/workstation_panels.rs lines 801..959 confirming explicit gpui::AppContext trait import for TestAppContext::new, Dual-Codec roundtrip test, and Phase-4 workstation hub integration test."
         }
       ]
     },
@@ -1345,8 +1345,8 @@
     },
     "crates/vc-codec/src/multi_signal_codec.rs": {
       "role": "production_module",
-      "lines": 1319,
-      "sha256": "8fb1205989c9bb7a8c60db3fcbdcb060ddd2cf9599adcbf78f5c597a6e0e5809",
+      "lines": 1401,
+      "sha256": "baaa8907a9f949cd9481e178ea515b6d9b427aeccc312955c186726fcc6f0ad0",
       "blocks": [
         {
           "block_index": 0,
@@ -1354,11 +1354,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub enum CodecImportIntentTag {",
-            "pub const fn from_u8(code: u8) -> Result<Self, CodecError> {",
-            "pub struct SourceSignalImpactLedgerV1 {"
+            "SourceSignalImpactLedgerV1",
+            "fingerprint_stereo_pcm24_crc32"
           ],
-          "note": "Re-verified crates/vc-codec/src/multi_signal_codec.rs lines 1..400 after Stage 2 hardening: SourceSignalImpactLedgerV1::net_body_lift_lu guards non-finite LU deltas cleanly."
+          "note": "Verified MAX_BODY_GAIN_CENTI_DB constant, 8000..=384000 Hz ledger sample-rate guard, finite f32 wire checks, and subnormal flushing."
         },
         {
           "block_index": 1,
@@ -1366,11 +1365,10 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub fn from_vcs1_bytes(bytes: &[u8]) -> Result<Self, CodecError> {",
-            "fn decompose_4bands_f64(",
-            "pub fn build_multi_signal_codec_bundle("
+            "from_vcs1_bytes",
+            "build_multi_signal_codec_bundle"
           ],
-          "note": "Re-verified crates/vc-codec/src/multi_signal_codec.rs lines 401..800 after Stage 2 hardening: peak_db inputs sanitized via sanitize_f32 before true_peak_dbfs serialization."
+          "note": "Verified [-2400, 2400] centi-dB envelope row validation, sparse patch exact payload length check, and pos == body_end trailing gap rejection."
         },
         {
           "block_index": 2,
@@ -1378,23 +1376,21 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "pub fn dial_carrier_between_source_and_lifted_body(",
-            "pub fn reconstruct_pre_heal_source_from_patches(",
-            "pub fn extract_5_playable_signals_from_carrier("
+            "dial_carrier_between_source_and_lifted_body",
+            "probe_and_decode_any_dual_codec_container"
           ],
-          "note": "Re-verified crates/vc-codec/src/multi_signal_codec.rs lines 801..1200 after Stage 2 hardening: dial_carrier and reconstruct_pre_heal sanitize early-return and untouched samples."
+          "note": "Verified [-24.0, 24.0] dB inverse band gain clamping, finite f32 accumulator clamping, and 5-container Dual-Codec probing."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1319,
+          "end_line": 1401,
           "patrolled": true,
           "anchors": [
-            "fn multi_signal_bundle_and_dial_sanitize_nan_inf_and_subnormal_samples() {",
-            "(DualCodecContainerKind::Rfc9639Flac, c_flac.as_slice()),",
-            "(DualCodecContainerKind::AppleAiff, c_aiff.as_slice()),"
+            "multi_signal_bundle_and_dial_sanitize_nan_inf_and_subnormal_samples",
+            "vcs1msb1_rejects_extreme_centi_db_gain_bomb_and_unparsed_trailing_bytes"
           ],
-          "note": "Re-verified crates/vc-codec/src/multi_signal_codec.rs lines 1201..1319 test suite verifying multi-container recovery and NaN/Inf/subnormal sanitization."
+          "note": "Verified 5-container round-trip recovery tests and adversarial tests for [i16::MIN; 4] centi-dB rows and trailing smuggled TLV bytes."
         }
       ]
     },
@@ -1431,8 +1427,8 @@
     },
     "crates/vc-codec/src/sampler_bridge_clean_room.rs": {
       "role": "production_module",
-      "lines": 962,
-      "sha256": "1c9e6e59d68a4ca2cb35ce9d09a44fd9f05806fb78e41794d596008423df93bf",
+      "lines": 1125,
+      "sha256": "b5841d85f05db0185e2e56f9a6c8ff6e470f6b3db9a4fba2a1a5c98df08a9c1c",
       "blocks": [
         {
           "block_index": 0,
@@ -1440,11 +1436,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "fn split_sfz_opcodes(chunk: &str) -> Vec<(&str, &str)> {",
-            "pub fn import_clean_room_sfz(sfz_text: &str) -> Result<UnifiedSamplerCatalog, String> {",
-            "pub fn import_clean_room_sf2_sfbk(sf2: &[u8]) -> Sf2ImportResult {"
+            "sanitize_relative_sampler_path",
+            "import_clean_room_sf2_sfbk"
           ],
-          "note": "Re-verified crates/vc-codec/src/sampler_bridge_clean_room.rs lines 1..400 confirming clean-room SFZ/SF2 parsers and bounded RIFF traversal."
+          "note": "Verified SFZ and SF2 relative path traversal sanitization and 8000..=384000 Hz SoundFont 2 sample-rate clamping."
         },
         {
           "block_index": 1,
@@ -1452,29 +1447,28 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "struct RawZone {",
-            "pub enum CleanRoomSamplerFormat {",
-            "pub fn detect_clean_room_sampler_format("
+            "import_clean_room_exs24",
+            "export_schema_verified_dspreset"
           ],
-          "note": "Re-verified crates/vc-codec/src/sampler_bridge_clean_room.rs lines 401..800 after Stage 2 hardening: VectorSampleZone::render_clean_pcm16 clamps sample_rate to 8k..=384k Hz."
+          "note": "Verified EXS24 SOBT/TBOS chunk bounds, parent-directory path sanitization,DRM .dsproduct refusal, and XML attribute escaping."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 962,
+          "end_line": 1125,
           "patrolled": true,
           "anchors": [
-            "pub fn bessel_j(n_signed: i32, beta: f64) -> f64 {",
-            "pub fn lower_fm_operator_pair_to_vcs1_harmonics("
+            "bessel_j",
+            "sf2_exs24_and_sfz_importers_clamp_sample_rates_and_neutralize_path_traversal"
           ],
-          "note": "Re-verified crates/vc-codec/src/sampler_bridge_clean_room.rs lines 801..962 confirming Bessel-J Jacobi-Anger FM lowering bounds and safe non-finite handling."
+          "note": "Verified overflow-safe Hankel/Debye bessel_j amplitude scaling near f64::MAX, 60s PCM16 render cap, and SF2/EXS24/SFZ adversarial tests."
         }
       ]
     },
     "crates/vc-codec/src/sampler_bridge.rs": {
       "role": "production_module",
-      "lines": 1394,
-      "sha256": "266ef49fca5885665b65b536b35f761c923cc2c35adfe55dfb3092968d4d2631",
+      "lines": 1559,
+      "sha256": "4c58a64ac0d10482d1f7fe708752aa6ab2e435a478e84597b690fd5b59a23a33",
       "blocks": [
         {
           "block_index": 0,
@@ -1482,11 +1476,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub fn try_write_pkzip_store(entries: &[(&str, &[u8])]) -> Result<Vec<u8>, &'static str> {",
-            "pub fn write_pkzip_store(entries: &[(&str, &[u8])]) -> Vec<u8> {",
-            "pub fn read_pkzip_store(zip: &[u8]) -> Result<Vec<(String, Vec<u8>)>, &'static str> {"
+            "try_write_pkzip_store",
+            "read_pkzip_store"
           ],
-          "note": "Re-verified crates/vc-codec/src/sampler_bridge.rs lines 1..400 confirming PKZIP store reader/writer bounds and DRM rejection guards."
+          "note": "Verified u16/u32 PKZIP STORE header bounds, IEEE CRC-32 entry verification, and MIT JSON vocabulary string parsing."
         },
         {
           "block_index": 1,
@@ -1494,11 +1487,10 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub fn from_mit_json(json_text: &str) -> Self {",
-            "fn nearest_suggestion<'a>(target: &str, vocab_set: &'a BTreeSet<String>) -> Option<&'a str> {",
-            "pub fn validate_and_heal_binding("
+            "is_offset_in_xml_comment",
+            "preflight_and_heal_dspreset_paths"
           ],
-          "note": "Re-verified crates/vc-codec/src/sampler_bridge.rs lines 401..800 after Stage 2 hardening: decode_any_pcm_wav_and_smpl rejects truncated <40-byte WAVE_FORMAT_EXTENSIBLE headers."
+          "note": "Verified XML comment span skipping during 7-attribute case-mismatch preflight healing and DRM .dsproduct refusal."
         },
         {
           "block_index": 2,
@@ -1506,23 +1498,21 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "pub fn apply_loop_crossfade(",
-            "pub fn parse_note_token(s: &str, yamaha_c3_is_60: bool) -> Result<u8, &'static str> {",
-            "pub fn parse_ds_volume_to_db(raw: &str) -> f32 {"
+            "decode_any_pcm_wav_and_smpl",
+            "import_and_validate_dspreset"
           ],
-          "note": "Re-verified crates/vc-codec/src/sampler_bridge.rs lines 801..1200 after Stage 2 hardening: apply_loop_crossfade sanitizes NaN/Inf/subnormals and dspreset passthrough searches after tag start."
+          "note": "Verified mandatory fmt-before-data ordering, non-zero channel count, 32-bit IEEE_FLOAT width check, subnormal flushing, and comment stripping."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1394,
+          "end_line": 1559,
           "patrolled": true,
           "anchors": [
-            "pub fn import_dslibrary_archive(",
-            "mod sampler_bridge_clean_room;",
-            "mod adversarial_tests {"
+            "import_dslibrary_archive",
+            "dspreset_preflight_and_importer_ignore_commented_out_samples_and_bindings"
           ],
-          "note": "Re-verified crates/vc-codec/src/sampler_bridge.rs lines 1201..1394 confirming archive import and Stage 2 adversarial test coverage."
+          "note": "Verified .dslibrary archive extraction and adversarial tests for WAV fmt/float/subnormal handling and commented-out XML sample/binding tags."
         }
       ]
     },
@@ -5600,25 +5590,25 @@
     },
     "src-tauri/build.rs": {
       "role": "production_module",
-      "lines": 5,
-      "sha256": "26b3428cd6de7666604c26017ef0eb4ffcf0f843743fe51fa02a993b7097aba3",
+      "lines": 7,
+      "sha256": "16fcf7f83f257b5682523caa6bf22c0b69db997eecbd3ffb5c82fb40a7aca2f1",
       "blocks": [
         {
           "block_index": 0,
           "start_line": 1,
-          "end_line": 5,
+          "end_line": 7,
           "patrolled": true,
           "anchors": [
-            "tauri_build::build()"
+            "tauri_build"
           ],
-          "note": "Verified Tauri build script invoking tauri_build::build() cleanly."
+          "note": "Verified #![forbid(unsafe_code)] and #[cfg(feature = \"tauri-native\")] conditional build hook around tauri_build::build()."
         }
       ]
     },
     "src-tauri/src/lib.rs": {
       "role": "production_module",
-      "lines": 1634,
-      "sha256": "7109013472f18a83b78efdae80c443b924a6d2e5f41f7d91060dde7e6f16eeab",
+      "lines": 1721,
+      "sha256": "df10e998ce1ac62d71af93938b6cb094be18954d8b45cad4b42ad8e3da4727d7",
       "blocks": [
         {
           "block_index": 0,
@@ -5626,11 +5616,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub struct ScopedHandleRegistry {",
-            "pub fn register(&mut self, file_path: &Path) -> Result<String, TauriError> {",
-            "pub struct TauriAppState {"
+            "spawn_blocking_worker",
+            "ScopedHandleRegistry"
           ],
-          "note": "Verified src-tauri/src/lib.rs lines 1..400: ScopedHandleRegistry confines tauri-media:// handles under canonicalized workspace_root with bounded LRU eviction."
+          "note": "Verified headless State deref wrapper, spawn_blocking_worker fallback thread join, and ScopedHandleRegistry workspace canonicalization bounds."
         },
         {
           "block_index": 1,
@@ -5638,11 +5627,10 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub fn parse_studio_rig_config(",
-            "rig.validate(sources.len(), mics.len(), surfaces.len())",
-            "fn build_session_payload_for_revision("
+            "parse_studio_rig_config",
+            "build_session_payload_for_revision"
           ],
-          "note": "Verified src-tauri/src/lib.rs lines 401..800: StudioRig JSON parser validates bounds and clamps parameters before analysis; revision payload registers opaque handles."
+          "note": "Verified StudioRig slot count and array-dimension validation, RevisionLedger LRU eviction, and opaque media handle registration."
         },
         {
           "block_index": 2,
@@ -5650,11 +5638,10 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "fn platform_info(state: State<'_, ManagedAppState>) -> PlatformInfo {",
-            "fn get_studio_catalogs(_reload: Option<bool>) -> Result<serde_json::Value, TauriError> {",
-            "async fn load_reference_session("
+            "get_studio_catalogs",
+            "run_blocking_cancellable"
           ],
-          "note": "Verified src-tauri/src/lib.rs lines 801..1200: platform_info, get_studio_catalogs, analyze_studio_rig, and cancellable load_reference_session IPC commands."
+          "note": "Verified cfg_attr(feature = \"tauri-native\", tauri::command) attributes, cancellation token lifecycle, and load_reference_session rehydration."
         },
         {
           "block_index": 3,
@@ -5662,47 +5649,45 @@
           "end_line": 1600,
           "patrolled": true,
           "anchors": [
-            "mod tauri_render_and_export_commands;",
-            "mod tauri_vector_and_session_commands;",
-            "pub fn run() {"
+            "run_headless_contract_probe",
+            "m15_scoped_handle_registry_rejects_raw_paths_and_out_of_scope_files"
           ],
-          "note": "Verified src-tauri/src/lib.rs lines 1201..1600: spoke module inclusions, tauri::Builder setup, and IPC unit test assertions."
+          "note": "Verified conditional tauri-native Builder::default() invoke_handler registration and headless contract probe touching all 35 IPC command items."
         },
         {
           "block_index": 4,
           "start_line": 1601,
-          "end_line": 1634,
+          "end_line": 1721,
           "patrolled": true,
           "anchors": [
-            "let bad_wav = bad_dir.join(\"dry.wav\");",
-            "assert_eq!(err.code, \"ARTIFACT_CORRUPT\");",
-            "assert_eq!(rec.head_generation(), gen_before);"
+            "f05_f10_head_generation_guard_and_live_cancellation_token",
+            "a05_a07_two_phase_restore_rejects_corrupted_disk_revision_before_mutating_state"
           ],
-          "note": "Verified src-tauri/src/lib.rs lines 1601..1635: two-phase off-lock restore test rejects corrupted WAV before mutating session state."
+          "note": "Verified CAS head_generation revision guard, cancellation token atomic ordering, and two-phase off-lock corrupt WAV restore rejection."
         }
       ]
     },
     "src-tauri/src/main.rs": {
       "role": "production_module",
-      "lines": 6,
-      "sha256": "696777f2a47cb93f568d502f6f45d3e3b9c0633c9e15cd0e3a2e9261e52c06b2",
+      "lines": 8,
+      "sha256": "8910a3c8763b16139e93bdd9823a0878b348c925c4a3f280458e5068258e1e14",
       "blocks": [
         {
           "block_index": 0,
           "start_line": 1,
-          "end_line": 6,
+          "end_line": 8,
           "patrolled": true,
           "anchors": [
-            "vectracraft_tauri_lib::run()"
+            "vectracraft_tauri_lib"
           ],
-          "note": "Verified Tauri desktop binary entrypoint delegating cleanly to vectracraft_tauri_lib::run()."
+          "note": "Verified #![forbid(unsafe_code)] and Windows release subsystem attribute on binary entrypoint delegating to vectracraft_tauri_lib::run()."
         }
       ]
     },
     "src-tauri/src/tauri_render_and_export_commands.rs": {
       "role": "production_module",
       "lines": 1635,
-      "sha256": "cd8c0e0dc9e1bfd451c1c12838c22bc1b9fadb55bc146c5ae174b9a03a7fa177",
+      "sha256": "ed0105159a9af915dd2b24665fa77a07e754ff0e9a9379eeb4059197df5747a2",
       "blocks": [
         {
           "block_index": 0,
@@ -5710,11 +5695,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub(crate) async fn import_wav(",
-            "pub(crate) fn get_reference_shape(",
-            "pub(crate) async fn analyze_layers("
+            "import_wav",
+            "analyze_layers"
           ],
-          "note": "Verified Tauri WAV upload size and RIFF header bounds, source-free cue packet validation in get_reference_shape, four-stem layer analysis, and cancellable render_cues preparation."
+          "note": "Verified 44-byte..256-MiB RIFF/WAVE header bounds, finite start_s/end_s guards, and cfg_attr(feature = \"tauri-native\") command gating."
         },
         {
           "block_index": 1,
@@ -5722,11 +5706,10 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "let immutable_cues_path = run_dir_bg.join(\"cues.json\");",
-            "pub(crate) async fn regenerate_source(",
-            "pub(crate) async fn dry_region_edit("
+            "regenerate_source",
+            "dry_region_edit"
           ],
-          "note": "Verified atomic manifest rollback points in render_cues and regenerate_source, solo-source capability enforcement, and surgical Stage 2 dry_region_edit slice hashing."
+          "note": "Verified source-free cue validation, atomic WAV hash emission, CAS head_generation checks, and manifest rollback on persist failure."
         },
         {
           "block_index": 2,
@@ -5734,11 +5717,10 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "pub(crate) async fn pipeline_render(",
-            "pub(crate) async fn repair_gap(",
-            "pub(crate) async fn render_variants("
+            "pipeline_render",
+            "repair_gap"
           ],
-          "note": "Verified Stage 2 dry_region_edit commit compare-and-swap guards, post-dry room and microphone pipeline_render execution, explicit gap::repair_wav outcomes, and human-listening gate on render_variants."
+          "note": "Verified finite preamp_drive clamping, finite start_s/gap_ms checks, saturating_add frame bounds, and human dry approval gate."
         },
         {
           "block_index": 3,
@@ -5746,11 +5728,10 @@
           "end_line": 1600,
           "patrolled": true,
           "anchors": [
-            "pub(crate) async fn generate_technical_report(",
-            "pub(crate) async fn export_technical_report(",
-            "pub(crate) async fn export_daw_interchange("
+            "generate_technical_report",
+            "export_daw_interchange"
           ],
-          "note": "Verified human-approved guitar variant export handle registration, technical report generation and PDF/Markdown/DOCX caching, and protected DAW interchange bundle preparation."
+          "note": "Verified sample-rate parity check, report format whitelist, CATALOG_204 lookup validation, and export_for_editor_protected source guard."
         },
         {
           "block_index": 4,
@@ -5758,18 +5739,17 @@
           "end_line": 1635,
           "patrolled": true,
           "anchors": [
-            "for asset in &receipt.assets {",
-            "let handle = guard.registry.register(&abs).ok();",
-            "\"original_audio_opened\": receipt.original_audio_opened,"
+            "original_audio_opened",
+            "marker_count"
           ],
-          "note": "Verified DAW interchange asset scoped handle registration, error directory cleanup on failed export, and original_audio_opened invariant propagation in IPC payload."
+          "note": "Verified DAW interchange receipt scoped handle registration and original_audio_opened provenance metadata emission."
         }
       ]
     },
     "src-tauri/src/tauri_vector_and_session_commands.rs": {
       "role": "production_module",
       "lines": 1010,
-      "sha256": "2410ed935daec935588e70c91103f1319b7d9012f6a5281e2f7f0740f61dbb8a",
+      "sha256": "1c5dc165e975e772338c386779d15a5f7283fe0974935a357f0a3373ae2125f9",
       "blocks": [
         {
           "block_index": 0,
@@ -5777,11 +5757,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub(crate) fn read_scoped_media(",
-            "pub(crate) fn get_help_doc(doc_id: String) -> Result<serde_json::Value, TauriError> {",
-            "pub(crate) async fn restore_session("
+            "spawn_blocking_worker",
+            "get_take_measurement"
           ],
-          "note": "Verified tauri_vector_and_session_commands.rs lines 1..400: 256 MiB IPC media read cap, parent-dir traversal check on help docs, and 3-phase atomic session restore."
+          "note": "Verified MAX_SCOPED_READ_BYTES cap, ParentDir component guard, two-phase restore via spawn_blocking_worker, and take measurement routing."
         },
         {
           "block_index": 1,
@@ -5789,11 +5768,10 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub(crate) async fn render_vector_slider_mix(",
-            "pub(crate) async fn mount_external_library(",
-            "pub(crate) async fn rerecord_equal_depth_take("
+            "render_vector_slider_mix",
+            "mount_external_library"
           ],
-          "note": "Verified tauri_vector_and_session_commands.rs lines 401..800: finite slider validation, DRM .dsproduct refusal, and Equal-Depth 24-bit re-record bounds checks."
+          "note": "Verified finite vector slider clamping, 8 kHz..384 kHz sample-rate clamp, DRM .dsproduct rejection, and zero-handle PKZIP FD counting."
         },
         {
           "block_index": 2,
@@ -5801,11 +5779,10 @@
           "end_line": 1010,
           "patrolled": true,
           "anchors": [
-            "let gap_frames = (eq_res.sample_rate as usize) / 4;",
-            "pub(crate) fn flatten_vector_layers(",
-            "pub(crate) fn unflatten_vector_layers("
+            "flatten_vector_layers",
+            "unflatten_vector_layers"
           ],
-          "note": "Verified tauri_vector_and_session_commands.rs lines 801..1011: locked two-take A/B 24-bit WAV export and lossless compound vector flatten/unflatten commands."
+          "note": "Verified Equal-Depth targetPeakDbfs [-24.0, -0.1] validation and lossless compound vector scene flatten/unflatten round-trip."
         }
       ]
     },

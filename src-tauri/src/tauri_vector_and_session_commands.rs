@@ -24,13 +24,13 @@ use vectracraft_mono::{
     update_manager,
 };
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-native", tauri::command)]
 pub(crate) fn get_settings(state: State<'_, ManagedAppState>) -> SettingsSnapshot {
     let dir = state.0.lock().ok().and_then(|g| g.app_data_dir.clone());
     vectracraft_mono::settings_store::load_settings(dir.as_deref())
 }
 
-#[tauri::command(rename_all = "camelCase")]
+#[cfg_attr(feature = "tauri-native", tauri::command(rename_all = "camelCase"))]
 pub(crate) fn save_settings(
     settings: VectraCraftSettings,
     state: State<'_, ManagedAppState>,
@@ -40,7 +40,7 @@ pub(crate) fn save_settings(
         .map_err(|e| TauriError::internal(e.to_string()))
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-native", tauri::command)]
 pub(crate) fn reset_settings(
     state: State<'_, ManagedAppState>,
 ) -> Result<SettingsSnapshot, TauriError> {
@@ -49,7 +49,7 @@ pub(crate) fn reset_settings(
         .map_err(|e| TauriError::internal(e.to_string()))
 }
 
-#[tauri::command(rename_all = "camelCase")]
+#[cfg_attr(feature = "tauri-native", tauri::command(rename_all = "camelCase"))]
 pub(crate) fn check_updates(
     online: bool,
     state: State<'_, ManagedAppState>,
@@ -60,7 +60,7 @@ pub(crate) fn check_updates(
     serde_json::to_value(report).map_err(|e| TauriError::internal(e.to_string()))
 }
 
-#[tauri::command(rename_all = "camelCase")]
+#[cfg_attr(feature = "tauri-native", tauri::command(rename_all = "camelCase"))]
 pub(crate) fn run_update_action(
     action: String,
     notice_id: String,
@@ -90,7 +90,7 @@ pub(crate) fn run_update_action(
     serde_json::to_value(res).map_err(|e| TauriError::internal(e.to_string()))
 }
 
-#[tauri::command(rename_all = "camelCase")]
+#[cfg_attr(feature = "tauri-native", tauri::command(rename_all = "camelCase"))]
 pub(crate) fn read_scoped_media(
     handle: String,
     state: State<'_, ManagedAppState>,
@@ -112,7 +112,7 @@ pub(crate) fn read_scoped_media(
     std::fs::read(&path).map_err(|_| TauriError::not_found("Unable to read scoped media artifact."))
 }
 
-#[tauri::command(rename_all = "camelCase")]
+#[cfg_attr(feature = "tauri-native", tauri::command(rename_all = "camelCase"))]
 pub(crate) fn get_help_doc(doc_id: String) -> Result<serde_json::Value, TauriError> {
     let (title, rel_path) = match doc_id.trim() {
         "help" | "user-guide" => ("VectraCraft User Guide & Studio Reference", "docs/HELP.md"),
@@ -166,7 +166,7 @@ pub(crate) fn get_help_doc(doc_id: String) -> Result<serde_json::Value, TauriErr
     }))
 }
 
-#[tauri::command(rename_all = "camelCase")]
+#[cfg_attr(feature = "tauri-native", tauri::command(rename_all = "camelCase"))]
 pub(crate) fn activate_dry_revision(
     session_id: String,
     cues_run_id: Option<String>,
@@ -197,7 +197,7 @@ pub(crate) fn activate_dry_revision(
     }))
 }
 
-#[tauri::command(rename_all = "camelCase")]
+#[cfg_attr(feature = "tauri-native", tauri::command(rename_all = "camelCase"))]
 pub(crate) async fn restore_session(
     session_id: String,
     dry_run_id: Option<String>,
@@ -228,7 +228,7 @@ pub(crate) async fn restore_session(
     };
 
     // Phase 2: Validate WAV headers/samples, cue-sheet schema/source-free rules, and verification.json off-lock.
-    let validated = tauri::async_runtime::spawn_blocking(move || prepared.validate_on_disk(true))
+    let validated = spawn_blocking_worker(move || prepared.validate_on_disk(true))
         .await
         .map_err(|e| {
             TauriError::internal(format!("Session restore validation worker failed: {e}"))
@@ -292,7 +292,7 @@ pub(crate) async fn restore_session(
     Ok(payload)
 }
 
-#[tauri::command(rename_all = "camelCase")]
+#[cfg_attr(feature = "tauri-native", tauri::command(rename_all = "camelCase"))]
 pub(crate) fn cancel_job(
     job_id: String,
     state: State<'_, ManagedAppState>,
@@ -309,7 +309,7 @@ pub(crate) fn cancel_job(
     Ok(true)
 }
 
-#[tauri::command(rename_all = "camelCase")]
+#[cfg_attr(feature = "tauri-native", tauri::command(rename_all = "camelCase"))]
 pub(crate) async fn get_take_measurement(
     session_id: String,
     take: String,
@@ -374,7 +374,7 @@ pub(crate) async fn get_take_measurement(
     .await
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "tauri-native", tauri::command)]
 pub(crate) fn get_book_priors_catalog() -> serde_json::Value {
     let items: Vec<serde_json::Value> = CATALOG_204
         .iter()
@@ -397,7 +397,7 @@ pub(crate) fn get_book_priors_catalog() -> serde_json::Value {
 }
 
 #[allow(clippy::too_many_arguments)]
-#[tauri::command(rename_all = "camelCase")]
+#[cfg_attr(feature = "tauri-native", tauri::command(rename_all = "camelCase"))]
 pub(crate) async fn render_vector_slider_mix(
     session_id: String,
     cues_run_id: Option<String>,
@@ -622,7 +622,7 @@ fn read_source_wav_into_universal(source_wav: &Path) -> Result<UniversalWav, Tau
     Ok(wav)
 }
 
-#[tauri::command(rename_all = "camelCase")]
+#[cfg_attr(feature = "tauri-native", tauri::command(rename_all = "camelCase"))]
 pub(crate) async fn mount_external_library(
     file_name: String,
     library_bytes: Vec<u8>,
@@ -742,7 +742,7 @@ pub(crate) async fn mount_external_library(
     }
 }
 
-#[tauri::command(rename_all = "camelCase")]
+#[cfg_attr(feature = "tauri-native", tauri::command(rename_all = "camelCase"))]
 pub(crate) async fn rerecord_equal_depth_take(
     session_id: String,
     velocity_offset_blend: Option<f64>,
@@ -923,7 +923,7 @@ pub(crate) async fn rerecord_equal_depth_take(
     }))
 }
 
-#[tauri::command(rename_all = "camelCase")]
+#[cfg_attr(feature = "tauri-native", tauri::command(rename_all = "camelCase"))]
 pub(crate) fn flatten_vector_layers(
     session_id: String,
     state: State<'_, ManagedAppState>,
@@ -977,7 +977,7 @@ pub(crate) fn flatten_vector_layers(
     }))
 }
 
-#[tauri::command(rename_all = "camelCase")]
+#[cfg_attr(feature = "tauri-native", tauri::command(rename_all = "camelCase"))]
 pub(crate) fn unflatten_vector_layers(
     session_id: String,
     state: State<'_, ManagedAppState>,

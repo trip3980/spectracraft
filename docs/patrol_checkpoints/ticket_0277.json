@@ -1,0 +1,43 @@
+{
+  "seq": 277,
+  "nonce": "8c7d78312a568532",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-gpui/src/workstation_panels.rs",
+      "block_index": 0,
+      "file_sha256": "ba3dfdd19af6bab25fc4ffb997b0a7b1b280b4e91f9bbe3b31971cb653c85563",
+      "verified_anchors": [
+        "pub enum ActiveWorkstationModal {",
+        "pub enum ExportContainerChoice {",
+        "pub struct WorkstationHubState {"
+      ],
+      "audit_note": "Re-verified apps/vectracraft-gpui/src/workstation_panels.rs lines 1..400 confirming workstation modal enums, 7-format Dual-Codec container choices, Four-Layer Triangulation focus tabs, and WorkstationHubState initialization.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/workstation_panels.rs",
+      "block_index": 1,
+      "file_sha256": "ba3dfdd19af6bab25fc4ffb997b0a7b1b280b4e91f9bbe3b31971cb653c85563",
+      "verified_anchors": [
+        "pub fn filtered_mics(&self) -> Vec<(usize, &MicEntry)> {",
+        "pub fn execute_batch_stem_pass(",
+        "pub fn build_dual_codec_or_tier_bytes("
+      ],
+      "audit_note": "Re-verified apps/vectracraft-gpui/src/workstation_panels.rs lines 401..800 confirming 972-microphone catalog search filter, Laws 31-34 batch stem Wasserstein dropout heal pass, and Dual-Codec CRC-32 self-probe verification.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/workstation_panels.rs",
+      "block_index": 2,
+      "file_sha256": "ba3dfdd19af6bab25fc4ffb997b0a7b1b280b4e91f9bbe3b31971cb653c85563",
+      "verified_anchors": [
+        "mod workstation_panels_actions;",
+        "use gpui::{AppContext, TestAppContext};",
+        "async fn phase4_workstation_hub_wires_prefs_flatten_bypass_drm_and_dirty_guard("
+      ],
+      "audit_note": "Re-verified apps/vectracraft-gpui/src/workstation_panels.rs lines 801..959 confirming explicit gpui::AppContext trait import for TestAppContext::new, Dual-Codec roundtrip test, and Phase-4 workstation hub integration test.",
+      "findings": []
+    }
+  ]
+}

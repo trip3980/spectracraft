@@ -23,7 +23,7 @@ use vectracraft_mono::{
     shape_profile, technical_report, workspace,
 };
 
-#[tauri::command(rename_all = "camelCase")]
+#[cfg_attr(feature = "tauri-native", tauri::command(rename_all = "camelCase"))]
 pub(crate) async fn import_wav(
     file_name: String,
     wav_bytes: Vec<u8>,
@@ -124,7 +124,7 @@ pub(crate) async fn import_wav(
     Ok(payload)
 }
 
-#[tauri::command(rename_all = "camelCase")]
+#[cfg_attr(feature = "tauri-native", tauri::command(rename_all = "camelCase"))]
 pub(crate) fn get_reference_shape(
     session_id: String,
     source_index: usize,
@@ -161,7 +161,7 @@ pub(crate) fn get_reference_shape(
     serde_json::to_value(shape).map_err(|e| TauriError::internal(e.to_string()))
 }
 
-#[tauri::command(rename_all = "camelCase")]
+#[cfg_attr(feature = "tauri-native", tauri::command(rename_all = "camelCase"))]
 pub(crate) async fn analyze_layers(
     session_id: String,
     start_s: f64,
@@ -329,7 +329,7 @@ pub(crate) async fn analyze_layers(
 // Flat parameter list is required by `#[tauri::command(rename_all = "camelCase")]` to preserve
 // existing JSON IPC wire compatibility (`sessionId`, `patches`, `cuesRunId`, etc.) plus injected `State`.
 #[allow(clippy::too_many_arguments)]
-#[tauri::command(rename_all = "camelCase")]
+#[cfg_attr(feature = "tauri-native", tauri::command(rename_all = "camelCase"))]
 pub(crate) async fn render_cues(
     session_id: String,
     patches: Vec<NoteEditPatch>,
@@ -529,7 +529,7 @@ pub(crate) async fn render_cues(
 // Flat parameter list is required by `#[tauri::command(rename_all = "camelCase")]` to preserve
 // existing JSON IPC wire compatibility (`sessionId`, `sourceIndex`, `cuesRunId`, etc.) plus injected `State`.
 #[allow(clippy::too_many_arguments)]
-#[tauri::command(rename_all = "camelCase")]
+#[cfg_attr(feature = "tauri-native", tauri::command(rename_all = "camelCase"))]
 pub(crate) async fn regenerate_source(
     session_id: String,
     source_index: usize,
@@ -714,7 +714,7 @@ pub(crate) async fn regenerate_source(
 // Flat parameter list is required by `#[tauri::command(rename_all = "camelCase")]` to preserve
 // existing JSON IPC wire compatibility (`sessionId`, `edit`, `sourceIndex`, CAS guards, etc.) plus injected `State`.
 #[allow(clippy::too_many_arguments)]
-#[tauri::command(rename_all = "camelCase")]
+#[cfg_attr(feature = "tauri-native", tauri::command(rename_all = "camelCase"))]
 pub(crate) async fn dry_region_edit(
     session_id: String,
     edit: serde_json::Value,
@@ -909,7 +909,7 @@ pub(crate) async fn dry_region_edit(
 // Flat parameter list is required by `#[tauri::command(rename_all = "camelCase")]` to preserve
 // existing JSON IPC wire compatibility (`sessionId`, `micEnabled`, `roomEnabled`, `rigConfig`, etc.) plus injected `State`.
 #[allow(clippy::too_many_arguments)]
-#[tauri::command(rename_all = "camelCase")]
+#[cfg_attr(feature = "tauri-native", tauri::command(rename_all = "camelCase"))]
 pub(crate) async fn pipeline_render(
     session_id: String,
     mic_enabled: bool,
@@ -1036,7 +1036,7 @@ pub(crate) async fn pipeline_render(
     }))
 }
 
-#[tauri::command(rename_all = "camelCase")]
+#[cfg_attr(feature = "tauri-native", tauri::command(rename_all = "camelCase"))]
 pub(crate) async fn repair_gap(
     session_id: String,
     start_s: f64,
@@ -1187,7 +1187,7 @@ pub(crate) async fn repair_gap(
     }
 }
 
-#[tauri::command(rename_all = "camelCase")]
+#[cfg_attr(feature = "tauri-native", tauri::command(rename_all = "camelCase"))]
 pub(crate) async fn render_variants(
     session_id: String,
     selection: String,
@@ -1262,7 +1262,7 @@ pub(crate) async fn render_variants(
     Ok(manifest)
 }
 
-#[tauri::command(rename_all = "camelCase")]
+#[cfg_attr(feature = "tauri-native", tauri::command(rename_all = "camelCase"))]
 pub(crate) async fn generate_technical_report(
     session_id: String,
     cues_run_id: String,
@@ -1362,7 +1362,7 @@ pub(crate) async fn generate_technical_report(
     }))
 }
 
-#[tauri::command(rename_all = "camelCase")]
+#[cfg_attr(feature = "tauri-native", tauri::command(rename_all = "camelCase"))]
 pub(crate) async fn export_technical_report(
     session_id: String,
     report_id: String,
@@ -1459,7 +1459,7 @@ pub(crate) async fn export_technical_report(
 }
 
 #[allow(clippy::too_many_arguments)]
-#[tauri::command(rename_all = "camelCase")]
+#[cfg_attr(feature = "tauri-native", tauri::command(rename_all = "camelCase"))]
 pub(crate) async fn export_daw_interchange(
     session_id: String,
     target: String,

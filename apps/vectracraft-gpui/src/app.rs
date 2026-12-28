@@ -11,18 +11,16 @@
 
 #![forbid(unsafe_code)]
 
-pub(self) use crate::audio_canvas::{
+use crate::audio_canvas::{
     AudioCanvasData, TileTextureCache, audio_canvas_element, canvas_point_to_time_and_spec_y,
     compute_canvas_lane_rects, hit_test_bezier_pitch_handle, hit_test_bezier_pitch_knot,
     hit_test_vector_pin_badge, lane_y_frac_top_to_thread_hz, pointer_x_to_spectrogram_time_secs,
     pointer_y_to_spectrogram_hz, x_to_time_secs,
 };
-pub(self) use crate::bridge::{
-    BridgeShutdownHandle, GpuiJobBridge, TileViewportRequest, UtilityOutcome,
-};
-pub(self) use crate::help_about::{HelpAboutTab, render_help_about_modal};
+use crate::bridge::{BridgeShutdownHandle, GpuiJobBridge, TileViewportRequest, UtilityOutcome};
+use crate::help_about::{HelpAboutTab, render_help_about_modal};
 pub use crate::inspector::artcraft_slider_row;
-pub(self) use crate::inspector::render_inspector;
+use crate::inspector::render_inspector;
 pub(crate) use crate::inspector::{
     action_btn as inspector_action_btn, section_card as inspector_section_card,
 };
@@ -32,13 +30,13 @@ pub(crate) use crate::inspector_pro_spokes::{
     render_vector_touchup_card,
 };
 use crate::theme;
-pub(self) use crate::transport::{LiveStemStreamBundle, TransportController};
+use crate::transport::{LiveStemStreamBundle, TransportController};
 pub use crate::volume_v_intent_spokes::render_right_volume_v_inspector_card;
 pub use crate::workstation_panels::{
     ActiveWorkstationModal, ExportContainerChoice, WorkstationHubState,
     render_phase4_inspector_cards,
 };
-pub(self) use crate::workstation_panels::{
+use crate::workstation_panels::{
     render_active_workstation_modal, render_center_two_take_ab_strip,
     render_left_zero_handle_library_card, render_zero_copy_toolbar_pill,
 };

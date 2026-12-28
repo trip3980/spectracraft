@@ -607,7 +607,10 @@ impl fmt::Display for DsPreflightError {
                 "Encrypted/commercial '.dsproduct' archive '{path}' is intentionally unsupported: vc-codec respects creator DRM and only imports open unencrypted formats (.dslibrary, .dspreset, .sfz, .sf2, .exs)."
             ),
             Self::MissingReferencedAsset(asset) => {
-                write!(f, "Referenced sampler asset '{asset}' is missing from archive")
+                write!(
+                    f,
+                    "Referenced sampler asset '{asset}' is missing from archive"
+                )
             }
             Self::MalformedArchive(msg) => write!(f, "Malformed sampler container: {msg}"),
             Self::InvalidPresetXml(msg) => write!(f, "Invalid sampler preset definition: {msg}"),
@@ -616,6 +619,42 @@ impl fmt::Display for DsPreflightError {
 }
 
 impl std::error::Error for DsPreflightError {}
+
+fn is_offset_in_xml_comment(xml: &str, target_offset: usize) -> bool {
+    let mut cursor = 0_usize;
+    while let Some(rel_open) = xml[cursor..].find("<!--") {
+        let open_pos = cursor + rel_open;
+        if open_pos > target_offset {
+            return false;
+        }
+        let body_start = open_pos + 4;
+        let close_end = xml[body_start..]
+            .find("-->")
+            .map_or(xml.len(), |rel_close| body_start + rel_close + 3);
+        if target_offset < close_end {
+            return true;
+        }
+        cursor = close_end;
+    }
+    false
+}
+
+fn strip_xml_comments(xml: &str) -> String {
+    let mut out = String::with_capacity(xml.len());
+    let mut cursor = 0_usize;
+    while let Some(rel_open) = xml[cursor..].find("<!--") {
+        let open_pos = cursor + rel_open;
+        out.push_str(&xml[cursor..open_pos]);
+        let body_start = open_pos + 4;
+        if let Some(rel_close) = xml[body_start..].find("-->") {
+            cursor = body_start + rel_close + 3;
+        } else {
+            return out;
+        }
+    }
+    out.push_str(&xml[cursor..]);
+    out
+}
 
 /// Mandatory DRM preflight + Linux/macOS case-mismatch healer across all 5 UI/sample path attributes
 /// (`path`, `bgImage`, `pushedImage`, `trackImage`, `knobImage`) plus `irFile` and `file`.
@@ -652,6 +691,10 @@ pub fn preflight_and_heal_dspreset_paths(
         let mut search_from = 0_usize;
         while let Some(rel_idx) = healed_xml[search_from..].find(&pat) {
             let attr_pos = search_from + rel_idx;
+            if is_offset_in_xml_comment(&healed_xml, attr_pos) {
+                search_from = attr_pos + pat.len();
+                continue;
+            }
             if attr_pos > 0 && !healed_xml.as_bytes()[attr_pos - 1].is_ascii_whitespace() {
                 search_from = attr_pos + pat.len();
                 continue;
@@ -788,6 +831,7 @@ pub fn decode_any_pcm_wav_and_smpl(wav: &[u8]) -> WavSmplDecodeResult {
         return Err("invalid RIFF WAVE header");
     }
     let (mut sr, mut ch, mut bits, mut fmt_tag) = (48_000_u32, 1_u16, 16_u16, 1_u16);
+    let mut saw_fmt = false;
     let mut mono = Vec::new();
     let mut smpl_meta: Option<(u8, u32, u32)> = None;
     let mut pos = 12_usize;
@@ -801,7 +845,10 @@ pub fn decode_any_pcm_wav_and_smpl(wav: &[u8]) -> WavSmplDecodeResult {
             break;
         }
         let body = &wav[pos..pos + csz];
-        if cid == b"fmt " && csz >= 16 {
+        if cid == b"fmt " {
+            if csz < 16 {
+                return Err("truncated WAV fmt chunk");
+            }
             fmt_tag = u16::from_le_bytes([body[0], body[1]]);
             if fmt_tag == 65534 {
                 if csz < 40 {
@@ -812,12 +859,23 @@ pub fn decode_any_pcm_wav_and_smpl(wav: &[u8]) -> WavSmplDecodeResult {
             if fmt_tag != 1 && fmt_tag != 3 {
                 return Err("unsupported WAV format tag");
             }
-            ch = u16::from_le_bytes([body[2], body[3]]).max(1);
+            let raw_ch = u16::from_le_bytes([body[2], body[3]]);
+            if raw_ch == 0 {
+                return Err("WAV channel count must be non-zero");
+            }
+            ch = raw_ch;
             sr = u32::from_le_bytes([body[4], body[5], body[6], body[7]]);
             if sr == 0 {
                 return Err("WAV sample rate must be non-zero");
             }
             bits = u16::from_le_bytes([body[14], body[15]]);
+            if fmt_tag == 3 && bits != 32 {
+                return Err("WAVE_FORMAT_IEEE_FLOAT requires 32-bit samples");
+            }
+            if fmt_tag == 1 && !matches!(bits, 16 | 24 | 32) {
+                return Err("expected 16-bit, 24-bit, or 32-bit PCM WAV");
+            }
+            saw_fmt = true;
         } else if cid == b"smpl" && csz >= 36 {
             let unity = u32::from_le_bytes([body[12], body[13], body[14], body[15]]).min(127) as u8;
             let nloops = u32::from_le_bytes([body[28], body[29], body[30], body[31]]) as usize;
@@ -831,6 +889,9 @@ pub fn decode_any_pcm_wav_and_smpl(wav: &[u8]) -> WavSmplDecodeResult {
             };
             smpl_meta = Some((unity, ls, le));
         } else if cid == b"data" {
+            if !saw_fmt {
+                return Err("WAV data chunk precedes fmt chunk");
+            }
             let bytes_per_smp = (bits as usize) / 8;
             let frame_bytes = bytes_per_smp.saturating_mul(ch as usize);
             if !matches!(bytes_per_smp, 2..=4) || frame_bytes == 0 {
@@ -856,14 +917,14 @@ pub fn decode_any_pcm_wav_and_smpl(wav: &[u8]) -> WavSmplDecodeResult {
                                 0.0
                             }
                         }
-                        (_, 2) => f64::from(i16::from_le_bytes([body[o], body[o + 1]])) / 32768.0,
-                        (_, 3) => {
+                        (1, 2) => f64::from(i16::from_le_bytes([body[o], body[o + 1]])) / 32768.0,
+                        (1, 3) => {
                             let raw = ((body[o + 2] as i8 as i32) << 16)
                                 | ((body[o + 1] as i32) << 8)
                                 | (body[o] as i32);
                             f64::from(raw) / 8_388_608.0
                         }
-                        (_, 4) => {
+                        (1, 4) => {
                             f64::from(i32::from_le_bytes([
                                 body[o],
                                 body[o + 1],
@@ -875,10 +936,19 @@ pub fn decode_any_pcm_wav_and_smpl(wav: &[u8]) -> WavSmplDecodeResult {
                     };
                     acc += v;
                 }
-                mono.push(acc / f64::from(ch));
+                let mean = acc / f64::from(ch);
+                let clean_mean = if mean.is_finite() && mean.abs() >= 1.0e-15 {
+                    mean
+                } else {
+                    0.0
+                };
+                mono.push(clean_mean);
             }
         }
         pos = pos.saturating_add(csz).saturating_add(csz & 1);
+    }
+    if !saw_fmt {
+        return Err("missing WAV fmt chunk");
     }
     Ok((sr, mono, smpl_meta))
 }
@@ -1112,6 +1182,8 @@ pub fn import_and_validate_dspreset(
     if xml.to_ascii_lowercase().contains(".dsproduct") {
         return Err(String::from("Encrypted .dsproduct presets are unsupported"));
     }
+    let clean_xml = strip_xml_comments(xml);
+    let xml = clean_xml.as_str();
     let min_version = xml_attr(xml, "minVersion").unwrap_or("1.15.0").to_owned();
 
     let mut passthrough_blocks = Vec::new();
@@ -1390,5 +1462,98 @@ mod adversarial_tests {
         zone_384.sample_rate = 384_000;
         let pcm_384 = zone_384.render_clean_pcm16();
         assert_eq!(pcm_extreme, pcm_384);
+    }
+
+    #[test]
+    fn decode_wav_rejects_missing_fmt_zero_channels_16bit_float_and_flushes_subnormals() {
+        // Breaking input 1: RIFF WAVE with data chunk before any fmt chunk
+        let mut no_fmt_wav = Vec::new();
+        no_fmt_wav.extend_from_slice(b"RIFF");
+        no_fmt_wav.extend_from_slice(&40_u32.to_le_bytes());
+        no_fmt_wav.extend_from_slice(b"WAVE");
+        no_fmt_wav.extend_from_slice(b"data");
+        no_fmt_wav.extend_from_slice(&32_u32.to_le_bytes());
+        no_fmt_wav.extend_from_slice(&[0x10_u8; 32]);
+        assert!(
+            decode_any_pcm_wav_and_smpl(&no_fmt_wav).is_err(),
+            "WAV without preceding fmt chunk must be rejected"
+        );
+
+        // Breaking input 2: WAVE_FORMAT_IEEE_FLOAT (tag 3) with 16-bit sample width
+        let mut float16_wav = Vec::new();
+        float16_wav.extend_from_slice(b"RIFF");
+        float16_wav.extend_from_slice(&44_u32.to_le_bytes());
+        float16_wav.extend_from_slice(b"WAVEfmt ");
+        float16_wav.extend_from_slice(&16_u32.to_le_bytes());
+        float16_wav.extend_from_slice(&3_u16.to_le_bytes()); // IEEE_FLOAT
+        float16_wav.extend_from_slice(&1_u16.to_le_bytes()); // 1 channel
+        float16_wav.extend_from_slice(&48_000_u32.to_le_bytes());
+        float16_wav.extend_from_slice(&96_000_u32.to_le_bytes());
+        float16_wav.extend_from_slice(&2_u16.to_le_bytes());
+        float16_wav.extend_from_slice(&16_u16.to_le_bytes()); // 16-bit float (unsupported)
+        float16_wav.extend_from_slice(b"data");
+        float16_wav.extend_from_slice(&8_u32.to_le_bytes());
+        float16_wav.extend_from_slice(&[0x00, 0x3C, 0x00, 0x3C, 0x00, 0x3C, 0x00, 0x3C]);
+        assert!(
+            decode_any_pcm_wav_and_smpl(&float16_wav).is_err(),
+            "16-bit WAVE_FORMAT_IEEE_FLOAT must not be misdecoded as signed 16-bit PCM"
+        );
+
+        // Breaking input 3: zero-channel fmt header
+        let mut zero_ch_wav = float16_wav.clone();
+        zero_ch_wav[20..22].copy_from_slice(&1_u16.to_le_bytes()); // PCM
+        zero_ch_wav[22..24].copy_from_slice(&0_u16.to_le_bytes()); // 0 channels
+        assert!(
+            decode_any_pcm_wav_and_smpl(&zero_ch_wav).is_err(),
+            "0-channel RIFF WAVE header must be rejected"
+        );
+
+        // Breaking input 4: 32-bit float WAV containing subnormal 1.0e-38_f32 and NaN samples
+        let mut subnormal_wav = Vec::new();
+        subnormal_wav.extend_from_slice(b"RIFF");
+        subnormal_wav.extend_from_slice(&44_u32.to_le_bytes());
+        subnormal_wav.extend_from_slice(b"WAVEfmt ");
+        subnormal_wav.extend_from_slice(&16_u32.to_le_bytes());
+        subnormal_wav.extend_from_slice(&3_u16.to_le_bytes());
+        subnormal_wav.extend_from_slice(&1_u16.to_le_bytes());
+        subnormal_wav.extend_from_slice(&48_000_u32.to_le_bytes());
+        subnormal_wav.extend_from_slice(&192_000_u32.to_le_bytes());
+        subnormal_wav.extend_from_slice(&4_u16.to_le_bytes());
+        subnormal_wav.extend_from_slice(&32_u16.to_le_bytes());
+        subnormal_wav.extend_from_slice(b"data");
+        subnormal_wav.extend_from_slice(&8_u32.to_le_bytes());
+        subnormal_wav.extend_from_slice(&1.0e-38_f32.to_le_bytes());
+        subnormal_wav.extend_from_slice(&0.25_f32.to_le_bytes());
+        let (_, mono, _) = decode_any_pcm_wav_and_smpl(&subnormal_wav).expect("valid 32f WAV");
+        assert_eq!(mono.len(), 2);
+        assert_eq!(
+            mono[0], 0.0,
+            "Subnormal IEEE float sample must flush to 0.0"
+        );
+        assert!((mono[1] - 0.25).abs() < 1.0e-6);
+    }
+
+    #[test]
+    fn dspreset_preflight_and_importer_ignore_commented_out_samples_and_bindings() {
+        let xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<DecentSampler minVersion="1.15.0">
+  <!-- <sample path="Samples/missing_draft.wav" rootNote="60"/> -->
+  <!-- <binding level="nonexistent_level" type="nonexistent_type" parameter="NONEXISTENT_PARAM"/> -->
+  <groups>
+    <group>
+      <sample path="samples/piano_c4.wav" rootNote="60" loNote="60" hiNote="60"/>
+    </group>
+  </groups>
+</DecentSampler>"#;
+        let archive_files = vec![String::from("Samples/Piano_C4.wav")];
+        let (healed_xml, fixes) =
+            preflight_and_heal_dspreset_paths(xml, &archive_files).expect("commented path ignored");
+        assert_eq!(fixes.len(), 1);
+        let vocab = DsEngineVocabulary::default_embedded();
+        let catalog =
+            import_and_validate_dspreset(&healed_xml, &vocab).expect("commented tags ignored");
+        assert_eq!(catalog.zones.len(), 1);
+        assert_eq!(catalog.zones[0].sample_path, "Samples/Piano_C4.wav");
+        assert!(catalog.bindings.is_empty());
     }
 }

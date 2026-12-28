@@ -17,8 +17,7 @@ mod tests {
     use vectracraft_mono::pipeline::PluginId;
     use vectracraft_mono::region_edit::RegionFixAction;
     use vectracraft_mono::reperform::{
-        NoteConsistencyTargetMode, NoteEditPatch, NoteSummaryReport, PitchInterpretationConfig,
-        PitchPlacementMode,
+        NoteConsistencyTargetMode, NoteEditPatch, PitchInterpretationConfig, PitchPlacementMode,
     };
     use vectracraft_mono::studio_catalog::SourceCategory;
     use vectracraft_mono::visualization::FrequencyScale;

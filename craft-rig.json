@@ -122,6 +122,10 @@
     "evaluate_clickwrap_eula_gate("
   ],
   "staged_doorknobs": [],
+  "retired_ui_member_tokens": [
+    ".reconstructed_left",
+    ".reconstructed_right"
+  ],
   "oracle_anchor_files": [
     "STATE.json",
     "docs/MATH_SPEC.md",

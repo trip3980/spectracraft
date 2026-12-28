@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
-//! CraftRig (`craft-rig` `v0.5.0`): Universal Epistemic Convergence Engine, Pluggable Discipline
-//! Compiler, Low-RAM `cgroup v2`/`Shmem` Container Diet, & Streaming Incremental Multi-Manifest Referee.
+//! CraftRig (`craft-rig` `v0.6.0`): Universal Epistemic Convergence Engine, Pluggable Discipline
+//! Compiler, Hardware-Probed GUI Admission Controller, Static GPUI/Tauri Contract Referee,
+//! & Two-Tier Incremental Multi-Manifest Referee.
 
 pub mod brand_migrator;
 pub mod config_and_json;
@@ -9,25 +10,32 @@ pub mod cruncher_and_scheduler;
 pub mod discipline_compiler;
 pub mod lexer_and_tidy;
 pub mod sha256;
+pub mod ui_contract_referee;
 
 #[cfg(test)]
 mod tests {
     use crate::config_and_json::{
-        CraftRigRepoConfig, VerificationGateReceipt, check_release_seal_freshness,
-        compute_per_crate_merkle_digests, evaluate_crate_hardening_progress,
+        CraftRigRepoConfig, SEAL_TIER_FULL_NATIVE, SEAL_TIER_SANDBOX_HEADLESS,
+        VerificationGateReceipt, check_release_seal_freshness,
+        check_release_seal_freshness_with_policy, compute_per_crate_merkle_digests,
+        default_retired_ui_member_tokens, evaluate_crate_hardening_progress,
         inspect_live_fleet_baton, inspect_pending_ingest_bite, load_verification_gate_receipt,
         save_verification_gate_receipt,
     };
     use crate::container_diet::{
-        build_clippy_invocations_for_manifest, detect_orphan_zero_dep_package_lock,
+        ContainerMemoryTelemetry, ManifestAdmissionPlan, build_clippy_invocations_for_manifest,
+        build_headless_clippy_invocations_for_manifest, collect_manifest_rust_source_files,
+        detect_manifest_rust_edition, detect_orphan_zero_dep_package_lock,
         order_manifests_heavy_git_last, package_json_has_zero_npm_deps, parse_cgroup_headroom_mib,
+        plan_manifest_admission,
     };
     use crate::cruncher_and_scheduler::{
         CompileGear, DEFAULT_MARATHON_TARGET_SECS, GreenWitnessInputs, HardCardCruncher,
         HardSubstep, MarathonDirective, PriorityStageInputs, RecoveryDiagnosis, RigStageSummary,
         build_prompt_menu, build_prompt_menu_v04, build_prompt_menu_with_backlog,
         decide_priority_stage, evaluate_marathon_pacing, expected_cost_per_cleared_card,
-        mint_machine_green_witness, optimal_tier_batch_size, validate_breaking_input_card,
+        mint_machine_green_witness, mint_machine_green_witness_v06, optimal_tier_batch_size,
+        validate_breaking_input_card,
     };
     use crate::discipline_compiler::{
         CompiledCorrectionPredicate, DisciplineCartridge, audit_workspace_against_discipline,
@@ -39,6 +47,9 @@ mod tests {
         scan_workspace_dead_code_candidates, verify_ui_doorknobs_balanced,
     };
     use crate::sha256::{merkle_tree_hex, sha256_hex};
+    use crate::ui_contract_referee::{
+        UiContractViolationKind, audit_ui_contracts_and_cross_crate_wiring,
+    };
     use std::collections::{BTreeMap, BTreeSet};
     use std::fs;
     use std::path::PathBuf;
@@ -210,7 +221,7 @@ mod tests {
         fs::write(&target, b"pub fn solve() -> u32 { 0 }\n").expect("seed");
 
         let mut cruncher =
-            HardCardCruncher::new("KINGPIN-07", dir.join("state"), target.clone()).expect("new");
+            HardCardCruncher::new("HARD-CARD-07", dir.join("state"), target.clone()).expect("new");
         cruncher
             .begin_compile_probe(HardSubstep::SubstepAFailingReproTest)
             .expect("probe A");
@@ -268,6 +279,23 @@ mod tests {
                 open_defect_cards: 0,
                 unread_rooms: 0,
             })
+            .is_err()
+        );
+        assert!(
+            mint_machine_green_witness_v06(
+                &GreenWitnessInputs {
+                    tree_merkle_sha256: &tree,
+                    live_oracle_sha256: &oracle,
+                    locked_oracle_sha256: &oracle,
+                    discipline_violations: 0,
+                    missing_enforced_doorknobs: 0,
+                    dead_shim_files: 0,
+                    hard_topology_violations: 0,
+                    open_defect_cards: 0,
+                    unread_rooms: 0,
+                },
+                1,
+            )
             .is_err()
         );
         assert!(
@@ -708,7 +736,10 @@ mod tests {
         let stale_rec = VerificationGateReceipt {
             verified_tree_merkle_sha256: stale_merkle.clone(),
             in_progress_tree_merkle_sha256: stale_merkle,
+            verification_tier: SEAL_TIER_FULL_NATIVE.to_string(),
             completed_gate_steps: vec!["manifest:Cargo.toml".to_string()],
+            headless_clutch_manifests: Vec::new(),
+            deferred_native_gui_manifests: Vec::new(),
             checked_manifests_count: 5,
             cargo_deny_verified: true,
             node_verifiers_count: 4,
@@ -846,20 +877,26 @@ mod tests {
         )
         .unwrap();
 
-        // `src-tauri` has zero `#[test]` items -> exactly 1 `--no-deps` shipping pass (no `--all-targets`!)
         let tauri_inv = build_clippy_invocations_for_manifest(&tmp, "src-tauri/Cargo.toml");
         assert_eq!(tauri_inv.len(), 1);
         assert!(tauri_inv[0].1.contains(&"--no-deps".to_string()));
         assert!(!tauri_inv[0].1.contains(&"--all-targets".to_string()));
 
-        // `apps/vectracraft-gpui` has `#[test]` -> shipping pass + separate `--tests` pass reusing `.rmeta`
+        let tauri_headless =
+            build_headless_clippy_invocations_for_manifest(&tmp, "src-tauri/Cargo.toml");
+        assert_eq!(tauri_headless.len(), 1);
+        assert!(
+            tauri_headless[0]
+                .1
+                .contains(&"--no-default-features".to_string())
+        );
+
         let gpui_inv =
             build_clippy_invocations_for_manifest(&tmp, "apps/vectracraft-gpui/Cargo.toml");
         assert_eq!(gpui_inv.len(), 2);
         assert!(!gpui_inv[0].1.contains(&"--tests".to_string()));
         assert!(gpui_inv[1].1.contains(&"--tests".to_string()));
 
-        // Core `Cargo.toml` -> single `--all-targets` pass
         let core_inv = build_clippy_invocations_for_manifest(&tmp, "Cargo.toml");
         assert_eq!(core_inv.len(), 1);
         assert!(core_inv[0].1.contains(&"--all-targets".to_string()));
@@ -880,11 +917,14 @@ mod tests {
         let partial = VerificationGateReceipt {
             verified_tree_merkle_sha256: String::new(),
             in_progress_tree_merkle_sha256: merkle_a.clone(),
+            verification_tier: SEAL_TIER_SANDBOX_HEADLESS.to_string(),
             completed_gate_steps: vec![
                 "manifest:craft-rig/Cargo.toml".to_string(),
                 "manifest:Cargo.toml".to_string(),
                 "manifest:src-tauri/Cargo.toml".to_string(),
             ],
+            headless_clutch_manifests: vec!["src-tauri/Cargo.toml".to_string()],
+            deferred_native_gui_manifests: Vec::new(),
             checked_manifests_count: 3,
             cargo_deny_verified: false,
             node_verifiers_count: 0,
@@ -892,12 +932,9 @@ mod tests {
         save_verification_gate_receipt(&rec_path, &partial).unwrap();
 
         let loaded = load_verification_gate_receipt(&rec_path).unwrap();
-        // Partial receipt MUST block `ConvergedGreen` while preserving all 3 completed steps at `merkle_a`!
         let status_reason = check_release_seal_freshness(Some(&loaded), &merkle_a, true);
         assert!(status_reason.unwrap().contains("3 step(s) saved at HEAD"));
         assert_eq!(loaded.reusable_steps_for_merkle(&merkle_a).len(), 3);
-
-        // Editing any file (`merkle_b`) automatically drops all stale checkpoints!
         assert!(loaded.reusable_steps_for_merkle(&merkle_b).is_empty());
 
         let _ = fs::remove_dir_all(&tmp);
@@ -942,24 +979,238 @@ mod tests {
     }
 
     #[test]
-    fn v05_prune_disposable_caches_removes_gate_target_and_orphan_lock() {
-        use crate::container_diet::prune_disposable_caches;
-        let tmp = std::env::temp_dir().join(format!("craftrig_v05_prn_{}", std::process::id()));
+    fn v06_ui_contract_referee_catches_gpui_stateful_div_id_return_and_allows_wrapped_child() {
+        let mut files = BTreeMap::new();
+        files.insert(
+            "apps/vectracraft-gpui/src/volume_v_spokes.rs".to_string(),
+            scan_rust_source_balanced(
+                r#"
+                pub fn broken_card() -> gpui::Div {
+                    div().id("first-launch-vcsal-clickwrap-card").flex()
+                }
+                pub fn broken_via_local() -> Div {
+                    let card = div().id("local-id");
+                    card
+                }
+                pub fn clean_wrapped_card() -> gpui::Div {
+                    div().size_full().child(div().id("first-launch-vcsal-clickwrap-card"))
+                }
+                "#,
+            ),
+        );
+
+        let rep =
+            audit_ui_contracts_and_cross_crate_wiring(&files, "apps/vectracraft-gpui/src", &[]);
+        assert_eq!(rep.violations.len(), 2);
+        assert!(rep.violations.iter().any(|v| {
+            v.kind == UiContractViolationKind::GpuiStatefulDivReturnMismatch
+                && v.subject == "broken_card"
+        }));
+        assert!(rep.violations.iter().any(|v| {
+            v.kind == UiContractViolationKind::GpuiStatefulDivReturnMismatch
+                && v.subject == "broken_via_local"
+        }));
+    }
+
+    #[test]
+    fn v06_ui_contract_referee_catches_retired_tokens_missing_struct_fields_and_broken_imports() {
+        let mut files = BTreeMap::new();
+        files.insert(
+            "crates/vc-codec/src/lib.rs".to_string(),
+            scan_rust_source_balanced(
+                r#"
+                pub struct SplicedStereoChunk<'a> {
+                    pub frame_offset: usize,
+                    pub frames: usize,
+                    pub band_left: &'a [Vec<f32>],
+                    pub band_right: &'a [Vec<f32>],
+                }
+                pub mod nested_mod {
+                    pub struct NestedItem;
+                }
+                pub fn active_decoder() {}
+                "#,
+            ),
+        );
+        files.insert(
+            "apps/vectracraft-gpui/src/volume_v_intent_spokes.rs".to_string(),
+            scan_rust_source_balanced(
+                r#"
+                use vc_codec::{nested_mod::{self, NestedItem}, SplicedStereoChunk, ghost_deleted_fn};
+                pub fn audition(chunk: &vc_codec::SplicedStereoChunk<'_>) -> usize {
+                    let _bad = chunk.non_existent_band_field;
+                    let _old = chunk.reconstructed_left;
+                    chunk.frames
+                }
+                "#,
+            ),
+        );
+
+        let rep = audit_ui_contracts_and_cross_crate_wiring(
+            &files,
+            "apps/vectracraft-gpui/src",
+            &default_retired_ui_member_tokens(),
+        );
+        assert_eq!(rep.violations.len(), 4);
+        assert!(
+            !rep.violations
+                .iter()
+                .any(|v| v.subject.contains("nested_mod"))
+        );
+        assert!(rep.violations.iter().any(|v| {
+            v.kind == UiContractViolationKind::BrokenCrossCrateSymbolImport
+                && v.subject == "vc_codec::ghost_deleted_fn"
+        }));
+        assert!(rep.violations.iter().any(|v| {
+            v.kind == UiContractViolationKind::RetiredOrUnknownStructFieldAccess
+                && v.subject == "chunk.non_existent_band_field"
+        }));
+        assert!(rep.violations.iter().any(|v| {
+            v.kind == UiContractViolationKind::RetiredOrUnknownStructFieldAccess
+                && v.subject == ".reconstructed_left"
+        }));
+    }
+
+    #[test]
+    fn v06_hardware_admission_controller_routes_4gib_sandbox_vs_16gib_host_and_ci() {
+        let tmp = std::env::temp_dir().join(format!("craftrig_v06_adm_{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
-        let gate_target = tmp.join("gate-target");
-        fs::create_dir_all(&gate_target).unwrap();
+        fs::create_dir_all(tmp.join("src-tauri")).unwrap();
+        fs::create_dir_all(tmp.join("apps/vectracraft-gpui")).unwrap();
+
         fs::write(
-            tmp.join("package.json"),
-            r#"{"name":"vectracraft","scripts":{"verify":"node a.mjs"}}"#,
+            tmp.join("src-tauri/Cargo.toml"),
+            "[package]\nname = \"vc-tauri\"\nedition = \"2024\"\n[features]\ndefault = [\"tauri-native\"]\ntauri-native = [\"dep:tauri\", \"dep:tauri-build\"]\n[dependencies]\ntauri = { version = \"2\", optional = true }\n[build-dependencies]\ntauri-build = { version = \"2\", optional = true }\n",
         )
         .unwrap();
-        fs::write(tmp.join("package-lock.json"), r#"{"lockfileVersion":3}"#).unwrap();
+        fs::write(
+            tmp.join("apps/vectracraft-gpui/Cargo.toml"),
+            "[package]\nname = \"vectracraft-gpui\"\nedition = \"2024\"\n[dependencies]\ngpui = { git = \"https://github.com/zed-industries/zed\", package = \"gpui\" }\n",
+        )
+        .unwrap();
 
-        let rep = prune_disposable_caches(&tmp, &gate_target, false, true);
-        assert!(rep.removed_gate_target);
-        assert!(rep.removed_orphan_package_lock);
-        assert!(!gate_target.exists());
-        assert!(!tmp.join("package-lock.json").exists());
+        let sandbox_4g = ContainerMemoryTelemetry {
+            total_mib: 4096.0,
+            proc_avail_mib: 2200.0,
+            shmem_mib: 850.0,
+            cgroup_headroom_mib: Some(2200.0),
+            effective_avail_mib: 2200.0,
+        };
+        let host_16g = ContainerMemoryTelemetry {
+            total_mib: 16384.0,
+            proc_avail_mib: 11000.0,
+            shmem_mib: 120.0,
+            cgroup_headroom_mib: None,
+            effective_avail_mib: 11000.0,
+        };
+
+        assert_eq!(
+            plan_manifest_admission(&tmp, "Cargo.toml", sandbox_4g, false, false),
+            ManifestAdmissionPlan::FullNativeAllTargets
+        );
+        assert!(matches!(
+            plan_manifest_admission(&tmp, "src-tauri/Cargo.toml", sandbox_4g, false, false),
+            ManifestAdmissionPlan::HeadlessCargoNoDefaultFeatures { .. }
+        ));
+        assert!(matches!(
+            plan_manifest_admission(
+                &tmp,
+                "apps/vectracraft-gpui/Cargo.toml",
+                sandbox_4g,
+                false,
+                false
+            ),
+            ManifestAdmissionPlan::SandboxDeferredDirectRustfmtAndContractOnly { .. }
+        ));
+        assert_eq!(
+            plan_manifest_admission(
+                &tmp,
+                "apps/vectracraft-gpui/Cargo.toml",
+                host_16g,
+                true,
+                false
+            ),
+            ManifestAdmissionPlan::FullNativeGuiShell
+        );
+        assert_eq!(
+            plan_manifest_admission(
+                &tmp,
+                "apps/vectracraft-gpui/Cargo.toml",
+                sandbox_4g,
+                false,
+                true
+            ),
+            ManifestAdmissionPlan::FullNativeGuiShell
+        );
+
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn v06_direct_rustfmt_collector_finds_sources_without_invoking_cargo_metadata() {
+        let tmp = std::env::temp_dir().join(format!("craftrig_v06_fmt_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        fs::create_dir_all(tmp.join("apps/vectracraft-gpui/src")).unwrap();
+        fs::write(
+            tmp.join("apps/vectracraft-gpui/Cargo.toml"),
+            "[package]\nname = \"gpui-app\"\nedition = \"2024\"\n",
+        )
+        .unwrap();
+        fs::write(tmp.join("apps/vectracraft-gpui/build.rs"), "fn main() {}\n").unwrap();
+        fs::write(
+            tmp.join("apps/vectracraft-gpui/src/main.rs"),
+            "fn main() {}\n",
+        )
+        .unwrap();
+
+        assert_eq!(
+            detect_manifest_rust_edition(&tmp, "apps/vectracraft-gpui/Cargo.toml"),
+            "2024"
+        );
+        let collected =
+            collect_manifest_rust_source_files(&tmp, "apps/vectracraft-gpui/Cargo.toml");
+        assert_eq!(collected.len(), 2);
+
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn v06_two_tier_receipt_seals_sandbox_tier_and_enforces_full_native_when_required() {
+        let tmp = std::env::temp_dir().join(format!("craftrig_v06_tier_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        fs::create_dir_all(&tmp).unwrap();
+        let rec_path = tmp.join("VERIFICATION_GATE_RECEIPT.json");
+        let merkle = sha256_hex(b"head_commit_v06");
+
+        let sandbox_rec = VerificationGateReceipt {
+            verified_tree_merkle_sha256: merkle.clone(),
+            in_progress_tree_merkle_sha256: merkle.clone(),
+            verification_tier: SEAL_TIER_SANDBOX_HEADLESS.to_string(),
+            completed_gate_steps: vec![
+                "manifest:Cargo.toml".to_string(),
+                "manifest:src-tauri/Cargo.toml".to_string(),
+                "manifest:apps/vectracraft-gpui/Cargo.toml".to_string(),
+            ],
+            headless_clutch_manifests: vec!["src-tauri/Cargo.toml".to_string()],
+            deferred_native_gui_manifests: vec!["apps/vectracraft-gpui/Cargo.toml".to_string()],
+            checked_manifests_count: 3,
+            cargo_deny_verified: true,
+            node_verifiers_count: 4,
+        };
+        save_verification_gate_receipt(&rec_path, &sandbox_rec).unwrap();
+        let loaded = load_verification_gate_receipt(&rec_path).unwrap();
+
+        // Inside 4 GiB sandbox (`require_full_native = false`), sandbox seal is valid at HEAD!
+        assert_eq!(
+            check_release_seal_freshness_with_policy(Some(&loaded), &merkle, true, false),
+            None
+        );
+        // Under `--require-full-native` (`16 GiB` CI), deferred/headless GUI steps must run natively!
+        assert!(
+            check_release_seal_freshness_with_policy(Some(&loaded), &merkle, true, true).is_some()
+        );
+        let reusable_for_ci = loaded.reusable_steps_for_merkle_with_policy(&merkle, true);
+        assert_eq!(reusable_for_ci, vec!["manifest:Cargo.toml".to_string()]);
 
         let _ = fs::remove_dir_all(&tmp);
     }

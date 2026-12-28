@@ -1,34 +1,40 @@
 #![forbid(unsafe_code)]
-//! CraftRig v0.5 Cross-Platform CLI (`cargo run --manifest-path craft-rig/Cargo.toml -- <cmd>`).
+//! CraftRig v0.6 Cross-Platform CLI (`cargo run --manifest-path craft-rig/Cargo.toml -- <cmd>`).
 //!
-//! Upgrades `v0.4` with five container-diet & anti-timeout breakthroughs:
-//! 1. Live unbuffered `Command::status()` (`Stdio::inherit()`) streaming with flushed wall-clock,
-//!    `cgroup v2`, and `Shmem` telemetry (zero silent 10-minute pipe buffers).
-//! 2. Heavy-Git-last manifest ordering (`craft-rig` -> core/research -> `src-tauri` -> `gpui` last)
-//!    with smart GUI `--no-deps` target selection avoiding `--all-targets` double builds.
-//! 3. Incremental per-step checkpointing in `craft-rig/VERIFICATION_GATE_RECEIPT.json` (`v2`) keyed
-//!    to the combined source + manifest + lockfile + `deny.toml` + verifier Merkle SHA-256.
-//! 4. Post-GPUI `$CARGO_HOME/git/db` (`1.1 GiB`) and `$CARGO_HOME/registry/cache` purge.
-//! 5. `prune-caches [--fix-lockfiles] [--purge-git-db]` and orphan zero-dep `package-lock.json` detection.
+//! Upgrades `v0.5` with five hardware-admission & UI-contract breakthroughs:
+//! 1. Hardware-probed `ManifestAdmissionPlan` (`FullNativeAllTargets`, `FullNativeGuiShell`,
+//!    `HeadlessCargoNoDefaultFeatures` for `src-tauri`, and `SandboxDeferredDirectRustfmtAndContractOnly`
+//!    for `apps/vectracraft-gpui` inside `< 6 GiB` containers).
+//! 2. Direct `rustfmt --edition 2024 --check` source formatting check on deferred heavy Git-GUI
+//!    manifests—completely avoiding `cargo metadata` and Cargo `#11393`'s `1.1 GiB` Zed Git clone!
+//! 3. Built-in `ui_contract_referee` (`audit-ui-contracts` + automatic enforcement in `status`
+//!    and `verify-green`) catching GPUI `Stateful<Div>` return mismatches, retired field tokens,
+//!    unknown cross-crate struct fields, and broken `vc_*` symbol imports in `< 50 ms`.
+//! 4. Two-tier `VERIFICATION_GATE_RECEIPT.json` (`v3`) distinguishing `SANDBOX_HEADLESS_AND_CONTRACT_SEAL`
+//!    from `FULL_NATIVE_HOST_SEAL` (`--require-full-native` on `16 GiB` GitHub Actions CI).
+//! 5. Live unbuffered `Command::status()` streaming with `cgroup v2` and `Shmem` telemetry.
 
 use craft_rig::brand_migrator::{
     BrandMigrationPlan, execute_brand_migration, reseal_workspace_hash_chains,
 };
 use craft_rig::config_and_json::{
-    CraftRigRepoConfig, LiveBatonSnapshot, VerificationGateReceipt, check_release_seal_freshness,
+    CraftRigRepoConfig, LiveBatonSnapshot, SEAL_TIER_FULL_NATIVE, SEAL_TIER_SANDBOX_HEADLESS,
+    VerificationGateReceipt, check_release_seal_freshness_with_policy,
     compute_per_crate_merkle_digests, evaluate_crate_hardening_progress, inspect_live_fleet_baton,
     inspect_pending_ingest_bite, load_crate_hardening_ledger, load_verification_gate_receipt,
     save_crate_hardening_ledger, save_verification_gate_receipt, set_baton_clean_baseline_verified,
 };
 use craft_rig::container_diet::{
-    build_clippy_invocations_for_manifest, detect_orphan_zero_dep_package_lock,
-    is_heavy_git_ui_manifest, order_manifests_heavy_git_last, prune_disposable_caches,
-    read_linux_memory_and_cgroup_headroom,
+    ManifestAdmissionPlan, build_clippy_invocations_for_manifest,
+    build_headless_clippy_invocations_for_manifest, collect_manifest_rust_source_files,
+    detect_manifest_rust_edition, detect_orphan_zero_dep_package_lock,
+    host_has_native_webkit2gtk_dev, is_heavy_git_ui_manifest, order_manifests_heavy_git_last,
+    plan_manifest_admission, prune_disposable_caches, read_linux_memory_and_cgroup_headroom,
 };
 use craft_rig::cruncher_and_scheduler::{
     DEFAULT_MARATHON_TARGET_SECS, GreenWitnessInputs, MarathonDirective, PriorityStageInputs,
     RigStageSummary, build_prompt_menu_v04, decide_priority_stage, evaluate_marathon_pacing,
-    mint_machine_green_witness, optimal_tier_batch_size,
+    mint_machine_green_witness_v06, optimal_tier_batch_size,
 };
 use craft_rig::discipline_compiler::{
     audit_workspace_against_discipline, discover_discipline_archaeology,
@@ -38,6 +44,9 @@ use craft_rig::lexer_and_tidy::{
     scan_workspace_dead_code_candidates, verify_ui_doorknobs_balanced,
 };
 use craft_rig::sha256::{merkle_tree_hex, sha256_hex};
+use craft_rig::ui_contract_referee::{
+    UiContractAuditReport, audit_ui_contracts_and_cross_crate_wiring,
+};
 use std::collections::{BTreeMap, BTreeSet};
 use std::env;
 use std::fs;
@@ -223,11 +232,48 @@ fn run_streaming_subprocess_gate(
     Ok(())
 }
 
+/// Runs `rustfmt --edition <ed> --check` directly on `.rs` files under `manifest_rel`,
+/// bypassing `cargo fmt` / `cargo metadata` so Cargo `#11393` never clones `1.1 GiB` Git repos!
+fn run_direct_rustfmt_on_manifest_sources(
+    repo_root: &Path,
+    manifest_rel: &str,
+) -> Result<(), String> {
+    let files = collect_manifest_rust_source_files(repo_root, manifest_rel);
+    if files.is_empty() {
+        return Ok(());
+    }
+    let edition = detect_manifest_rust_edition(repo_root, manifest_rel);
+    for (chunk_idx, chunk) in files.chunks(48).enumerate() {
+        let mut args = vec![
+            "--edition".to_string(),
+            edition.to_string(),
+            "--check".to_string(),
+        ];
+        for full_p in chunk {
+            let rel = full_p.strip_prefix(repo_root).unwrap_or(full_p);
+            args.push(rel.to_string_lossy().replace('\\', "/"));
+        }
+        run_streaming_subprocess_gate(
+            repo_root,
+            &format!(
+                "direct-rustfmt-no-cargo-metadata ({manifest_rel}, batch #{})",
+                chunk_idx + 1
+            ),
+            "rustfmt",
+            &args,
+            None,
+        )?;
+    }
+    Ok(())
+}
+
 struct GateRunOptions<'a> {
     seal_merkle: &'a str,
     receipt_path: &'a Path,
     force_fresh: bool,
     only_step_filter: Option<&'a str>,
+    require_full_native: bool,
+    ui_contract_rep: &'a UiContractAuditReport,
 }
 
 fn record_step_checkpoint(
@@ -238,6 +284,13 @@ fn record_step_checkpoint(
     if !rec.completed_gate_steps.iter().any(|s| s == step_id) {
         rec.completed_gate_steps.push(step_id.to_string());
     }
+    rec.verification_tier = if rec.deferred_native_gui_manifests.is_empty()
+        && rec.headless_clutch_manifests.is_empty()
+    {
+        SEAL_TIER_FULL_NATIVE.to_string()
+    } else {
+        SEAL_TIER_SANDBOX_HEADLESS.to_string()
+    };
     save_verification_gate_receipt(receipt_path, rec)
 }
 
@@ -247,7 +300,6 @@ fn execute_full_compile_and_ci_gates(
     opts: &GateRunOptions<'_>,
 ) -> Result<VerificationGateReceipt, String> {
     let gate_target = gate_scratch_target_dir();
-    // Sweep stale build scratch and `.crate` download tarballs up front (keeping `git/db` intact!).
     let _ = prune_disposable_caches(repo_root, &gate_target, false, false);
 
     let prior = if opts.force_fresh {
@@ -257,7 +309,9 @@ fn execute_full_compile_and_ci_gates(
     };
     let reusable: BTreeSet<String> = prior
         .as_ref()
-        .map(|r| r.reusable_steps_for_merkle(opts.seal_merkle))
+        .map(|r| {
+            r.reusable_steps_for_merkle_with_policy(opts.seal_merkle, opts.require_full_native)
+        })
         .unwrap_or_default()
         .into_iter()
         .collect();
@@ -265,7 +319,32 @@ fn execute_full_compile_and_ci_gates(
     let mut rec = VerificationGateReceipt {
         verified_tree_merkle_sha256: String::new(),
         in_progress_tree_merkle_sha256: opts.seal_merkle.to_string(),
+        verification_tier: SEAL_TIER_FULL_NATIVE.to_string(),
         completed_gate_steps: reusable.iter().cloned().collect(),
+        headless_clutch_manifests: if opts.require_full_native {
+            Vec::new()
+        } else {
+            prior
+                .as_ref()
+                .filter(|r| {
+                    r.in_progress_tree_merkle_sha256 == opts.seal_merkle
+                        || r.verified_tree_merkle_sha256 == opts.seal_merkle
+                })
+                .map(|r| r.headless_clutch_manifests.clone())
+                .unwrap_or_default()
+        },
+        deferred_native_gui_manifests: if opts.require_full_native {
+            Vec::new()
+        } else {
+            prior
+                .as_ref()
+                .filter(|r| {
+                    r.in_progress_tree_merkle_sha256 == opts.seal_merkle
+                        || r.verified_tree_merkle_sha256 == opts.seal_merkle
+                })
+                .map(|r| r.deferred_native_gui_manifests.clone())
+                .unwrap_or_default()
+        },
         checked_manifests_count: 0,
         cargo_deny_verified: false,
         node_verifiers_count: 0,
@@ -273,6 +352,7 @@ fn execute_full_compile_and_ci_gates(
 
     let ordered_manifests =
         order_manifests_heavy_git_last(repo_root, &cfg.required_compile_manifests);
+    let webkit_ready = host_has_native_webkit2gtk_dev();
     let mut checked_manifests = 0_usize;
     let mut ran_heavy_git_manifest = false;
 
@@ -295,50 +375,128 @@ fn execute_full_compile_and_ci_gates(
             continue;
         }
 
-        let fmt_args = vec![
-            "fmt".to_string(),
-            "--manifest-path".to_string(),
-            manifest_rel.clone(),
-            "--all".to_string(),
-            "--".to_string(),
-            "--check".to_string(),
-        ];
-        run_streaming_subprocess_gate(
+        let live_mem = read_linux_memory_and_cgroup_headroom();
+        let admission = plan_manifest_admission(
             repo_root,
-            &format!("rustfmt ({manifest_rel})"),
-            "cargo",
-            &fmt_args,
-            None,
-        )?;
+            manifest_rel,
+            live_mem,
+            webkit_ready,
+            opts.require_full_native,
+        );
 
-        let invocations = build_clippy_invocations_for_manifest(repo_root, manifest_rel);
-        let mut step_result = Ok(());
-        for (label, clippy_args) in &invocations {
-            if let Err(err) = run_streaming_subprocess_gate(
-                repo_root,
-                label,
-                "cargo",
-                clippy_args,
-                Some(&gate_target),
-            ) {
-                step_result = Err(err);
-                break;
+        match admission {
+            ManifestAdmissionPlan::FullNativeAllTargets
+            | ManifestAdmissionPlan::FullNativeGuiShell => {
+                println!("  [ADMISSION: FULL-NATIVE] {manifest_rel}");
+                let fmt_args = vec![
+                    "fmt".to_string(),
+                    "--manifest-path".to_string(),
+                    manifest_rel.clone(),
+                    "--all".to_string(),
+                    "--".to_string(),
+                    "--check".to_string(),
+                ];
+                run_streaming_subprocess_gate(
+                    repo_root,
+                    &format!("rustfmt ({manifest_rel})"),
+                    "cargo",
+                    &fmt_args,
+                    None,
+                )?;
+
+                let invocations = build_clippy_invocations_for_manifest(repo_root, manifest_rel);
+                let mut step_result = Ok(());
+                for (label, clippy_args) in &invocations {
+                    if let Err(err) = run_streaming_subprocess_gate(
+                        repo_root,
+                        label,
+                        "cargo",
+                        clippy_args,
+                        Some(&gate_target),
+                    ) {
+                        step_result = Err(err);
+                        break;
+                    }
+                }
+                if is_heavy_git_ui_manifest(repo_root, manifest_rel) {
+                    ran_heavy_git_manifest = true;
+                }
+                let _ = prune_disposable_caches(repo_root, &gate_target, false, false);
+                step_result?;
+                rec.headless_clutch_manifests.retain(|m| m != manifest_rel);
+                rec.deferred_native_gui_manifests
+                    .retain(|m| m != manifest_rel);
+            }
+            ManifestAdmissionPlan::HeadlessCargoNoDefaultFeatures { reason } => {
+                println!(
+                    "  [ADMISSION: HEADLESS-TAURI-CLUTCH] {manifest_rel} ({reason}) -> `--no-default-features --no-deps` (`0 MiB` WebKit)"
+                );
+                let fmt_args = vec![
+                    "fmt".to_string(),
+                    "--manifest-path".to_string(),
+                    manifest_rel.clone(),
+                    "--all".to_string(),
+                    "--".to_string(),
+                    "--check".to_string(),
+                ];
+                run_streaming_subprocess_gate(
+                    repo_root,
+                    &format!("rustfmt ({manifest_rel})"),
+                    "cargo",
+                    &fmt_args,
+                    None,
+                )?;
+
+                let invocations =
+                    build_headless_clippy_invocations_for_manifest(repo_root, manifest_rel);
+                let mut step_result = Ok(());
+                for (label, clippy_args) in &invocations {
+                    if let Err(err) = run_streaming_subprocess_gate(
+                        repo_root,
+                        label,
+                        "cargo",
+                        clippy_args,
+                        Some(&gate_target),
+                    ) {
+                        step_result = Err(err);
+                        break;
+                    }
+                }
+                let _ = prune_disposable_caches(repo_root, &gate_target, false, false);
+                step_result?;
+                if !rec.headless_clutch_manifests.contains(manifest_rel) {
+                    rec.headless_clutch_manifests.push(manifest_rel.clone());
+                }
+            }
+            ManifestAdmissionPlan::SandboxDeferredDirectRustfmtAndContractOnly { reason } => {
+                println!(
+                    "  [ADMISSION: SANDBOX-DIRECT-RUSTFMT-AND-UI-REFEREE] {manifest_rel} ({reason})"
+                );
+                run_direct_rustfmt_on_manifest_sources(repo_root, manifest_rel)?;
+
+                let pkg_prefix = Path::new(manifest_rel)
+                    .parent()
+                    .map(|p| p.to_string_lossy().replace('\\', "/"))
+                    .unwrap_or_default();
+                let prefix_violations = opts.ui_contract_rep.violations_for_prefix(&pkg_prefix);
+                if prefix_violations > 0 {
+                    return Err(format!(
+                        "{manifest_rel} failed static UI Contract Referee with {prefix_violations} violation(s)"
+                    ));
+                }
+                println!(
+                    "  [GATE PASS]  ui-contract-referee ({manifest_rel}) (0 violations, 0 MiB git clone; native GUI linking enforced on >=6 GiB host / 16 GiB CI)"
+                );
+                if !rec.deferred_native_gui_manifests.contains(manifest_rel) {
+                    rec.deferred_native_gui_manifests.push(manifest_rel.clone());
+                }
             }
         }
-
-        let is_heavy_git = is_heavy_git_ui_manifest(repo_root, manifest_rel);
-        if is_heavy_git {
-            ran_heavy_git_manifest = true;
-        }
-        // Always wipe `/tmp/craftrig-gate-target` + `.crate` tarballs after each manifest!
-        let _ = prune_disposable_caches(repo_root, &gate_target, false, false);
-        step_result?;
 
         rec.checked_manifests_count = checked_manifests;
         record_step_checkpoint(opts.receipt_path, &mut rec, &step_id)?;
     }
 
-    // Reclaim the 1.1 GiB bare Zed `git/db` packfile once all heavy-git manifests have completed!
     if ran_heavy_git_manifest {
         let purge_rep = prune_disposable_caches(repo_root, &gate_target, true, false);
         if purge_rep.removed_git_db {
@@ -475,8 +633,14 @@ fn execute_full_compile_and_ci_gates(
     rec.checked_manifests_count = checked_manifests;
     rec.cargo_deny_verified = cargo_deny_verified;
     rec.node_verifiers_count = node_count;
+    rec.verification_tier = if rec.deferred_native_gui_manifests.is_empty()
+        && rec.headless_clutch_manifests.is_empty()
+    {
+        SEAL_TIER_FULL_NATIVE.to_string()
+    } else {
+        SEAL_TIER_SANDBOX_HEADLESS.to_string()
+    };
 
-    // Only seal `verified_tree_merkle_sha256` when the complete unfiltered suite passed!
     if opts.only_step_filter.is_none() {
         rec.verified_tree_merkle_sha256 = opts.seal_merkle.to_string();
         save_verification_gate_receipt(opts.receipt_path, &rec)?;
@@ -538,12 +702,12 @@ fn print_marathon_banner_and_menu(
         }
         MarathonDirective::YieldConvergedGreen { elapsed_secs } => {
             println!(
-                "MARATHON PACING  : YIELD_CONVERGED_GREEN (all active queues & multi-manifest compile seal verified at HEAD after {}m {:02}s)",
+                "MARATHON PACING  : YIELD_CONVERGED_GREEN (all active queues & hardware-admitted compile/contract seal verified at HEAD after {}m {:02}s)",
                 elapsed_secs / 60,
                 elapsed_secs % 60
             );
             println!(
-                "AGENT DIRECTIVE  : Verified release seal matches HEAD! Present single-stage Menu [1]..[4] to the user."
+                "AGENT DIRECTIVE  : Verified release seal matches HEAD! If < 35m elapsed and >= 1800 MiB RAM available, chain straight into Slot [2] Deep Crate Hardening!"
             );
         }
     }
@@ -570,6 +734,8 @@ fn main() -> ExitCode {
     let args: Vec<String> = env::args().collect();
     let cmd = args.get(1).map(String::as_str).unwrap_or("status");
     let target_secs = parse_target_secs(&args);
+    let require_full_native = args.iter().any(|a| a == "--require-full-native")
+        || env::var("CRAFTRIG_REQUIRE_FULL_NATIVE").ok().as_deref() == Some("1");
     let repo_root = env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
 
     if cmd == "prune-caches" {
@@ -579,7 +745,7 @@ fn main() -> ExitCode {
             prune_disposable_caches(&repo_root, &gate_scratch_target_dir(), purge_git, fix_locks);
         let mem = read_linux_memory_and_cgroup_headroom();
         println!(
-            "CRAFT-RIG v0.5 CACHE DIET COMPLETE: gate_target_removed={} | registry_cache_removed={} | git_db_removed={} | orphan_package_lock_removed={} | MemAvail={:.0}/{:.0} MiB (Shmem={:.0} MiB)",
+            "CRAFT-RIG v0.6 CACHE DIET COMPLETE: gate_target_removed={} | registry_cache_removed={} | git_db_removed={} | orphan_package_lock_removed={} | MemAvail={:.0}/{:.0} MiB (Shmem={:.0} MiB)",
             rep.removed_gate_target,
             rep.removed_registry_cache,
             rep.removed_git_db,
@@ -617,7 +783,7 @@ fn main() -> ExitCode {
                 println!(
                     "========================================================================"
                 );
-                println!("CRAFT-RIG v0.5 ATOMIC BRAND & CRYPTOGRAPHIC HASH-CHAIN MIGRATION GREEN!");
+                println!("CRAFT-RIG v0.6 ATOMIC BRAND & CRYPTOGRAPHIC HASH-CHAIN MIGRATION GREEN!");
                 println!(
                     "  moved_paths={} | rewritten_files={} | governance_files={} | resorted_lockfiles={}",
                     rec.moved_paths,
@@ -655,7 +821,7 @@ fn main() -> ExitCode {
         match reseal_workspace_hash_chains(&repo_root, mono_dir, &baseline_rel, "STATE.json") {
             Ok((sm_cnt, st_cnt)) => {
                 println!(
-                    "CRAFT-RIG v0.5 RESEAL-HASHES GREEN: SOURCE-SHA256.json entries={sm_cnt} | STATE.json hashes={st_cnt}"
+                    "CRAFT-RIG v0.6 RESEAL-HASHES GREEN: SOURCE-SHA256.json entries={sm_cnt} | STATE.json hashes={st_cnt}"
                 );
                 return ExitCode::SUCCESS;
             }
@@ -669,7 +835,7 @@ fn main() -> ExitCode {
     if cmd == "session-start" {
         let started = reset_session_clock();
         println!(
-            "CRAFT-RIG v0.5 MARATHON CLOCK STARTED at epoch={started} (target duty cycle = {} minutes; do NOT yield early before {}m unless ConvergedGreen!)",
+            "CRAFT-RIG v0.6 MARATHON CLOCK STARTED at epoch={started} (target duty cycle = {} minutes; do NOT yield early before {}m unless ConvergedGreen!)",
             target_secs / 60,
             target_secs / 60
         );
@@ -773,7 +939,7 @@ fn main() -> ExitCode {
             &ledger,
         );
         println!(
-            "CRAFT-RIG v0.5 CRATE HARDENING RECORDED: `{target_crate}` -> {} ({done}/{total} crates hardened at HEAD; next={:?})",
+            "CRAFT-RIG v0.6 CRATE HARDENING RECORDED: `{target_crate}` -> {} ({done}/{total} crates hardened at HEAD; next={:?})",
             &crate_sha[..16],
             next_c
         );
@@ -805,6 +971,12 @@ fn main() -> ExitCode {
             .forbidden_file_hits
             .push(("package-lock.json".to_string(), orphan_lock_msg));
     }
+
+    let ui_contract_rep = audit_ui_contracts_and_cross_crate_wiring(
+        &scanned_only,
+        &cfg.ui_src_dir,
+        &cfg.retired_ui_member_tokens,
+    );
 
     let staged_set: BTreeSet<String> = cfg
         .staged_doorknobs
@@ -847,20 +1019,23 @@ fn main() -> ExitCode {
     let tree_merkle = merkle_tree_hex(&file_digests);
     let seal_merkle = build_combined_seal_merkle(&repo_root, &cfg, &file_digests);
     let existing_receipt = load_verification_gate_receipt(&gate_receipt_path);
-    let unverified_seal_reason = check_release_seal_freshness(
+    let unverified_seal_reason = check_release_seal_freshness_with_policy(
         existing_receipt.as_ref(),
         &seal_merkle,
         baton_snap.clean_baseline_green_gate_verified,
+        require_full_native,
     );
 
     let mem_tel = read_linux_memory_and_cgroup_headroom();
     let elapsed_secs = read_or_init_elapsed_secs();
     let hard_web_violations =
         spoke_rep.hard_ceiling_violations.len() + spoke_rep.sideways_spoke_imports.len();
+    let total_discipline_and_contract_violations =
+        discipline_rep.total_violations() + ui_contract_rep.violations.len();
 
     let priority_stage = decide_priority_stage(&PriorityStageInputs {
         active_interrupt,
-        discipline_violations: discipline_rep.total_violations(),
+        discipline_violations: total_discipline_and_contract_violations,
         pending_doorknobs: doorknob_res.pending_staged_tokens.len(),
         hard_web_violations,
         unread_rooms: baton_snap.unread_400_line_rooms,
@@ -891,6 +1066,25 @@ fn main() -> ExitCode {
                 "CRAFT-RIG BATCH SCHEDULE (MemTotal={:.0} MiB, EffectiveAvail={:.0} MiB, Shmem={:.0} MiB): Easy={b_e} ({c_e:.1}s/card) | Medium={b_m} ({c_m:.1}s/card) | Hard={b_h} ({c_h:.1}s/card, singleton locked)",
                 mem_tel.total_mib, mem_tel.effective_avail_mib, mem_tel.shmem_mib
             );
+            ExitCode::SUCCESS
+        }
+        "audit-ui-contracts" => {
+            println!(
+                "CRAFT-RIG v0.6 UI CONTRACT & CROSS-CRATE REFEREE: scanned_ui_files={} | indexed_crates={} | indexed_pub_structs={} | violations={}",
+                ui_contract_rep.scanned_ui_files,
+                ui_contract_rep.indexed_crates,
+                ui_contract_rep.indexed_public_structs,
+                ui_contract_rep.violations.len()
+            );
+            for v in &ui_contract_rep.violations {
+                eprintln!(
+                    "  [{:?}] {} (`{}`): {}",
+                    v.kind, v.file_path, v.subject, v.detail
+                );
+            }
+            if !ui_contract_rep.violations.is_empty() {
+                return ExitCode::from(1);
+            }
             ExitCode::SUCCESS
         }
         "audit-discipline" => {
@@ -940,7 +1134,7 @@ fn main() -> ExitCode {
         }
         "audit-tidy" => {
             println!(
-                "CRAFT-RIG v0.5 TIDY & ANTI-WEB REPORT ({}): {} .rs files ({total_lines} lines)",
+                "CRAFT-RIG v0.6 TIDY & ANTI-WEB REPORT ({}): {} .rs files ({total_lines} lines)",
                 cfg.project_name,
                 scanned_only.len()
             );
@@ -1004,27 +1198,39 @@ fn main() -> ExitCode {
                 + baton_snap.open_medium
                 + baton_snap.next_hard_card.as_ref().map_or(0, |(_, n)| *n);
 
-            let witness = match mint_machine_green_witness(&GreenWitnessInputs {
-                tree_merkle_sha256: &tree_merkle,
-                live_oracle_sha256: &live_oracle,
-                locked_oracle_sha256: &live_oracle,
-                discipline_violations: discipline_rep.total_violations(),
-                missing_enforced_doorknobs: doorknob_res.missing_enforced_tokens.len(),
-                dead_shim_files: doorknob_res.dead_code_shim_files.len(),
-                hard_topology_violations: hard_web_violations,
-                open_defect_cards: open_total,
-                unread_rooms: baton_snap.unread_400_line_rooms,
-            }) {
+            for v in &ui_contract_rep.violations {
+                eprintln!(
+                    "  [UI_CONTRACT_VIOLATION {:?}] {} (`{}`): {}",
+                    v.kind, v.file_path, v.subject, v.detail
+                );
+            }
+
+            let witness = match mint_machine_green_witness_v06(
+                &GreenWitnessInputs {
+                    tree_merkle_sha256: &tree_merkle,
+                    live_oracle_sha256: &live_oracle,
+                    locked_oracle_sha256: &live_oracle,
+                    discipline_violations: discipline_rep.total_violations(),
+                    missing_enforced_doorknobs: doorknob_res.missing_enforced_tokens.len(),
+                    dead_shim_files: doorknob_res.dead_code_shim_files.len(),
+                    hard_topology_violations: hard_web_violations,
+                    open_defect_cards: open_total,
+                    unread_rooms: baton_snap.unread_400_line_rooms,
+                },
+                ui_contract_rep.violations.len(),
+            ) {
                 Ok(w) => w,
                 Err(reason) => {
-                    eprintln!("VERIFY_GREEN_REJECTED (static referee): {reason}");
+                    eprintln!("VERIFY_GREEN_REJECTED (static/contract referee): {reason}");
                     return ExitCode::from(1);
                 }
             };
 
+            let mut minted_tier = SEAL_TIER_FULL_NATIVE.to_string();
             if !static_only {
                 println!(
-                    "CRAFT-RIG v0.5 STREAMING MULTI-MANIFEST COMPILE & INCREMENTAL CI REFEREE (heavy-git-last, debug=line-tables-only/false)..."
+                    "CRAFT-RIG v0.6 HARDWARE-ADMISSION COMPILE & UI-CONTRACT REFEREE (require_full_native={require_full_native}, MemTotal={:.0} MiB)...",
+                    mem_tel.total_mib
                 );
                 let _ = io::stdout().flush();
                 let opts = GateRunOptions {
@@ -1032,9 +1238,12 @@ fn main() -> ExitCode {
                     receipt_path: &gate_receipt_path,
                     force_fresh,
                     only_step_filter,
+                    require_full_native,
+                    ui_contract_rep: &ui_contract_rep,
                 };
                 match execute_full_compile_and_ci_gates(&repo_root, &cfg, &opts) {
-                    Ok(_) => {
+                    Ok(rec) => {
+                        minted_tier = rec.verification_tier;
                         if only_step_filter.is_none() {
                             let _ = set_baton_clean_baseline_verified(&baton_path, true);
                         }
@@ -1046,7 +1255,7 @@ fn main() -> ExitCode {
                 }
             }
 
-            println!("{witness}");
+            println!("{witness}::tier={minted_tier}");
             let post_mem = read_linux_memory_and_cgroup_headroom();
             let post_stage = if only_step_filter.is_some() {
                 priority_stage
@@ -1072,7 +1281,7 @@ fn main() -> ExitCode {
         _ => {
             println!("========================================================================");
             println!(
-                "CRAFT-RIG v0.5 STATUS : project=`{}` | cartridge=`{}` | files={} ({total_lines} lines)",
+                "CRAFT-RIG v0.6 STATUS : project=`{}` | cartridge=`{}` | files={} ({total_lines} lines)",
                 cfg.project_name,
                 cfg.discipline_cartridge.profile_id,
                 scanned_only.len()
@@ -1097,6 +1306,13 @@ fn main() -> ExitCode {
                 discipline_rep.banned_pattern_hits.len(),
                 discipline_rep.layer_import_violations.len(),
                 discipline_rep.usurped_human_gates.len()
+            );
+            println!(
+                "UI CONTRACTS     : violations={} (ui_files={}, indexed_crates={}, indexed_pub_structs={})",
+                ui_contract_rep.violations.len(),
+                ui_contract_rep.scanned_ui_files,
+                ui_contract_rep.indexed_crates,
+                ui_contract_rep.indexed_public_structs
             );
             println!(
                 "DOORKNOBS        : enforced_ok={}/{} | staged_pending={} | dead_shims={}",
@@ -1127,11 +1343,15 @@ fn main() -> ExitCode {
                     .as_deref()
                     .unwrap_or("ALL_HARDENED_AT_HEAD")
             );
-            match &unverified_seal_reason {
-                None => println!(
-                    "RELEASE SEAL     : VERIFIED_AT_HEAD (GPUI + Tauri + Workspace + CI gates green)"
+            match (&unverified_seal_reason, existing_receipt.as_ref()) {
+                (None, Some(rec)) => println!(
+                    "RELEASE SEAL     : VERIFIED_AT_HEAD (tier={}, headless={:?}, deferred_gui={:?})",
+                    rec.verification_tier,
+                    rec.headless_clutch_manifests,
+                    rec.deferred_native_gui_manifests
                 ),
-                Some(reason) => println!("RELEASE SEAL     : PENDING_FULL_SEAL ({reason})"),
+                (None, None) => println!("RELEASE SEAL     : VERIFIED_AT_HEAD"),
+                (Some(reason), _) => println!("RELEASE SEAL     : PENDING_FULL_SEAL ({reason})"),
             }
             println!("ACTIVE STAGE     : {priority_stage:?}");
             print_marathon_banner_and_menu(

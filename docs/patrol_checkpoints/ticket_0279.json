@@ -1,0 +1,35 @@
+{
+  "ticket_seq": 279,
+  "nonce": "e4e61b0b93dbbbf7",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "src-tauri/src/lib.rs",
+      "block_index": 3,
+      "verified_anchors": ["run_headless_contract_probe", "m15_scoped_handle_registry_rejects_raw_paths_and_out_of_scope_files"],
+      "audit_note": "Verified conditional tauri-native Builder::default() invoke_handler registration and headless contract probe touching all 35 IPC command items.",
+      "findings": []
+    },
+    {
+      "file": "src-tauri/src/lib.rs",
+      "block_index": 4,
+      "verified_anchors": ["f05_f10_head_generation_guard_and_live_cancellation_token", "a05_a07_two_phase_restore_rejects_corrupted_disk_revision_before_mutating_state"],
+      "audit_note": "Verified CAS head_generation revision guard, cancellation token atomic ordering, and two-phase off-lock corrupt WAV restore rejection.",
+      "findings": []
+    },
+    {
+      "file": "src-tauri/src/main.rs",
+      "block_index": 0,
+      "verified_anchors": ["vectracraft_tauri_lib"],
+      "audit_note": "Verified #![forbid(unsafe_code)] and Windows release subsystem attribute on binary entrypoint delegating to vectracraft_tauri_lib::run().",
+      "findings": []
+    },
+    {
+      "file": "src-tauri/src/tauri_render_and_export_commands.rs",
+      "block_index": 0,
+      "verified_anchors": ["import_wav", "analyze_layers"],
+      "audit_note": "Verified 44-byte..256-MiB RIFF/WAVE header bounds, finite start_s/end_s guards, and cfg_attr(feature = \"tauri-native\") command gating.",
+      "findings": []
+    }
+  ]
+}

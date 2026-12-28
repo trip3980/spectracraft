@@ -1,13 +1,23 @@
 #![forbid(unsafe_code)]
 //! Zero-dependency declarative `craft-rig.json`, `craft-rig/INGEST_QUEUE.json`,
-//! `docs/FLEET_BATON.json`, incremental `craft-rig/VERIFICATION_GATE_RECEIPT.json` (`v2`), and
-//! `craft-rig/CRATE_HARDENING_LEDGER.json` reader/writer in pure `std` Rust (`v0.5`).
+//! `docs/FLEET_BATON.json`, two-tier incremental `craft-rig/VERIFICATION_GATE_RECEIPT.json` (`v3`),
+//! and `craft-rig/CRATE_HARDENING_LEDGER.json` reader/writer in pure `std` Rust (`v0.6`).
 
 use crate::discipline_compiler::DisciplineCartridge;
 use crate::sha256::merkle_tree_hex;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
+
+pub const SEAL_TIER_FULL_NATIVE: &str = "FULL_NATIVE_HOST_SEAL";
+pub const SEAL_TIER_SANDBOX_HEADLESS: &str = "SANDBOX_HEADLESS_AND_CONTRACT_SEAL";
+
+pub fn default_retired_ui_member_tokens() -> Vec<String> {
+    vec![
+        ".reconstructed_left".to_string(),
+        ".reconstructed_right".to_string(),
+    ]
+}
 
 #[derive(Clone, Debug)]
 pub struct CraftRigRepoConfig {
@@ -21,6 +31,7 @@ pub struct CraftRigRepoConfig {
     pub grandfathered_line_budgets: BTreeMap<String, usize>,
     pub enforced_doorknobs: Vec<String>,
     pub staged_doorknobs: Vec<String>,
+    pub retired_ui_member_tokens: Vec<String>,
     pub oracle_anchor_files: Vec<String>,
     pub required_compile_manifests: Vec<String>,
     pub required_node_verifiers: Vec<String>,
@@ -42,6 +53,7 @@ impl Default for CraftRigRepoConfig {
             grandfathered_line_budgets: BTreeMap::new(),
             enforced_doorknobs: Vec::new(),
             staged_doorknobs: Vec::new(),
+            retired_ui_member_tokens: default_retired_ui_member_tokens(),
             oracle_anchor_files: Vec::new(),
             required_compile_manifests: vec!["Cargo.toml".to_string()],
             required_node_verifiers: Vec::new(),
@@ -91,6 +103,13 @@ impl CraftRigRepoConfig {
             hardening_crates = scan_roots.clone();
         }
 
+        let mut retired_tokens = default_retired_ui_member_tokens();
+        for extra in extract_json_string_array(raw, "retired_ui_member_tokens") {
+            if !retired_tokens.contains(&extra) {
+                retired_tokens.push(extra);
+            }
+        }
+
         Self {
             project_name: extract_json_string(raw, "project_name")
                 .unwrap_or_else(|| "workspace".to_string()),
@@ -104,6 +123,7 @@ impl CraftRigRepoConfig {
             grandfathered_line_budgets: extract_json_usize_map(raw, "grandfathered_line_budgets"),
             enforced_doorknobs: extract_json_string_array(raw, "enforced_doorknobs"),
             staged_doorknobs: extract_json_string_array(raw, "staged_doorknobs"),
+            retired_ui_member_tokens: retired_tokens,
             oracle_anchor_files: extract_json_string_array(raw, "oracle_anchor_files"),
             required_compile_manifests: compile_manifests,
             required_node_verifiers: extract_json_string_array(raw, "required_node_verifiers"),
@@ -228,32 +248,71 @@ pub fn set_baton_clean_baseline_verified(
     Ok(false)
 }
 
-/// Persistent machine receipt (`schema_version: 2`, backward-compatible with `v1`) supporting
-/// per-step checkpointing (`in_progress_tree_merkle_sha256` + `completed_gate_steps`) so an
-/// interrupted container session resumes straight at the next unverified manifest without
-/// recompiling already-verified manifests—while still blocking `ConvergedGreen` until
-/// `verified_tree_merkle_sha256` matches the live workspace Merkle hash.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+/// Persistent machine receipt (`schema_version: 3`, backward-compatible with `v1` and `v2`)
+/// recording per-step checkpoints AND hardware admission tier (`FULL_NATIVE_HOST_SEAL` vs
+/// `SANDBOX_HEADLESS_AND_CONTRACT_SEAL`).
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct VerificationGateReceipt {
     pub verified_tree_merkle_sha256: String,
     pub in_progress_tree_merkle_sha256: String,
+    pub verification_tier: String,
     pub completed_gate_steps: Vec<String>,
+    pub headless_clutch_manifests: Vec<String>,
+    pub deferred_native_gui_manifests: Vec<String>,
     pub checked_manifests_count: usize,
     pub cargo_deny_verified: bool,
     pub node_verifiers_count: usize,
 }
 
-impl VerificationGateReceipt {
-    /// Returns the list of already-passed gate step IDs strictly if `in_progress_tree_merkle_sha256`
-    /// or `verified_tree_merkle_sha256` matches `live_seal_merkle`.
-    pub fn reusable_steps_for_merkle(&self, live_seal_merkle: &str) -> Vec<String> {
-        if self.in_progress_tree_merkle_sha256 == live_seal_merkle
-            || self.verified_tree_merkle_sha256 == live_seal_merkle
-        {
-            self.completed_gate_steps.clone()
-        } else {
-            Vec::new()
+impl Default for VerificationGateReceipt {
+    fn default() -> Self {
+        Self {
+            verified_tree_merkle_sha256: String::new(),
+            in_progress_tree_merkle_sha256: String::new(),
+            verification_tier: SEAL_TIER_FULL_NATIVE.to_string(),
+            completed_gate_steps: Vec::new(),
+            headless_clutch_manifests: Vec::new(),
+            deferred_native_gui_manifests: Vec::new(),
+            checked_manifests_count: 0,
+            cargo_deny_verified: false,
+            node_verifiers_count: 0,
         }
+    }
+}
+
+impl VerificationGateReceipt {
+    /// Returns already-passed gate step IDs strictly if `in_progress_tree_merkle_sha256`
+    /// or `verified_tree_merkle_sha256` matches `live_seal_merkle`.
+    /// When `require_full_native == true`, excludes any previously deferred or headless GUI steps
+    /// so `16 GiB` CI runs full native `rustc` on those GUI shells.
+    pub fn reusable_steps_for_merkle(&self, live_seal_merkle: &str) -> Vec<String> {
+        self.reusable_steps_for_merkle_with_policy(live_seal_merkle, false)
+    }
+
+    pub fn reusable_steps_for_merkle_with_policy(
+        &self,
+        live_seal_merkle: &str,
+        require_full_native: bool,
+    ) -> Vec<String> {
+        if self.in_progress_tree_merkle_sha256 != live_seal_merkle
+            && self.verified_tree_merkle_sha256 != live_seal_merkle
+        {
+            return Vec::new();
+        }
+        if !require_full_native {
+            return self.completed_gate_steps.clone();
+        }
+        self.completed_gate_steps
+            .iter()
+            .filter(|step| {
+                let Some(m) = step.strip_prefix("manifest:") else {
+                    return true;
+                };
+                !self.deferred_native_gui_manifests.iter().any(|d| d == m)
+                    && !self.headless_clutch_manifests.iter().any(|h| h == m)
+            })
+            .cloned()
+            .collect()
     }
 }
 
@@ -265,6 +324,13 @@ pub fn load_verification_gate_receipt(path: &Path) -> Option<VerificationGateRec
     if verified_sha.len() != 64 && in_prog_sha.len() != 64 {
         return None;
     }
+    let deferred = extract_json_string_array(&raw, "deferred_native_gui_manifests");
+    let headless = extract_json_string_array(&raw, "headless_clutch_manifests");
+    let default_tier = if deferred.is_empty() && headless.is_empty() {
+        SEAL_TIER_FULL_NATIVE
+    } else {
+        SEAL_TIER_SANDBOX_HEADLESS
+    };
     Some(VerificationGateReceipt {
         verified_tree_merkle_sha256: if verified_sha.len() == 64 {
             verified_sha
@@ -276,11 +342,29 @@ pub fn load_verification_gate_receipt(path: &Path) -> Option<VerificationGateRec
         } else {
             String::new()
         },
+        verification_tier: extract_json_string(&raw, "verification_tier")
+            .unwrap_or_else(|| default_tier.to_string()),
         completed_gate_steps: extract_json_string_array(&raw, "completed_gate_steps"),
+        headless_clutch_manifests: headless,
+        deferred_native_gui_manifests: deferred,
         checked_manifests_count: extract_json_usize(&raw, "checked_manifests_count").unwrap_or(0),
         cargo_deny_verified: extract_json_bool(&raw, "cargo_deny_verified").unwrap_or(false),
         node_verifiers_count: extract_json_usize(&raw, "node_verifiers_count").unwrap_or(0),
     })
+}
+
+fn format_json_string_array(items: &[String]) -> String {
+    let mut out = String::from("[");
+    for (idx, item) in items.iter().enumerate() {
+        if idx > 0 {
+            out.push_str(", ");
+        }
+        out.push('"');
+        out.push_str(&item.replace('\\', "\\\\").replace('"', "\\\""));
+        out.push('"');
+    }
+    out.push(']');
+    out
 }
 
 pub fn save_verification_gate_receipt(
@@ -290,22 +374,23 @@ pub fn save_verification_gate_receipt(
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
-    let mut steps_json = String::from("[");
-    for (idx, step) in rec.completed_gate_steps.iter().enumerate() {
-        if idx > 0 {
-            steps_json.push_str(", ");
-        }
-        steps_json.push('"');
-        steps_json.push_str(&step.replace('\\', "\\\\").replace('"', "\\\""));
-        steps_json.push('"');
-    }
-    steps_json.push(']');
+    let steps_json = format_json_string_array(&rec.completed_gate_steps);
+    let headless_json = format_json_string_array(&rec.headless_clutch_manifests);
+    let deferred_json = format_json_string_array(&rec.deferred_native_gui_manifests);
+    let tier = if rec.verification_tier.is_empty() {
+        SEAL_TIER_FULL_NATIVE
+    } else {
+        rec.verification_tier.as_str()
+    };
 
     let body = format!(
-        "{{\n  \"schema_version\": 2,\n  \"verified_tree_merkle_sha256\": \"{}\",\n  \"in_progress_tree_merkle_sha256\": \"{}\",\n  \"completed_gate_steps\": {},\n  \"checked_manifests_count\": {},\n  \"cargo_deny_verified\": {},\n  \"node_verifiers_count\": {}\n}}\n",
+        "{{\n  \"schema_version\": 3,\n  \"verified_tree_merkle_sha256\": \"{}\",\n  \"in_progress_tree_merkle_sha256\": \"{}\",\n  \"verification_tier\": \"{}\",\n  \"completed_gate_steps\": {},\n  \"headless_clutch_manifests\": {},\n  \"deferred_native_gui_manifests\": {},\n  \"checked_manifests_count\": {},\n  \"cargo_deny_verified\": {},\n  \"node_verifiers_count\": {}\n}}\n",
         rec.verified_tree_merkle_sha256,
         rec.in_progress_tree_merkle_sha256,
+        tier,
         steps_json,
+        headless_json,
+        deferred_json,
         rec.checked_manifests_count,
         if rec.cargo_deny_verified {
             "true"
@@ -317,13 +402,22 @@ pub fn save_verification_gate_receipt(
     fs::write(path, body.as_bytes()).map_err(|e| e.to_string())
 }
 
-/// Returns `None` strictly when `baton_clean_flag == true` AND `receipt.verified_tree_merkle_sha256`
-/// matches `live_seal_merkle`; otherwise returns `Some(reason)` blocking premature `ConvergedGreen`
-/// (and reporting how many checkpointed steps are already saved at `live_seal_merkle`).
+/// Default sandbox-aware seal check (`require_full_native == false`).
 pub fn check_release_seal_freshness(
     receipt: Option<&VerificationGateReceipt>,
     live_seal_merkle: &str,
     baton_clean_flag: bool,
+) -> Option<String> {
+    check_release_seal_freshness_with_policy(receipt, live_seal_merkle, baton_clean_flag, false)
+}
+
+/// Policy-parameterized seal check: when `require_full_native == true` (`16 GiB` GitHub Actions CI),
+/// rejects receipts that deferred native `gpui` or `tauri-native` compilation inside a `4 GiB` sandbox.
+pub fn check_release_seal_freshness_with_policy(
+    receipt: Option<&VerificationGateReceipt>,
+    live_seal_merkle: &str,
+    baton_clean_flag: bool,
+    require_full_native: bool,
 ) -> Option<String> {
     if let Some(rec) = receipt
         && rec.verified_tree_merkle_sha256 != live_seal_merkle
@@ -355,6 +449,16 @@ pub fn check_release_seal_freshness(
             "workspace seal Merkle {} differs from last verified compile seal {}",
             &live_seal_merkle[..12.min(live_seal_merkle.len())],
             prev_preview
+        ));
+    }
+    if require_full_native
+        && (!rec.deferred_native_gui_manifests.is_empty()
+            || !rec.headless_clutch_manifests.is_empty()
+            || rec.verification_tier != SEAL_TIER_FULL_NATIVE)
+    {
+        return Some(format!(
+            "receipt tier is `{}` (deferred={:?}, headless={:?}); `--require-full-native` requires 100% native GUI compilation",
+            rec.verification_tier, rec.deferred_native_gui_manifests, rec.headless_clutch_manifests
         ));
     }
     None

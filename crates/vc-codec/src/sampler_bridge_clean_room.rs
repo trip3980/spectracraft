@@ -8,6 +8,40 @@ use std::f64::consts::{PI, TAU};
 
 use super::*;
 
+fn sanitize_relative_sampler_path(raw_path: &str, fallback_leaf: &str) -> String {
+    let normalized = raw_path.replace('\\', "/");
+    let mut clean_segments: Vec<&str> = Vec::new();
+    for seg in normalized.split('/') {
+        let trimmed = seg.trim();
+        if trimmed.is_empty() || trimmed == "." || trimmed == ".." || trimmed.contains(':') {
+            continue;
+        }
+        clean_segments.push(trimmed);
+    }
+    if clean_segments.is_empty() {
+        format!("Samples/{fallback_leaf}")
+    } else {
+        clean_segments.join("/")
+    }
+}
+
+fn sanitize_sf2_sample_stem(raw_name: &str, fallback_idx: usize) -> String {
+    let mut stem = String::with_capacity(raw_name.len());
+    for ch in raw_name.chars() {
+        if ch.is_ascii_alphanumeric() || ch == '_' || ch == '-' {
+            stem.push(ch);
+        } else if matches!(ch, ' ' | '/' | '\\' | '.') && !stem.ends_with('_') && !stem.is_empty() {
+            stem.push('_');
+        }
+    }
+    let trimmed = stem.trim_matches('_');
+    if trimmed.is_empty() {
+        format!("Sample_{fallback_idx}")
+    } else {
+        trimmed.to_owned()
+    }
+}
+
 fn split_sfz_opcodes(chunk: &str) -> Vec<(&str, &str)> {
     let bytes = chunk.as_bytes();
     let mut bounds: Vec<(usize, usize)> = Vec::new();
@@ -111,7 +145,9 @@ pub fn import_clean_room_sfz(sfz_text: &str) -> Result<UnifiedSamplerCatalog, St
                     match k {
                         "sample" => {
                             let clean = v.replace('\\', "/");
-                            target.sample_path = format!("{default_path}{clean}");
+                            let combined = format!("{default_path}{clean}");
+                            target.sample_path =
+                                sanitize_relative_sampler_path(&combined, "Region.wav");
                         }
                         "pitch_keycenter" => target.root_midi = parse_note_token(v, false)?,
                         "lokey" => target.lo_midi = parse_note_token(v, false)?,
@@ -328,7 +364,13 @@ pub fn import_clean_room_sf2_sfbk(sf2: &[u8]) -> Sf2ImportResult {
             if sh.start >= end_clamped {
                 continue;
             }
-            let rel_path = format!("Samples/{}.wav", sh.name.replace(' ', "_"));
+            let safe_stem = sanitize_sf2_sample_stem(&sh.name, sid);
+            let rel_path = format!("Samples/{safe_stem}.wav");
+            let safe_sample_rate = if sh.sample_rate == 0 {
+                44_100
+            } else {
+                sh.sample_rate.clamp(8_000, 384_000)
+            };
             let default_pitch = if sh.orig_pitch <= 127 {
                 sh.orig_pitch
             } else {
@@ -346,7 +388,7 @@ pub fn import_clean_room_sf2_sfbk(sf2: &[u8]) -> Sf2ImportResult {
                 .iter()
                 .map(|&s| f64::from(s) / 32768.0)
                 .collect();
-            extracted_pcms.push((rel_path, sh.sample_rate, pcm_f64));
+            extracted_pcms.push((rel_path, safe_sample_rate, pcm_f64));
         }
     }
 
@@ -499,7 +541,8 @@ pub fn import_clean_room_exs24(exs: &[u8]) -> Result<Vec<Exs24CleanRoomZone>, &'
             } else {
                 format!("{}/{fname}", dir.trim_end_matches('/'))
             };
-            sample_paths.push(joined);
+            let fallback_leaf = format!("Sample_{}.wav", sample_paths.len());
+            sample_paths.push(sanitize_relative_sampler_path(&joined, &fallback_leaf));
         }
         pos += chunk_total;
     }
@@ -917,7 +960,7 @@ pub fn bessel_j(n_signed: i32, beta: f64) -> f64 {
         let p = 1.0 - (mu - 1.0) * (mu - 9.0) / (2.0 * eight_x * eight_x);
         let q = (mu - 1.0) / eight_x;
         let chi = x - (0.5 * nf + 0.25) * PI;
-        let amp = (2.0 / (PI * x)).sqrt();
+        let amp = (2.0 / PI).sqrt() / x.sqrt();
         return parity * amp * (p * chi.cos() - q * chi.sin());
     }
     let cbrt_x = x.cbrt();
@@ -930,7 +973,7 @@ pub fn bessel_j(n_signed: i32, beta: f64) -> f64 {
         let alpha = cos_a.acos();
         let sin_a = alpha.sin().max(1.0e-9);
         let phase = x * (sin_a - alpha * cos_a) - 0.25 * PI;
-        return parity * (2.0 / (PI * x * sin_a)).sqrt() * phase.cos();
+        return parity * ((2.0 / PI).sqrt() / (x.sqrt() * sin_a.sqrt())) * phase.cos();
     }
     0.0
 }
@@ -959,4 +1002,124 @@ pub fn lower_fm_operator_pair_to_vcs1_harmonics(
         }
     }
     harms
+}
+
+#[cfg(test)]
+mod clean_room_adversarial_tests {
+    use super::*;
+
+    #[test]
+    fn sf2_exs24_and_sfz_importers_clamp_sample_rates_and_neutralize_path_traversal() {
+        // 1. Craft minimal RIFF sfbk SoundFont 2 with shdr.name = "../../etc/passwd" and sample_rate = 0
+        let mut sdta = Vec::new();
+        sdta.extend_from_slice(b"sdta");
+        sdta.extend_from_slice(b"smpl");
+        sdta.extend_from_slice(&8_u32.to_le_bytes());
+        for s in [1000_i16, -1000, 500, -500] {
+            sdta.extend_from_slice(&s.to_le_bytes());
+        }
+
+        let mut ibag = Vec::new();
+        // Zone 0 -> igen[0..2], terminal bag -> igen[2]
+        ibag.extend_from_slice(&0_u16.to_le_bytes());
+        ibag.extend_from_slice(&0_u16.to_le_bytes());
+        ibag.extend_from_slice(&2_u16.to_le_bytes());
+        ibag.extend_from_slice(&0_u16.to_le_bytes());
+
+        let mut igen = Vec::new();
+        // Oper 43 (keyRange 60..=60), Oper 53 (sampleID = 0)
+        igen.extend_from_slice(&43_u16.to_le_bytes());
+        igen.extend_from_slice(&((60_u16 << 8) | 60_u16).to_le_bytes());
+        igen.extend_from_slice(&53_u16.to_le_bytes());
+        igen.extend_from_slice(&0_u16.to_le_bytes());
+
+        let mut shdr = vec![0_u8; 92]; // 2 records x 46 bytes (record 0 + EOS)
+        let bad_name = b"../../etc/passwd";
+        shdr[..bad_name.len()].copy_from_slice(bad_name);
+        shdr[20..24].copy_from_slice(&0_u32.to_le_bytes()); // start = 0
+        shdr[24..28].copy_from_slice(&4_u32.to_le_bytes()); // end = 4
+        shdr[36..40].copy_from_slice(&0_u32.to_le_bytes()); // sample_rate = 0 Hz!
+        shdr[40] = 60;
+        shdr[46..49].copy_from_slice(b"EOS");
+
+        let mut pdta = Vec::new();
+        pdta.extend_from_slice(b"pdta");
+        for (cid, body) in [(&b"ibag"[..], &ibag), (b"igen", &igen), (b"shdr", &shdr)] {
+            pdta.extend_from_slice(cid);
+            pdta.extend_from_slice(&(body.len() as u32).to_le_bytes());
+            pdta.extend_from_slice(body);
+        }
+
+        let mut sf2 = Vec::new();
+        let riff_len = 4 + (8 + sdta.len()) + (8 + pdta.len());
+        sf2.extend_from_slice(b"RIFF");
+        sf2.extend_from_slice(&(riff_len as u32).to_le_bytes());
+        sf2.extend_from_slice(b"sfbk");
+        sf2.extend_from_slice(b"LIST");
+        sf2.extend_from_slice(&(sdta.len() as u32).to_le_bytes());
+        sf2.extend_from_slice(&sdta);
+        sf2.extend_from_slice(b"LIST");
+        sf2.extend_from_slice(&(pdta.len() as u32).to_le_bytes());
+        sf2.extend_from_slice(&pdta);
+
+        let (sf2_cat, extracted) = import_clean_room_sf2_sfbk(&sf2).expect("valid SF2");
+        assert_eq!(sf2_cat.zones.len(), 1);
+        assert!(
+            !sf2_cat.zones[0].sample_path.contains(".."),
+            "SF2 zone path must neutralize parent-directory traversal: {}",
+            sf2_cat.zones[0].sample_path
+        );
+        assert!(
+            (8_000..=384_000).contains(&extracted[0].1),
+            "SF2 extracted PCM sample rate must lie within 8000..=384000 Hz, got {}",
+            extracted[0].1
+        );
+
+        // 2. Craft EXS24 binary with "../../secret" directory traversal in chunk_type 3
+        let mut exs = Vec::new();
+        let mut hdr_chunk = vec![0_u8; 84];
+        hdr_chunk[0..4].copy_from_slice(&0_u32.to_le_bytes());
+        hdr_chunk[16..20].copy_from_slice(b"SOBT");
+        exs.extend_from_slice(&hdr_chunk);
+
+        let mut zone_chunk = vec![0_u8; 84 + 96];
+        zone_chunk[0..4].copy_from_slice(&1_u32.to_le_bytes());
+        zone_chunk[4..8].copy_from_slice(&96_u32.to_le_bytes());
+        zone_chunk[16..20].copy_from_slice(b"SOBT");
+        zone_chunk[85] = 60;
+        zone_chunk[90] = 60;
+        zone_chunk[91] = 60;
+        zone_chunk[93] = 1;
+        zone_chunk[94] = 127;
+        zone_chunk[176..180].copy_from_slice(&0_u32.to_le_bytes());
+        exs.extend_from_slice(&zone_chunk);
+
+        let mut smp_chunk = vec![0_u8; 84 + 256];
+        smp_chunk[0..4].copy_from_slice(&3_u32.to_le_bytes());
+        smp_chunk[4..8].copy_from_slice(&256_u32.to_le_bytes());
+        smp_chunk[16..20].copy_from_slice(b"SOBT");
+        let raw_fname = b"../escape.wav";
+        smp_chunk[20..20 + raw_fname.len()].copy_from_slice(raw_fname);
+        let raw_dir = b"../../outside/";
+        smp_chunk[84..84 + raw_dir.len()].copy_from_slice(raw_dir);
+        exs.extend_from_slice(&smp_chunk);
+
+        let exs_zones = import_clean_room_exs24(&exs).expect("valid EXS24");
+        assert_eq!(exs_zones.len(), 1);
+        assert!(
+            !exs_zones[0].sample_path.contains(".."),
+            "EXS24 sample_path must neutralize parent-directory traversal: {}",
+            exs_zones[0].sample_path
+        );
+
+        // 3. Craft SFZ with default_path=../../outside/ and sample=../kick.wav
+        let sfz = "<control>\ndefault_path=../../outside/\n<region> sample=../kick.wav key=60\n";
+        let sfz_cat = import_clean_room_sfz(sfz).expect("valid SFZ");
+        assert_eq!(sfz_cat.zones.len(), 1);
+        assert!(
+            !sfz_cat.zones[0].sample_path.contains(".."),
+            "SFZ sample_path must neutralize parent-directory traversal: {}",
+            sfz_cat.zones[0].sample_path
+        );
+    }
 }

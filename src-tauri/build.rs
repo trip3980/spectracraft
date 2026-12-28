@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
+#![forbid(unsafe_code)]
 
 fn main() {
-    tauri_build::build()
+    #[cfg(feature = "tauri-native")]
+    tauri_build::build();
 }
