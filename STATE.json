@@ -415,7 +415,7 @@
         "crates/vc-qa/src/vector_audit.rs": "babb854f9b34f1bac906089556b2d885b1e7ae8b3f496610fbc3997b04c31a70",
         "crates/vc-qa/src/vector_audit_hdr_solid.rs": "c09f8b98cf62771460d8bdac5abb1890b19a2e3683c5175bcd331b1299c0b331",
         "crates/vc-qa/src/source_qualification/controls.rs": "7ce334d7a8b4b19c94e58381256750e873a5a4e8d1ac0f21a45e454e12b59199",
-        "crates/vc-qa/src/source_qualification/scorer.rs": "db078693d77de38bc53aa572641fc1c7152a4f777d98f440bc554f1bb800f617",
+        "crates/vc-qa/src/source_qualification/scorer.rs": "4246f9a5be448d3e564c84e6d69eb090d7103f8eeb878e086756b8c778cca8ea",
         "crates/vc-qa/src/source_qualification/scorer_unpitched.rs": "a3bc714fdca0ac53f654709ee54757cf26af17421c2c995c8ecee7821a100d7f",
         "crates/vc-qa/src/source_qualification/campaign.rs": "932ba80e88988d346c6838a7b4e91fbae74d28a9b68c209a8a9495201ff17dd0",
         "crates/vc-qa/src/source_qualification/scorer_tests.rs": "810cc7e90467b4afcb3ed077a43efd07338ec525b08ec937493aeb4fe74c1826",
