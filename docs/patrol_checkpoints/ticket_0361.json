@@ -1,0 +1,55 @@
+{
+  "ticket_seq": 361,
+  "nonce": "2142398a94f41601",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-gpui/src/app_stage_and_display.rs",
+      "file_sha256": "8f9f8a3a0d46fdaf01950b0c79f9895313f1db4fcb5569fa08abc41988ea7173",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn perform_undo(&mut self, cx: &mut Context<Self>) {",
+        "let _ = self.undo_vocal_stroke_rescue(cx);",
+        "let _ = self.redo_vocal_stroke_rescue(cx);"
+      ],
+      "audit_note": "Block 1 of app_stage_and_display.rs verified: perform_undo and perform_redo chain non-destructive session revisions into the 48-step Vocal Stroke Rescue undo/redo ring while clamping timeline zoom.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/app_stage_and_display.rs",
+      "file_sha256": "8f9f8a3a0d46fdaf01950b0c79f9895313f1db4fcb5569fa08abc41988ea7173",
+      "block_index": 2,
+      "verified_anchors": [
+        "pub fn set_wave_spec_blend(&mut self, blend: f32, cx: &mut Context<Self>) {",
+        "pub fn handle_escape_key(&mut self, cx: &mut Context<Self>) {",
+        "pub fn persist_workspace_prefs(&mut self, cx: &mut Context<Self>) {"
+      ],
+      "audit_note": "Block 2 of app_stage_and_display.rs verified: real-time slider scrubs, Escape progressive-disclosure dismissal, and workspace preference persistence guard non-finite values without unwraps.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/app.rs",
+      "file_sha256": "e1008afb337d1c969a68a5dce6acd1f726051720d82553c9ca90c6c5144908be",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub(crate) use crate::vx_voice_foundation::{",
+        "pub enum WorkspaceMenu {",
+        "pub fn new_with_settings_dir(settings_dir: Option<PathBuf>, cx: &mut Context<Self>) -> Self {"
+      ],
+      "audit_note": "Block 0 of app.rs verified: hub re-exports vx_voice_foundation renderers and state cleanly, registers WorkspaceMenu::Tools, and initializes VectraCraftGpuiApp with sanitized settings.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/app.rs",
+      "file_sha256": "e1008afb337d1c969a68a5dce6acd1f726051720d82553c9ca90c6c5144908be",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn apply_preset_loaded_outcome(",
+        "pub fn poll_worker_outcomes(&mut self, cx: &mut Context<Self>) {",
+        "UtilityOutcome::ReportExported { dir, result } => match result {"
+      ],
+      "audit_note": "Block 1 of app.rs verified: off-thread worker outcome drainer enforces epoch and sequence stale-load guards across WAV loads, Stage-1 dry synthesis, region edits, and blind report exports.",
+      "findings": []
+    }
+  ]
+}

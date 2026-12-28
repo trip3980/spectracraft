@@ -30,6 +30,7 @@ impl VectraCraftGpuiApp {
             ("menu-region", WorkspaceMenu::Region),
             ("menu-cap", WorkspaceMenu::Capture),
             ("menu-export", WorkspaceMenu::Export),
+            ("menu-tools", WorkspaceMenu::Tools),
             ("menu-help", WorkspaceMenu::Help),
         ];
         let mut bar_row = div()
@@ -171,15 +172,25 @@ impl VectraCraftGpuiApp {
                 WorkspaceMenu::Edit => drop_row
                     .child(Self::menu_item_btn(
                         "m-undo",
-                        format!("Undo ({})", self.session.history.past_len()),
-                        !self.session.history.can_undo(),
+                        format!(
+                            "Undo ({})",
+                            self.session.history.past_len()
+                                + self.hub.vx_voice_lab.rescue_undo_past.len()
+                        ),
+                        !self.session.history.can_undo()
+                            && self.hub.vx_voice_lab.rescue_undo_past.is_empty(),
                         cx,
                         |t, cx| t.perform_undo(cx),
                     ))
                     .child(Self::menu_item_btn(
                         "m-redo",
-                        format!("Redo ({})", self.session.history.future_len()),
-                        !self.session.history.can_redo(),
+                        format!(
+                            "Redo ({})",
+                            self.session.history.future_len()
+                                + self.hub.vx_voice_lab.rescue_undo_future.len()
+                        ),
+                        !self.session.history.can_redo()
+                            && self.hub.vx_voice_lab.rescue_undo_future.is_empty(),
                         cx,
                         |t, cx| t.perform_redo(cx),
                     ))
@@ -572,7 +583,41 @@ impl VectraCraftGpuiApp {
                             t.trigger_locked_two_take_ab_export_dialog(cx);
                         },
                     )),
+                WorkspaceMenu::Tools => drop_row
+                    .child(Self::menu_item_btn(
+                        "m-tools-vx-voice-lab",
+                        "VX-Voice Foundation Lab & OEM Kit...",
+                        false,
+                        cx,
+                        |t, cx| {
+                            t.open_vx_voice_foundation_lab(
+                                vx_voice_oem::VxFoundationLabTab::WhitePaperAndDiscovery,
+                                cx,
+                            );
+                        },
+                    ))
+                    .child(Self::menu_item_btn(
+                        "m-tools-vocal-stroke-rescue",
+                        "Vocal Stroke Rescue (Speech / Vocal Stem Only)...",
+                        false,
+                        cx,
+                        |t, cx| {
+                            t.apply_or_toggle_vocal_stroke_rescue(cx);
+                        },
+                    )),
                 WorkspaceMenu::Help => drop_row
+                    .child(Self::menu_item_btn(
+                        "m-help-vx-voice-whitepaper",
+                        "VX-Voice White Paper & Prior-Art Ledger...",
+                        false,
+                        cx,
+                        |t, cx| {
+                            t.open_vx_voice_foundation_lab(
+                                vx_voice_oem::VxFoundationLabTab::WhitePaperAndDiscovery,
+                                cx,
+                            );
+                        },
+                    ))
                     .child(Self::menu_item_btn(
                         "m-help-shortcuts",
                         "Keyboard Shortcut Overlay (? / Cmd+K)",

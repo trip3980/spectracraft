@@ -25,6 +25,9 @@ pub fn render_active_workstation_modal(
         ActiveWorkstationModal::MicPicker => render_mic_picker_modal(app, cx),
         ActiveWorkstationModal::ShortcutOverlay => render_shortcut_overlay_modal(cx),
         ActiveWorkstationModal::DirtyCloseConfirm => render_dirty_close_modal(app, cx),
+        ActiveWorkstationModal::VxVoiceFoundationLab => {
+            crate::app::render_vx_voice_foundation_lab_modal(app, cx)
+        }
     }
 }
 
@@ -984,7 +987,11 @@ fn render_shortcut_overlay_modal(
         ("F1", "Open Studio Guide, Codec Manifesto & White Paper"),
         ("Escape", "Dismiss Modal / Close Menu / Stop Transport"),
     ];
-    let mut table = div().flex().flex_col().gap(px(4.0));
+    let mut table = div()
+        .flex()
+        .flex_col()
+        .gap(px(4.0))
+        .child(crate::app::render_vx_voice_command_palette_rows(cx));
     for (key, desc) in rows {
         table = table.child(
             div()

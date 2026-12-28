@@ -654,6 +654,8 @@ impl VectraCraftGpuiApp {
             }
             self.status_line = "Undo restored prior session & dry audio revision.".to_owned();
             cx.notify();
+        } else {
+            let _ = self.undo_vocal_stroke_rescue(cx);
         }
     }
 
@@ -671,6 +673,8 @@ impl VectraCraftGpuiApp {
             }
             self.status_line = "Redo restored next session & dry audio revision.".to_owned();
             cx.notify();
+        } else {
+            let _ = self.redo_vocal_stroke_rescue(cx);
         }
     }
 

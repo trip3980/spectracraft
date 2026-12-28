@@ -1,0 +1,16 @@
+VECTRACRAFT VX-VOICE (v3.2) — MANDATORY NON-SAFETY-OF-LIFE PERIPHERAL HARDWARE NOTICE
+
+1. PERIPHERAL RECEIVE-PATH SCOPE:
+   VX-Voice is engineered strictly for receive-path audio conditioning on non-mission-critical
+   peripheral active speakers, commercial and recreational two-way radio speaker outputs, smart
+   speaker-microphones, maritime wardroom and workshop monitors, aviation crew-lounge monitors,
+   voice-logging recorders, and desktop speech-restoration software.
+
+2. EXCLUSION FROM PRIMARY SAFETY-OF-LIFE & RF TRANSMITTER CIRCUITS:
+   VX-Voice is NOT certified under FAA DO-178C / DO-254, EASA CS-ETSO, IMO SOLAS GMDSS primary
+   bridge distress regulations, medical device standards, or FCC/ETSI RF transmitter modulation
+   type-acceptance rules. Integrators must NOT deploy VX-Voice inside primary safety-of-life
+   flight-deck radios, mandatory emergency evacuation alarm circuits, or RF carrier modulation
+   stages unless the OEM integrator independently designs, tests, and certifies the complete
+   end-system hardware and firmware with all governing regulatory authorities at the OEM
+   integrator's sole expense and responsibility.

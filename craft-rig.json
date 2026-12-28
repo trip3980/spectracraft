@@ -36,6 +36,7 @@
     "crates/vx-workstation-spine",
     "crates/vx-stage-sync",
     "crates/vx-stage-player",
+    "crates/vx-voice-oem",
     "vectracraft-mono",
     "apps/vectracraft-gpui",
     "src-tauri",
@@ -51,7 +52,8 @@
     "crates/vc-instruments/ -> gpui::",
     "crates/vx-workstation-spine/ -> gpui::",
     "crates/vx-stage-sync/ -> gpui::",
-    "crates/vx-stage-player/ -> gpui::"
+    "crates/vx-stage-player/ -> gpui::",
+    "crates/vx-voice-oem/ -> gpui::"
   ],
   "human_sensory_gates": [
     "v18_human_listening"
@@ -80,6 +82,7 @@
     "path:crates/vx-workstation-spine/",
     "path:crates/vx-stage-sync/",
     "path:crates/vx-stage-player/",
+    "path:crates/vx-voice-oem/",
     "path:vectracraft-mono/src/",
     "scale_invariant_window_size_sec",
     "frequency_from_wavelength_hz",
@@ -149,7 +152,11 @@
     "dial_carrier_between_source_and_lifted_body(",
     "heal_stereo_with_rosetta_204_catalog(",
     "split_stereo_zone_into_4band_and_transient_layers(",
-    "evaluate_clickwrap_eula_gate("
+    "evaluate_clickwrap_eula_gate(",
+    "evaluate_foundation_download_gate(",
+    "verify_vocal_stroke_rescue_stage(",
+    "process_mono_voice_clip_latency_aligned(",
+    "build_deterministic_pkzip("
   ],
   "staged_doorknobs": [],
   "retired_ui_member_tokens": [

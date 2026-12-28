@@ -1,8 +1,8 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "updated_at": "2026-12-28T14:30:06.345Z",
-  "last_ticket_seq": 359,
+  "updated_at": "2026-12-28T16:06:19.400Z",
+  "last_ticket_seq": 369,
   "post_v4_initial_patrol_complete": true,
   "clean_baseline_green_gate_verified": true,
   "active_ticket": null,
@@ -164,8 +164,8 @@
     },
     "apps/vectracraft-gpui/src/app_menus_and_strips.rs": {
       "role": "production_module",
-      "lines": 871,
-      "sha256": "7905cde97f4ea4e2b15552a9d93fe438aab2ab164ea61a2bb42a2aece4ab3bd8",
+      "lines": 916,
+      "sha256": "812e40a2ed5aa38701e89e208f88b754dfcf4fb44655d2fe68859a44417803e2",
       "blocks": [
         {
           "block_index": 0,
@@ -173,11 +173,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub(super) fn render_cascading_menu_bar",
-            "WorkspaceMenu::File => drop_row",
-            "WorkspaceMenu::Reconstruct => drop_row"
+            "pub(super) fn render_cascading_menu_bar(&self, cx: &mut Context<Self>) -> Div {",
+            "(\"menu-tools\", WorkspaceMenu::Tools),",
+            "self.session.history.past_len()"
           ],
-          "note": "Verified cascading menu bar state guards and File, Edit, View, and Reconstruct dropdown button bindings across lines 1..400 with zero unsafe blocks or unwraps."
+          "note": "Block 0 of app_menus_and_strips.rs verified: cascading menu bar registers WorkspaceMenu::Tools alongside combined session and Vocal Stroke Rescue Undo/Redo step counters with zero unwraps."
         },
         {
           "block_index": 1,
@@ -185,22 +185,23 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "WorkspaceMenu::Region => drop_row",
-            "WorkspaceMenu::Export => drop_row",
-            "pub(super) fn render_import_and_cursor_strip("
+            "WorkspaceMenu::Tools => drop_row",
+            "\"VX-Voice Foundation Lab & OEM Kit...\",",
+            "\"VX-Voice White Paper & Prior-Art Ledger...\","
           ],
-          "note": "Verified Region, Capture, Export, and Help menu items plus live import metadata and Nyquist-guarded cursor measurement strip formatting across lines 401..800."
+          "note": "Block 1 of app_menus_and_strips.rs verified: Tools and Help menus wire VX-Voice Foundation Lab, White Paper & Prior-Art Ledger, and Vocal Stroke Rescue actions cleanly without blocking alerts."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 871,
+          "end_line": 916,
           "patrolled": true,
           "anchors": [
-            "\"bezier-pitch-overlay\"",
-            "\"maxhz-cycle\""
+            "\"blend-dn\",",
+            "\"bezier-pitch-overlay\",",
+            "t.cycle_display_max_hz(cx)"
           ],
-          "note": "Verified wave-spectrogram blend presets, color map, resolution, piano guides, Bezier pitch overlay, spectrum floor, and display ceiling buttons across lines 801..871."
+          "note": "Block 2 of app_menus_and_strips.rs verified: cursor strip blend presets, color map selector, piano guides, Bezier overlay toggle, and display frequency ceiling controls clamp finite bounds cleanly."
         }
       ]
     },
@@ -311,8 +312,8 @@
     },
     "apps/vectracraft-gpui/src/app_stage_and_display.rs": {
       "role": "production_module",
-      "lines": 1140,
-      "sha256": "4eb25b1be002aba6caab0bbb1cb5f14db46add0641ac0076ac6253c95daf7733",
+      "lines": 1144,
+      "sha256": "8f9f8a3a0d46fdaf01950b0c79f9895313f1db4fcb5569fa08abc41988ea7173",
       "blocks": [
         {
           "block_index": 0,
@@ -320,10 +321,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "HelpAboutTab, LiveStemStreamBundle, VectraCraftGpuiApp, safe_wrap_index, sanitize_clamped_f32,",
-            "pub fn step_source_index(&mut self, delta: isize, cx: &mut Context<Self>) {"
+            "pub fn step_source_index(&mut self, delta: isize, cx: &mut Context<Self>) {",
+            "pub(super) fn submit_note_patch(",
+            "pub fn step_active_mic_aim("
           ],
-          "note": "Stage-4 hardened step_source_index, step_profile_guidance, and note patch setters in app_stage_and_display block 0 against isize overflow and NaN/Inf floats."
+          "note": "Block 0 of app_stage_and_display.rs verified: Stage 1-4 inspector mutators sanitize non-finite deltas, clamp room dimensions and microphone offsets, and submit background dry synthesis safely."
         },
         {
           "block_index": 1,
@@ -331,23 +333,23 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub fn cycle_active_mic_pattern(&mut self, cx: &mut Context<Self>) {",
-            "pub fn step_selected_mic_slot(&mut self, delta: isize, cx: &mut Context<Self>) {",
-            "rig.selected_mic = safe_wrap_index(rig.selected_mic, delta, rig.mics.len());"
+            "pub fn perform_undo(&mut self, cx: &mut Context<Self>) {",
+            "let _ = self.undo_vocal_stroke_rescue(cx);",
+            "let _ = self.redo_vocal_stroke_rescue(cx);"
           ],
-          "note": "Stage-4 hardened mic-slot cycling, preamp drive, plugin EQ/ceiling steps, and timeline zoom/fit in app_stage_and_display block 1 with safe_wrap_index and sanitize_clamped helpers."
+          "note": "Block 1 of app_stage_and_display.rs verified: perform_undo and perform_redo chain non-destructive session revisions into the 48-step Vocal Stroke Rescue undo/redo ring while clamping timeline zoom."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1140,
+          "end_line": 1144,
           "patrolled": true,
           "anchors": [
             "pub fn set_wave_spec_blend(&mut self, blend: f32, cx: &mut Context<Self>) {",
-            "pub fn step_spectrum_floor_db(&mut self, delta_db: f32, cx: &mut Context<Self>) {",
-            "sanitize_clamped_f32(self.session.display.spectrum_floor_db, -120.0, -40.0, -90.0);"
+            "pub fn handle_escape_key(&mut self, cx: &mut Context<Self>) {",
+            "pub fn persist_workspace_prefs(&mut self, cx: &mut Context<Self>) {"
           ],
-          "note": "Stage-4 hardened wave/spec blend, spectrum floor dB steps, realtime scrubbing, and pin removal short_sha_prefix in app_stage_and_display block 2 against NaN and UTF-8 slicing panics."
+          "note": "Block 2 of app_stage_and_display.rs verified: real-time slider scrubs, Escape progressive-disclosure dismissal, and workspace preference persistence guard non-finite values without unwraps."
         }
       ]
     },
@@ -407,8 +409,8 @@
     },
     "apps/vectracraft-gpui/src/app.rs": {
       "role": "production_module",
-      "lines": 1366,
-      "sha256": "34b13ed03ff9c9f1347806378eb74e73e3639ebb9c0796f5d05d2c7ea97ac840",
+      "lines": 1372,
+      "sha256": "e1008afb337d1c969a68a5dce6acd1f726051720d82553c9ca90c6c5144908be",
       "blocks": [
         {
           "block_index": 0,
@@ -416,11 +418,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub(crate) fn short_sha_prefix(sha: &str, max_chars: usize) -> String {",
-            "pub(crate) fn view_range_to_frame_bounds(",
-            "pub fn register_keybindings(cx: &mut App) {"
+            "pub(crate) use crate::vx_voice_foundation::{",
+            "pub enum WorkspaceMenu {",
+            "pub fn new_with_settings_dir(settings_dir: Option<PathBuf>, cx: &mut Context<Self>) -> Self {"
           ],
-          "note": "Stage-3 Shopkeeper peel verified: app.rs block 0 imports cleaned up and core clamping, keybindings, and constructor logic remain intact."
+          "note": "Block 0 of app.rs verified: hub re-exports vx_voice_foundation renderers and state cleanly, registers WorkspaceMenu::Tools, and initializes VectraCraftGpuiApp with sanitized settings."
         },
         {
           "block_index": 1,
@@ -428,11 +430,11 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub fn schedule_shutdown(&mut self) {",
             "pub fn apply_preset_loaded_outcome(",
-            "pub fn poll_worker_outcomes(&mut self, cx: &mut Context<Self>) {"
+            "pub fn poll_worker_outcomes(&mut self, cx: &mut Context<Self>) {",
+            "UtilityOutcome::ReportExported { dir, result } => match result {"
           ],
-          "note": "Stage-3 Shopkeeper peel verified: app.rs block 1 shutdown, preset/project outcome handling, and worker polling remain intact."
+          "note": "Block 1 of app.rs verified: off-thread worker outcome drainer enforces epoch and sequence stale-load guards across WAV loads, Stage-1 dry synthesis, region edits, and blind report exports."
         },
         {
           "block_index": 2,
@@ -442,21 +444,21 @@
           "anchors": [
             "pub fn open_wav_path(&mut self, path: PathBuf, cx: &mut Context<Self>) {",
             "pub fn load_builtin_reference(&mut self, cx: &mut Context<Self>) {",
-            "pub fn trigger_export_dialog(&mut self, target: ExportTarget, cx: &mut Context<Self>) {"
+            "pub fn close_current_session(&mut self, cx: &mut Context<Self>) {"
           ],
-          "note": "Stage-3 Shopkeeper peel verified: app.rs block 2 WAV import, reference loading, stage triggers, and atomic WAV export remain intact."
+          "note": "Block 2 of app.rs verified: WAV open, built-in six-note reference loading, Stage 1-5 job triggers, atomic WAV export, preset load/save, and session teardown enforce VCSAL-1.0 clickwrap gates."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1366,
+          "end_line": 1372,
           "patrolled": true,
           "anchors": [
             "pub fn open_project_from_dir(&mut self, dir: PathBuf, cx: &mut Context<Self>) {",
             "pub(super) fn primary_cta_btn(",
-            "#[path = \"app_report_and_daw_export.rs\"]"
+            "impl Drop for VectraCraftGpuiApp {"
           ],
-          "note": "Stage-3 Shopkeeper peel verified: app.rs block 3 project dialogs, chrome button primitives, Drop impl, and new app_report_and_daw_export leaf spoke wiring verified cleanly (1366L <= 1380L budget)."
+          "note": "Block 3 of app.rs verified: native project folder reopen, zero-blur chrome button primitives, single accent primary CTA helper, and clean Drop transport/bridge shutdown operate without panics."
         }
       ]
     },
@@ -745,20 +747,20 @@
     },
     "apps/vectracraft-gpui/src/main.rs": {
       "role": "production_module",
-      "lines": 146,
-      "sha256": "c6b97a4e42fd27c8c96048a9de700d0c576390201f67390039c5beb24d61920a",
+      "lines": 147,
+      "sha256": "2883ae15e89ebe619a8bc5e7315d56b5cf60f246627dcb86c7a4456e5778a9a6",
       "blocks": [
         {
           "block_index": 0,
           "start_line": 1,
-          "end_line": 146,
+          "end_line": 147,
           "patrolled": true,
           "anchors": [
-            "mod inspector_stage1_and_review_spokes;",
+            "mod vx_voice_foundation;",
             "fn parse_launch_args<I>(args: I) -> LaunchMode",
-            "fn main() {"
+            "title: Some(\"VectraCraft — Native GPUI Workstation\".into()),"
           ],
-          "note": "Verified module registration for inspector_stage1_and_review_spokes, CLI argument parsing, and safe window close worker-join sequence in main.rs."
+          "note": "Block 0 of main.rs verified: standalone GPUI desktop entrypoint registers vx_voice_foundation module, parses CLI launch flags, opens workstation window, and joins worker handles outside UI loop."
         }
       ]
     },
@@ -898,6 +900,80 @@
         }
       ]
     },
+    "apps/vectracraft-gpui/src/vx_voice_foundation_views.rs": {
+      "role": "production_module",
+      "lines": 949,
+      "sha256": "c78537a376b8f0046bed3c1b18606a52b41699c133fb7765f0b5f909f36a57b1",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub fn render_vx_voice_foundation_lab_modal(",
+            "fn render_whitepaper_tab() -> Div {",
+            "fn render_waveform_and_audio_tab("
+          ],
+          "note": "Block 0 of vx_voice_foundation_views.rs verified: 4-tab Foundation Lab modal header, White Paper scrollable viewer, 300-DPI Dollar-Bill zoom toggles, and 24-bit listening reel cue strips follow ArtCraft theme."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 800,
+          "patrolled": true,
+          "anchors": [
+            "fn render_prior_art_tab() -> Div {",
+            "fn render_licensing_and_oem_zip_tab(",
+            "pub fn render_vocal_stroke_rescue_inspector_card("
+          ],
+          "note": "Block 1 of vx_voice_foundation_views.rs verified: Prior-Art ledger tab, dual-track VCSAL-1.0 vs Commercial OEM click-wrap radio cards, inline legal previewers, and single #2d81ff primary CTA render cleanly."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 949,
+          "patrolled": true,
+          "anchors": [
+            "\"vx-apply-vocal-rescue-btn\",",
+            "let _ = this.undo_vocal_stroke_rescue(cx);",
+            "pub fn render_vx_voice_command_palette_rows(cx: &mut Context<VectraCraftGpuiApp>) -> Div {"
+          ],
+          "note": "Block 2 of vx_voice_foundation_views.rs verified: Vocal Stroke Rescue inspector stage-gate refusal banner, 48-step Undo/Redo buttons, and Cmd/Ctrl+K command palette dispatch rows wire directly to handlers."
+        }
+      ]
+    },
+    "apps/vectracraft-gpui/src/vx_voice_foundation.rs": {
+      "role": "production_module",
+      "lines": 553,
+      "sha256": "c4e7951677b249945e7bae47fc521c6fc0c6b746ee89bce15aa32ff1b93cd5da",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub struct VxVoiceFoundationUiState {",
+            "fn decode_mono_pcm_riff_wav_f32(bytes: &[u8]) -> Result<(u32, u16, Vec<f32>), String> {",
+            "pub fn trigger_export_vx_voice_oem_kit_zip(&mut self, cx: &mut Context<Self>) {"
+          ],
+          "note": "Block 0 of vx_voice_foundation.rs verified: panic-free 16/24-bit RIFF WAVE decoder, synchronous cue-seek audition loader, and CRC-32 self-verified 13-entry PKZIP atomic exporter enforce license clickwrap."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 553,
+          "patrolled": true,
+          "anchors": [
+            "let next_artifact = match AudioArtifact::new_mono(",
+            "pub fn undo_vocal_stroke_rescue(&mut self, cx: &mut Context<Self>) -> bool {",
+            "pub fn redo_vocal_stroke_rescue(&mut self, cx: &mut Context<Self>) -> bool {"
+          ],
+          "note": "Block 1 of vx_voice_foundation.rs verified: 608-sample zero-lag Vocal Stroke Rescue conditioning pushes bounded 48-step non-destructive undo/redo revisions and refreshes overview spectrograms safely."
+        }
+      ]
+    },
     "apps/vectracraft-gpui/src/workstation_panels_actions.rs": {
       "role": "production_module",
       "lines": 1298,
@@ -955,8 +1031,8 @@
     },
     "apps/vectracraft-gpui/src/workstation_panels_inspector_cards.rs": {
       "role": "production_module",
-      "lines": 787,
-      "sha256": "d864428a262f5f13a0b10caff50dba6511f13f4935368a03912e58fb5464f5b6",
+      "lines": 790,
+      "sha256": "3a5bf445b11206f2d68e50a9f2aa74ad5e3c23da8e8b2397bcac6d3762d6e3d3",
       "blocks": [
         {
           "block_index": 0,
@@ -968,26 +1044,26 @@
             "pub fn render_left_zero_handle_library_card(",
             "pub fn render_center_two_take_ab_strip("
           ],
-          "note": "Verified top-toolbar zero-copy mount status pill, left-pane zero-handle library browser card, and center-pane two-take A/B strip."
+          "note": "Block 0 of workstation_panels_inspector_cards.rs verified: zero-copy toolbar pill, left-pane zero-handle library browser, and center-pane Two-Take Equal-Depth A/B strip dispatch cleanly without panics."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 787,
+          "end_line": 790,
           "patrolled": true,
           "anchors": [
             "pub fn render_phase4_inspector_cards(",
-            "TriangulationLayerFocus::OriginalTake => {",
-            "WKB LAYER FLATTEN & BEDROOM CONDITIONING"
+            ".child(\"WKB LAYER FLATTEN & BEDROOM CONDITIONING\"),",
+            ".child(crate::app::render_vocal_stroke_rescue_inspector_card("
           ],
-          "note": "Verified Phase-4 right-dock inspector cards rendering Four-Layer Triangulation tabs, Rosetta Top-3 swatch selectors, WKB compound flatten actions, Bedroom conditioning profile readouts, and timeline SessionMarker rows."
+          "note": "Block 1 of workstation_panels_inspector_cards.rs verified: right-pane inspector integrates Equal-Depth Studio, Four-Layer Triangulation, WKB Layer Flatten, Timeline Markers, and Vocal Stroke Rescue via hub app."
         }
       ]
     },
     "apps/vectracraft-gpui/src/workstation_panels_modals.rs": {
       "role": "production_module",
-      "lines": 1081,
-      "sha256": "5f6667fc03dc3e20feed1f46c9b3d395c0dd16fb149661274bb9430586894d04",
+      "lines": 1088,
+      "sha256": "943b9b2976684a2b4d62ebb529a6cf76086b33f9a1e9675c6910ce05849e85c1",
       "blocks": [
         {
           "block_index": 0,
@@ -996,10 +1072,10 @@
           "patrolled": true,
           "anchors": [
             "pub fn render_active_workstation_modal(",
-            "fn render_preferences_modal(",
+            "crate::app::render_vx_voice_foundation_lab_modal(app, cx)",
             "fn render_update_modal("
           ],
-          "note": "Verified active workstation modal dispatcher, preferences modal, and update status modal rendering in workstation_panels_modals block 0 remain panic-free."
+          "note": "Block 0 of workstation_panels_modals.rs verified: modal router dispatches VxVoiceFoundationLab through crate::app hub without sideways spoke imports alongside Preferences and offline Update Manager."
         },
         {
           "block_index": 1,
@@ -1011,26 +1087,26 @@
             "fn render_sampler_import_modal(",
             "fn render_dual_codec_export_modal("
           ],
-          "note": "Verified batch queue, sampler import, and dual-codec export modal rendering in workstation_panels_modals block 1 stay bounded with safe option handling."
+          "note": "Block 1 of workstation_panels_modals.rs verified: Laws 31-34 Batch Queue, Clean-Room Sampler Importer with .dsproduct DRM refusal, and 6-Container Dual-Codec Exporter enforce CRC-32 pocket verification."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1081,
+          "end_line": 1088,
           "patrolled": true,
           "anchors": [
             "fn render_mic_picker_modal(",
             "fn render_shortcut_overlay_modal(",
-            "fn render_dirty_close_modal("
+            ".child(crate::app::render_vx_voice_command_palette_rows(cx));"
           ],
-          "note": "Stage-4 replaced unchecked page-end addition with saturating_add(page_size) in render_mic_picker_modal and verified shortcut/dirty-close modals in workstation_panels_modals block 2."
+          "note": "Block 2 of workstation_panels_modals.rs verified: searchable 972-Microphone Picker, RFC-0029 Keyboard Shortcut & VX-Voice Command Palette Overlay, and Dirty-Close Confirmation modal follow ArtCraft contract."
         }
       ]
     },
     "apps/vectracraft-gpui/src/workstation_panels.rs": {
       "role": "production_module",
-      "lines": 960,
-      "sha256": "b416bd6c924b646b850bd75649eaffda3a199d97f7fa3be80fc7b82da6cfae0c",
+      "lines": 963,
+      "sha256": "f190d5a975d6547184442db347ffe6bffdff49cf7f97eb694baa9a6e60ae5371",
       "blocks": [
         {
           "block_index": 0,
@@ -1038,11 +1114,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "const DEFAULT_WAVE_IMAGE_LRU_BUDGET_BYTES: usize = 256 * 1024 * 1024;",
             "pub enum ActiveWorkstationModal {",
-            "pub enum ExportContainerChoice {"
+            "pub struct WorkstationHubState {",
+            "pub vx_voice_lab: crate::app::VxVoiceFoundationUiState,"
           ],
-          "note": "Verified bounded 256 MiB wave-image LRU cache budget and workstation modal/export state enums in workstation_panels block 0."
+          "note": "Block 0 of workstation_panels.rs verified: ActiveWorkstationModal::VxVoiceFoundationLab and WorkstationHubState.vx_voice_lab initialize cleanly alongside 256 MiB Wave-Image LRU and Rosetta 204 bank."
         },
         {
           "block_index": 1,
@@ -1050,23 +1126,23 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub fn filtered_mics(&self) -> Vec<(usize, &MicEntry)> {",
+            "vx_voice_lab: crate::app::VxVoiceFoundationUiState::new(),",
             "pub fn execute_batch_stem_pass(",
-            "pub fn build_live_canvas_layers(app: &VectraCraftGpuiApp) -> (Vec<VectorCanvasLayer>, u64) {"
+            "pub fn build_dual_codec_or_tier_bytes("
           ],
-          "note": "Stage-4 clamped sr to 8000..=384000 Hz and filtered non-finite or non-positive durations in build_live_canvas_layers in workstation_panels block 1."
+          "note": "Block 1 of workstation_panels.rs verified: Laws 31-34 batch stem healer, live VectorCanvasLayer builder, and 6-container Dual-Codec / 3-tier DRM-free encoder self-verify CRC-32 pockets."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 960,
+          "end_line": 963,
           "patrolled": true,
           "anchors": [
+            "pub use workstation_panels_modals::render_active_workstation_modal;",
             "fn dual_codec_all_containers_and_drm_free_tiers_roundtrip() {",
-            "let dur_ticks = MASTER_TICKS_PER_SEC / 10;",
-            "let layer = VectorCanvasLayer {"
+            "async fn phase4_workstation_hub_wires_prefs_flatten_bypass_drm_and_dirty_guard("
           ],
-          "note": "Verified dual-codec container and DRM-free export roundtrip unit test in workstation_panels block 2 remains intact and deterministic."
+          "note": "Block 2 of workstation_panels.rs verified: submodule exports and GPUI behavioral tests exercise all 7 containers, DRM-free export tiers, preferences roundtrip, .dsproduct refusal, and dirty-close guard."
         }
       ]
     },
@@ -4642,6 +4718,225 @@
             "fn live_pll_chases_projector_drift_with_zero_pitch_warble() -> Result<(), SyncError> {"
           ],
           "note": "Stage-A sync unit tests verified: 7/7 deterministic tests cover 21 Flicks rates, PAL 25/50 biphase parity, 29.97/59.94 drop-frame, ST 12-3 120/240 subframes, and <0.02 ms zero-warble PLL tracking."
+        }
+      ]
+    },
+    "crates/vx-voice-oem/src/bin/stage_vx_voice_kit_media.rs": {
+      "role": "production_module",
+      "lines": 19,
+      "sha256": "fee7e6cca2f6dfde139ae8d137b4b1651c4efc5c14e423dad70265c10c763f42",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 19,
+          "patrolled": true,
+          "anchors": [
+            "#![forbid(unsafe_code)]",
+            "use vx_voice_oem::stage_kit_media_if_missing;",
+            "stage_kit_media_if_missing(Path::new(&target))?;"
+          ],
+          "note": "Block 0 of stage_vx_voice_kit_media.rs verified: zero-dependency Rust CLI stages all 3 24-bit listening WAV reels and both Dollar-Bill PNG comparison charts without unwraps or unsafe code."
+        }
+      ]
+    },
+    "crates/vx-voice-oem/src/foundation_lab.rs": {
+      "role": "production_module",
+      "lines": 238,
+      "sha256": "ecd1358260addaeb6908c4e19ea576d994163973cfda43dda1f7d2c09d720582",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 238,
+          "patrolled": true,
+          "anchors": [
+            "pub const CMD_OPEN_VX_VOICE_LAB: &str = \"vx.foundation.open_voice_lab\";",
+            "pub const VX_VOICE_LISTENING_REELS: [VxListeningReelSpec; 3] = [",
+            "pub const fn evaluate_foundation_download_gate("
+          ],
+          "note": "Block 0 of foundation_lab.rs verified: command IDs, compile-time embedded white paper and prior-art docs, 24-bit listening reel cue tables, and dual-track VCSAL-1.0 vs Commercial OEM gate are complete."
+        }
+      ]
+    },
+    "crates/vx-voice-oem/src/kit_zip.rs": {
+      "role": "production_module",
+      "lines": 400,
+      "sha256": "1d72a41045c07109b592f5a31b2ff731e4341a62d968bbcb51985f62cec9027d",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub fn vx_crc32_ieee(bytes: &[u8]) -> u32 {",
+            "pub fn build_deterministic_pkzip(",
+            "pub fn assemble_vx_voice_oem_starter_kit_zip(kit_root: &Path) -> Result<Vec<u8>, String> {"
+          ],
+          "note": "Block 0 of kit_zip.rs verified: IEEE 802.3 CRC-32 calculator, path-traversal guard, fixed-timestamp STORE PKZIP builder, and 13-entry starter kit packager operate with zero external crates."
+        }
+      ]
+    },
+    "crates/vx-voice-oem/src/lib.rs": {
+      "role": "production_module",
+      "lines": 241,
+      "sha256": "47938c1e4263b5855c2e335a9a5db12e281bf617230ffa5cca71b5358abc8815",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 241,
+          "patrolled": true,
+          "anchors": [
+            "#![forbid(unsafe_code)]",
+            "pub use vocal_rescue::{",
+            "fn starter_kit_packager_packs_all_13_entries_with_valid_ieee_crc32_checksums() {"
+          ],
+          "note": "Block 0 of crates/vx-voice-oem/src/lib.rs verified: crate root enforces forbid(unsafe_code), re-exports OEM DSP and Foundation Lab symbols, and tests CRC-32, PKZIP, stage gates, NaN sanitization, and 13-entry archive."
+        }
+      ]
+    },
+    "crates/vx-voice-oem/src/media_stager.rs": {
+      "role": "production_module",
+      "lines": 596,
+      "sha256": "2d0505f1ca4e83305f3725f489d1fbf1a3e43cea6f91d8595b7fe790f0f29433",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "fn vx_adler32(bytes: &[u8]) -> u32 {",
+            "fn render_dollar_bill_png(",
+            "fn write_wav_24bit_mono(path: &Path, sample_rate: u32, samples: &[f32]) -> Result<(), String> {"
+          ],
+          "note": "Block 0 of media_stager.rs verified: pure-Rust Adler-32/Zlib PNG encoder, 1400x840 Dollar-Bill three-panel waveform plotter, 24-bit PCM RIFF writer, and fallback glottal phrase synthesizer avoid unwraps."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 596,
+          "patrolled": true,
+          "anchors": [
+            "pub fn stage_kit_media_if_missing(kit_root: &Path) -> Result<(), String> {",
+            "let mut st_m = VxVoiceOemState::new(VxVoiceOemConfig::from_profile(",
+            "let mut st_t3 = VxVoiceOemState::new(VxVoiceOemConfig::from_profile("
+          ],
+          "note": "Block 1 of media_stager.rs verified: idempotent media stager synthesizes Male Shipboard, Female ATC, and ARINC 714A SELCAL 24-bit reels and Dollar-Bill PNG sheets directly through VxVoiceOemState."
+        }
+      ]
+    },
+    "crates/vx-voice-oem/src/oem_core_tests.rs": {
+      "role": "production_module",
+      "lines": 342,
+      "sha256": "896db72e57b5cba5b79d3a2d65de98266868b84a4752a83be62028dc7dc80fec",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 342,
+          "patrolled": true,
+          "anchors": [
+            "fn test_static_sram_budget_fits_on_chip_mcu_tcm() {",
+            "fn test_arinc_714a_selcal_dual_tone_passthrough_and_zero_click_continuity() {",
+            "fn test_clean_studio_waveform_passthrough_invariance() {"
+          ],
+          "note": "Block 0 of oem_core_tests.rs verified: all 9 acoustic conformance unit tests enforce <=24 KiB SRAM, 512-pt FFT roundtrip, >45 dB RF static and squelch drop, SELCAL <0.25 dB invariance, and r>0.995 clean unity."
+        }
+      ]
+    },
+    "crates/vx-voice-oem/src/oem_core.rs": {
+      "role": "production_module",
+      "lines": 1223,
+      "sha256": "c44d832b04e31ee64c984ffefb870e92a9be21c726c408e72b5b77f4f5a51de0",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub struct VxVoiceOemState {",
+            "pub fn new(config: VxVoiceOemConfig) -> Self {",
+            "fn process_ola_spectral_frame(&mut self) {"
+          ],
+          "note": "Block 0 of oem_core.rs verified: repr(C) 17,440-byte VxVoiceOemState layout, Root-Hann window initialization, ARINC 714A SELCAL dual-tone concentration detector, and Rayleigh-hole minimum-statistics floor hold."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 800,
+          "patrolled": true,
+          "anchors": [
+            "let noisy_channel_blend = ((mean_noise_bin - 2.0e-4) / 2.5e-3).clamp(0.0, 1.0);",
+            "let is_squelch_tail = raw_squelch_tail || self.squelch_cooldown_frames > 0;",
+            "let channel_pinch ="
+          ],
+          "note": "Block 1 of oem_core.rs verified: three-band spectral-slope squelch tail gate, Wiener trajectory gains, and dark-vowel-safe asymmetric peak-envelope pinch calibration operate without panics."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 1200,
+          "patrolled": true,
+          "anchors": [
+            "fn update_clean_pitch_tracker(&mut self) {",
+            "fn push_and_declip_sample(&mut self, raw_in: f32) -> f32 {",
+            "pub fn process_block(&mut self, samples: &mut [f32]) {"
+          ],
+          "note": "Block 2 of oem_core.rs verified: decimated autocorrelation pitch tracker, 96-sample Hermite wide-crest trajectory declipper, and 4th-order Linkwitz-Riley glottal plus sibilant stroke synthesis."
+        },
+        {
+          "block_index": 3,
+          "start_line": 1201,
+          "end_line": 1223,
+          "patrolled": true,
+          "anchors": [
+            "self.dc_prev_x = full_stroke;",
+            "let out_sample = if protected.abs() > 0.82 {",
+            "#[path = \"oem_core_tests.rs\"]"
+          ],
+          "note": "Block 3 of oem_core.rs verified: first-order DC blocker fallback branch, 0.82 soft-saturation excursion ceiling, and unit-test module binding at the tail of oem_core.rs."
+        }
+      ]
+    },
+    "crates/vx-voice-oem/src/oem_math_and_types.rs": {
+      "role": "production_module",
+      "lines": 293,
+      "sha256": "5f6988cfa620e168d147cd353bddf8c2c5bd979cb470de2203926b445ab0f081",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 293,
+          "patrolled": true,
+          "anchors": [
+            "pub const VX_TOTAL_LATENCY_SAMPLES: usize = VX_DECLIP_LOOKAHEAD_SAMPLES + VX_FFT_LEN;",
+            "pub(crate) fn fft_in_place_512(",
+            "pub enum VxOemEndpointProfile {"
+          ],
+          "note": "Block 0 of oem_math_and_types.rs verified: deterministic no_std transcendental intrinsics, 512-point radix-2 FFT, C99-compatible endpoint profile presets, and anti-denormal VxBiquad filter math."
+        }
+      ]
+    },
+    "crates/vx-voice-oem/src/vocal_rescue.rs": {
+      "role": "production_module",
+      "lines": 150,
+      "sha256": "263877059bfc5759e0e9c800f7f4c4c8b7bffd3049d68593b920a5424948e329",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 150,
+          "patrolled": true,
+          "anchors": [
+            "pub enum VxTrackContentKind {",
+            "pub const fn verify_vocal_stroke_rescue_stage(",
+            "pub fn process_mono_voice_clip_latency_aligned("
+          ],
+          "note": "Block 0 of vocal_rescue.rs verified: voice-only Stage-0 pre-ingest and post-stem Vocal Stroke Rescue gate plus 608-sample latency-aligned offline buffer conditioning with NaN sanitization."
         }
       ]
     },

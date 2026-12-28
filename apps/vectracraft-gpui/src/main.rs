@@ -22,6 +22,7 @@ mod theme;
 mod transport;
 mod volume_v_intent_spokes;
 mod volume_v_spokes;
+mod vx_voice_foundation;
 mod workstation_panels;
 
 use app::{VectraCraftGpuiApp, register_keybindings};

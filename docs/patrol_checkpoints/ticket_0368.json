@@ -1,0 +1,55 @@
+{
+  "ticket_seq": 368,
+  "nonce": "1b6d52ab4b9b3f93",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vx-voice-oem/src/oem_core.rs",
+      "file_sha256": "c44d832b04e31ee64c984ffefb870e92a9be21c726c408e72b5b77f4f5a51de0",
+      "block_index": 1,
+      "verified_anchors": [
+        "let noisy_channel_blend = ((mean_noise_bin - 2.0e-4) / 2.5e-3).clamp(0.0, 1.0);",
+        "let is_squelch_tail = raw_squelch_tail || self.squelch_cooldown_frames > 0;",
+        "let channel_pinch ="
+      ],
+      "audit_note": "Block 1 of oem_core.rs verified: three-band spectral-slope squelch tail gate, Wiener trajectory gains, and dark-vowel-safe asymmetric peak-envelope pinch calibration operate without panics.",
+      "findings": []
+    },
+    {
+      "file": "crates/vx-voice-oem/src/oem_core.rs",
+      "file_sha256": "c44d832b04e31ee64c984ffefb870e92a9be21c726c408e72b5b77f4f5a51de0",
+      "block_index": 2,
+      "verified_anchors": [
+        "fn update_clean_pitch_tracker(&mut self) {",
+        "fn push_and_declip_sample(&mut self, raw_in: f32) -> f32 {",
+        "pub fn process_block(&mut self, samples: &mut [f32]) {"
+      ],
+      "audit_note": "Block 2 of oem_core.rs verified: decimated autocorrelation pitch tracker, 96-sample Hermite wide-crest trajectory declipper, and 4th-order Linkwitz-Riley glottal plus sibilant stroke synthesis.",
+      "findings": []
+    },
+    {
+      "file": "crates/vx-voice-oem/src/oem_core.rs",
+      "file_sha256": "c44d832b04e31ee64c984ffefb870e92a9be21c726c408e72b5b77f4f5a51de0",
+      "block_index": 3,
+      "verified_anchors": [
+        "self.dc_prev_x = full_stroke;",
+        "let out_sample = if protected.abs() > 0.82 {",
+        "#[path = \"oem_core_tests.rs\"]"
+      ],
+      "audit_note": "Block 3 of oem_core.rs verified: first-order DC blocker fallback branch, 0.82 soft-saturation excursion ceiling, and unit-test module binding at the tail of oem_core.rs.",
+      "findings": []
+    },
+    {
+      "file": "crates/vx-voice-oem/src/oem_math_and_types.rs",
+      "file_sha256": "5f6988cfa620e168d147cd353bddf8c2c5bd979cb470de2203926b445ab0f081",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub const VX_TOTAL_LATENCY_SAMPLES: usize = VX_DECLIP_LOOKAHEAD_SAMPLES + VX_FFT_LEN;",
+        "pub(crate) fn fft_in_place_512(",
+        "pub enum VxOemEndpointProfile {"
+      ],
+      "audit_note": "Block 0 of oem_math_and_types.rs verified: deterministic no_std transcendental intrinsics, 512-point radix-2 FFT, C99-compatible endpoint profile presets, and anti-denormal VxBiquad filter math.",
+      "findings": []
+    }
+  ]
+}

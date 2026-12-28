@@ -84,6 +84,7 @@ pub enum ActiveWorkstationModal {
     MicPicker,
     ShortcutOverlay,
     DirtyCloseConfirm,
+    VxVoiceFoundationLab,
 }
 
 /// Pending action gated behind the Dirty-Close Confirmation Modal when `is_dirty` is true.
@@ -289,6 +290,7 @@ pub struct WorkstationHubState {
     pub transient_solo_active: bool,
     pub last_4band_layer_set: Option<SamplerSplitLayerSet>,
     pub last_5layer_export_preview: Option<(String, String)>,
+    pub vx_voice_lab: crate::app::VxVoiceFoundationUiState,
 }
 
 impl WorkstationHubState {
@@ -403,6 +405,7 @@ impl WorkstationHubState {
             transient_solo_active: false,
             last_4band_layer_set: None,
             last_5layer_export_preview: None,
+            vx_voice_lab: crate::app::VxVoiceFoundationUiState::new(),
         }
     }
 

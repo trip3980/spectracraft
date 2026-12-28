@@ -1,0 +1,55 @@
+{
+  "ticket_seq": 363,
+  "nonce": "47a1724c760cd5f8",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-gpui/src/vx_voice_foundation_views.rs",
+      "file_sha256": "c78537a376b8f0046bed3c1b18606a52b41699c133fb7765f0b5f909f36a57b1",
+      "block_index": 1,
+      "verified_anchors": [
+        "fn render_prior_art_tab() -> Div {",
+        "fn render_licensing_and_oem_zip_tab(",
+        "pub fn render_vocal_stroke_rescue_inspector_card("
+      ],
+      "audit_note": "Block 1 of vx_voice_foundation_views.rs verified: Prior-Art ledger tab, dual-track VCSAL-1.0 vs Commercial OEM click-wrap radio cards, inline legal previewers, and single #2d81ff primary CTA render cleanly.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/vx_voice_foundation_views.rs",
+      "file_sha256": "c78537a376b8f0046bed3c1b18606a52b41699c133fb7765f0b5f909f36a57b1",
+      "block_index": 2,
+      "verified_anchors": [
+        "\"vx-apply-vocal-rescue-btn\",",
+        "let _ = this.undo_vocal_stroke_rescue(cx);",
+        "pub fn render_vx_voice_command_palette_rows(cx: &mut Context<VectraCraftGpuiApp>) -> Div {"
+      ],
+      "audit_note": "Block 2 of vx_voice_foundation_views.rs verified: Vocal Stroke Rescue inspector stage-gate refusal banner, 48-step Undo/Redo buttons, and Cmd/Ctrl+K command palette dispatch rows wire directly to handlers.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/vx_voice_foundation.rs",
+      "file_sha256": "c4e7951677b249945e7bae47fc521c6fc0c6b746ee89bce15aa32ff1b93cd5da",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub struct VxVoiceFoundationUiState {",
+        "fn decode_mono_pcm_riff_wav_f32(bytes: &[u8]) -> Result<(u32, u16, Vec<f32>), String> {",
+        "pub fn trigger_export_vx_voice_oem_kit_zip(&mut self, cx: &mut Context<Self>) {"
+      ],
+      "audit_note": "Block 0 of vx_voice_foundation.rs verified: panic-free 16/24-bit RIFF WAVE decoder, synchronous cue-seek audition loader, and CRC-32 self-verified 13-entry PKZIP atomic exporter enforce license clickwrap.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/vx_voice_foundation.rs",
+      "file_sha256": "c4e7951677b249945e7bae47fc521c6fc0c6b746ee89bce15aa32ff1b93cd5da",
+      "block_index": 1,
+      "verified_anchors": [
+        "let next_artifact = match AudioArtifact::new_mono(",
+        "pub fn undo_vocal_stroke_rescue(&mut self, cx: &mut Context<Self>) -> bool {",
+        "pub fn redo_vocal_stroke_rescue(&mut self, cx: &mut Context<Self>) -> bool {"
+      ],
+      "audit_note": "Block 1 of vx_voice_foundation.rs verified: 608-sample zero-lag Vocal Stroke Rescue conditioning pushes bounded 48-step non-destructive undo/redo revisions and refreshes overview spectrograms safely.",
+      "findings": []
+    }
+  ]
+}

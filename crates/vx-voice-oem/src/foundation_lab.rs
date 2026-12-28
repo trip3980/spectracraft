@@ -1,0 +1,238 @@
+//! Dual-track Science (`VCSAL-1.0`) vs. Commercial OEM (`LICENSE-COMMERCIAL.md`) download gate,
+//! command registry constants, listening reel cue catalog, and embedded verbatim kit documents.
+
+pub const CMD_OPEN_VX_VOICE_LAB: &str = "vx.foundation.open_voice_lab";
+pub const CMD_EXPORT_VX_VOICE_OEM_KIT: &str = "vx.foundation.export_voice_oem_kit";
+pub const CMD_TOGGLE_VOCAL_STROKE_RESCUE: &str = "vx.audio.toggle_vocal_stroke_rescue";
+
+pub const EMBEDDED_README_START_HERE: &str =
+    include_str!("../../../assets/vx_voice_foundation_oem_kit_v3_2/README_START_HERE.md");
+pub const EMBEDDED_WHITEPAPER_V3_2: &str = include_str!(
+    "../../../assets/vx_voice_foundation_oem_kit_v3_2/docs/VX_Voice_Whitepaper_And_Mathematical_Specification_v3_2.md"
+);
+pub const EMBEDDED_PRIOR_ART_LEDGER: &str = include_str!(
+    "../../../assets/vx_voice_foundation_oem_kit_v3_2/docs/PRIOR_ART_AND_INNOVATION_LEDGER.md"
+);
+pub const EMBEDDED_LICENSE_VCSAL_1_0: &str =
+    include_str!("../../../assets/vx_voice_foundation_oem_kit_v3_2/legal/LICENSE-VCSAL-1.0.md");
+pub const EMBEDDED_LICENSE_COMMERCIAL: &str =
+    include_str!("../../../assets/vx_voice_foundation_oem_kit_v3_2/legal/LICENSE-COMMERCIAL.md");
+pub const EMBEDDED_PERIPHERAL_NOTICE: &str = include_str!(
+    "../../../assets/vx_voice_foundation_oem_kit_v3_2/legal/NON_SAFETY_OF_LIFE_PERIPHERAL_NOTICE.txt"
+);
+pub const EMBEDDED_OEM_C99_HEADER: &str =
+    include_str!("../../../assets/vx_voice_foundation_oem_kit_v3_2/include/vx_voice_oem.h");
+pub const EMBEDDED_OEM_RUST_NO_STD_SOURCE: &str =
+    include_str!("../../../assets/vx_voice_foundation_oem_kit_v3_2/src/vx_voice_oem.rs");
+
+pub const CHART_FEMALE_REL_PATH: &str =
+    "assets/vx_voice_foundation_oem_kit_v3_2/charts/VX_Voice_DollarBill_Comparison_Female.png";
+pub const CHART_MALE_REL_PATH: &str =
+    "assets/vx_voice_foundation_oem_kit_v3_2/charts/VX_Voice_DollarBill_Comparison_Male.png";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum VxFoundationLabTab {
+    WhitePaperAndDiscovery,
+    DollarBillWaveformAndAudioLab,
+    PriorArtAndLineage,
+    LicensingAndOemKitZip,
+}
+
+impl VxFoundationLabTab {
+    pub const ALL: [Self; 4] = [
+        Self::WhitePaperAndDiscovery,
+        Self::DollarBillWaveformAndAudioLab,
+        Self::PriorArtAndLineage,
+        Self::LicensingAndOemKitZip,
+    ];
+
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::WhitePaperAndDiscovery => "White Paper & Discovery",
+            Self::DollarBillWaveformAndAudioLab => "Dollar-Bill Waveform & Audio Lab",
+            Self::PriorArtAndLineage => "Prior-Art & Lineage",
+            Self::LicensingAndOemKitZip => "Licensing & OEM Kit (.zip)",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum VxLegalDocPreview {
+    Vcsal10,
+    CommercialOem,
+    PeripheralNotice,
+}
+
+impl VxLegalDocPreview {
+    pub const ALL: [Self; 3] = [Self::Vcsal10, Self::CommercialOem, Self::PeripheralNotice];
+
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Vcsal10 => "LICENSE-VCSAL-1.0.md",
+            Self::CommercialOem => "LICENSE-COMMERCIAL.md",
+            Self::PeripheralNotice => "NON_SAFETY_OF_LIFE_PERIPHERAL_NOTICE.txt",
+        }
+    }
+
+    pub const fn body_text(self) -> &'static str {
+        match self {
+            Self::Vcsal10 => EMBEDDED_LICENSE_VCSAL_1_0,
+            Self::CommercialOem => EMBEDDED_LICENSE_COMMERCIAL,
+            Self::PeripheralNotice => EMBEDDED_PERIPHERAL_NOTICE,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct VxReelCuePoint {
+    pub button_label: &'static str,
+    pub cue_seconds: f64,
+    pub stage_summary: &'static str,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct VxListeningReelSpec {
+    pub id: &'static str,
+    pub title: &'static str,
+    pub subtitle: &'static str,
+    pub relative_wav_path: &'static str,
+    pub cues: &'static [VxReelCuePoint],
+}
+
+pub const REEL_1_CUES: [VxReelCuePoint; 3] = [
+    VxReelCuePoint {
+        button_label: "1. Studio Ref 0:00",
+        cue_seconds: 0.00,
+        stage_summary: "Wideband studio male reference (r = 0.9995 passthrough baseline)",
+    },
+    VxReelCuePoint {
+        button_label: "2. Noisy Radio 0:04.05",
+        cue_seconds: 4.05,
+        stage_summary: "Pinched 335-2,900 Hz shipboard radio + clipping + hull rumble + squelch",
+    },
+    VxReelCuePoint {
+        button_label: "3. VX-Voice v3.2 Restored 0:08.10",
+        cue_seconds: 8.10,
+        stage_summary: "FullRangeLuxurySpeaker restored (0.9487 envelope corr, -92.4 dB pauses)",
+    },
+];
+
+pub const REEL_2_CUES: [VxReelCuePoint; 3] = [
+    VxReelCuePoint {
+        button_label: "1. Studio Ref 0:00",
+        cue_seconds: 0.00,
+        stage_summary: "Wideband studio female reference (r = 0.9996 passthrough baseline)",
+    },
+    VxReelCuePoint {
+        button_label: "2. Noisy Radio 0:04.86",
+        cue_seconds: 4.86,
+        stage_summary: "Pinched 340-2,850 Hz ATC VHF AM cockpit feed + clipping + static",
+    },
+    VxReelCuePoint {
+        button_label: "3. VX-Voice v3.2 Restored 0:09.72",
+        cue_seconds: 9.72,
+        stage_summary: "Hop-1 female peak-harmonic restored (r = 0.7824, +0.2 dB F0 accuracy)",
+    },
+];
+
+pub const REEL_3_CUES: [VxReelCuePoint; 2] = [
+    VxReelCuePoint {
+        button_label: "1. Before Radio + Static 0:00",
+        cue_seconds: 0.00,
+        stage_summary: "ARINC 714A SELCAL dual-tone chime + shipboard broadcast over static",
+    },
+    VxReelCuePoint {
+        button_label: "2. After VX-Voice v3.2 0:05.35",
+        cue_seconds: 5.35,
+        stage_summary:
+            "MaritimeCompartmentSpeaker restored (max d2 = 0.0112 pure chime + clear voice)",
+    },
+];
+
+pub const VX_VOICE_LISTENING_REELS: [VxListeningReelSpec; 3] = [
+    VxListeningReelSpec {
+        id: "reel-1-male-shipboard",
+        title: "Test 1 Male Shipboard (rms — 24-Bit / 48 kHz)",
+        subtitle: "\"Author of the danger trail, Philip Steels, et cetera.\"",
+        relative_wav_path: "assets/vx_voice_foundation_oem_kit_v3_2/audio/VX_Voice_Test1_Male_Shipboard_1_StudioRef_2_NoisyRadio_3_Restored_24Bit.wav",
+        cues: &REEL_1_CUES,
+    },
+    VxListeningReelSpec {
+        id: "reel-2-female-atc",
+        title: "Test 2 Female ATC (clb — 24-Bit / 48 kHz)",
+        subtitle: "\"He turned sharply and faced Gregson across the table.\"",
+        relative_wav_path: "assets/vx_voice_foundation_oem_kit_v3_2/audio/VX_Voice_Test2_Female_ATC_1_StudioRef_2_NoisyRadio_3_Restored_24Bit.wav",
+        cues: &REEL_2_CUES,
+    },
+    VxListeningReelSpec {
+        id: "reel-3-selcal-broadcast",
+        title: "Test 3 SELCAL Chime & Shipboard Broadcast (24-Bit / 48 kHz)",
+        subtitle: "ARINC 714A dual-tone alert chime invariance + male maritime announcement",
+        relative_wav_path: "assets/vx_voice_foundation_oem_kit_v3_2/audio/VX_Voice_Test3_AlertChime_And_ShipboardBroadcast_1_Before_2_Restored_24Bit.wav",
+        cues: &REEL_3_CUES,
+    },
+];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum VxFoundationDownloadTrack {
+    /// Free non-commercial scientific study, academic teaching, and personal bench tinkering under `VCSAL-1.0`.
+    ScienceAndPersonalTinkeringVcsal,
+    /// 90-day OEM technical bench evaluation acknowledging paid `LICENSE-COMMERCIAL.md` requirement before commercial shipping.
+    CommercialOemEvaluationAndLicensing,
+}
+
+impl VxFoundationDownloadTrack {
+    pub const fn card_title(self) -> &'static str {
+        match self {
+            Self::ScienceAndPersonalTinkeringVcsal => {
+                "Science, Education & Personal Bench Tinkering (Free — VCSAL-1.0)"
+            }
+            Self::CommercialOemEvaluationAndLicensing => {
+                "Commercial OEM Hardware & Software Evaluation (Paid Production License — LICENSE-COMMERCIAL.md)"
+            }
+        }
+    }
+
+    pub const fn card_summary(self) -> &'static str {
+        match self {
+            Self::ScienceAndPersonalTinkeringVcsal => {
+                "Royalty-free access for university research, classroom teaching, open acoustic benchmarks, and uncompensated personal workbench tinkering."
+            }
+            Self::CommercialOemEvaluationAndLicensing => {
+                "Permits <= 90-day internal OEM bench evaluation; shipping radios, speakers, intercoms, monitors, or commercial software requires an executed Commercial Production License with Robert Malcolm Sawin III / VectraCraft."
+            }
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct VxFoundationGateDecision {
+    pub allow_kit_zip_download: bool,
+    pub active_license_spdx: &'static str,
+    pub status_banner: &'static str,
+}
+
+pub const fn evaluate_foundation_download_gate(
+    track: VxFoundationDownloadTrack,
+    accepted_license_and_peripheral_notice: bool,
+) -> VxFoundationGateDecision {
+    if !accepted_license_and_peripheral_notice {
+        return VxFoundationGateDecision {
+            allow_kit_zip_download: false,
+            active_license_spdx: "LicenseRef-VectraCraft-Source-Available-1.0",
+            status_banner: "Confirm your non-commercial VCSAL-1.0 research terms or commercial OEM licensing acknowledgment plus the Non-Safety-of-Life Peripheral Notice to unlock download.",
+        };
+    }
+    match track {
+        VxFoundationDownloadTrack::ScienceAndPersonalTinkeringVcsal => VxFoundationGateDecision {
+            allow_kit_zip_download: true,
+            active_license_spdx: "LicenseRef-VectraCraft-Source-Available-1.0",
+            status_banner: "Unlocked under VCSAL-1.0 for free scientific study, academic research, and personal non-commercial bench experimentation.",
+        },
+        VxFoundationDownloadTrack::CommercialOemEvaluationAndLicensing => VxFoundationGateDecision {
+            allow_kit_zip_download: true,
+            active_license_spdx: "LicenseRef-VectraCraft-Commercial-Required",
+            status_banner: "Unlocked for 90-day internal OEM bench evaluation; execute LICENSE-COMMERCIAL.md with VectraCraft prior to commercial hardware or software distribution.",
+        },
+    }
+}

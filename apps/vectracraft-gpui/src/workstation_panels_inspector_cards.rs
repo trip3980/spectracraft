@@ -784,4 +784,7 @@ pub fn render_phase4_inspector_cards(
         .child(tri_card)
         .child(flatten_and_bedroom_card)
         .child(marker_card)
+        .child(crate::app::render_vocal_stroke_rescue_inspector_card(
+            app, cx,
+        ))
 }

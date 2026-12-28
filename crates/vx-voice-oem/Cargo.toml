@@ -1,0 +1,14 @@
+[package]
+name = "vx-voice-oem"
+version = "3.2.0"
+edition = "2021"
+license = "LicenseRef-VectraCraft-Source-Available-1.0"
+rust-version.workspace = true
+repository.workspace = true
+publish = false
+description = "VectraCraft VX-Voice v3.2 Clean-Invariance Vocal-Stroke Engine, Foundation White Paper Lab & Deterministic OEM Kit Bundler"
+
+[lib]
+doctest = false
+
+[dependencies]

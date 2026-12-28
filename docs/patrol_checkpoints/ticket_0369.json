@@ -1,0 +1,19 @@
+{
+  "ticket_seq": 369,
+  "nonce": "b4bc2fde38643472",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vx-voice-oem/src/vocal_rescue.rs",
+      "file_sha256": "263877059bfc5759e0e9c800f7f4c4c8b7bffd3049d68593b920a5424948e329",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub enum VxTrackContentKind {",
+        "pub const fn verify_vocal_stroke_rescue_stage(",
+        "pub fn process_mono_voice_clip_latency_aligned("
+      ],
+      "audit_note": "Block 0 of vocal_rescue.rs verified: voice-only Stage-0 pre-ingest and post-stem Vocal Stroke Rescue gate plus 608-sample latency-aligned offline buffer conditioning with NaN sanitization.",
+      "findings": []
+    }
+  ]
+}

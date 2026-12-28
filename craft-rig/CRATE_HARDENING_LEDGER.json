@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "hardened_crate_merkles": {
-    "apps/vectracraft-gpui": "a04e1d933c9e67f18de620898c66aff93cdcff43eea21d37069726d8e7952d4c",
+    "apps/vectracraft-gpui": "64ca1681b97dd09ec9cf1fc5905deaa803ebf5b0035108dab3436345063c8e4b",
     "crates/vc-codec": "6122335fdc694848be0bddb88a17d8f554362e1671051f04332a9a4d432e785b",
     "crates/vc-core": "ad85e496d6dff075eae8cc9a19ec48a752dc839a8d2118de08109f80fbf8f242",
     "crates/vc-instruments": "8fef74743b9ca471619abb6cdfcc58af140d9b9cedb69cb559fec2544d5ec14b",
@@ -9,6 +9,7 @@
     "crates/vc-reperform": "4079f884cfd30742230b51f34a18cf3bd4cd8003cd641835d745d80012fbe513",
     "crates/vx-stage-player": "15b3d39fcd7275dcd64beb7f96022b71a5975d7c37e3a02197740e9984f99d0b",
     "crates/vx-stage-sync": "36c4188fedbc1df7655dec5c2cd95a87f6c7b13a818e5509456afce056faa846",
+    "crates/vx-voice-oem": "73e38fe011b589af98be89d4160333db825c2514ae219af2e3ce9b58e11f8fb3",
     "crates/vx-workstation-spine": "72a2b0f16383d5a5d0fb826f3aacbf0c63b42d4f460ed228438f6bc6ae8dbc17",
     "research/vectracraft-causal-lab": "3f62dacdc7b736a2a4514062527cc3747e4fc3758478b8b612be57159d69f1fd",
     "src-tauri": "eb405df81809f6375c7a028b69f9dbc664de0da2698ff2dd1500ed6c6644975c",

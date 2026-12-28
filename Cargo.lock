@@ -2964,6 +2964,10 @@ name = "vx-stage-sync"
 version = "0.8.0"
 
 [[package]]
+name = "vx-voice-oem"
+version = "3.2.0"
+
+[[package]]
 name = "vx-workstation-spine"
 version = "0.8.0"
 
