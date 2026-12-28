@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>vectracraft-vx — CraftRig v0.8 Cloud Build Scoreboard</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1120;
+      --panel: #111827;
+      --border: #1f2937;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 24px 40px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; }
+    .eyebrow {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      background: #1e293b;
+      color: var(--accent);
+      border: 1px solid #334155;
+    }
+    h1 { margin: 12px 0 6px; font-size: 26px; letter-spacing: -0.01em; }
+    .honest-note {
+      margin: 12px 0 22px;
+      padding: 12px 16px;
+      background: #172554;
+      border-left: 4px solid var(--accent);
+      border-radius: 6px;
+      color: #e2e8f0;
+      font-size: 14px;
+    }
+    .seal-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      border-radius: 8px;
+      background: #065f46;
+      border: 1px solid #10b981;
+      margin-bottom: 18px;
+    }
+    .seal-title { font-weight: 700; font-size: 15px; }
+    .seal-sub { font-size: 13px; color: #e2e8f0; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .upkeep-strip {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-bottom: 22px;
+      font-size: 13px;
+      color: #e2e8f0;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .card-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .card-val { font-size: 24px; font-weight: 700; margin: 4px 0; }
+    .card-sub { font-size: 12px; color: var(--muted); }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    th { background: #0f172a; color: var(--muted); font-weight: 600; text-transform: uppercase; font-size: 11px; letter-spacing: 0.05em; }
+    tr:last-child td { border-bottom: none; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .footer-meta {
+      margin-top: 18px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <span class="eyebrow">CLOUD BUILD SCOREBOARD &bull; READ-ONLY RUST TELEMETRY</span>
+    <h1>vectracraft-vx &mdash; CraftRig v0.8 Build, Clipboard &amp; Shopkeeper Monitor</h1>
+    <div class="honest-note">
+      <strong>Sandbox Telemetry Notice:</strong> This static read-only scoreboard displays live verification metrics from your pure-Rust crates inside headless cloud containers. This page does <strong>not</strong> emulate or replace the shipping <strong>VectraCraft</strong> native GPU desktop program (<code>apps/vectracraft-gpui</code> + <code>crates/vc-*</code>), which compiles natively on macOS, Windows, Linux, and 16 GiB GitHub Actions runners.
+    </div>
+
+    <section class="seal-banner">
+      <div>
+        <div class="seal-title">SEAL VERIFIED AT HEAD &bull; Tier: <code>SANDBOX_HEADLESS_AND_CONTRACT_SEAL</code></div>
+        <div class="seal-sub">All 8 workspace verification steps sealed cleanly at current workspace Merkle.</div>
+      </div>
+      <div>
+        <code>seal=11dfd096be91f6ef</code> &bull; <code>tree=e502d983fe78c44b</code>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <div class="card-label">Crates Hardened at HEAD</div>
+        <div class="card-val">4 / 9</div>
+        <div class="card-sub">Next queued: <code>crates/vc-instruments</code></div>
+      </div>
+      <div class="card">
+        <div class="card-label">Patrol &amp; Defect Queues</div>
+        <div class="card-val">0 open</div>
+        <div class="card-sub">Unread 400L rooms: 0 (E=0, M=0, H=0)</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Discipline &amp; UI Contracts</div>
+        <div class="card-val" style="color:#34d399">0 / 0</div>
+        <div class="card-sub">Doorknobs wired: 37/37 &bull; Steps sealed: 8</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Rust Source &amp; Sandbox RAM</div>
+        <div class="card-val">234 files</div>
+        <div class="card-sub">192794 lines &bull; RAM 2240/4096 MiB (Shmem 1503 MiB)</div>
+      </div>
+    </section>
+
+    <section class="upkeep-strip">
+      <strong>Clipboard Walk [Slot 2]:</strong> <code>ON-DEMAND READY</code> (scope=<code>ALL</code>, logged=0) &nbsp;&bull;&nbsp;
+      <strong>Shopkeeper One-Aisle Shift [Slot 3]:</strong> <code>1-spoke peel on vectracraft-mono/src/capture.rs (1785L -&gt; &lt;= 1500L) | Easy&lt;=0 | Tidy&lt;=0</code>
+    </section>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Target Crate / Sub-Workspace</th>
+          <th>Hardening Ledger Status</th>
+          <th>Live Crate Merkle SHA-256</th>
+        </tr>
+      </thead>
+      <tbody>
+<tr><td><code>crates/vc-qa</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>a497d3832bb3cd4b</code></td></tr>
+<tr><td><code>crates/vc-reperform</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>9d3b098d6effe469</code></td></tr>
+<tr><td><code>crates/vc-codec</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>03128c4773852fb6</code></td></tr>
+<tr><td><code>crates/vc-core</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>ad85e496d6dff075</code></td></tr>
+<tr><td><code>crates/vc-instruments</code></td><td><span class="pill" style="background:#1e3a8a;color:#93c5fd">QUEUED NEXT</span></td><td><code>8a69e3e2bd92ae68</code></td></tr>
+<tr><td><code>vectracraft-mono</code></td><td><span class="pill" style="background:#1e293b;color:#cbd5e1">PENDING AUDIT</span></td><td><code>00b48b461407c97e</code></td></tr>
+<tr><td><code>apps/vectracraft-gpui</code></td><td><span class="pill" style="background:#1e293b;color:#cbd5e1">PENDING AUDIT</span></td><td><code>e2dfb9d236d584fa</code></td></tr>
+<tr><td><code>src-tauri</code></td><td><span class="pill" style="background:#1e293b;color:#cbd5e1">PENDING AUDIT</span></td><td><code>aed27716a088ad05</code></td></tr>
+<tr><td><code>research/vectracraft-causal-lab</code></td><td><span class="pill" style="background:#1e293b;color:#cbd5e1">PENDING AUDIT</span></td><td><code>a609055c52ff98fe</code></td></tr>
+      </tbody>
+    </table>
+
+    <div class="footer-meta">
+      Discipline Cartridge: <code>storytold-pure-rust-artcraft</code> &bull; Headless Clutch: <code>src-tauri/Cargo.toml</code> &bull; Sandbox Deferred Native Link: <code>apps/vectracraft-gpui/Cargo.toml</code>
+    </div>
+  </main>
+</body>
+</html>

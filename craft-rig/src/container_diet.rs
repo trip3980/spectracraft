@@ -1,28 +1,17 @@
 #![forbid(unsafe_code)]
-//! Cloud-Sandbox & Low-RAM Container Diet + Hardware-Probed GUI Admission Controller (`v0.6`).
+//! Cloud-Sandbox & Low-RAM Container Diet + Hardware-Probed GUI Admission Controller (`v0.7`).
 //!
-//! Solves six real-world container bottlenecks in pure `std` Rust:
-//! 1. Reads both `/proc/meminfo` (`MemAvailable`, `Shmem`) and Linux `cgroup v2`/`v1` caps
-//!    (`memory.max - memory.current`) so OOM headroom reflects real container enforcement.
-//! 2. Plans per-manifest execution (`ManifestAdmissionPlan`) using hardware RAM thresholds
-//!    (`>= 6,144 MiB` total and `>= 2,600 MiB` available for native `gpui`/`webkit2gtk` builds)
-//!    plus Linux `pkg-config --exists webkit2gtk-4.1 gtk+-3.0` probing:
-//!    - `src-tauri/Cargo.toml` in `4 GiB` containers runs real `rustc` + Clippy via
-//!      `--no-default-features --no-deps` when `tauri-native` feature clutch is present (`0 MiB` WebKit!).
-//!    - `apps/vectracraft-gpui/Cargo.toml` in `4 GiB` containers bypasses `cargo metadata`
-//!      completely (avoiding `rust-lang/cargo#11393`'s `1.1 GiB` Zed git clone into `Shmem`!)
-//!      and runs direct `rustfmt --edition 2024 --check` + `ui_contract_referee` static verification,
-//!      while `--require-full-native` (`16 GiB` GitHub Actions CI) enforces 100% native compilation.
-//! 3. Orders `required_compile_manifests` so `craft-rig` runs first and heavy Git-monorepo GUI
-//!    manifests (`apps/vectracraft-gpui`) run **last**.
-//! 4. Selects Clippy target invocations that avoid `--all-targets` double library compilation
-//!    on heavy GUI shells (`--no-deps` default `lib+bins`, plus a separate `--no-deps --tests`
-//!    pass strictly when `#[test]` targets exist in that GUI package).
-//! 5. Purges disposable `$CARGO_HOME/registry/cache` `.crate` tarballs after extraction, and
-//!    purges `$CARGO_HOME/git/db` strictly **after** heavy Git manifests complete.
-//! 6. Detects and removes orphan `package-lock.json` files beside zero-dependency `package.json`.
+//! Upgrades `v0.6` with three container hygiene improvements:
+//! 1. Workspace-inherited Rust edition resolver (`detect_manifest_rust_edition`) reading root
+//!    `Cargo.toml` when a sub-manifest sets `edition.workspace = true` (preventing `2024` vs `2021`
+//!    `rustfmt` uppercase-import sorting clashes).
+//! 2. Subprocess `PATH` augmentation (`augmented_path_with_cargo_bin`) automatically discovering
+//!    `/tmp/rustup/cargo/bin` and `$CARGO_HOME/bin`.
+//! 3. Stale `/tmp/sysroot`, `/tmp/debs`, and custom `$CARGO_HOME/bin/pkg-config` wrapper sweeping
+//!    inside `< 6,144 MiB` sandboxes so leftover sysroot shims never poison `pkg-config` probes.
 
 use std::env;
+use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -40,7 +29,6 @@ pub struct ContainerMemoryTelemetry {
 }
 
 /// Pure parser computing remaining `cgroup` RAM headroom (`max - current`) in MiB.
-/// Ignores unbounded `"max"` or huge sentinel limits (`>= 1 TiB`).
 pub fn parse_cgroup_headroom_mib(max_raw: Option<&str>, current_raw: Option<&str>) -> Option<f64> {
     let max_s = max_raw?.trim();
     if max_s.is_empty() || max_s == "max" {
@@ -117,6 +105,36 @@ fn parse_meminfo_kib_to_mib(rest: &str) -> Option<f64> {
     Some(kib / 1024.0)
 }
 
+/// Builds an augmented `PATH` prepending `$CARGO_HOME/bin`, `/tmp/rustup/cargo/bin`, and `$HOME/.cargo/bin`
+/// when present on disk so `cargo`, `rustfmt`, and `cargo-deny` resolve reliably across container subshells.
+pub fn augmented_path_with_cargo_bin() -> Option<OsString> {
+    let mut candidate_bins: Vec<PathBuf> = Vec::new();
+    if let Some(ch) = resolve_cargo_home() {
+        candidate_bins.push(ch.join("bin"));
+    }
+    candidate_bins.push(PathBuf::from("/tmp/rustup/cargo/bin"));
+    if let Ok(home) = env::var("HOME")
+        && !home.trim().is_empty()
+    {
+        candidate_bins.push(PathBuf::from(home).join(".cargo/bin"));
+    }
+
+    let mut final_paths: Vec<PathBuf> = Vec::new();
+    for bin_dir in candidate_bins {
+        if bin_dir.is_dir() && !final_paths.contains(&bin_dir) {
+            final_paths.push(bin_dir);
+        }
+    }
+    if let Some(existing_path) = env::var_os("PATH") {
+        for p in env::split_paths(&existing_path) {
+            if !final_paths.contains(&p) {
+                final_paths.push(p);
+            }
+        }
+    }
+    env::join_paths(final_paths).ok()
+}
+
 /// Returns `true` when a manifest pulls `gpui` or Zed's large Git monorepo.
 pub fn is_heavy_git_ui_manifest(repo_root: &Path, manifest_rel: &str) -> bool {
     let lower = manifest_rel.to_ascii_lowercase();
@@ -143,7 +161,7 @@ pub fn is_gui_shell_manifest(manifest_rel: &str) -> bool {
 }
 
 /// Checks whether `src-tauri/Cargo.toml` defines the `tauri-native` feature clutch with
-/// `optional = true` on `tauri` and `tauri-build`, enabling `--no-default-features` pure-Rust compilation.
+/// `optional = true` on `tauri` and `tauri-build`.
 pub fn manifest_has_optional_tauri_clutch(repo_root: &Path, manifest_rel: &str) -> bool {
     let Ok(raw) = fs::read_to_string(repo_root.join(manifest_rel)) else {
         return false;
@@ -151,8 +169,8 @@ pub fn manifest_has_optional_tauri_clutch(repo_root: &Path, manifest_rel: &str) 
     raw.contains("tauri-native") && raw.contains("optional = true")
 }
 
-/// Returns `true` on macOS/Windows (native system WebView) or on Linux when native
-/// `webkit2gtk-4.1` and `gtk+-3.0` development headers are installed on the host.
+/// Returns `true` on macOS/Windows or on Linux when real native `webkit2gtk-4.1` and `gtk+-3.0`
+/// development headers are installed (ignoring broken `/tmp/sysroot` shims).
 pub fn host_has_native_webkit2gtk_dev() -> bool {
     if !cfg!(target_os = "linux") {
         return true;
@@ -169,19 +187,13 @@ pub fn host_has_native_webkit2gtk_dev() -> bool {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ManifestAdmissionPlan {
-    /// Core DSP / workspace / research / CLI manifests (`cargo fmt` + `cargo clippy --all-targets`).
     FullNativeAllTargets,
-    /// Full native GUI shell compilation (`>= 6 GiB` host or `--require-full-native` on `16 GiB` CI).
     FullNativeGuiShell,
-    /// `src-tauri` pure-Rust headless compilation (`cargo clippy --no-default-features --no-deps`, `0 MiB` WebKit).
     HeadlessCargoNoDefaultFeatures { reason: String },
-    /// Heavy Git-monorepo GUI (`apps/vectracraft-gpui`) in `< 6 GiB` sandbox: direct `rustfmt --check`
-    /// (zero `cargo metadata` / zero `1.1 GiB` Zed git clone per Cargo `#11393`) + `ui_contract_referee`.
     SandboxDeferredDirectRustfmtAndContractOnly { reason: String },
 }
 
-/// Decides the safest highest-fidelity verification mode for `manifest_rel` given live container RAM,
-/// Linux `webkit2gtk-4.1` availability, and `--require-full-native` CI enforcement.
+/// Decides the safest highest-fidelity verification mode for `manifest_rel`.
 pub fn plan_manifest_admission(
     repo_root: &Path,
     manifest_rel: &str,
@@ -249,22 +261,46 @@ pub fn plan_manifest_admission(
     }
 }
 
-/// Reads `edition = "2024"` / `"2021"` from `manifest_rel` for direct `rustfmt` checks without `cargo metadata`.
+fn parse_explicit_edition_literal(toml_raw: &str) -> Option<&'static str> {
+    for line in toml_raw.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with('#') || !trimmed.starts_with("edition") {
+            continue;
+        }
+        if let Some((_, rhs)) = trimmed.split_once('=') {
+            let val = rhs.split('#').next().unwrap_or(rhs).trim();
+            if val == "\"2024\"" {
+                return Some("2024");
+            }
+            if val == "\"2021\"" {
+                return Some("2021");
+            }
+            if val == "\"2018\"" {
+                return Some("2018");
+            }
+        }
+    }
+    None
+}
+
+/// Resolves the true Rust edition (`"2024"`, `"2021"`, or `"2018"`) for `manifest_rel`,
+/// automatically following `edition.workspace = true` back to root `Cargo.toml` so direct
+/// `rustfmt` never applies `2024` import sorting onto a `2021`-edition crate!
 pub fn detect_manifest_rust_edition(repo_root: &Path, manifest_rel: &str) -> &'static str {
-    if let Ok(raw) = fs::read_to_string(repo_root.join(manifest_rel)) {
-        if raw.contains("edition = \"2021\"") {
-            return "2021";
-        }
-        if raw.contains("edition = \"2018\"") {
-            return "2018";
-        }
+    if let Ok(raw) = fs::read_to_string(repo_root.join(manifest_rel))
+        && let Some(explicit) = parse_explicit_edition_literal(&raw)
+    {
+        return explicit;
+    }
+    if let Ok(root_raw) = fs::read_to_string(repo_root.join("Cargo.toml"))
+        && let Some(ws_ed) = parse_explicit_edition_literal(&root_raw)
+    {
+        return ws_ed;
     }
     "2024"
 }
 
-/// Collects all `.rs` source files belonging to `manifest_rel` (`build.rs`, `src/**/*.rs`,
-/// `tests/**/*.rs`, `examples/**/*.rs`) in deterministic sorted order so `rustfmt --check`
-/// can run directly without invoking `cargo fmt` / `cargo metadata` (avoiding Cargo `#11393` git clones!).
+/// Collects all `.rs` source files belonging to `manifest_rel` in deterministic sorted order.
 pub fn collect_manifest_rust_source_files(repo_root: &Path, manifest_rel: &str) -> Vec<PathBuf> {
     let manifest_path = repo_root.join(manifest_rel);
     let pkg_dir = manifest_path.parent().unwrap_or(repo_root);
@@ -295,11 +331,7 @@ fn collect_rs_recursive(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-/// Orders `manifests` deterministically so:
-/// - Tier 0: `craft-rig/Cargo.toml` runs first (fast `<3s` self-check).
-/// - Tier 1: Non-GUI core/research workspaces (`Cargo.toml`, `research/...`) run second.
-/// - Tier 2: Non-Zed GUI wrappers (`src-tauri/Cargo.toml`) run third.
-/// - Tier 3: Heavy Git-monorepo GUI manifests (`apps/vectracraft-gpui/Cargo.toml`) run **last**.
+/// Orders `manifests` deterministically (`craft-rig` -> core/research -> `src-tauri` -> `gpui` last).
 pub fn order_manifests_heavy_git_last(repo_root: &Path, manifests: &[String]) -> Vec<String> {
     let mut tier0 = Vec::new();
     let mut tier1 = Vec::new();
@@ -326,7 +358,6 @@ pub fn order_manifests_heavy_git_last(repo_root: &Path, manifests: &[String]) ->
     ordered
 }
 
-/// Scans `manifest_dir/src` and `manifest_dir/tests` to check whether a package declares `#[test]` targets.
 pub fn manifest_has_any_test_targets(repo_root: &Path, manifest_rel: &str) -> bool {
     let manifest_path = repo_root.join(manifest_rel);
     let dir = manifest_path.parent().unwrap_or(repo_root);
@@ -382,7 +413,6 @@ fn shared_clippy_lint_tail() -> [&'static str; 11] {
     ]
 }
 
-/// Builds 1 or 2 native `cargo clippy` argument lists for `manifest_rel`.
 pub fn build_clippy_invocations_for_manifest(
     repo_root: &Path,
     manifest_rel: &str,
@@ -431,8 +461,6 @@ pub fn build_clippy_invocations_for_manifest(
     invocations
 }
 
-/// Builds 1 or 2 headless `--no-default-features --no-deps` `cargo clippy` argument lists
-/// for `src-tauri/Cargo.toml` when running with the `tauri-native` feature clutch disengaged.
 pub fn build_headless_clippy_invocations_for_manifest(
     repo_root: &Path,
     manifest_rel: &str,
@@ -474,8 +502,6 @@ pub fn build_headless_clippy_invocations_for_manifest(
     invocations
 }
 
-/// Checks whether root `package.json` has zero `dependencies`/`devDependencies` while an orphan
-/// `package-lock.json` sits on disk (which causes `bun install --frozen-lockfile` to fail).
 pub fn detect_orphan_zero_dep_package_lock(repo_root: &Path) -> Option<String> {
     let pkg_json_path = repo_root.join("package.json");
     let pkg_lock_path = repo_root.join("package-lock.json");
@@ -492,7 +518,6 @@ pub fn detect_orphan_zero_dep_package_lock(repo_root: &Path) -> Option<String> {
     None
 }
 
-/// Pure JSON check verifying neither `"dependencies"` nor `"devDependencies"` declares packages.
 pub fn package_json_has_zero_npm_deps(raw_pkg_json: &str) -> bool {
     for section in ["\"dependencies\"", "\"devDependencies\""] {
         if let Some(pos) = raw_pkg_json.find(section) {
@@ -510,12 +535,29 @@ pub fn package_json_has_zero_npm_deps(raw_pkg_json: &str) -> bool {
     true
 }
 
+/// Returns `true` strictly when `shim_path` is a small custom shell script (`< 4 KiB`, `#!`)
+/// referencing `/tmp/sysroot` (such as leftover `pkg-config` wrappers from older container runs).
+pub fn is_stale_sysroot_pkgconfig_shim(shim_path: &Path) -> bool {
+    let Ok(meta) = fs::metadata(shim_path) else {
+        return false;
+    };
+    if !meta.is_file() || meta.len() > 4096 {
+        return false;
+    }
+    let Ok(raw) = fs::read_to_string(shim_path) else {
+        return false;
+    };
+    raw.starts_with("#!") && raw.contains("/tmp/sysroot")
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct CachePurgeReport {
     pub removed_registry_cache: bool,
     pub removed_git_db: bool,
     pub removed_gate_target: bool,
     pub removed_orphan_package_lock: bool,
+    pub removed_tmp_sysroot: bool,
+    pub removed_stale_pkgconfig_shim: bool,
 }
 
 fn resolve_cargo_home() -> Option<PathBuf> {
@@ -524,14 +566,29 @@ fn resolve_cargo_home() -> Option<PathBuf> {
     {
         return Some(PathBuf::from(ch));
     }
+    if Path::new("/tmp/rustup/cargo/bin").is_dir() {
+        return Some(PathBuf::from("/tmp/rustup/cargo"));
+    }
     env::var("HOME")
         .ok()
         .filter(|h| !h.trim().is_empty())
         .map(|h| PathBuf::from(h).join(".cargo"))
 }
 
-/// Safely reclaims `Shmem` / `tmpfs` space without touching `.cargo/bin`, `.cargo/config.toml`,
-/// credentials, `registry/index`, or `git/checkouts`.
+/// Purges only `$CARGO_HOME/registry/cache` `.crate` tarballs without wiping `gate_target`,
+/// allowing `verify-green` to keep warm `.rmeta` artifacts across sequential manifests!
+pub fn prune_registry_tarballs_only() -> bool {
+    if let Some(cargo_home) = resolve_cargo_home() {
+        let reg_cache = cargo_home.join("registry").join("cache");
+        if reg_cache.exists() && fs::remove_dir_all(&reg_cache).is_ok() {
+            return true;
+        }
+    }
+    false
+}
+
+/// Safely reclaims `Shmem` / `tmpfs` space, including stale `/tmp/sysroot` and custom `pkg-config`
+/// wrapper shims inside `< 6,144 MiB` containers.
 pub fn prune_disposable_caches(
     repo_root: &Path,
     gate_target: &Path,
@@ -553,6 +610,26 @@ pub fn prune_disposable_caches(
             let git_db = cargo_home.join("git").join("db");
             if git_db.exists() && fs::remove_dir_all(&git_db).is_ok() {
                 rep.removed_git_db = true;
+            }
+        }
+        let pkg_shim = cargo_home.join("bin").join("pkg-config");
+        if is_stale_sysroot_pkgconfig_shim(&pkg_shim) && fs::remove_file(&pkg_shim).is_ok() {
+            rep.removed_stale_pkgconfig_shim = true;
+        }
+    }
+
+    let tmp_rustup_shim = Path::new("/tmp/rustup/cargo/bin/pkg-config");
+    if is_stale_sysroot_pkgconfig_shim(tmp_rustup_shim) && fs::remove_file(tmp_rustup_shim).is_ok()
+    {
+        rep.removed_stale_pkgconfig_shim = true;
+    }
+
+    let mem = read_linux_memory_and_cgroup_headroom();
+    if mem.total_mib < FULL_NATIVE_GUI_MIN_TOTAL_MIB {
+        for sys_dir in ["/tmp/sysroot", "/tmp/debs"] {
+            let p = Path::new(sys_dir);
+            if p.exists() && fs::remove_dir_all(p).is_ok() {
+                rep.removed_tmp_sysroot = true;
             }
         }
     }

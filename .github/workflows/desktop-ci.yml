@@ -12,6 +12,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -125,6 +129,7 @@ jobs:
   tauri-check:
     name: Tauri 2 Mobile-Only Shell Crate Check & Rust IPC Tests (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -138,7 +143,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: "src-tauri -> target"
+          workspaces: |
+            src-tauri -> target
+            . -> target
       - name: Install Linux WebKitGTK / Tauri system libraries
         if: runner.os == 'Linux'
         run: |
@@ -154,10 +161,17 @@ jobs:
         run: |
           cargo check --locked --manifest-path src-tauri/Cargo.toml
           cargo test --locked --manifest-path src-tauri/Cargo.toml -- --test-threads=1
+      - name: Install iOS Rust Target (aarch64-apple-ios)
+        if: runner.os == 'macOS'
+        run: rustup target add aarch64-apple-ios
+      - name: Mobile Rust Core Cross-Check (iOS aarch64-apple-ios)
+        if: runner.os == 'macOS'
+        run: cargo check --locked -p vectracraft-mono --lib --no-default-features --target aarch64-apple-ios
 
   mobile-core-cross-check:
     name: Mobile Rust Core Cross-Check (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -165,9 +179,6 @@ jobs:
           - name: Android (aarch64-linux-android)
             os: ubuntu-latest
             target: aarch64-linux-android
-          - name: iOS (aarch64-apple-ios)
-            os: macos-latest
-            target: aarch64-apple-ios
     steps:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable

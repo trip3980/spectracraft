@@ -6,7 +6,7 @@
 #[cfg(test)]
 mod tests {
     use super::super::*;
-    use gpui::TestAppContext;
+    use gpui::{AppContext, TestAppContext};
     use std::f64::consts::TAU;
     use std::path::PathBuf;
     use std::time::Duration;

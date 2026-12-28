@@ -40,6 +40,10 @@ on:
       - ".github/workflows/vectracraft-mono-fast.yml"
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

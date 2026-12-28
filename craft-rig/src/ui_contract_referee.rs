@@ -1,18 +1,20 @@
 #![forbid(unsafe_code)]
-//! Pure-Rust Static UI Contract & Cross-Crate Wiring Referee (`v0.6`).
+//! Pure-Rust Static UI Contract & Cross-Crate Wiring Referee (`v0.7`).
 //!
 //! Runs in `< 50 ms` with `0 MiB` external downloads so `<= 4.5 GiB` cloud sandboxes catch
-//! GPUI and Tauri contract regressions without cloning Zed's `1.1 GiB` Git monorepo:
+//! GPUI and Tauri production **and** `#[cfg(test)]` regressions without cloning Zed's `1.1 GiB` repo:
 //! 1. `GpuiStatefulDivReturnMismatch`: functions declared as `-> gpui::Div` or `-> Div` whose
 //!    returned tail expression (or returned local variable) applies top-level `.id(...)`
-//!    (producing `gpui::Stateful<gpui::Div>`) without wrapping inside an outer `div().child(...)`
-//!    or `.into_any_element()`.
-//! 2. `BrokenCrossCrateSymbolImport`: `use vc_<crate>::...` or inline `vc_<crate>::<Symbol>`
-//!    references inside UI/Tauri files whose target symbol does not exist among public exports
-//!    of that first-party crate.
-//! 3. `RetiredOrUnknownStructFieldAccess`: retired member tokens (e.g., `.reconstructed_left`,
+//!    (`Stateful<Div>`) without wrapping inside an outer `div().child(...)` or `.into_any_element()`.
+//! 2. `BrokenCrossCrateSymbolImport`: top-level or nested `use vc_<crate>::...` / `use vectracraft_mono::...`
+//!    imports (across both production code and `#[cfg(test)]` / `*_tests.rs` modules!) whose root
+//!    symbol does not exist in that first-party crate.
+//! 3. `RetiredOrUnknownStructFieldAccess`: retired member tokens (`.reconstructed_left`,
 //!    `.reconstructed_right`) or `<var>.<field>` projections on variables explicitly typed as
 //!    `vc_<crate>::<StructName>` where `<field>` is absent from that `pub struct` definition.
+//! 4. `GpuiTestHarnessContractViolation`: `#[cfg(test)]` / `*_tests.rs` modules inside GPUI that
+//!    use `TestAppContext` / `VisualTestContext` with `.new(` without importing `gpui::AppContext`,
+//!    or import non-trait symbols from first-party crates that remain completely unused in the file.
 
 use crate::lexer_and_tidy::ScannedRustSource;
 use std::collections::{BTreeMap, BTreeSet};
@@ -22,6 +24,7 @@ pub enum UiContractViolationKind {
     GpuiStatefulDivReturnMismatch,
     BrokenCrossCrateSymbolImport,
     RetiredOrUnknownStructFieldAccess,
+    GpuiTestHarnessContractViolation,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -52,7 +55,7 @@ impl UiContractAuditReport {
 #[derive(Clone, Debug, Default)]
 struct CrateExportIndex {
     exported_symbols: BTreeSet<String>,
-    /// Maps `StructName` -> declared field identifiers for braced `pub struct` definitions.
+    exported_traits: BTreeSet<String>,
     struct_fields: BTreeMap<String, BTreeSet<String>>,
 }
 
@@ -90,7 +93,6 @@ fn build_workspace_crate_index(
         };
         let entry = index.entry(crate_name).or_default();
 
-        // Record module stem from file path (`crates/vc-codec/src/spliced.rs` -> `spliced`).
         if let Some(file_stem) = rel_path
             .rsplit('/')
             .next()
@@ -101,7 +103,6 @@ fn build_workspace_crate_index(
         {
             entry.exported_symbols.insert(file_stem.to_string());
         }
-        // Also record parent folder stem for `src/<submod>/mod.rs`.
         let parts: Vec<&str> = rel_path.split('/').collect();
         if parts.len() >= 4 && parts.last() == Some(&"mod.rs") {
             let parent_mod = parts[parts.len() - 2];
@@ -138,6 +139,9 @@ fn extract_extra_pub_exports_and_structs(code: &str, out: &mut CrateExportIndex)
             let after_kw = cursor + pos + kw.len();
             if let Some(ident) = read_leading_ident(&code[after_kw..]) {
                 out.exported_symbols.insert(ident.clone());
+                if kw == "pub trait " {
+                    out.exported_traits.insert(ident.clone());
+                }
                 if kw == "pub struct "
                     && let Some(fields) =
                         parse_braced_struct_fields(&code[after_kw + ident.len()..])
@@ -149,7 +153,6 @@ fn extract_extra_pub_exports_and_structs(code: &str, out: &mut CrateExportIndex)
         }
     }
 
-    // Capture `pub use ...::{A, B as C};` and `pub use ...::Symbol;` re-exports.
     let mut u_cursor = 0_usize;
     while let Some(pos) = code[u_cursor..].find("pub use ") {
         let stmt_start = u_cursor + pos + "pub use ".len();
@@ -167,29 +170,24 @@ fn collect_use_tree_terminal_exports(tree: &str, exported: &mut BTreeSet<String>
         && let Some(close_b) = tree.rfind('}')
         && close_b > open_b
     {
-        for part in tree[open_b + 1..close_b].split(',') {
+        for part in split_top_level(&tree[open_b + 1..close_b], b',') {
             let trimmed = part.trim();
             if trimmed.is_empty() || trimmed == "self" || trimmed == "*" {
                 continue;
             }
-            if let Some((_, alias)) = trimmed.split_once(" as ") {
-                if let Some(id) = read_leading_ident(alias.trim()) {
-                    exported.insert(id);
-                }
-            } else if let Some(last_seg) = trimmed.rsplit("::").next()
-                && let Some(id) = read_leading_ident(last_seg.trim())
-            {
-                exported.insert(id);
-            }
+            collect_use_tree_terminal_exports(trimmed, exported);
         }
         return;
     }
     if let Some((_, alias)) = tree.split_once(" as ") {
-        if let Some(id) = read_leading_ident(alias.trim()) {
+        if let Some(id) = read_leading_ident(alias.trim())
+            && id != "_"
+        {
             exported.insert(id);
         }
     } else if let Some(last_seg) = tree.rsplit("::").next()
         && last_seg.trim() != "*"
+        && last_seg.trim() != "self"
         && let Some(id) = read_leading_ident(last_seg.trim())
     {
         exported.insert(id);
@@ -227,7 +225,6 @@ fn find_balanced_block(s: &str, open_ch: u8, close_ch: u8) -> Option<(usize, usi
 }
 
 fn parse_braced_struct_fields(after_struct_name: &str) -> Option<BTreeSet<String>> {
-    // Ensure we hit `{` before `;` (skipping generics `<...>` and `where` clauses, rejecting tuple structs `;`).
     let mut angle_depth = 0_usize;
     let mut paren_depth = 0_usize;
     let mut open_brace_idx = None;
@@ -269,10 +266,9 @@ fn parse_braced_struct_fields(after_struct_name: &str) -> Option<BTreeSet<String
 fn strip_leading_attributes(mut s: &str) -> &str {
     loop {
         let trimmed = s.trim_start();
-        if let Some(after_hash) = trimmed.strip_prefix("#[")
+        if trimmed.starts_with("#[")
             && let Some((_, close_idx)) = find_balanced_block(trimmed, b'[', b']')
         {
-            let _ = after_hash;
             s = &trimmed[close_idx + 1..];
             continue;
         }
@@ -328,12 +324,110 @@ fn split_top_level(s: &str, sep: u8) -> Vec<&str> {
     parts
 }
 
-/// Audits all GPUI and Tauri source files against:
-/// 1. GPUI `-> gpui::Div` / `-> Div` vs `Stateful<Div>` (`.id(...)`) return-type contracts.
-/// 2. Retired UI member tokens and cross-crate `pub struct` field existence.
-/// 3. Cross-crate `vc_*` / `vectracraft_mono` symbol existence.
+/// Strips line comments, nested block comments, and string literals across an entire `.rs` file
+/// while preserving **both** production and `#[cfg(test)]` code tokens!
+pub fn strip_comments_and_strings_keep_tests(src: &str) -> String {
+    let bytes = src.as_bytes();
+    let mut out = String::with_capacity(src.len());
+    let mut i = 0_usize;
+    while i < bytes.len() {
+        if bytes[i] == b'/' && i + 1 < bytes.len() && bytes[i + 1] == b'/' {
+            i += 2;
+            while i < bytes.len() && bytes[i] != b'\n' {
+                i += 1;
+            }
+            continue;
+        }
+        if bytes[i] == b'/' && i + 1 < bytes.len() && bytes[i + 1] == b'*' {
+            let mut depth = 1_usize;
+            i += 2;
+            while i < bytes.len() && depth > 0 {
+                if bytes[i] == b'/' && i + 1 < bytes.len() && bytes[i + 1] == b'*' {
+                    depth += 1;
+                    i += 2;
+                } else if bytes[i] == b'*' && i + 1 < bytes.len() && bytes[i + 1] == b'/' {
+                    depth -= 1;
+                    i += 2;
+                } else {
+                    if bytes[i] == b'\n' {
+                        out.push('\n');
+                    }
+                    i += 1;
+                }
+            }
+            out.push(' ');
+            continue;
+        }
+        // Raw string `r#"..."#`
+        if bytes[i] == b'r' && i + 1 < bytes.len() && (bytes[i + 1] == b'"' || bytes[i + 1] == b'#')
+        {
+            let mut hashes = 0_usize;
+            let mut j = i + 1;
+            while j < bytes.len() && bytes[j] == b'#' {
+                hashes += 1;
+                j += 1;
+            }
+            if j < bytes.len() && bytes[j] == b'"' {
+                i = j + 1;
+                while i < bytes.len() {
+                    if bytes[i] == b'"' {
+                        let mut k = 0_usize;
+                        while k < hashes && i + 1 + k < bytes.len() && bytes[i + 1 + k] == b'#' {
+                            k += 1;
+                        }
+                        if k == hashes {
+                            i += 1 + hashes;
+                            break;
+                        }
+                    }
+                    i += 1;
+                }
+                out.push_str("\"\"");
+                continue;
+            }
+        }
+        if bytes[i] == b'"' {
+            i += 1;
+            while i < bytes.len() {
+                if bytes[i] == b'\\' {
+                    i += 2;
+                    continue;
+                }
+                if bytes[i] == b'"' {
+                    i += 1;
+                    break;
+                }
+                i += 1;
+            }
+            out.push_str("\"\"");
+            continue;
+        }
+        let ch = src[i..].chars().next().unwrap_or(' ');
+        out.push(ch);
+        i += ch.len_utf8();
+    }
+    out
+}
+
+/// Backward-compatible entry point (audits `sanitized_prod_code`).
 pub fn audit_ui_contracts_and_cross_crate_wiring(
     all_scanned: &BTreeMap<String, ScannedRustSource>,
+    ui_src_dir: &str,
+    retired_ui_member_tokens: &[String],
+) -> UiContractAuditReport {
+    let empty_raw = BTreeMap::new();
+    audit_ui_contracts_with_test_blocks(
+        all_scanned,
+        &empty_raw,
+        ui_src_dir,
+        retired_ui_member_tokens,
+    )
+}
+
+/// Full `v0.7` entry point auditing both production GPUI/Tauri code AND `#[cfg(test)]` / `*_tests.rs` blocks!
+pub fn audit_ui_contracts_with_test_blocks(
+    all_scanned: &BTreeMap<String, ScannedRustSource>,
+    raw_sources: &BTreeMap<String, String>,
     ui_src_dir: &str,
     retired_ui_member_tokens: &[String],
 ) -> UiContractAuditReport {
@@ -348,13 +442,26 @@ pub fn audit_ui_contracts_and_cross_crate_wiring(
             continue;
         }
         scanned_ui_files += 1;
-        let code = &scanned.sanitized_prod_code;
+        let prod_code = &scanned.sanitized_prod_code;
 
-        // Check 1: Explicit retired UI member tokens (e.g., `.reconstructed_left`).
-        let compact_code: String = code.chars().filter(|c| !c.is_ascii_whitespace()).collect();
+        let full_code_with_tests = raw_sources
+            .get(rel_path)
+            .map(|raw| strip_comments_and_strings_keep_tests(raw));
+        let active_full_code = full_code_with_tests
+            .as_deref()
+            .unwrap_or(prod_code.as_str());
+
+        let mut retired_bare_names = BTreeSet::new();
+        let compact_code: String = active_full_code
+            .chars()
+            .filter(|c| !c.is_ascii_whitespace())
+            .collect();
         for tok in retired_ui_member_tokens {
             let compact_tok: String = tok.chars().filter(|c| !c.is_ascii_whitespace()).collect();
             if !compact_tok.is_empty() && compact_code.contains(&compact_tok) {
+                if let Some(bare) = compact_tok.strip_prefix('.') {
+                    retired_bare_names.insert(bare.to_string());
+                }
                 violations.push(UiContractViolation {
                     file_path: rel_path.clone(),
                     kind: UiContractViolationKind::RetiredOrUnknownStructFieldAccess,
@@ -366,13 +473,24 @@ pub fn audit_ui_contracts_and_cross_crate_wiring(
             }
         }
 
-        // Check 2: GPUI `-> gpui::Div` / `-> Div` functions returning unwrapped `.id(...)` (`Stateful<Div>`).
         if rel_path.contains("gpui") || rel_path.starts_with(ui_src_dir) {
-            audit_gpui_div_return_signatures(rel_path, code, &mut violations);
+            audit_gpui_div_return_signatures(rel_path, prod_code, &mut violations);
+            audit_gpui_test_harness_contracts(
+                rel_path,
+                active_full_code,
+                &crate_index,
+                &mut violations,
+            );
         }
 
-        // Check 3: Cross-crate `use vc_*::...` imports and typed struct field accesses.
-        audit_cross_crate_imports_and_struct_fields(rel_path, code, &crate_index, &mut violations);
+        // Check `use vc_*::...` across BOTH production and `#[cfg(test)]` code!
+        audit_cross_crate_imports_and_struct_fields(
+            rel_path,
+            active_full_code,
+            &crate_index,
+            &retired_bare_names,
+            &mut violations,
+        );
     }
 
     UiContractAuditReport {
@@ -381,6 +499,115 @@ pub fn audit_ui_contracts_and_cross_crate_wiring(
         indexed_public_structs,
         violations,
     }
+}
+
+fn count_standalone_ident_occurrences(code: &str, ident: &str) -> usize {
+    if ident.is_empty() {
+        return 0;
+    }
+    let bytes = code.as_bytes();
+    let mut count = 0_usize;
+    let mut cursor = 0_usize;
+    while let Some(rel) = code[cursor..].find(ident) {
+        let pos = cursor + rel;
+        let end = pos + ident.len();
+        let prev_ok = pos == 0 || !is_ident_char(bytes[pos - 1]);
+        let next_ok = end >= bytes.len() || !is_ident_char(bytes[end]);
+        if prev_ok && next_ok {
+            count += 1;
+        }
+        cursor = end;
+    }
+    count
+}
+
+fn audit_gpui_test_harness_contracts(
+    rel_path: &str,
+    full_code: &str,
+    crate_index: &BTreeMap<String, CrateExportIndex>,
+    violations: &mut Vec<UiContractViolation>,
+) {
+    // 1. `TestAppContext` / `VisualTestContext` calling `.new(` requires `AppContext` trait in scope!
+    let uses_test_cx =
+        full_code.contains("TestAppContext") || full_code.contains("VisualTestContext");
+    let calls_cx_new = full_code.contains(".new(");
+    let imports_app_context = count_standalone_ident_occurrences(full_code, "AppContext") > 0
+        || full_code.contains("gpui::*")
+        || full_code.contains("prelude::*");
+    if uses_test_cx && calls_cx_new && !imports_app_context {
+        violations.push(UiContractViolation {
+            file_path: rel_path.to_string(),
+            kind: UiContractViolationKind::GpuiTestHarnessContractViolation,
+            subject: "gpui::AppContext".to_string(),
+            detail: "GPUI test uses `TestAppContext`/`VisualTestContext` with `.new(...)` without bringing `gpui::AppContext` trait into scope".to_string(),
+        });
+    }
+
+    // 2. Unused non-trait cross-crate imports inside dedicated `*_tests.rs` files or `#[cfg(test)]` modules!
+    let is_dedicated_test_file = rel_path.ends_with("_tests.rs") || rel_path.ends_with("/tests.rs");
+    let test_slices: Vec<&str> = if is_dedicated_test_file {
+        vec![full_code]
+    } else {
+        extract_cfg_test_blocks(full_code)
+    };
+
+    for slice in test_slices {
+        let mut cursor = 0_usize;
+        while let Some(u_rel) = slice[cursor..].find("use ") {
+            let u_pos = cursor + u_rel;
+            let is_pub_use = u_pos >= 4 && &slice[u_pos - 4..u_pos] == "pub ";
+            if is_pub_use || (u_pos > 0 && is_ident_char(slice.as_bytes()[u_pos - 1])) {
+                cursor = u_pos + 4;
+                continue;
+            }
+            let stmt_start = u_pos + 4;
+            let Some(semi_rel) = slice[stmt_start..].find(';') else {
+                break;
+            };
+            let stmt = slice[stmt_start..stmt_start + semi_rel].trim();
+            if let Some((crate_seg, _)) = stmt.split_once("::") {
+                let crate_clean = crate_seg.trim().trim_start_matches("::");
+                if let Some(c_idx) = crate_index.get(crate_clean) {
+                    let mut terminals = BTreeSet::new();
+                    collect_use_tree_terminal_exports(stmt, &mut terminals);
+                    for sym in terminals {
+                        // Skip traits (whose methods can be invoked without repeating the trait name)!
+                        if c_idx.exported_traits.contains(&sym) {
+                            continue;
+                        }
+                        if count_standalone_ident_occurrences(full_code, &sym) <= 1 {
+                            violations.push(UiContractViolation {
+                                file_path: rel_path.to_string(),
+                                kind: UiContractViolationKind::GpuiTestHarnessContractViolation,
+                                subject: format!("unused import `{sym}`"),
+                                detail: format!(
+                                    "test import `{sym}` from `{crate_clean}` is never referenced in `{rel_path}` (fails `-D warnings` on CI)"
+                                ),
+                            });
+                        }
+                    }
+                }
+            }
+            cursor = stmt_start + semi_rel + 1;
+        }
+    }
+}
+
+fn extract_cfg_test_blocks(full_code: &str) -> Vec<&str> {
+    let mut blocks = Vec::new();
+    let mut cursor = 0_usize;
+    while let Some(pos) = full_code[cursor..].find("#[cfg(test)]") {
+        let after_attr = cursor + pos + "#[cfg(test)]".len();
+        if let Some((open_rel, close_rel)) =
+            find_balanced_block(&full_code[after_attr..], b'{', b'}')
+        {
+            blocks.push(&full_code[after_attr + open_rel..=after_attr + close_rel]);
+            cursor = after_attr + close_rel + 1;
+        } else {
+            break;
+        }
+    }
+    blocks
 }
 
 fn audit_gpui_div_return_signatures(
@@ -434,7 +661,6 @@ fn find_fn_body_open_brace(sig_slice: &str) -> Option<usize> {
     let mut idx = 0_usize;
     while idx < bytes.len() {
         let b = bytes[idx];
-        // Ignore `->` so `>` does not underflow `angle`!
         if b == b'-' && idx + 1 < bytes.len() && bytes[idx + 1] == b'>' {
             idx += 2;
             continue;
@@ -560,9 +786,9 @@ fn audit_cross_crate_imports_and_struct_fields(
     rel_path: &str,
     code: &str,
     crate_index: &BTreeMap<String, CrateExportIndex>,
+    already_flagged_retired_fields: &BTreeSet<String>,
     violations: &mut Vec<UiContractViolation>,
 ) {
-    // 1. Verify `use <crate_name>::...;` root symbols against `crate_index`.
     let mut cursor = 0_usize;
     while let Some(u_rel) = code[cursor..].find("use ") {
         let u_pos = cursor + u_rel;
@@ -579,7 +805,6 @@ fn audit_cross_crate_imports_and_struct_fields(
         cursor = stmt_start + semi_rel + 1;
     }
 
-    // 2. Collect explicit `var: [&] [mut] vc_<crate>::<StructName>` bindings/params and verify `var.<field>`!
     let typed_vars = collect_explicitly_typed_cross_crate_vars(code, crate_index);
     for (var_name, (crate_name, struct_name)) in &typed_vars {
         let Some(c_idx) = crate_index.get(crate_name) else {
@@ -596,8 +821,10 @@ fn audit_cross_crate_imports_and_struct_fields(
             let after_dot = hit_pos + needle.len();
             if !prev_is_ident && let Some(member) = read_leading_ident(&code[after_dot..]) {
                 let after_member = code[after_dot + member.len()..].trim_start();
-                // Only check struct field reads/writes (not method calls `var.method(...)`!).
-                if !after_member.starts_with('(') && !valid_fields.contains(&member) {
+                if !after_member.starts_with('(')
+                    && !valid_fields.contains(&member)
+                    && !already_flagged_retired_fields.contains(&member)
+                {
                     violations.push(UiContractViolation {
                         file_path: rel_path.to_string(),
                         kind: UiContractViolationKind::RetiredOrUnknownStructFieldAccess,
@@ -635,6 +862,7 @@ fn verify_use_statement_against_crates(
     let rest_trim = rest.trim();
     if let Some(open_b) = rest_trim.strip_prefix('{') {
         if let Some(close_idx) = open_b.rfind('}') {
+            // Top-level comma split preserves nested `reperform::{self, Performance}` braces!
             for item in split_top_level(&open_b[..close_idx], b',') {
                 let first_seg = item
                     .trim()
@@ -691,10 +919,8 @@ fn collect_explicitly_typed_cross_crate_vars(
             && (idx + 1 >= bytes.len() || bytes[idx + 1] != b':')
             && (idx == 0 || bytes[idx - 1] != b':')
         {
-            // Walk backward to grab variable/parameter identifier before `:`
             let left = code[..idx].trim_end();
-            let var_opt = rfind_trailing_ident(left);
-            if let Some(var_name) = var_opt {
+            if let Some(var_name) = rfind_trailing_ident(left) {
                 let mut rhs = code[idx + 1..].trim_start();
                 while let Some(stripped) = rhs
                     .strip_prefix('&')
@@ -708,7 +934,6 @@ fn collect_explicitly_typed_cross_crate_vars(
                 {
                     let after_crate = rhs[crate_id.len()..].trim_start();
                     if let Some(after_colons) = after_crate.strip_prefix("::") {
-                        // Walk last CamelCase type segment along `vc_codec::submod::StructName<'_>`
                         let mut seg_cursor = after_colons.trim_start();
                         let mut last_ident = None;
                         while let Some(seg_id) = read_leading_ident(seg_cursor) {
