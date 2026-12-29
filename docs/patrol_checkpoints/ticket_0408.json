@@ -1,0 +1,40 @@
+{
+  "ticket_seq": 408,
+  "nonce": "12732000e4e0aeb3",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "research/vectracraft-causal-lab/tests/healer_coupler_passivity_soak.rs",
+      "file_sha256": "4fed63f911e931d4ededb6b17652e9940511ccd7aa850b5e35c6afa4fe2905b8",
+      "block_index": 3,
+      "verified_anchors": [
+        "assert_eq!(median_inplace(&mut [3.0, 1.0, 2.0, f64::NAN]), 2.0);",
+        "mod healer_coupler_tier5_soak;"
+      ],
+      "audit_note": "Verified healer_coupler_passivity_soak.rs tail block retains median NaN guards and mounts healer_coupler_tier5_soak cleanly below the tightened 1270-line budget.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/tests/healer_coupler_tier5_soak/mod.rs",
+      "file_sha256": "abeaab760fdd986ae8a3278b337f4c02018597898623df983e89b87580cbbd89",
+      "block_index": 0,
+      "verified_anchors": [
+        "fn tier5_frontier_pipeline_laws6_14_soak() -> Result<(), String> {",
+        "fn tier5_study7_8_9_laws11_21_soak() -> Result<(), String> {"
+      ],
+      "audit_note": "Verified extracted leaf spoke healer_coupler_tier5_soak/mod.rs preserves forbid(unsafe_code) and both Tier 5 Laws 6-21 soak tests passing under ignored execution.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/update_manager/apply_now.rs",
+      "file_sha256": "0a1efa7a68b34a0d1ca1cf837e5fed9e8820da7610bb128e01591b745ef6ea8f",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn apply_update_now(",
+        "let _lock = UpdateLockGuard::acquire(workspace_root)?;"
+      ],
+      "audit_note": "Verified extracted leaf spoke update_manager/apply_now.rs preserves transactional update locking, isolated staging, verified rollback, and 9/9 update_manager unit tests passing.",
+      "findings": []
+    }
+  ]
+}

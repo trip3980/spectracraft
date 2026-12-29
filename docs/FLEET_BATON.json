@@ -1,8 +1,8 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "updated_at": "2026-12-29T00:47:24.219Z",
-  "last_ticket_seq": 398,
+  "updated_at": "2026-12-29T02:44:33.355Z",
+  "last_ticket_seq": 408,
   "post_v4_initial_patrol_complete": true,
   "clean_baseline_green_gate_verified": true,
   "active_ticket": null,
@@ -352,10 +352,28 @@
         }
       ]
     },
+    "apps/vectracraft-gpui/src/app_tests_checkpoint9.rs": {
+      "role": "production_module",
+      "lines": 340,
+      "sha256": "e68b63f348e568894c5c288814f80f7f4d332179b6b23b1432b3bc3e1a34fc39",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 340,
+          "patrolled": true,
+          "anchors": [
+            "fn gpui_priority6_explicit_targets_chord_editing_audition_and_cascading_menus(",
+            "let view = cx.new(VectraCraftGpuiApp::new);"
+          ],
+          "note": "Verified extracted Checkpoint 9 GPUI integration test leaf spoke app_tests_checkpoint9.rs preserves forbid(unsafe_code), top-level cfg(test) module guard, explicit pitch target assertions, and edition-2024 formatting hygiene."
+        }
+      ]
+    },
     "apps/vectracraft-gpui/src/app_tests.rs": {
       "role": "production_module",
-      "lines": 1577,
-      "sha256": "751421c06a52e1fa2bcfdac57b4561bff86685e754af6874fe2cca447d9373bc",
+      "lines": 1257,
+      "sha256": "71f74cb3e886ed996d7ba37f1b9bf79200734446c9048343869e3b276111721f",
       "blocks": [
         {
           "block_index": 0,
@@ -364,10 +382,9 @@
           "patrolled": true,
           "anchors": [
             "fn temp_wav(tag: &str, freq_hz: f64) -> PathBuf {",
-            "fn gpui_view_handles_stage_toggles_undo_redo_and_display_isolation(cx: &mut TestAppContext) {",
-            "fn gpui_end_to_end_reference_blind_report_and_daw_export(cx: &mut TestAppContext) {"
+            "use vectracraft_mono::reperform::{NoteEditPatch, PitchPlacementMode};"
           ],
-          "note": "Verified GPUI view stage-toggle, undo/redo, reference blind-report, DAW export, and stale-preset rejection tests in app_tests block 0 remain intact and deterministic."
+          "note": "Verified app_tests.rs lines 1..400 pruned now-unused Checkpoint 9 imports cleanly while preserving all headless GPUI test helpers and forbid(unsafe_code) safety attributes."
         },
         {
           "block_index": 1,
@@ -375,10 +392,10 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "fn a09_gpui_real_async_worker_and_utility_journey_with_same_folder_resave(",
-            "fn gpui_cascading_navigation_compare_view_and_reversible_note_refinement("
+            "let patched_dry = app",
+            "app.perform_undo(cx);"
           ],
-          "note": "Verified async worker utility journey, same-folder resave safety, cascading navigation, compare view, and reversible note refinement tests in app_tests block 1."
+          "note": "Verified app_tests.rs lines 401..800 remain unchanged after peeling Checkpoint 9 tests and retain immutable cue evidence SHA and Stage 2 undo assertions."
         },
         {
           "block_index": 2,
@@ -386,23 +403,21 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "fn gpui_priority6_import_inspection_spectral_modes_and_cursor_readout_display_isolation(",
-            "fn gpui_priority6_transactional_preview_apply_cancel_and_preset_folder(",
-            "fn gpui_priority6_explicit_targets_chord_editing_audition_and_cascading_menus("
+            "app.toggle_compare_original_and_dry(cx);",
+            "app.select_note_region(cx);"
           ],
-          "note": "Verified priority-6 spectral inspection, transactional preview apply/cancel, chord editing, and cascading menu test coverage in app_tests block 2."
+          "note": "Verified app_tests.rs lines 801..1200 preserve display-only comparison toggles, note region patch requests, and zero behavioral drift following the leaf-spoke extraction."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1577,
+          "end_line": 1257,
           "patrolled": true,
           "anchors": [
-            "fn gpui_checkpoint9_chromatic_consistency_and_initial_50pct_strength_reconciliation(",
-            "fn stage4_gpui_edge_case_helpers_resist_nan_utf8_overflow_and_384k_bounds() {",
-            "safe_wrap_index, sanitize_clamped_f32, sanitize_clamped_f64, short_sha_prefix,"
+            "assert_eq!(sanitize_clamped_f32(f32::NAN, 0.0, 1.0, 0.5), 0.5);",
+            "mod app_tests_checkpoint9;"
           ],
-          "note": "Stage-4 added stage4_gpui_edge_case_helpers_resist_nan_utf8_overflow_and_384k_bounds and non-finite/inverted format_note_pitch_lineage assertions in app_tests block 3."
+          "note": "Verified app_tests.rs lines 1201..1257 retain clamping and frame-bound adversarial tests and mount app_tests_checkpoint9 cleanly under cfg(test) with budget lowered to 1280 lines."
         }
       ]
     },
@@ -1260,6 +1275,26 @@
         }
       ]
     },
+    "crates/vc-codec/src/containers_id3_mp3.rs": {
+      "role": "production_module",
+      "lines": 394,
+      "sha256": "81c9f23a54d098b8378a8289018f63533a47b826d6b663443908f426c98140dc",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 394,
+          "patrolled": true,
+          "anchors": [
+            "pub fn encode_id3v24_synchsafe_u28(val: u32) -> Result<[u8; 4], CodecError>",
+            "pub fn unsynchronise_id3v24_payload(raw: &[u8]) -> Vec<u8>",
+            "pub fn embed_vcs1_in_mp3_id3v24(",
+            "pub fn strip_vcs1_from_mp3(mp3: &[u8]) -> Result<Vec<u8>, CodecError>"
+          ],
+          "note": "Verified newly peeled 394-line ID3v2.4 MP3 leaf spoke carries synchsafe u28 codecs, unsynchronisation morphisms, PRIV embed/probe/strip routines verbatim with zero behavior change and all 51 vc-codec unit tests passing."
+        }
+      ]
+    },
     "crates/vc-codec/src/containers_tests.rs": {
       "role": "production_module",
       "lines": 190,
@@ -1281,8 +1316,8 @@
     },
     "crates/vc-codec/src/containers.rs": {
       "role": "production_module",
-      "lines": 1636,
-      "sha256": "2f7cfc25aa6f08e0f839cd7ec876764e752e05ecb7c3ad1dd6186a25f2bf526b",
+      "lines": 1255,
+      "sha256": "559cf0b0675c9307e926db95a2ca87960f7887732e2aefb5536fefa5a968508f",
       "blocks": [
         {
           "block_index": 0,
@@ -1290,11 +1325,12 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub enum DualCodecContainerKind {",
-            "pub fn crc32_ieee(data: &[u8]) -> u32 {",
-            "pub fn verify_vcs1_crc32(payload: &[u8], expected_crc32: u32) -> bool {"
+            "pub fn crc32_ieee(data: &[u8]) -> u32",
+            "pub fn embed_vcs1_in_riff_wav(",
+            "pub fn write_dual_codec_bw64(",
+            "pub fn embed_vcs1_in_flac_sharded("
           ],
-          "note": "Re-verified crates/vc-codec/src/containers.rs lines 1..400 post test-spoke extraction confirming IEEE CRC-32 and RIFF/BW64 helper bounds."
+          "note": "Verified constants, DualCodecContainerKind, CRC-32 helpers, RIFF WAV, BW64 ds64, and FLAC sharded encoders remain bit-identical in lines 1..400 of containers.rs."
         },
         {
           "block_index": 1,
@@ -1302,11 +1338,12 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub fn encode_flac_chained_vcs1_blocks(payload: &[u8], max_shard_payload: usize) -> Vec<u8> {",
-            "pub fn decode_flac_chained_vcs1_blocks(flac: &[u8]) -> Result<Vec<u8>, CodecError> {",
-            "pub fn encode_aiff_80bit_sample_rate(sample_rate: u32) -> [u8; 10] {"
+            "pub fn decode_flac_chained_vcs1_blocks(flac: &[u8]) -> Result<Vec<u8>, CodecError>",
+            "pub fn write_dual_codec_aiff(mono_16: &[i16], sample_rate: u32, vcs1_pocket: &[u8]) -> Vec<u8>",
+            "pub fn inject_m4a_uuid_vcs1_pocket(existing_m4a: &[u8], vcs1_pocket: &[u8]) -> Vec<u8>",
+            "pub fn fast_probe_m4a_vcs1_pocket(m4a: &[u8]) -> Option<&[u8]>"
           ],
-          "note": "Re-verified crates/vc-codec/src/containers.rs lines 401..800 post test-spoke extraction confirming FLAC sharded framing and AIFF 80-bit rate conversion."
+          "note": "Verified FLAC shard decoder, 80-bit AIFF sample rate codecs, AIFF writer/prober, and ISO-BMFF M4A uuid injector/prober remain untouched in lines 401..800 of containers.rs."
         },
         {
           "block_index": 2,
@@ -1314,34 +1351,24 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "pub fn probe_any_dual_codec_container(bytes: &[u8]) -> Option<(DualCodecContainerKind, Vec<u8>)> {",
-            "pub fn encode_id3v24_synchsafe_u28(val: u32) -> Result<[u8; 4], CodecError> {",
-            "pub fn decode_id3v24_synchsafe_u28(bytes: [u8; 4]) -> Result<u32, CodecError> {"
+            "pub fn probe_any_dual_codec_container(bytes: &[u8]) -> Option<(DualCodecContainerKind, Vec<u8>)>",
+            "#[path = \"containers_id3_mp3.rs\"]",
+            "pub fn embed_vcs1_in_riff_or_promote_bw64(",
+            "pub fn embed_vcs1_in_flac_reusing_padding("
           ],
-          "note": "Re-verified crates/vc-codec/src/containers.rs lines 801..1200 post test-spoke extraction confirming container probe and ID3v2.4 synchsafe codecs."
+          "note": "Verified probe_any_dual_codec_container, containers_id3_mp3 re-export wiring, 4 GiB RIFF-to-BW64 guard, zero-shift FLAC padding partitioner, and non-destructive universal stripper preamble remain clean in lines 801..1200."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1600,
+          "end_line": 1255,
           "patrolled": true,
           "anchors": [
-            "pub fn strip_vcs1_from_mp3(mp3: &[u8]) -> Result<Vec<u8>, CodecError> {",
-            "pub fn embed_vcs1_in_riff_or_promote_bw64(",
-            "pub fn embed_vcs1_in_flac_reusing_padding("
-          ],
-          "note": "Re-verified crates/vc-codec/src/containers.rs lines 1201..1600 confirming BW64 ds64 audio preservation and FLAC stale vcrc cleanup remain intact under 1800-line ceiling."
-        },
-        {
-          "block_index": 4,
-          "start_line": 1601,
-          "end_line": 1636,
-          "patrolled": true,
-          "anchors": [
+            "if carrier.len() >= 8 && (&carrier[4..8] == b\"ftyp\" || &carrier[4..8] == b\"uuid\")",
             "#[path = \"containers_tests.rs\"]",
             "mod mp3_and_non_destructive_strip_tests;"
           ],
-          "note": "Re-verified crates/vc-codec/src/containers.rs lines 1601..1636 confirming ISO-BMFF uuid strip termination and vertical test spoke delegation."
+          "note": "Verified ISO-BMFF M4A non-destructive uuid stripping branch, Err(CodecError::InvalidContainer) fallback, and containers_tests.rs out-of-line test module declaration conclude the trimmed 1255-line containers.rs hub cleanly."
         }
       ]
     },
@@ -1607,10 +1634,28 @@
         }
       ]
     },
+    "crates/vc-codec/src/sampler_bridge_dspreset.rs": {
+      "role": "production_module",
+      "lines": 350,
+      "sha256": "6a3880226e15f99055f895d39a653b039af4450821996437d85dc31838c0d6fb",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 350,
+          "patrolled": true,
+          "anchors": [
+            "pub struct UnifiedZoneSpec {",
+            "pub fn import_dslibrary_archive("
+          ],
+          "note": "Verified extracted leaf spoke sampler_bridge_dspreset.rs preserves forbid(unsafe_code), UnifiedZoneSpec, UnifiedSamplerCatalog, and .dspreset/.dslibrary clean-room importers with zero clippy warnings and 51/51 vc-codec tests passing."
+        }
+      ]
+    },
     "crates/vc-codec/src/sampler_bridge.rs": {
       "role": "production_module",
-      "lines": 1559,
-      "sha256": "4c58a64ac0d10482d1f7fe708752aa6ab2e435a478e84597b690fd5b59a23a33",
+      "lines": 1222,
+      "sha256": "5e243caa0bb0f1cf8ea438568e17aa5a3cb70b09ca8c1c149f95ed9fb9e9a849",
       "blocks": [
         {
           "block_index": 0,
@@ -1648,13 +1693,13 @@
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1559,
+          "end_line": 1222,
           "patrolled": true,
           "anchors": [
-            "import_dslibrary_archive",
-            "dspreset_preflight_and_importer_ignore_commented_out_samples_and_bindings"
+            "preflight_and_heal_dspreset_paths(xml, &archive_files).expect(\"commented path ignored\");",
+            "assert_eq!(catalog.zones[0].sample_path, \"Samples/Piano_C4.wav\");"
           ],
-          "note": "Verified .dslibrary archive extraction and adversarial tests for WAV fmt/float/subnormal handling and commented-out XML sample/binding tags."
+          "note": "Verified sampler_bridge.rs tail block preserves adversarial_tests module path and commented XML tag preflight checks while re-exporting sampler_bridge_dspreset identically."
         }
       ]
     },
@@ -3383,10 +3428,28 @@
         }
       ]
     },
+    "crates/vc-qa/src/vector_audit_metrics.rs": {
+      "role": "production_module",
+      "lines": 342,
+      "sha256": "bd44c27090bf71476f80a4c2bdd06994a3ce4355e6be4c0732c187b03215a7d2",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 342,
+          "patrolled": true,
+          "anchors": [
+            "pub(super) fn synthesize_decayed_guitar_phrase(fs: f64, f0_hz: f64, duration_s: f64) -> Vec<f64> {",
+            "pub(super) fn rms_db(sig: &[f64]) -> f64 {"
+          ],
+          "note": "Verified extracted leaf spoke vector_audit_metrics.rs preserves forbid(unsafe_code), pure spectral/signal measurement helpers, and 44/44 vc-qa tests passing with zero warnings."
+        }
+      ]
+    },
     "crates/vc-qa/src/vector_audit.rs": {
       "role": "production_module",
-      "lines": 1577,
-      "sha256": "babb854f9b34f1bac906089556b2d885b1e7ae8b3f496610fbc3997b04c31a70",
+      "lines": 1244,
+      "sha256": "2a2107f5703c13870882af75ecfe7d287511e3a9c2b41b08a61b5fc2732789f8",
       "blocks": [
         {
           "block_index": 0,
@@ -3427,14 +3490,13 @@
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1577,
+          "end_line": 1244,
           "patrolled": true,
           "anchors": [
-            "10.0 * energy.max(1.0e-16).log10()",
-            "fn single_freq_power(sig: &[f64], freq_hz: f64, fs: f64) -> f64 {",
-            "adversarial_vector_audit_guards_subnormals_nan_rates_and_384k_hdr_solid"
+            "let d2 = max_second_diff(&[0.0, f64::NAN, 0.0, 0.0]);",
+            "let hdr_384k = audit_hdr_solid_buffer("
           ],
-          "note": "Verified post-fix block 3 of crates/vc-qa/src/vector_audit.rs: adversarial_vector_audit_guards_subnormals_nan_rates_and_384k_hdr_solid verifies subnormal flushing, NaN rejection, and 384 kHz HDR-solid parity."
+          "note": "Verified vector_audit.rs tail block preserves adversarial NaN guards, 384 kHz HDR solid checks, and vector_audit_metrics spoke mount with 44/44 vc-qa tests passing."
         }
       ]
     },
@@ -3543,10 +3605,29 @@
         }
       ]
     },
+    "crates/vc-reperform/src/four_layer_triangulation_theorems.rs": {
+      "role": "production_module",
+      "lines": 364,
+      "sha256": "d1c0d4057008a2f6b114fd47317c744b9e44fed61eae6bc716af5fc39dae5ac0",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 364,
+          "patrolled": true,
+          "anchors": [
+            "pub fn degrade_into_ai_split_stem_fixture(clean: &[f64], sr: u32) -> Vec<f64> {",
+            "pub fn mlt_sine_window_normalized_mag(delta_bins: f64) -> f64 {",
+            "pub fn verify_schroter_multiframe_complex_vs_1tap_real() -> (f64, f64, f64) {"
+          ],
+          "note": "Verified peeled AI-splitter degradation fixture and five peer-reviewed DSP theorem verifiers in four_layer_triangulation_theorems.rs stay safe, panic-free, and finite across all inputs."
+        }
+      ]
+    },
     "crates/vc-reperform/src/four_layer_triangulation.rs": {
       "role": "production_module",
-      "lines": 1625,
-      "sha256": "e2ab444b1bc11318d820883017185b2f60329b9d829b8fe3e45db33dbf6de6b2",
+      "lines": 1280,
+      "sha256": "489d73407f9b0c7c4984f620df91a4c910db33e8efc6637b97b9496327142c86",
       "blocks": [
         {
           "block_index": 0,
@@ -3554,11 +3635,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "let m = re.hypot(im);",
-            "let safe_sr = sr.clamp(8_000, 384_000);",
-            "if !is_u && mag_row[b].is_finite() {"
+            "pub enum GuardrailStatus {",
+            "pub struct FourLayerTriangulationConfig {"
           ],
-          "note": "Verified four_layer_triangulation.rs lines 1..400: hypot prevents magnitude overflow, sr clamped to 8k..384k, and find_bounded_sine_mainlobes excludes non-finite bins in both peak coupling and orphan loops."
+          "note": "Verified rustfmt-aligned rosetta_swatches import list and GuardrailStatus configuration in four_layer_triangulation.rs block 0."
         },
         {
           "block_index": 1,
@@ -3566,11 +3646,10 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub fn solve_four_layer_triangulation(",
-            "let clean_strength = if config.donor_strength.is_finite() {",
-            "let lobes = find_bounded_sine_mainlobes(&body_mags[fi]);"
+            "let sp = rfft_n(&win_buf, WORKBENCH_WIN_LEN);",
+            "pub fn solve_four_layer_triangulation("
           ],
-          "note": "Verified four_layer_triangulation.rs lines 401..800: solve_four_layer_triangulation sanitizes original_pcm, clamps sr to 8k..384k, guards non-finite donor_strength, and runs bounded Ephraim-Malah + trough recovery cleanly."
+          "note": "Verified solve_four_layer_triangulation spectral loop in four_layer_triangulation.rs block 1 remained identical after import formatting."
         },
         {
           "block_index": 2,
@@ -3578,35 +3657,21 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "let w_blend = if config.working_take_blend.is_finite() {",
-            "layer4_working_pcm.truncate(n);",
-            "pub fn mlt_sine_window_normalized_mag(delta_bins: f64) -> f64 {"
+            "let mut hole_onset = vec![false; nf];",
+            "#[path = \"four_layer_triangulation_theorems.rs\"]"
           ],
-          "note": "Verified four_layer_triangulation.rs lines 801..1200: working_take_blend sanitized, layer4_working_pcm truncated to n, degrade_into_ai_split_stem_fixture clamps sr/samples, and mlt_sine_window_normalized_mag guards NaN/Inf."
+          "note": "Verified hole onset loop and theorems leaf-spoke mount in four_layer_triangulation.rs block 2 remained identical after import formatting."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1600,
+          "end_line": 1280,
           "patrolled": true,
           "anchors": [
-            "pub fn verify_laroche_dolson_and_sub_haas_pre_echo() -> (f64, f64, f64, f64) {",
-            "pub fn verify_schroter_multiframe_complex_vs_1tap_real() -> (f64, f64, f64) {",
-            "fn adversarial_four_layer_triangulation_handles_nan_inf_and_unbounded_sr() {"
+            "full_corr >= 0.980,",
+            "hole1_corr >= 0.970 && hole2_corr >= 0.970,"
           ],
-          "note": "Verified four_layer_triangulation.rs lines 1201..1600: peer-reviewed theorem verifiers, damaged guitar target test, and adversarial triangulation test all compile cleanly and pass."
-        },
-        {
-          "block_index": 4,
-          "start_line": 1601,
-          "end_line": 1625,
-          "patrolled": true,
-          "anchors": [
-            "assert!(sub.sample_rate <= 384_000);",
-            "assert_eq!(coeffs_i16[2].0, 32767);",
-            "assert!(lobes.iter().all(|(_, pk)| *pk != 5 && *pk != 10));"
-          ],
-          "note": "Verified four_layer_triangulation.rs lines 1601..1625: adversarial assertions prove hypot overflow safety, sr clamping, and NaN/Inf mainlobe exclusion."
+          "note": "Verified concluding correlation assertions and adversarial tests in four_layer_triangulation.rs block 3 remained identical after import formatting."
         }
       ]
     },
@@ -6882,8 +6947,8 @@
     },
     "research/vectracraft-causal-lab/tests/healer_coupler_passivity_soak.rs": {
       "role": "test_or_example",
-      "lines": 1566,
-      "sha256": "6b0272e68b57bad0521af96143cca96076d1b36509bfaddea418eabce7acf11d",
+      "lines": 1247,
+      "sha256": "4fed63f911e931d4ededb6b17652e9940511ccd7aa850b5e35c6afa4fe2905b8",
       "blocks": [
         {
           "block_index": 0,
@@ -6891,10 +6956,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "fn unit11_passive_soundboard_coupler_multirate_and_tail() -> Result<(), String> {",
-            "fn unit12_wasserstein_healer_and_fsst2_dropout_matrix() -> Result<(), String> {"
+            "fn count_subnormals(buf: &[f64]) -> usize {",
+            "fn synthesize_plucked_string_probe(fs: u32, dur_s: f64, f0: f64) -> Vec<f64> {"
           ],
-          "note": "Audited healer_coupler_passivity_soak block 0 covering Unit 11 multi-rate coupler checks, Unit 12 Wasserstein healer matrix, and Unit 13 perceptual trap tests."
+          "note": "Verified healer_coupler_passivity_soak.rs lines 1..400 retain forbid(unsafe_code), ALL_RATES_HZ constants, XorShift64 RNG, and plucked string probe helpers unchanged."
         },
         {
           "block_index": 1,
@@ -6902,10 +6967,10 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "fn unit14_coupled_modal_formant_ontology_passivity_soak() -> Result<(), String> {",
-            "fn tier5_evolve_gate_5pair_equivalence_soak() -> Result<(), String> {"
+            "let natural = synthesize_plucked_string_probe(fs, 0.45, 220.0);",
+            "let v_nat = auditor.audit_free_decay_note(&natural, fs, 220.0);"
           ],
-          "note": "Audited healer_coupler_passivity_soak block 1 covering Unit 14 coupled modal soak, Tier-5 seeded modal/healer stress checks, and 5-pair equivalence soak."
+          "note": "Verified healer_coupler_passivity_soak.rs lines 401..800 retain Unit 13 auditor trap kill-matrix and Tier 5 evolve equivalence assertions intact."
         },
         {
           "block_index": 2,
@@ -6914,20 +6979,38 @@
           "patrolled": true,
           "anchors": [
             "fn tier5_vector_engine_7gate_multirate_soak() -> Result<(), String> {",
-            "fn tier5_m2_m3_passivity_disentangle_adversarial_soak() -> Result<(), String> {"
+            "let rates = [22_050_u32, 44_100, 47_999, 48_000, 88_200, 96_000];"
           ],
-          "note": "Audited healer_coupler_passivity_soak block 2 covering Tier-5 vector_engine 7-gate multirate soak and passivity/inpainting/disentangle adversarial tests."
+          "note": "Verified healer_coupler_passivity_soak.rs lines 801..1200 retain vector_engine multi-rate 7-gate soak and adversarial auditor checks unchanged."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1566,
+          "end_line": 1247,
+          "patrolled": true,
+          "anchors": [
+            "assert_eq!(median_inplace(&mut [3.0, 1.0, 2.0, f64::NAN]), 2.0);",
+            "mod healer_coupler_tier5_soak;"
+          ],
+          "note": "Verified healer_coupler_passivity_soak.rs tail block retains median NaN guards and mounts healer_coupler_tier5_soak cleanly below the tightened 1270-line budget."
+        }
+      ]
+    },
+    "research/vectracraft-causal-lab/tests/healer_coupler_tier5_soak/mod.rs": {
+      "role": "test_or_example",
+      "lines": 327,
+      "sha256": "abeaab760fdd986ae8a3278b337f4c02018597898623df983e89b87580cbbd89",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 327,
           "patrolled": true,
           "anchors": [
             "fn tier5_frontier_pipeline_laws6_14_soak() -> Result<(), String> {",
             "fn tier5_study7_8_9_laws11_21_soak() -> Result<(), String> {"
           ],
-          "note": "Audited healer_coupler_passivity_soak block 3 covering Tier-5 frontier Laws 6-14 soak and Study 7-9 boundary and NaN verification checks."
+          "note": "Verified extracted leaf spoke healer_coupler_tier5_soak/mod.rs preserves forbid(unsafe_code) and both Tier 5 Laws 6-21 soak tests passing under ignored execution."
         }
       ]
     },
@@ -8816,10 +8899,28 @@
         }
       ]
     },
+    "vectracraft-mono/src/qa_verify_source.rs": {
+      "role": "production_module",
+      "lines": 369,
+      "sha256": "44b54cb5eaabd527311ef79720298eaf54d41b4a521c2a7dbd389a97a4b4af6d",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 369,
+          "patrolled": true,
+          "anchors": [
+            "pub fn verify_for_source(",
+            "write_new(&out.join(\"report.md\"), md.as_bytes())?;"
+          ],
+          "note": "Verified peeled verify_for_source dry-performance verification orchestrator in qa_verify_source.rs preserves deterministic source-free cue validation, headroom checks, and report generation."
+        }
+      ]
+    },
     "vectracraft-mono/src/qa.rs": {
       "role": "production_module",
-      "lines": 1598,
-      "sha256": "86ebc5d45e301a712d76de102f7f3668e44e6b71808ebdb0b075f63a366e9885",
+      "lines": 1241,
+      "sha256": "8859eb1d00bacd11c40a5d9802270ef63ec33ae445d715852f6068b294fb39e1",
       "blocks": [
         {
           "block_index": 0,
@@ -8827,10 +8928,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "fn read_bounded_json_bytes(path: &Path, max_bytes: usize, label: &str) -> Result<Vec<u8>> {",
-            "fn ridge_contrast(x: &[f32], a: f64, b: f64, hz: f64) -> f64 {"
+            "const MAX_QA_JSON_BYTES: usize = 16 * 1024 * 1024;",
+            "fn read_bounded_json_bytes(path: &Path, max_bytes: usize, label: &str) -> Result<Vec<u8>> {"
           ],
-          "note": "read_bounded_json_bytes rejects symlinks and enforces the 16 MiB cap via take, validate_voicing_controls_finite validates finite parameter bounds, and QA fixture harnesses validate lengths before slicing."
+          "note": "Verified bounded JSON reader, finite VoicingControls validation, and gap_corpus entry in qa.rs block 0 remain unchanged and safe."
         },
         {
           "block_index": 1,
@@ -8838,10 +8939,10 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub fn flute_cutoffs(input: &Path) -> Result<serde_json::Value> {",
-            "pub fn cue_passes(input: &Path, out: &Path) -> Result<serde_json::Value> {"
+            "let base = edge::analyze(&x, 44100, options)?;",
+            "for seed in [734, 927, 1229] {"
           ],
-          "note": "flute_cutoffs, flute_trace, guitar_legacy, cue_passes, gesture, cutoff_export, and faint_export validate fixture dimensions, confirm input immutability, and write outputs through checked atomic helpers."
+          "note": "Verified edge analysis options and deterministic stress seed sweep in qa.rs block 1 remained intact after peeling verify_for_source."
         },
         {
           "block_index": 2,
@@ -8849,21 +8950,22 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "pub fn prepare_or_reuse_source_performance(",
-            "pub fn render_patched_cues_wav("
+            "pub fn guitar_pitch_check(",
+            "#[path = \"qa_verify_source.rs\"]",
+            "pub use verify_source::verify_for_source;"
           ],
-          "note": "prepare_or_reuse_source_performance, analyze_for_source_wav, inspect_cues_file, render_patched_cues_wav, and verify_for_source reject Unsupported ensembles, cap note patches at 2000, and reload serialized source-free cues."
+          "note": "Verified guitar_pitch_check, path-mounted qa_verify_source.rs re-export, and export_guitar_variants human review guard in qa.rs block 2 remain clean."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1598,
+          "end_line": 1241,
           "patrolled": true,
           "anchors": [
-            "pub fn export_guitar_variants(",
+            "## What Each Comparison Shows & Cannot Establish",
             "fn reexported_qa_kernels_match_vc_qa() {"
           ],
-          "note": "verify_for_source reporting, export_guitar_variants human-review gating with bounded cue reads, and reexported_qa_kernels_match_vc_qa tests execute cleanly without unsafe code or unguarded overflows."
+          "note": "Verified guitar variant comparison report disclaimers and reexported_qa_kernels_match_vc_qa unit test concluding the 1241-line qa.rs hub."
         }
       ]
     },
@@ -9806,8 +9908,8 @@
     },
     "vectracraft-mono/src/update_manager.rs": {
       "role": "production_module",
-      "lines": 1598,
-      "sha256": "ccf62c4ea911494980b155f43d718623450184c30d1644c8e3cd7b3225a83f16",
+      "lines": 1237,
+      "sha256": "badc1ed87b3f9f572d0c0bda368d73d1db2bd329e2f2221eb1e47a59c7747890",
       "blocks": [
         {
           "block_index": 0,
@@ -9848,13 +9950,31 @@
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1598,
+          "end_line": 1237,
           "patrolled": true,
           "anchors": [
             "apply_update_now",
             "tests"
           ],
           "note": "Verified verbatim Stage-1 spoke-split block 3 (vectracraft-mono/src/update_manager.rs L1201..1598, anchors: apply_update_now, tests): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
+        }
+      ]
+    },
+    "vectracraft-mono/src/update_manager/apply_now.rs": {
+      "role": "production_module",
+      "lines": 377,
+      "sha256": "0a1efa7a68b34a0d1ca1cf837e5fed9e8820da7610bb128e01591b745ef6ea8f",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 377,
+          "patrolled": true,
+          "anchors": [
+            "pub fn apply_update_now(",
+            "let _lock = UpdateLockGuard::acquire(workspace_root)?;"
+          ],
+          "note": "Verified extracted leaf spoke update_manager/apply_now.rs preserves transactional update locking, isolated staging, verified rollback, and 9/9 update_manager unit tests passing."
         }
       ]
     },

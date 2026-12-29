@@ -1,0 +1,54 @@
+{
+  "ticket_seq": 401,
+  "nonce": "8b5968ecebc77758",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vc-reperform/src/four_layer_triangulation_theorems.rs",
+      "file_sha256": "d1c0d4057008a2f6b114fd47317c744b9e44fed61eae6bc716af5fc39dae5ac0",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn degrade_into_ai_split_stem_fixture(clean: &[f64], sr: u32) -> Vec<f64> {",
+        "pub fn mlt_sine_window_normalized_mag(delta_bins: f64) -> f64 {",
+        "pub fn verify_schroter_multiframe_complex_vs_1tap_real() -> (f64, f64, f64) {"
+      ],
+      "audit_note": "Verified peeled AI-splitter degradation fixture and five peer-reviewed DSP theorem verifiers in four_layer_triangulation_theorems.rs stay safe, panic-free, and finite across all inputs.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-reperform/src/four_layer_triangulation.rs",
+      "file_sha256": "9c2821c43ecf0d850175fd24a8950eb83aa5d3c7b1b742f4e137f40fdd88a096",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub enum GuardrailStatus {",
+        "pub struct FourLayerTriangulationConfig {",
+        "pub struct FourLayerWorkbenchResult {"
+      ],
+      "audit_note": "Verified trimmed top imports, GuardrailStatus enum, and FourLayerTriangulationConfig clamping in four_layer_triangulation.rs block 0 after peeling theorem helpers.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-reperform/src/four_layer_triangulation.rs",
+      "file_sha256": "9c2821c43ecf0d850175fd24a8950eb83aa5d3c7b1b742f4e137f40fdd88a096",
+      "block_index": 1,
+      "verified_anchors": [
+        "let sp = rfft_n(&win_buf, WORKBENCH_WIN_LEN);",
+        "pub fn solve_four_layer_triangulation("
+      ],
+      "audit_note": "Verified solve_four_layer_triangulation spectral energy accumulation and triangulation setup in four_layer_triangulation.rs block 1 remained behavior-identical.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-reperform/src/four_layer_triangulation.rs",
+      "file_sha256": "9c2821c43ecf0d850175fd24a8950eb83aa5d3c7b1b742f4e137f40fdd88a096",
+      "block_index": 2,
+      "verified_anchors": [
+        "let mut hole_onset = vec![false; nf];",
+        "#[path = \"four_layer_triangulation_theorems.rs\"]",
+        "mod theorems;"
+      ],
+      "audit_note": "Verified hole onset detection, path-mounted theorems submodule re-export, and scoped test TAU import in four_layer_triangulation.rs block 2 remain clean and warning-free.",
+      "findings": []
+    }
+  ]
+}
