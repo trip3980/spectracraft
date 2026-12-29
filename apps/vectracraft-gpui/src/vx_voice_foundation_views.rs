@@ -12,10 +12,10 @@ use std::path::PathBuf;
 use vx_voice_oem::{
     ALL_VX_OEM_ENDPOINT_PROFILES, CHART_FEMALE_REL_PATH, CHART_MALE_REL_PATH,
     CMD_EXPORT_VX_VOICE_OEM_KIT, CMD_OPEN_VX_VOICE_LAB, CMD_TOGGLE_UNIVERSAL_HERMITE_DECLIP,
-    CMD_TOGGLE_VOCAL_STROKE_RESCUE, EMBEDDED_PRIOR_ART_LEDGER, EMBEDDED_WHITEPAPER_V3_2,
-    VX_TOTAL_LATENCY_SAMPLES, VX_VOICE_LISTENING_REELS, VxFoundationDownloadTrack,
-    VxFoundationLabTab, VxLegalDocPreview, VxPipelineStage, VxTrackContentKind, VxVoiceOemState,
-    evaluate_foundation_download_gate, verify_vocal_stroke_rescue_stage, vx_endpoint_profile_label,
+    CMD_TOGGLE_VOCAL_STROKE_RESCUE, EMBEDDED_PRIOR_ART_LEDGER, VX_TOTAL_LATENCY_SAMPLES,
+    VX_VOICE_LISTENING_REELS, VxFoundationDownloadTrack, VxFoundationLabTab, VxLegalDocPreview,
+    VxPipelineStage, VxTrackContentKind, VxVoiceOemState, evaluate_foundation_download_gate,
+    verify_vocal_stroke_rescue_stage, vx_endpoint_profile_label,
 };
 
 fn solid_btn(
@@ -247,7 +247,7 @@ fn render_whitepaper_tab() -> Div {
             .font_family("Geist Mono")
             .text_size(px(11.0))
             .text_color(theme::ink())
-            .child(EMBEDDED_WHITEPAPER_V3_2),
+            .child(vx_system_spine::LIVE_UNIFIED_MASTER_WHITEPAPER_MD),
     )
 }
 

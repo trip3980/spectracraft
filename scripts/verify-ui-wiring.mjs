@@ -208,6 +208,20 @@ const requiredNonTestWiring = [
       'CMD_TOGGLE_VOCAL_STROKE_RESCUE',
     ],
   },
+  {
+    subsystem:
+      '16. VX-System-Spine Unified Drivers, 80.71 dB XLR/Hi-Z Hum Canceler, VXD1 Smart-WAV Recorder & Living 4-Kit Hub',
+    tokens: [
+      'condition_imported_engine_clip_latency_aligned(',
+      'preview_speaker_driver_clip_latency_aligned(',
+      'decode_vxd1_smart_wav(',
+      'lookup_take_vxd1_vocal_weight_at_frame(',
+      'verify_living_system_abi_and_kit_sync(',
+      'export_living_foundation_kit_zip(',
+      'CMD_CLEANSE_XLR_HIZ_HUM_AND_WHINE',
+      'CMD_OPEN_VX_UNIFIED_HARDWARE_HUB',
+    ],
+  },
 ];
 
 for (const check of requiredNonTestWiring) {

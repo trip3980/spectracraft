@@ -1,0 +1,55 @@
+{
+  "ticket_seq": 380,
+  "nonce": "978523d56f2fac7e",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-gpui/src/vx_voice_foundation_views.rs",
+      "file_sha256": "483c0b3c1bd91e05ec5d382a633979448694a8d7ad9df31c59c1cb786007843e",
+      "block_index": 2,
+      "verified_anchors": [
+        "\"STAGE-0 CREST DE-CLIP & VX-VOICE v3.2 VOCAL STROKE RESCUE\"",
+        "pub fn render_vx_voice_command_palette_rows(cx: &mut Context<VectraCraftGpuiApp>) -> Div {",
+        "\"VX-VOICE v3.2 & STAGE-0 ENGINE PRIMITIVES (CLICK TO DISPATCH)\""
+      ],
+      "audit_note": "Block 2 of vx_voice_foundation_views.rs verified: Stage-0 inspector action buttons and command palette quick-launch strip dispatch cleanly without modal alerts.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/vx_voice_foundation.rs",
+      "file_sha256": "321078241f0b59f20135f3dcaf678ae29edf441a5e8be7d93df73c26d41df258",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub use vx_system_spine_hub::*;",
+        "fn decode_mono_pcm_riff_wav_f32(bytes: &[u8]) -> Result<(u32, u16, Vec<f32>), String> {",
+        "pub fn refresh_stage0_acoustic_routing_telemetry(&mut self) {"
+      ],
+      "audit_note": "Block 0 of vx_voice_foundation.rs verified: panic-free RIFF WAVE PCM reader, synchronous 24-bit listening reel cue loader, and Firewall B routing sensor enforce strict bounds.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/vx_voice_foundation.rs",
+      "file_sha256": "321078241f0b59f20135f3dcaf678ae29edf441a5e8be7d93df73c26d41df258",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn trigger_export_vx_voice_oem_kit_zip(&mut self, cx: &mut Context<Self>) {",
+        "pub fn apply_or_toggle_vocal_stroke_rescue(&mut self, cx: &mut Context<Self>) {",
+        "pub fn redo_vocal_stroke_rescue(&mut self, cx: &mut Context<Self>) -> bool {"
+      ],
+      "audit_note": "Block 1 of vx_voice_foundation.rs verified: stereo-linked Hermite de-clip, CRC-32 self-verified OEM kit ZIP export, and 48-step Vocal Stroke Rescue undo/redo rings preserve integrity.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/workstation_panels_inspector_cards.rs",
+      "file_sha256": "f0eae5f51f5a91ac31db78b70479d7db3ae44f315aecbd5220fed39bb6143b73",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn render_zero_copy_toolbar_pill(",
+        "pub fn render_left_zero_handle_library_card(",
+        "pub fn render_center_two_take_ab_strip("
+      ],
+      "audit_note": "Block 0 of workstation_panels_inspector_cards.rs verified: zero-copy toolbar pill, 24-codec library browser card, and locked Two-Take A/B strip display live telemetry cleanly.",
+      "findings": []
+    }
+  ]
+}

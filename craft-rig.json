@@ -37,6 +37,10 @@
     "crates/vx-stage-sync",
     "crates/vx-stage-player",
     "crates/vx-voice-oem",
+    "crates/vx-system-spine",
+    "crates/vx-recorder",
+    "crates/vx-universal-capture",
+    "crates/vx-universal-driver",
     "vectracraft-mono",
     "apps/vectracraft-gpui",
     "src-tauri",
@@ -53,7 +57,11 @@
     "crates/vx-workstation-spine/ -> gpui::",
     "crates/vx-stage-sync/ -> gpui::",
     "crates/vx-stage-player/ -> gpui::",
-    "crates/vx-voice-oem/ -> gpui::"
+    "crates/vx-voice-oem/ -> gpui::",
+    "crates/vx-universal-driver/ -> gpui::",
+    "crates/vx-universal-capture/ -> gpui::",
+    "crates/vx-recorder/ -> gpui::",
+    "crates/vx-system-spine/ -> gpui::"
   ],
   "human_sensory_gates": [
     "v18_human_listening"
@@ -90,7 +98,11 @@
     "xy_clamped_angle_deg",
     "load_discovery_state_ledger",
     "lookup_rosetta_204_signature",
-    "hz_to_nearest_midi_cents"
+    "hz_to_nearest_midi_cents",
+    "path:crates/vx-universal-driver/",
+    "path:crates/vx-universal-capture/",
+    "path:crates/vx-recorder/",
+    "path:crates/vx-system-spine/"
   ],
   "soft_warn_lines": 1200,
   "hard_ceiling_lines": 1800,
@@ -160,7 +172,13 @@
     "analyze_audio_clip_for_engine_routing(",
     "count_clipped_plateaus(",
     "declip_mono_latency_aligned(",
-    "declip_stereo_interleaved_latency_aligned("
+    "declip_stereo_interleaved_latency_aligned(",
+    "condition_imported_engine_clip_latency_aligned(",
+    "preview_speaker_driver_clip_latency_aligned(",
+    "decode_vxd1_smart_wav(",
+    "lookup_take_vxd1_vocal_weight_at_frame(",
+    "verify_living_system_abi_and_kit_sync(",
+    "export_living_foundation_kit_zip("
   ],
   "staged_doorknobs": [],
   "retired_ui_member_tokens": [

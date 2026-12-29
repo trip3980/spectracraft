@@ -787,4 +787,5 @@ pub fn render_phase4_inspector_cards(
         .child(crate::app::render_vocal_stroke_rescue_inspector_card(
             app, cx,
         ))
+        .child(crate::app::render_vx_system_spine_inspector_card(app, cx))
 }

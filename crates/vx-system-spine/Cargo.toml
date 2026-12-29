@@ -1,0 +1,18 @@
+[package]
+name = "vx-system-spine"
+version = "1.0.0"
+edition = "2021"
+license = "LicenseRef-VectraCraft-Source-Available-1.0"
+rust-version.workspace = true
+repository.workspace = true
+publish = false
+description = "VectraCraft VX-System-Spine v1.0 Cross-Crate Core Engine Parity, Unified Capture-Recorder-Driver VXD1 Signal Bus & Compile-Time include_str! Living 4-Kit Auto-Sync Registry"
+
+[lib]
+doctest = false
+
+[dependencies]
+vx-recorder.workspace = true
+vx-universal-capture.workspace = true
+vx-universal-driver.workspace = true
+vx-voice-oem.workspace = true

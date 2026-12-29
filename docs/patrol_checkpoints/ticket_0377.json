@@ -1,0 +1,54 @@
+{
+  "ticket_seq": 377,
+  "nonce": "6a2f096431c51252",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-gpui/src/app_menus_and_strips.rs",
+      "file_sha256": "5983c11348a84f4c78d385e416e7224a9deba8c34985b708c594239424cf13a2",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub(super) fn render_cascading_menu_bar(&self, cx: &mut Context<Self>) -> Div {",
+        "(\"menu-audio\", WorkspaceMenu::Audio),",
+        "self.session.history.past_len()"
+      ],
+      "audit_note": "Block 0 of app_menus_and_strips.rs verified: cascading menu bar renders File, Edit, View, Audio, and Reconstruct menus with combined session and vocal rescue undo counts.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/app_menus_and_strips.rs",
+      "file_sha256": "5983c11348a84f4c78d385e416e7224a9deba8c34985b708c594239424cf13a2",
+      "block_index": 1,
+      "verified_anchors": [
+        "\"m-audio-xlr-hiz-hum-cleanse\",",
+        "\"m-audio-speaker-driver-preview\",",
+        "\"m-tools-vx-unified-hardware-hub\","
+      ],
+      "audit_note": "Block 1 of app_menus_and_strips.rs verified: Audio and Tools menus dispatch XLR/Hi-Z Hum Cleanse, 5-OS Speaker Enclosure Physics preview, and the VX Unified Hardware and Living 4-Kit Hub.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/app_menus_and_strips.rs",
+      "file_sha256": "5983c11348a84f4c78d385e416e7224a9deba8c34985b708c594239424cf13a2",
+      "block_index": 2,
+      "verified_anchors": [
+        "\"Cursor: t = {:.3}s | frame {} | {} | local {:+.1} dBFS{audition_tag}\",",
+        "let blend_pct = (self.session.display.wave_spec_blend * 100.0).round() as i32;"
+      ],
+      "audit_note": "Block 2 of app_menus_and_strips.rs verified: cursor measurement readout formats frame index, Nyquist-checked frequency, and blend percentage controls without unwraps.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/app.rs",
+      "file_sha256": "f4585b10945c210d04a212aa2c5d97d776e5797575463540b3a197f372371965",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub(crate) use crate::vx_voice_foundation::*;",
+        "pub(crate) fn view_range_to_frame_bounds(",
+        "pub fn register_keybindings(cx: &mut App) {"
+      ],
+      "audit_note": "Block 0 of app.rs verified: wildcard crate re-export for vx_voice_foundation preserves zero sideways spoke imports while keeping app.rs at 1374 lines under the 1380 budget.",
+      "findings": []
+    }
+  ]
+}

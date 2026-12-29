@@ -10,6 +10,10 @@ members = [
     "crates/vx-stage-sync",
     "crates/vx-stage-player",
     "crates/vx-voice-oem",
+    "crates/vx-universal-driver",
+    "crates/vx-universal-capture",
+    "crates/vx-recorder",
+    "crates/vx-system-spine",
     "vectracraft-mono",
 ]
 default-members = [
@@ -22,6 +26,10 @@ default-members = [
     "crates/vx-stage-sync",
     "crates/vx-stage-player",
     "crates/vx-voice-oem",
+    "crates/vx-universal-driver",
+    "crates/vx-universal-capture",
+    "crates/vx-recorder",
+    "crates/vx-system-spine",
     "vectracraft-mono",
 ]
 exclude = [
@@ -46,6 +54,9 @@ vx-workstation-spine = { version = "=0.8.0", path = "crates/vx-workstation-spine
 vx-stage-sync = { version = "=0.8.0", path = "crates/vx-stage-sync" }
 vx-stage-player = { version = "=0.8.0", path = "crates/vx-stage-player" }
 vx-voice-oem = { version = "=3.2.0", path = "crates/vx-voice-oem" }
+vx-universal-driver = { version = "=1.0.0", path = "crates/vx-universal-driver" }
+vx-universal-capture = { version = "=1.1.0", path = "crates/vx-universal-capture" }
+vx-recorder = { version = "=1.0.0", path = "crates/vx-recorder" }
 # Pinned headless Git dependencies from storytold/craft-libs (never track a floating branch).
 # Upstream has no semver Git tags yet; pinned to explicit commit rev.
 # When a release tag (e.g. v0.1.0) is published, switch `rev = "..."` to `tag = "v0.1.0"`.
@@ -128,6 +139,18 @@ opt-level = 1
 opt-level = 1
 
 [profile.test.package.vx-voice-oem]
+opt-level = 1
+
+[profile.test.package.vx-universal-driver]
+opt-level = 1
+
+[profile.test.package.vx-universal-capture]
+opt-level = 1
+
+[profile.test.package.vx-recorder]
+opt-level = 1
+
+[profile.test.package.vx-system-spine]
 opt-level = 1
 
 [profile.test.package.rustfft]

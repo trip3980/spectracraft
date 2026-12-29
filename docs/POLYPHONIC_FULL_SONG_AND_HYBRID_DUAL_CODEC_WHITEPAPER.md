@@ -1,3 +1,9 @@
+> **Canonical Unification Notice (`Volumes I–VIII, Laws 1–70`)**: Every theorem, falsification,
+> empirical study, and engineering bridge in this companion paper is permanently unified into
+> the single canonical repository white paper at `WHITEPAPER.md` (mirrored byte-identically at
+> `docs/WHITEPAPER.md` and `vectracraft-mono/WHITE-PAPER.md`). This companion path remains
+> preserved on disk so archival and charter links resolve without interruption.
+
 # From Single-Source Acoustic Vectors to Agnostic Polyphonic Masters: Zero-Phase Four-Band Streaming, Reversible Noise-Decoupled Dynamic Lift, and Non-Disruptive Hybrid Dual-Codec Containers
 
 **Research Continuation Following _"Beyond AI Slop: Coordinating Heavy Frontier Models for Large-Scale Rust Inside Google AI Studio"_**  

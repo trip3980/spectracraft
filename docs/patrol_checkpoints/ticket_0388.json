@@ -1,0 +1,55 @@
+{
+  "ticket_seq": 388,
+  "nonce": "f98edcab2ba00e41",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vx-universal-capture/src/math_and_types.rs",
+      "file_sha256": "4e2aadee46b104b60acc394553427b2cc0c83288f89c64185edd1056cf24a267",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn vx_cap_crc32_update(running_state: u32, bytes: &[u8]) -> u32 {",
+        "pub struct VxUniversalCaptureConfig {",
+        "pub fn encode_vxd1_chunk_header_no_heap("
+      ],
+      "audit_note": "Block 0 of vx-universal-capture math_and_types.rs verified: minimax trig, IEEE CRC-32, 65535 VXD1 Partition-of-Unity quantizer, and 36-byte header encoder run cleanly.",
+      "findings": []
+    },
+    {
+      "file": "crates/vx-universal-capture/src/tests.rs",
+      "file_sha256": "48ea41d3a99e6d6e7f574121f621c053750a4a14b054dd004325eb98d40f8a3b",
+      "block_index": 0,
+      "verified_anchors": [
+        "fn test_01_static_sram_footprint_fits_24kib_embedded_mic_budget() {",
+        "fn test_05_firewall_b_sustained_guitar_chord_locks_out_speech_filter_automatically() {",
+        "fn test_10_xlr_hiz_drifted_60hz_ground_loop_and_1khz_usb_whine_canceled_over_30db() {"
+      ],
+      "audit_note": "Block 0 of vx-universal-capture tests.rs verified: 24 KiB SRAM budget, Dollar-Bill stereo unity, Hermite declip, Firewall-B chord lockout, and C99 ABI tests pass cleanly.",
+      "findings": []
+    },
+    {
+      "file": "crates/vx-universal-capture/src/tests.rs",
+      "file_sha256": "48ea41d3a99e6d6e7f574121f621c053750a4a14b054dd004325eb98d40f8a3b",
+      "block_index": 1,
+      "verified_anchors": [
+        "fn test_11_guitar_open_b_strings_preserved_99_98_pct_over_60hz_interface_buzz() {",
+        "fn test_12_european_50hz_auto_detect_preserves_open_g_guitar_strings() {",
+        "fn test_13_mono_hiz_guitar_cable_chord_classified_as_polyphonic_music() {"
+      ],
+      "audit_note": "Block 1 of vx-universal-capture tests.rs verified: open-B over 60 Hz buzz, European 50 Hz open-G preservation, and mono Hi-Z chord PolyphonicMusic tests pass cleanly.",
+      "findings": []
+    },
+    {
+      "file": "crates/vx-universal-driver/src/dsp_stages.rs",
+      "file_sha256": "a6c79576c5d355d7a21cfb39a41e9c904180912463176beef0290dd5e26d77e2",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub struct VxUniversalDriverState {",
+        "pub fn supply_vxd1_vocal_weight_u16(&mut self, active: bool, vocal_weight_u16: u16) {",
+        "pub(crate) fn process_mid_side_cola_hop(&mut self) {"
+      ],
+      "audit_note": "Block 0 of vx-universal-driver dsp_stages.rs verified: 512-point zero-phase Mid/Side COLA engine, rolling speech-vs-music sensor, and VXD1 vocal focus operate cleanly.",
+      "findings": []
+    }
+  ]
+}

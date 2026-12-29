@@ -1,0 +1,55 @@
+{
+  "ticket_seq": 392,
+  "nonce": "222c21771ae375c4",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vx-system-spine/src/lib.rs",
+      "file_sha256": "4bef67605aea1c4c7747ba7bf00c2e9b4744b686ba8761c7954e9216178dd75d",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn condition_imported_engine_clip_latency_aligned(",
+        "state.seed_prelocked_mains_hum(",
+        "let lat = state.active_latency_frames();"
+      ],
+      "audit_note": "Block 1 of vx-system-spine lib.rs verified: frame-0 offline pre-lock seeding, active_latency_frames alignment for concert touring mode, and studio signal bus pass cleanly.",
+      "findings": []
+    },
+    {
+      "file": "crates/vx-system-spine/src/living_kits.rs",
+      "file_sha256": "18c8c4bbc2d7da87f9d4bfe6a237a3c6ef4298d5d8cb95abb923076628b712cb",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub const LIVE_DRIVER_PA_TOURING_RS: &str =",
+        "pub fn verify_living_system_abi_and_kit_sync() -> Result<(), VxAbiSyncError> {",
+        "\"src/pa_hum_and_touring.rs\","
+      ],
+      "audit_note": "Block 0 of vx-system-spine living_kits.rs verified: compile-time include_str embeds pa_hum_and_touring.rs into Kit 2 and enforces C99/Rust ABI and VXD1 unity sync.",
+      "findings": []
+    },
+    {
+      "file": "crates/vx-system-spine/src/living_kits.rs",
+      "file_sha256": "18c8c4bbc2d7da87f9d4bfe6a237a3c6ef4298d5d8cb95abb923076628b712cb",
+      "block_index": 1,
+      "verified_anchors": [
+        "\"legal/LICENSE-COMMERCIAL.md\",",
+        "let provenance_json = build_live_provenance_json(kit_id, &files);",
+        "build_pkzip_checked(&entries).map_err(VxAbiSyncError::PkzipAssemblyFailed)"
+      ],
+      "audit_note": "Block 1 of vx-system-spine living_kits.rs verified: commercial license bundling, live provenance manifest generation, and checked PKZIP assembly pass cleanly.",
+      "findings": []
+    },
+    {
+      "file": "crates/vx-system-spine/src/tests.rs",
+      "file_sha256": "2f93fc5f6697b6c1809b7b9a0b93c55559222df6e660c5c6937647137893152c",
+      "block_index": 0,
+      "verified_anchors": [
+        "fn test_spine_01_living_c99_headers_and_rust_cores_are_100_pct_synchronized() {",
+        "fn test_spine_08_unified_whitepaper_laws_1_to_70_and_speaker_preview_sync_across_all_4_kits() {",
+        "fn test_spine_09_cold_start_trimmed_guitar_clip_locks_from_trailing_pause_at_frame_0() {"
+      ],
+      "audit_note": "Block 0 of vx-system-spine tests.rs verified: all 9 cross-crate spine tests including cold-start trimmed guitar trailing-pause tomography and Living 4-Kit CRC-32 sync pass.",
+      "findings": []
+    }
+  ]
+}

@@ -123,7 +123,10 @@ pub(crate) fn get_help_doc(doc_id: String) -> Result<serde_json::Value, TauriErr
         "help" | "user-guide" => ("VectraCraft User Guide & Studio Reference", "docs/HELP.md"),
         "about" => ("About VectraCraft", "docs/ABOUT.md"),
         "spec" | "math-spec" => ("VectraCraft Math Spec (Laws 1–49)", "docs/MATH_SPEC.md"),
-        "whitepaper" => ("VectraCraft White Paper (Laws 1–49)", "WHITEPAPER.md"),
+        "whitepaper" => (
+            "VectraCraft Unified Master White Paper (Volumes I–VIII, Laws 1–70)",
+            "WHITEPAPER.md",
+        ),
         "bible" | "agents" => ("VectraCraft Governance & Rules", ".agents/AGENTS.md"),
         "state" => ("VectraCraft Verification State", "STATE.json"),
         "readme" => ("VectraCraft README", "README.md"),

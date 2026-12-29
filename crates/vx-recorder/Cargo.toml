@@ -1,0 +1,14 @@
+[package]
+name = "vx-recorder"
+version = "1.0.0"
+edition = "2021"
+license = "LicenseRef-VectraCraft-Source-Available-1.0"
+rust-version.workspace = true
+repository.workspace = true
+publish = false
+description = "VectraCraft VX-Recorder v1.0 SoundCraft-Compatible Lock-Free SPSC Streaming VXD1 Smart-WAV / RF64 Recorder & Atomic Power-Loss-Safe Take Engine"
+
+[lib]
+doctest = false
+
+[dependencies]

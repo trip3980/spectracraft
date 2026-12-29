@@ -35,8 +35,12 @@ pub use vx_voice_foundation_views::{
     render_vx_voice_foundation_lab_modal,
 };
 
+#[path = "vx_system_spine_hub.rs"]
+mod vx_system_spine_hub;
+pub use vx_system_spine_hub::*;
+
 /// Bounded 48-step non-destructive undo/redo capacity (`>= 40` required by workspace contract).
-const VOCAL_RESCUE_UNDO_CAPACITY: usize = 48;
+pub(crate) const VOCAL_RESCUE_UNDO_CAPACITY: usize = 48;
 
 /// Click-to-zoom inspection mode for the 300-DPI Dollar-Bill waveform and 10-band charts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

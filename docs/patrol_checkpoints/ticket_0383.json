@@ -1,0 +1,55 @@
+{
+  "ticket_seq": 383,
+  "nonce": "d5caae39e4686e43",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vx-recorder/src/clock_and_ring.rs",
+      "file_sha256": "356633bb4e76df5980a401813d61f8e5cdb505930c8d1a88c4805827e0f7c2b8",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn pull_monitor_interleaved(&mut self, out: &mut [f32]) {",
+        "pub struct VxAudioCallbackProducer {",
+        "pub fn pop_interleaved(&mut self, dst: &mut [f32]) -> usize {"
+      ],
+      "audit_note": "Block 1 of clock_and_ring.rs verified: C1 cubic-Hermite PI drift monitor pull and lock-free AtomicU32 SPSC capture ring operate without panics.",
+      "findings": []
+    },
+    {
+      "file": "crates/vx-recorder/src/lib.rs",
+      "file_sha256": "e041fd3a7b04cd279484d1217b11fe75e8040b07a4d9cca1663225cc18191cfb",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub const SOUNDCRAFT_MAX_IMPORT_SAMPLES: u64 = 1_000_000_000;",
+        "pub const VXD1_UNITY_WEIGHT_U16: u16 = 65_535;",
+        "pub const CMD_TRANSPORT_PUNCH_OUT: &str = \"transport.punch_out\";"
+      ],
+      "audit_note": "Block 0 of vx-recorder/src/lib.rs verified: forbid(unsafe_code), clippy panic guards, VXD1 Partition-of-Unity constants, and module exports align cleanly.",
+      "findings": []
+    },
+    {
+      "file": "crates/vx-recorder/src/session_and_wav.rs",
+      "file_sha256": "0fba530add274101b189892c3dbac7a758e05f02ffb785a98d8a6c7672f356ec",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub struct VxRecordSessionConfig {",
+        "pub struct VxRecordHistoryStack {",
+        "pub(crate) fn classify_take_content(&self) -> VxRecordedContentKind {"
+      ],
+      "audit_note": "Block 0 of session_and_wav.rs verified: VxRecordSessionConfig validation, 40-entry pass history stack, and 512-frame Root-Hann VXD1 hop accumulator run cleanly.",
+      "findings": []
+    },
+    {
+      "file": "crates/vx-recorder/src/session_and_wav.rs",
+      "file_sha256": "0fba530add274101b189892c3dbac7a758e05f02ffb785a98d8a6c7672f356ec",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub struct VxStreamingTakeSession {",
+        "pub fn write_interleaved_frames(",
+        "pub fn decode_vxd1_smart_wav(bytes: &[u8]) -> Result<DecodedVxd1SmartWav, VxRecordError> {"
+      ],
+      "audit_note": "Block 1 of session_and_wav.rs verified: atomic RIFF/RF64 ds64 Smart-WAV finalizer, segment rollover writer, and VXD1 chunk reader validate bounds safely.",
+      "findings": []
+    }
+  ]
+}

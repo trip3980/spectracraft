@@ -1,0 +1,55 @@
+{
+  "ticket_seq": 389,
+  "nonce": "93534c878c474119",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vx-universal-driver/src/dsp_stages.rs",
+      "file_sha256": "a6c79576c5d355d7a21cfb39a41e9c904180912463176beef0290dd5e26d77e2",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn tick_stereo(&mut self, left_io: &mut f32, right_io: &mut f32) {",
+        "pub fn process_interleaved_stereo(&mut self, interleaved_lr: &mut [f32]) {",
+        "pub fn process_planar_stereo(&mut self, left: &mut [f32], right: &mut [f32]) {"
+      ],
+      "audit_note": "Block 1 of vx-universal-driver dsp_stages.rs verified: sub-excursion chest harmonic projector, attack-preserving cone sustain guard, and 3-hop DAC ceiling run cleanly.",
+      "findings": []
+    },
+    {
+      "file": "crates/vx-universal-driver/src/lib.rs",
+      "file_sha256": "50aa086db0ac69b089f9e3323250845898f989963bb3250ae988d5175cc465a9",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub const VX_DRV_TOTAL_LATENCY_FRAMES: usize = VX_DRV_DECLIP_LEN + VX_DRV_FFT_LEN;",
+        "pub struct VxUniversalDriverCAbiVtable {",
+        "pub const VX_UNIVERSAL_DRIVER_C_VTABLE: VxUniversalDriverCAbiVtable = VxUniversalDriverCAbiVtable {"
+      ],
+      "audit_note": "Block 0 of vx-universal-driver lib.rs verified: no_std forbid(unsafe_code) C99 Option-reference function-pointer vtable and 640-frame latency constants align cleanly.",
+      "findings": []
+    },
+    {
+      "file": "crates/vx-universal-driver/src/math_and_types.rs",
+      "file_sha256": "51f6122caed7f8b1e1e30112ecfc7bee5fd350eddf64f38fc80e4bdb9b2e9179",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub struct VxDrvBiquad {",
+        "pub struct VxDrvHermiteDeclipChannel {",
+        "pub struct VxUniversalDriverConfig {"
+      ],
+      "audit_note": "Block 0 of vx-universal-driver math_and_types.rs verified: minimax trig, anti-denormal DF2T RBJ biquad, C1 Hermite declip, and 3-bucket speaker profiles run cleanly.",
+      "findings": []
+    },
+    {
+      "file": "crates/vx-universal-driver/src/math_and_types.rs",
+      "file_sha256": "51f6122caed7f8b1e1e30112ecfc7bee5fd350eddf64f38fc80e4bdb9b2e9179",
+      "block_index": 1,
+      "verified_anchors": [
+        "let sign = if inverse { 1.0f32 } else { -1.0f32 };",
+        "let base_ang = sign * 2.0 * PI / (len as f32);",
+        "let inv_n = 1.0 / (VX_DRV_FFT_LEN as f32);"
+      ],
+      "audit_note": "Block 1 of vx-universal-driver math_and_types.rs verified: exact-twiddle 512-point in-place radix-2 butterfly loop and inverse normalization scale execute cleanly.",
+      "findings": []
+    }
+  ]
+}

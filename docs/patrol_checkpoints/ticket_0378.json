@@ -1,0 +1,54 @@
+{
+  "ticket_seq": 378,
+  "nonce": "d771289b19b9b7cc",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-gpui/src/app.rs",
+      "file_sha256": "f4585b10945c210d04a212aa2c5d97d776e5797575463540b3a197f372371965",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn attach_shutdown_sink(&mut self, sink: Arc<Mutex<Vec<BridgeShutdownHandle>>>) {",
+        "pub fn poll_worker_outcomes(&mut self, cx: &mut Context<Self>) {",
+        "self.refresh_stage0_acoustic_routing_telemetry();"
+      ],
+      "audit_note": "Block 1 of app.rs verified: stale-epoch guards protect preset and project loads while WAV import completion refreshes Stage-0 acoustic routing telemetry.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/app.rs",
+      "file_sha256": "f4585b10945c210d04a212aa2c5d97d776e5797575463540b3a197f372371965",
+      "block_index": 2,
+      "verified_anchors": [
+        "pub fn open_wav_path(&mut self, path: PathBuf, cx: &mut Context<Self>) {",
+        "pub fn load_builtin_reference(&mut self, cx: &mut Context<Self>) {",
+        "pub fn save_project_to_dir(&mut self, dir: PathBuf, cx: &mut Context<Self>) {"
+      ],
+      "audit_note": "Block 2 of app.rs verified: clickwrap EULA checks gate WAV import, six-note reference load, and atomic WAV export before enqueueing background utility jobs.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/app.rs",
+      "file_sha256": "f4585b10945c210d04a212aa2c5d97d776e5797575463540b3a197f372371965",
+      "block_index": 3,
+      "verified_anchors": [
+        "pub fn open_project_from_dir(&mut self, dir: PathBuf, cx: &mut Context<Self>) {",
+        "impl Drop for VectraCraftGpuiApp {"
+      ],
+      "audit_note": "Block 3 of app.rs verified: header, primary CTA, and menu button builders share solid zero-blur ArtCraft styling and clean transport/worker teardown on Drop.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-gpui/src/vx_system_spine_hub.rs",
+      "file_sha256": "db9ace471ac9536b6d52cc402f927f7c83da013b40f04499d274aa78f5cbad8d",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub const CMD_CLEANSE_XLR_HIZ_HUM_AND_WHINE: &str = \"vx.audio.cleanse_xlr_hiz_hum_and_usb_whine\";",
+        "pub fn apply_xlr_hiz_hum_and_whine_cleanse(&mut self, cx: &mut Context<Self>) {",
+        "pub fn apply_speaker_driver_translation_preview(&mut self, cx: &mut Context<Self>) {"
+      ],
+      "audit_note": "Block 0 of vx_system_spine_hub.rs verified: frame-0 XLR/Hi-Z hum cleanse and 5-OS speaker enclosure preview push 48-step undo snapshots for mono and stereo carriers.",
+      "findings": []
+    }
+  ]
+}

@@ -2956,6 +2956,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
+name = "vx-recorder"
+version = "1.0.0"
+
+[[package]]
 name = "vx-stage-player"
 version = "0.8.0"
 dependencies = [
@@ -2965,6 +2969,24 @@ dependencies = [
 [[package]]
 name = "vx-stage-sync"
 version = "0.8.0"
+
+[[package]]
+name = "vx-system-spine"
+version = "1.0.0"
+dependencies = [
+ "vx-recorder",
+ "vx-universal-capture",
+ "vx-universal-driver",
+ "vx-voice-oem",
+]
+
+[[package]]
+name = "vx-universal-capture"
+version = "1.1.0"
+
+[[package]]
+name = "vx-universal-driver"
+version = "1.0.0"
 
 [[package]]
 name = "vx-voice-oem"

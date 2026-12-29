@@ -602,6 +602,24 @@ impl VectraCraftGpuiApp {
                         |t, cx| {
                             t.apply_or_toggle_vocal_stroke_rescue(cx);
                         },
+                    ))
+                    .child(Self::menu_item_btn(
+                        "m-audio-xlr-hiz-hum-cleanse",
+                        "50/60 Hz XLR/Hi-Z Hum & 1 kHz USB-Whine Cleanse",
+                        !has_src,
+                        cx,
+                        |t, cx| {
+                            t.apply_xlr_hiz_hum_and_whine_cleanse(cx);
+                        },
+                    ))
+                    .child(Self::menu_item_btn(
+                        "m-audio-speaker-driver-preview",
+                        "Audition 5-OS Speaker Enclosure Physics",
+                        !has_src,
+                        cx,
+                        |t, cx| {
+                            t.apply_speaker_driver_translation_preview(cx);
+                        },
                     )),
                 WorkspaceMenu::Tools => drop_row
                     .child(Self::menu_item_btn(
@@ -632,6 +650,15 @@ impl VectraCraftGpuiApp {
                         cx,
                         |t, cx| {
                             t.apply_or_toggle_vocal_stroke_rescue(cx);
+                        },
+                    ))
+                    .child(Self::menu_item_btn(
+                        "m-tools-vx-unified-hardware-hub",
+                        "VX Unified Drivers, VXD1 Recorder & Living 4-Kit Hub...",
+                        false,
+                        cx,
+                        |t, cx| {
+                            t.open_vx_unified_hardware_and_kits_hub(cx);
                         },
                     )),
                 WorkspaceMenu::Help => drop_row

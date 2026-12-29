@@ -50,6 +50,7 @@ smallvec = "1.6"
 vc-codec = { version = "=0.1.0", path = "../../crates/vc-codec" }
 vectracraft-mono = { version = "=0.1.0", path = "../../vectracraft-mono", default-features = false, features = ["playback", "dialogs", "loudness", "docx", "multi-codec"] }
 vx-voice-oem = { version = "=3.2.0", path = "../../crates/vx-voice-oem" }
+vx-system-spine = { version = "=1.0.0", path = "../../crates/vx-system-spine" }
 
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }

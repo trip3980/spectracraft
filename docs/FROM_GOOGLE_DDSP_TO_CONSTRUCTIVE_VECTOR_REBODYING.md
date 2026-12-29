@@ -1,3 +1,9 @@
+> **Canonical Unification Notice (`Volumes I–VIII, Laws 1–70`)**: Every theorem, falsification,
+> empirical study, and engineering bridge in this companion paper is permanently unified into
+> the single canonical repository white paper at `WHITEPAPER.md` (mirrored byte-identically at
+> `docs/WHITEPAPER.md` and `vectracraft-mono/WHITE-PAPER.md`). This companion path remains
+> preserved on disk so archival and charter links resolve without interruption.
+
 # From Google Magenta DDSP to Constructive Vector Re-Bodying: A Technical Engineering Bridge
 
 ## 1. Introduction & Theoretical Context

@@ -28,6 +28,9 @@ pub fn render_active_workstation_modal(
         ActiveWorkstationModal::VxVoiceFoundationLab => {
             crate::app::render_vx_voice_foundation_lab_modal(app, cx)
         }
+        ActiveWorkstationModal::VxUnifiedHardwareAndKitsHub => {
+            crate::app::render_vx_system_spine_hub_modal(app, cx)
+        }
     }
 }
 

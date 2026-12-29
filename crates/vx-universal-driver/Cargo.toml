@@ -1,0 +1,18 @@
+[package]
+name = "vx-universal-driver"
+version = "1.0.0"
+edition = "2021"
+license = "LicenseRef-VectraCraft-Source-Available-1.0"
+rust-version.workspace = true
+repository.workspace = true
+publish = false
+description = "VectraCraft VX-Universal-Driver v1.0 Zero-Allocation #![no_std] 5-OS System Output & Speaker Physics Driver Core"
+
+[lib]
+doctest = false
+
+[features]
+default = ["std"]
+std = []
+
+[dependencies]

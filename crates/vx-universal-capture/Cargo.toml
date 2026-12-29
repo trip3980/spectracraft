@@ -1,0 +1,18 @@
+[package]
+name = "vx-universal-capture"
+version = "1.1.0"
+edition = "2021"
+license = "LicenseRef-VectraCraft-Source-Available-1.0"
+rust-version.workspace = true
+repository.workspace = true
+publish = false
+description = "VectraCraft VX-Universal-Capture v1.1 Zero-Allocation #![no_std] XLR/Hi-Z Interface, 80.71 dB Phase-Locked Hum Canceler, Microphone Silicon & 5-OS Input Core"
+
+[lib]
+doctest = false
+
+[features]
+default = ["std"]
+std = []
+
+[dependencies]

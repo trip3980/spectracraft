@@ -85,6 +85,7 @@ pub enum ActiveWorkstationModal {
     ShortcutOverlay,
     DirtyCloseConfirm,
     VxVoiceFoundationLab,
+    VxUnifiedHardwareAndKitsHub,
 }
 
 /// Pending action gated behind the Dirty-Close Confirmation Modal when `is_dirty` is true.
@@ -291,6 +292,7 @@ pub struct WorkstationHubState {
     pub last_4band_layer_set: Option<SamplerSplitLayerSet>,
     pub last_5layer_export_preview: Option<(String, String)>,
     pub vx_voice_lab: crate::app::VxVoiceFoundationUiState,
+    pub vx_system_spine_hub: crate::app::VxSystemSpineUiState,
 }
 
 impl WorkstationHubState {
@@ -406,6 +408,7 @@ impl WorkstationHubState {
             last_4band_layer_set: None,
             last_5layer_export_preview: None,
             vx_voice_lab: crate::app::VxVoiceFoundationUiState::new(),
+            vx_system_spine_hub: crate::app::VxSystemSpineUiState::new(),
         }
     }
 

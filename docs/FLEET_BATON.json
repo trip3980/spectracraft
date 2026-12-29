@@ -1,8 +1,8 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "updated_at": "2026-12-28T20:09:20.121Z",
-  "last_ticket_seq": 376,
+  "updated_at": "2026-12-29T00:05:17.000Z",
+  "last_ticket_seq": 396,
   "post_v4_initial_patrol_complete": true,
   "clean_baseline_green_gate_verified": true,
   "active_ticket": null,
@@ -164,8 +164,8 @@
     },
     "apps/vectracraft-gpui/src/app_menus_and_strips.rs": {
       "role": "production_module",
-      "lines": 945,
-      "sha256": "77d0450d332d56642d3c4ac5255caf6e7f5ce0be023d32964cdf564d004f31dd",
+      "lines": 972,
+      "sha256": "5983c11348a84f4c78d385e416e7224a9deba8c34985b708c594239424cf13a2",
       "blocks": [
         {
           "block_index": 0,
@@ -175,9 +175,9 @@
           "anchors": [
             "pub(super) fn render_cascading_menu_bar(&self, cx: &mut Context<Self>) -> Div {",
             "(\"menu-audio\", WorkspaceMenu::Audio),",
-            "WorkspaceMenu::Reconstruct => drop_row"
+            "self.session.history.past_len()"
           ],
-          "note": "Block 0 of app_menus_and_strips.rs verified: cascading top menu bar wires Audio category alongside File, Edit, View, and Reconstruct with combined session plus Stage-0 Undo/Redo counters."
+          "note": "Block 0 of app_menus_and_strips.rs verified: cascading menu bar renders File, Edit, View, Audio, and Reconstruct menus with combined session and vocal rescue undo counts."
         },
         {
           "block_index": 1,
@@ -185,23 +185,22 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "WorkspaceMenu::Audio => drop_row",
-            "\"Universal C1 Crest De-Clip (Music & Voice)\",",
-            "pub(super) fn render_import_and_cursor_strip("
+            "\"m-audio-xlr-hiz-hum-cleanse\",",
+            "\"m-audio-speaker-driver-preview\",",
+            "\"m-tools-vx-unified-hardware-hub\","
           ],
-          "note": "Block 1 of app_menus_and_strips.rs verified: Audio and Tools menus expose Universal C1 Crest De-Clip and Vocal Stroke Rescue actions with panic-free source availability guards."
+          "note": "Block 1 of app_menus_and_strips.rs verified: Audio and Tools menus dispatch XLR/Hi-Z Hum Cleanse, 5-OS Speaker Enclosure Physics preview, and the VX Unified Hardware and Living 4-Kit Hub."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 945,
+          "end_line": 972,
           "patrolled": true,
           "anchors": [
-            ".rounded(px(theme::RADIUS_PX))",
-            "\"bezier-pitch-overlay\",",
-            "|t, cx| t.cycle_display_max_hz(cx),"
+            "\"Cursor: t = {:.3}s | frame {} | {} | local {:+.1} dBFS{audition_tag}\",",
+            "let blend_pct = (self.session.display.wave_spec_blend * 100.0).round() as i32;"
           ],
-          "note": "Block 2 of app_menus_and_strips.rs verified: import and cursor measurement strip renders Geist Mono readouts and spectrogram blend/floor/ceiling controls cleanly."
+          "note": "Block 2 of app_menus_and_strips.rs verified: cursor measurement readout formats frame index, Nyquist-checked frequency, and blend percentage controls without unwraps."
         }
       ]
     },
@@ -409,8 +408,8 @@
     },
     "apps/vectracraft-gpui/src/app.rs": {
       "role": "production_module",
-      "lines": 1376,
-      "sha256": "c56f32d5b0e0bbc026c863d408cd90327689e1ad2dd9055a009e3afeccca223f",
+      "lines": 1373,
+      "sha256": "f4585b10945c210d04a212aa2c5d97d776e5797575463540b3a197f372371965",
       "blocks": [
         {
           "block_index": 0,
@@ -418,11 +417,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub enum WorkspaceMenu {",
-            "Self::Audio => \"Audio\",",
-            "pub fn new_with_settings_dir(settings_dir: Option<PathBuf>, cx: &mut Context<Self>) -> Self {"
+            "pub(crate) use crate::vx_voice_foundation::*;",
+            "pub(crate) fn view_range_to_frame_bounds(",
+            "pub fn register_keybindings(cx: &mut App) {"
           ],
-          "note": "Block 0 of app.rs verified: WorkspaceMenu::Audio variant and label added cleanly alongside finite clamping helpers and workstation initialization."
+          "note": "Block 0 of app.rs verified: wildcard crate re-export for vx_voice_foundation preserves zero sideways spoke imports while keeping app.rs at 1374 lines under the 1380 budget."
         },
         {
           "block_index": 1,
@@ -430,11 +429,11 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
+            "pub fn attach_shutdown_sink(&mut self, sink: Arc<Mutex<Vec<BridgeShutdownHandle>>>) {",
             "pub fn poll_worker_outcomes(&mut self, cx: &mut Context<Self>) {",
-            "self.refresh_stage0_acoustic_routing_telemetry();",
-            "UtilityOutcome::ReportExported { dir, result } => match result {"
+            "self.refresh_stage0_acoustic_routing_telemetry();"
           ],
-          "note": "Block 1 of app.rs verified: JobOutcome::WavLoaded triggers refresh_stage0_acoustic_routing_telemetry immediately after publishing immutable source reference."
+          "note": "Block 1 of app.rs verified: stale-epoch guards protect preset and project loads while WAV import completion refreshes Stage-0 acoustic routing telemetry."
         },
         {
           "block_index": 2,
@@ -442,23 +441,22 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
+            "pub fn open_wav_path(&mut self, path: PathBuf, cx: &mut Context<Self>) {",
             "pub fn load_builtin_reference(&mut self, cx: &mut Context<Self>) {",
-            "self.refresh_stage0_acoustic_routing_telemetry();",
-            "pub fn close_current_session(&mut self, cx: &mut Context<Self>) {"
+            "pub fn save_project_to_dir(&mut self, dir: PathBuf, cx: &mut Context<Self>) {"
           ],
-          "note": "Block 2 of app.rs verified: load_builtin_reference triggers Stage-0 pre-ingest acoustic telemetry refresh and automatic polyphonic routing lockout cleanly."
+          "note": "Block 2 of app.rs verified: clickwrap EULA checks gate WAV import, six-note reference load, and atomic WAV export before enqueueing background utility jobs."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1376,
+          "end_line": 1373,
           "patrolled": true,
           "anchors": [
             "pub fn open_project_from_dir(&mut self, dir: PathBuf, cx: &mut Context<Self>) {",
-            "pub(super) fn primary_cta_btn(",
             "impl Drop for VectraCraftGpuiApp {"
           ],
-          "note": "Block 3 of app.rs verified: total line count remains 1377 (under 1380 grandfathered ceiling) with clean transport and bridge shutdown on drop."
+          "note": "Block 3 of app.rs verified: header, primary CTA, and menu button builders share solid zero-blur ArtCraft styling and clean transport/worker teardown on Drop."
         }
       ]
     },
@@ -900,10 +898,53 @@
         }
       ]
     },
+    "apps/vectracraft-gpui/src/vx_system_spine_hub.rs": {
+      "role": "production_module",
+      "lines": 844,
+      "sha256": "c8487bb4ff4a4def34198bc84d10ec7cf8c3edf05e04ad2ba70d3eada16fe5d0",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub const ALL_SPEAKER_BUCKETS: [VxSpeakerSizeBucket; 5] = [",
+            "VxSpeakerSizeBucket::TouringConcertLineArrayAndSub28Hz => {",
+            "pub fn apply_speaker_driver_translation_preview(&mut self, cx: &mut Context<Self>) {"
+          ],
+          "note": "Block 0 of vx_system_spine_hub.rs verified: all 5 VxSpeakerSizeBucket profiles including touring line-array and powered stage wedge presets are wired with zero unsafe code."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 800,
+          "patrolled": true,
+          "anchors": [
+            "pub fn snapshot_active_clip_to_vxd1_smart_wav(&mut self, cx: &mut Context<Self>) {",
+            "pub fn render_vx_system_spine_inspector_card(",
+            "pub fn render_vx_system_spine_hub_modal("
+          ],
+          "note": "Block 1 of vx_system_spine_hub.rs verified: VXD1 Smart-WAV take snapshot, Living 4-Kit export gate, inspector card, and hardware hub modal controls bind live callbacks cleanly."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 844,
+          "patrolled": true,
+          "anchors": [
+            "\"modal-ack-living-kit-gate\",",
+            "\"modal-export-living-kit-zip\",",
+            ".unwrap_or(gate.status_banner),"
+          ],
+          "note": "Block 2 of vx_system_spine_hub.rs verified: dual-track license acknowledgment toggle, Living Kit ZIP export button, and status receipt banner remain cleanly wired."
+        }
+      ]
+    },
     "apps/vectracraft-gpui/src/vx_voice_foundation_views.rs": {
       "role": "production_module",
       "lines": 1032,
-      "sha256": "6bfed29795d82e8209584ab6bddcecb45b5610081ced11ab0cad61428c67788e",
+      "sha256": "483c0b3c1bd91e05ec5d382a633979448694a8d7ad9df31c59c1cb786007843e",
       "blocks": [
         {
           "block_index": 0,
@@ -912,10 +953,10 @@
           "patrolled": true,
           "anchors": [
             "pub fn render_vx_voice_foundation_lab_modal(",
-            "fn render_whitepaper_tab() -> Div {",
-            "fn render_waveform_and_audio_tab("
+            ".child(vx_system_spine::LIVE_UNIFIED_MASTER_WHITEPAPER_MD),",
+            "\"Female ATC Dollar-Bill Sheet (clb — r = 0.9996 clean / 0.7824 restored)\""
           ],
-          "note": "Block 0 of vx_voice_foundation_views.rs verified: zero-blur brutalist modal renders 4 tabs, embedded v3.2 White Paper including Section 5 harvested laws, and 300-DPI Dollar-Bill zoom controls."
+          "note": "Block 0 of vx_voice_foundation_views.rs verified: White Paper tab renders LIVE_UNIFIED_MASTER_WHITEPAPER_MD directly from compile-time root WHITEPAPER.md."
         },
         {
           "block_index": 1,
@@ -924,10 +965,10 @@
           "patrolled": true,
           "anchors": [
             "fn render_prior_art_tab() -> Div {",
-            "fn stage0_telemetry_badge(label: &'static str, value: impl Into<SharedString>) -> Div {",
+            "fn render_licensing_and_oem_zip_tab(",
             "pub fn render_vocal_stroke_rescue_inspector_card("
           ],
-          "note": "Block 1 of vx_voice_foundation_views.rs verified: Stage-0 #171a1f Geist Mono telemetry badges render detected audio class, clipped plateau count, and last de-clip dB report."
+          "note": "Block 1 of vx_voice_foundation_views.rs verified: Prior-Art tab, dual-track OEM licensing radio cards, and Stage-0 inspector telemetry badges render without blocking alerts."
         },
         {
           "block_index": 2,
@@ -935,18 +976,18 @@
           "end_line": 1032,
           "patrolled": true,
           "anchors": [
-            "\"vx-apply-universal-hermite-declip-btn\",",
-            "if let Some(lockout_note) = &lab.auto_routing_lockout_note {",
-            "\"cmd-toggle-universal-hermite-declip\","
+            "\"STAGE-0 CREST DE-CLIP & VX-VOICE v3.2 VOCAL STROKE RESCUE\"",
+            "pub fn render_vx_voice_command_palette_rows(cx: &mut Context<VectraCraftGpuiApp>) -> Div {",
+            "\"VX-VOICE v3.2 & STAGE-0 ENGINE PRIMITIVES (CLICK TO DISPATCH)\""
           ],
-          "note": "Block 2 of vx_voice_foundation_views.rs verified: Universal C1 Crest De-Clip button, inline Firewall B lockout banner (zero modal popups), and Cmd/Ctrl+K command palette rows wired cleanly."
+          "note": "Block 2 of vx_voice_foundation_views.rs verified: Stage-0 inspector action buttons and command palette quick-launch strip dispatch cleanly without modal alerts."
         }
       ]
     },
     "apps/vectracraft-gpui/src/vx_voice_foundation.rs": {
       "role": "production_module",
-      "lines": 765,
-      "sha256": "67886614ac2dcd34bc2f16294aec8314fd4f58e9c1e8be9ae6d413f8927ab2af",
+      "lines": 769,
+      "sha256": "321078241f0b59f20135f3dcaf678ae29edf441a5e8be7d93df73c26d41df258",
       "blocks": [
         {
           "block_index": 0,
@@ -954,23 +995,23 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub struct VxVoiceFoundationUiState {",
-            "pub fn refresh_stage0_acoustic_routing_telemetry(&mut self) {",
-            "pub fn apply_universal_hermite_declip(&mut self, cx: &mut Context<Self>) {"
+            "pub use vx_system_spine_hub::*;",
+            "fn decode_mono_pcm_riff_wav_f32(bytes: &[u8]) -> Result<(u32, u16, Vec<f32>), String> {",
+            "pub fn refresh_stage0_acoustic_routing_telemetry(&mut self) {"
           ],
-          "note": "Block 0 of vx_voice_foundation.rs verified: Stage-0 acoustic content sensor and clipped-plateau probe enforce Firewall B automatic polyphonic lockout without blocking Universal C1 Crest De-Clip."
+          "note": "Block 0 of vx_voice_foundation.rs verified: panic-free RIFF WAVE PCM reader, synchronous 24-bit listening reel cue loader, and Firewall B routing sensor enforce strict bounds."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 765,
+          "end_line": 769,
           "patrolled": true,
           "anchors": [
-            "declip_stereo_interleaved_latency_aligned(&interleaved_pcm, 0.985);",
-            "declip_mono_latency_aligned(&current_art.samples, 0.985)",
-            "pub fn undo_vocal_stroke_rescue(&mut self, cx: &mut Context<Self>) -> bool {"
+            "pub fn trigger_export_vx_voice_oem_kit_zip(&mut self, cx: &mut Context<Self>) {",
+            "pub fn apply_or_toggle_vocal_stroke_rescue(&mut self, cx: &mut Context<Self>) {",
+            "pub fn redo_vocal_stroke_rescue(&mut self, cx: &mut Context<Self>) -> bool {"
           ],
-          "note": "Block 1 of vx_voice_foundation.rs verified: Universal C1 Crest De-Clip wires both stereo-linked interleaved and mono latency-aligned de-clipping with 48-step non-destructive Undo/Redo."
+          "note": "Block 1 of vx_voice_foundation.rs verified: stereo-linked Hermite de-clip, CRC-32 self-verified OEM kit ZIP export, and 48-step Vocal Stroke Rescue undo/redo rings preserve integrity."
         }
       ]
     },
@@ -1031,8 +1072,8 @@
     },
     "apps/vectracraft-gpui/src/workstation_panels_inspector_cards.rs": {
       "role": "production_module",
-      "lines": 790,
-      "sha256": "3a5bf445b11206f2d68e50a9f2aa74ad5e3c23da8e8b2397bcac6d3762d6e3d3",
+      "lines": 791,
+      "sha256": "f0eae5f51f5a91ac31db78b70479d7db3ae44f315aecbd5220fed39bb6143b73",
       "blocks": [
         {
           "block_index": 0,
@@ -1044,26 +1085,26 @@
             "pub fn render_left_zero_handle_library_card(",
             "pub fn render_center_two_take_ab_strip("
           ],
-          "note": "Block 0 of workstation_panels_inspector_cards.rs verified: zero-copy toolbar pill, left-pane zero-handle library browser, and center-pane Two-Take Equal-Depth A/B strip dispatch cleanly without panics."
+          "note": "Block 0 of workstation_panels_inspector_cards.rs verified: zero-copy toolbar pill, 24-codec library browser card, and locked Two-Take A/B strip display live telemetry cleanly."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 790,
+          "end_line": 791,
           "patrolled": true,
           "anchors": [
             "pub fn render_phase4_inspector_cards(",
-            ".child(\"WKB LAYER FLATTEN & BEDROOM CONDITIONING\"),",
-            ".child(crate::app::render_vocal_stroke_rescue_inspector_card("
+            "\"FOUR-LAYER TRIANGULATION & ROSETTA SWATCHES\"",
+            ".child(crate::app::render_vx_system_spine_inspector_card(app, cx))"
           ],
-          "note": "Block 1 of workstation_panels_inspector_cards.rs verified: right-pane inspector integrates Equal-Depth Studio, Four-Layer Triangulation, WKB Layer Flatten, Timeline Markers, and Vocal Stroke Rescue via hub app."
+          "note": "Block 1 of workstation_panels_inspector_cards.rs verified: Equal-Depth Studio Inspector, Four-Layer Triangulation, WKB Layer Flatten, and System Spine cards wire cleanly."
         }
       ]
     },
     "apps/vectracraft-gpui/src/workstation_panels_modals.rs": {
       "role": "production_module",
-      "lines": 1088,
-      "sha256": "943b9b2976684a2b4d62ebb529a6cf76086b33f9a1e9675c6910ce05849e85c1",
+      "lines": 1091,
+      "sha256": "74f5b96b945eb42309962013416488bf77eea02fe5c7dc6ec10b55bbb98081ba",
       "blocks": [
         {
           "block_index": 0,
@@ -1072,10 +1113,10 @@
           "patrolled": true,
           "anchors": [
             "pub fn render_active_workstation_modal(",
-            "crate::app::render_vx_voice_foundation_lab_modal(app, cx)",
+            "ActiveWorkstationModal::VxUnifiedHardwareAndKitsHub => {",
             "fn render_update_modal("
           ],
-          "note": "Block 0 of workstation_panels_modals.rs verified: modal router dispatches VxVoiceFoundationLab through crate::app hub without sideways spoke imports alongside Preferences and offline Update Manager."
+          "note": "Block 0 of workstation_panels_modals.rs verified: active modal router dispatches System Spine Hub and Preferences TOML draft controls without blocking popups."
         },
         {
           "block_index": 1,
@@ -1087,26 +1128,26 @@
             "fn render_sampler_import_modal(",
             "fn render_dual_codec_export_modal("
           ],
-          "note": "Block 1 of workstation_panels_modals.rs verified: Laws 31-34 Batch Queue, Clean-Room Sampler Importer with .dsproduct DRM refusal, and 6-Container Dual-Codec Exporter enforce CRC-32 pocket verification."
+          "note": "Block 1 of workstation_panels_modals.rs verified: Laws 31-34 Batch Queue, clean-room sampler DRM refusal test, and 6-container Dual-Codec export sheets render cleanly."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1088,
+          "end_line": 1091,
           "patrolled": true,
           "anchors": [
             "fn render_mic_picker_modal(",
             "fn render_shortcut_overlay_modal(",
-            ".child(crate::app::render_vx_voice_command_palette_rows(cx));"
+            "fn render_dirty_close_modal("
           ],
-          "note": "Block 2 of workstation_panels_modals.rs verified: searchable 972-Microphone Picker, RFC-0029 Keyboard Shortcut & VX-Voice Command Palette Overlay, and Dirty-Close Confirmation modal follow ArtCraft contract."
+          "note": "Block 2 of workstation_panels_modals.rs verified: searchable 972-microphone catalog picker, RFC-0029 shortcut table, and dirty-close confirmation guard operate cleanly."
         }
       ]
     },
     "apps/vectracraft-gpui/src/workstation_panels.rs": {
       "role": "production_module",
-      "lines": 963,
-      "sha256": "f190d5a975d6547184442db347ffe6bffdff49cf7f97eb694baa9a6e60ae5371",
+      "lines": 966,
+      "sha256": "5365ecf000ee8a94d4a08029ecf38e9f033a4f7a14e616da6e529b460e837207",
       "blocks": [
         {
           "block_index": 0,
@@ -1115,10 +1156,10 @@
           "patrolled": true,
           "anchors": [
             "pub enum ActiveWorkstationModal {",
-            "pub struct WorkstationHubState {",
-            "pub vx_voice_lab: crate::app::VxVoiceFoundationUiState,"
+            "VxUnifiedHardwareAndKitsHub,",
+            "pub vx_system_spine_hub: crate::app::VxSystemSpineUiState,"
           ],
-          "note": "Block 0 of workstation_panels.rs verified: ActiveWorkstationModal::VxVoiceFoundationLab and WorkstationHubState.vx_voice_lab initialize cleanly alongside 256 MiB Wave-Image LRU and Rosetta 204 bank."
+          "note": "Block 0 of workstation_panels.rs verified: ActiveWorkstationModal and WorkstationHubState wire VxUnifiedHardwareAndKitsHub and VxSystemSpineUiState cleanly."
         },
         {
           "block_index": 1,
@@ -1126,23 +1167,23 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "vx_voice_lab: crate::app::VxVoiceFoundationUiState::new(),",
+            "vx_system_spine_hub: crate::app::VxSystemSpineUiState::new(),",
             "pub fn execute_batch_stem_pass(",
             "pub fn build_dual_codec_or_tier_bytes("
           ],
-          "note": "Block 1 of workstation_panels.rs verified: Laws 31-34 batch stem healer, live VectorCanvasLayer builder, and 6-container Dual-Codec / 3-tier DRM-free encoder self-verify CRC-32 pockets."
+          "note": "Block 1 of workstation_panels.rs verified: WorkstationHubState constructor initializes vx_system_spine_hub and batch stem healing passes cleanly."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 963,
+          "end_line": 966,
           "patrolled": true,
           "anchors": [
             "pub use workstation_panels_modals::render_active_workstation_modal;",
             "fn dual_codec_all_containers_and_drm_free_tiers_roundtrip() {",
             "async fn phase4_workstation_hub_wires_prefs_flatten_bypass_drm_and_dirty_guard("
           ],
-          "note": "Block 2 of workstation_panels.rs verified: submodule exports and GPUI behavioral tests exercise all 7 containers, DRM-free export tiers, preferences roundtrip, .dsproduct refusal, and dirty-close guard."
+          "note": "Block 2 of workstation_panels.rs verified: Dual-Codec roundtrip and Phase-4 GPUI workstation modal tests execute cleanly without panics."
         }
       ]
     },
@@ -4332,6 +4373,191 @@
         }
       ]
     },
+    "crates/vx-recorder/src/clock_and_ring.rs": {
+      "role": "production_module",
+      "lines": 618,
+      "sha256": "356633bb4e76df5980a401813d61f8e5cdb505930c8d1a88c4805827e0f7c2b8",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub fn sanitize_take_stem(track_name: &str, take_number: u32, segment_index: u32) -> String {",
+            "pub fn detect_virtual_loopback_hazard(",
+            "pub struct ClockDriftMonitorCushion {"
+          ],
+          "note": "Block 0 of clock_and_ring.rs verified: take stem sanitizer, virtual-loopback hazard detector, and ClockDriftMonitorCushion initialize cleanly."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 618,
+          "patrolled": true,
+          "anchors": [
+            "pub fn pull_monitor_interleaved(&mut self, out: &mut [f32]) {",
+            "pub struct VxAudioCallbackProducer {",
+            "pub fn pop_interleaved(&mut self, dst: &mut [f32]) -> usize {"
+          ],
+          "note": "Block 1 of clock_and_ring.rs verified: C1 cubic-Hermite PI drift monitor pull and lock-free AtomicU32 SPSC capture ring operate without panics."
+        }
+      ]
+    },
+    "crates/vx-recorder/src/lib.rs": {
+      "role": "production_module",
+      "lines": 97,
+      "sha256": "e041fd3a7b04cd279484d1217b11fe75e8040b07a4d9cca1663225cc18191cfb",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 97,
+          "patrolled": true,
+          "anchors": [
+            "pub const SOUNDCRAFT_MAX_IMPORT_SAMPLES: u64 = 1_000_000_000;",
+            "pub const VXD1_UNITY_WEIGHT_U16: u16 = 65_535;",
+            "pub const CMD_TRANSPORT_PUNCH_OUT: &str = \"transport.punch_out\";"
+          ],
+          "note": "Block 0 of vx-recorder/src/lib.rs verified: forbid(unsafe_code), clippy panic guards, VXD1 Partition-of-Unity constants, and module exports align cleanly."
+        }
+      ]
+    },
+    "crates/vx-recorder/src/session_and_wav.rs": {
+      "role": "production_module",
+      "lines": 829,
+      "sha256": "0fba530add274101b189892c3dbac7a758e05f02ffb785a98d8a6c7672f356ec",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub struct VxRecordSessionConfig {",
+            "pub struct VxRecordHistoryStack {",
+            "pub(crate) fn classify_take_content(&self) -> VxRecordedContentKind {"
+          ],
+          "note": "Block 0 of session_and_wav.rs verified: VxRecordSessionConfig validation, 40-entry pass history stack, and 512-frame Root-Hann VXD1 hop accumulator run cleanly."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 800,
+          "patrolled": true,
+          "anchors": [
+            "pub struct VxStreamingTakeSession {",
+            "pub fn write_interleaved_frames(",
+            "pub fn decode_vxd1_smart_wav(bytes: &[u8]) -> Result<DecodedVxd1SmartWav, VxRecordError> {"
+          ],
+          "note": "Block 1 of session_and_wav.rs verified: atomic RIFF/RF64 ds64 Smart-WAV finalizer, segment rollover writer, and VXD1 chunk reader validate bounds safely."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 829,
+          "patrolled": true,
+          "anchors": [
+            "samples.push(f32::from_bits(bits));",
+            "(RecordBitDepth::Float32Le, samples)",
+            "Ok(DecodedVxd1SmartWav {"
+          ],
+          "note": "Block 2 of session_and_wav.rs verified: IEEE float32 little-endian WAV sample unpacking and DecodedVxd1SmartWav assembly return typed results safely."
+        }
+      ]
+    },
+    "crates/vx-recorder/src/tests.rs": {
+      "role": "production_module",
+      "lines": 468,
+      "sha256": "8ef39d128081304e5db0a9fc6a63fd6f5bc27a142d6ea1a9d9d2c479929a1f03",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "fn test_01_lock_free_spsc_ring_zero_drop_and_overrun_latch() {",
+            "fn test_04_issues_1820_and_1265_record_ready_and_non_stopping_punch_out() {",
+            "fn test_07_issue_913_fault_injected_take_writer_reports_kept_staging_path() {"
+          ],
+          "note": "Block 0 of vx-recorder/src/tests.rs verified: SPSC ring overrun latch, VoiceMeeter loopback guard, RecordReady punch-out, and RF64 rollover tests pass cleanly."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 468,
+          "patrolled": true,
+          "anchors": [
+            "fn test_09_corrupted_vxd1_crc_is_rejected_by_decoder() {",
+            "fn test_10_craft_history_40_entry_bounded_undo_redo_stack() {",
+            "assert_eq!(hist.undo_len(), CRAFT_HISTORY_MAX_ENTRIES);"
+          ],
+          "note": "Block 1 of vx-recorder/src/tests.rs verified: Stage-0 Hermite polyphonic Firewall-B, VXD1 CRC-32 tamper rejection, and 40-entry pass undo tests pass cleanly."
+        }
+      ]
+    },
+    "crates/vx-recorder/src/transport_and_fs.rs": {
+      "role": "production_module",
+      "lines": 544,
+      "sha256": "750aac8e5f21400a170633ced46d0f89df02aa71c71a0dc3deda48a56572f8fd",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub enum RecordTransportPhase {",
+            "pub struct TransportRecordController {",
+            "pub trait AtomicTakeFs: Send + Sync {"
+          ],
+          "note": "Block 0 of transport_and_fs.rs verified: RecordReady two-step transport, non-stopping live punch-out, and AtomicTakeFs staging helper paths operate cleanly."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 544,
+          "patrolled": true,
+          "anchors": [
+            "pub(crate) fn rename_with_windows_lock_backoff(from: &Path, to: &Path) -> io::Result<()> {",
+            "impl AtomicTakeFs for StdAtomicTakeFs {",
+            "fn sweep_orphan_staging_files(&self, folder: &Path, min_age: Duration) -> usize {"
+          ],
+          "note": "Block 1 of transport_and_fs.rs verified: Windows lock-backoff rename, sync_all durability, parent directory sync, and orphan .craft_tmp sweeper run cleanly."
+        }
+      ]
+    },
+    "crates/vx-recorder/src/vxd1_and_hermite.rs": {
+      "role": "production_module",
+      "lines": 403,
+      "sha256": "dd11eb5eed38a1d794dc0320e8b8bce352d12d621e9b611cd277829dc86a881c",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub struct Vxd1HopWeights {",
+            "pub struct ScaleFreeHermiteChannelProbe {",
+            "pub fn deserialize_chunk_body(bytes: &[u8]) -> Result<Self, VxRecordError> {"
+          ],
+          "note": "Block 0 of vxd1_and_hermite.rs verified: 65535 Partition-of-Unity weights, scale-free C1 Hermite crest restorer, and VXD1 CRC-32 codec validate cleanly."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 403,
+          "patrolled": true,
+          "anchors": [
+            "slice[0], slice[1], slice[2], slice[3], slice[4], slice[5], slice[6], slice[7],",
+            "]))"
+          ],
+          "note": "Block 1 of vxd1_and_hermite.rs verified: checked 8-byte little-endian u64 slice reader closes cleanly without out-of-bounds indexing."
+        }
+      ]
+    },
     "crates/vx-stage-player/src/emblem_and_theme.rs": {
       "role": "production_module",
       "lines": 431,
@@ -4737,6 +4963,361 @@
             "fn live_pll_chases_projector_drift_with_zero_pitch_warble() -> Result<(), SyncError> {"
           ],
           "note": "Stage-A sync unit tests verified: 7/7 deterministic tests cover 21 Flicks rates, PAL 25/50 biphase parity, 29.97/59.94 drop-frame, ST 12-3 120/240 subframes, and <0.02 ms zero-warble PLL tracking."
+        }
+      ]
+    },
+    "crates/vx-system-spine/src/lib.rs": {
+      "role": "production_module",
+      "lines": 797,
+      "sha256": "4bef67605aea1c4c7747ba7bf00c2e9b4744b686ba8761c7954e9216178dd75d",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "fn hann_demod_frame0_phasor(",
+            "fn scan_offline_stationary_hum_and_usb_whine(",
+            "let needle_ratio = if has_quiet_idle_window { 4.5 } else { 7.5 };"
+          ],
+          "note": "Block 0 of vx-system-spine lib.rs verified: Law 71b offline quiet-window and three-third stationarity comb tomography sweep runs cleanly with zero non-test unwrap calls."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 797,
+          "patrolled": true,
+          "anchors": [
+            "pub fn condition_imported_engine_clip_latency_aligned(",
+            "state.seed_prelocked_mains_hum(",
+            "let lat = state.active_latency_frames();"
+          ],
+          "note": "Block 1 of vx-system-spine lib.rs verified: frame-0 offline pre-lock seeding, active_latency_frames alignment for concert touring mode, and studio signal bus pass cleanly."
+        }
+      ]
+    },
+    "crates/vx-system-spine/src/living_kits.rs": {
+      "role": "production_module",
+      "lines": 421,
+      "sha256": "18c8c4bbc2d7da87f9d4bfe6a237a3c6ef4298d5d8cb95abb923076628b712cb",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub const LIVE_DRIVER_PA_TOURING_RS: &str =",
+            "pub fn verify_living_system_abi_and_kit_sync() -> Result<(), VxAbiSyncError> {",
+            "\"src/pa_hum_and_touring.rs\","
+          ],
+          "note": "Block 0 of vx-system-spine living_kits.rs verified: compile-time include_str embeds pa_hum_and_touring.rs into Kit 2 and enforces C99/Rust ABI and VXD1 unity sync."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 421,
+          "patrolled": true,
+          "anchors": [
+            "\"legal/LICENSE-COMMERCIAL.md\",",
+            "let provenance_json = build_live_provenance_json(kit_id, &files);",
+            "build_pkzip_checked(&entries).map_err(VxAbiSyncError::PkzipAssemblyFailed)"
+          ],
+          "note": "Block 1 of vx-system-spine living_kits.rs verified: commercial license bundling, live provenance manifest generation, and checked PKZIP assembly pass cleanly."
+        }
+      ]
+    },
+    "crates/vx-system-spine/src/tests.rs": {
+      "role": "production_module",
+      "lines": 363,
+      "sha256": "2f93fc5f6697b6c1809b7b9a0b93c55559222df6e660c5c6937647137893152c",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 363,
+          "patrolled": true,
+          "anchors": [
+            "fn test_spine_01_living_c99_headers_and_rust_cores_are_100_pct_synchronized() {",
+            "fn test_spine_08_unified_whitepaper_laws_1_to_70_and_speaker_preview_sync_across_all_4_kits() {",
+            "fn test_spine_09_cold_start_trimmed_guitar_clip_locks_from_trailing_pause_at_frame_0() {"
+          ],
+          "note": "Block 0 of vx-system-spine tests.rs verified: all 9 cross-crate spine tests including cold-start trimmed guitar trailing-pause tomography and Living 4-Kit CRC-32 sync pass."
+        }
+      ]
+    },
+    "crates/vx-universal-capture/src/capture_core.rs": {
+      "role": "production_module",
+      "lines": 719,
+      "sha256": "d5f4a2b747b3c7af71e24a26418cfefdfddab391fb8e54f919c80c986dac3665",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub fn seed_prelocked_mains_hum(",
+            "self.hum_canceler.tick_stereo(",
+            "pub fn tick_stereo(&mut self, left_io: &mut f32, right_io: &mut f32) {"
+          ],
+          "note": "Block 0 of vx-universal-capture capture_core.rs verified: frame-0 pre-locked mains hum seeding and lookahead raw sample forwarding into the hum canceler run with zero heap allocations."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 719,
+          "patrolled": true,
+          "anchors": [
+            "let detected_class = self.classify_rolling_hop(full_band_pwr, peak12_lobe);",
+            "pub(crate) fn apply_zero_phase_mask_to_channel(&mut self, start: usize, is_left: bool) {",
+            "pub(crate) fn classify_rolling_hop("
+          ],
+          "note": "Block 1 of vx-universal-capture capture_core.rs verified: Firewall-B rolling 2-bin Parseval chord classifier, zero-phase Root-Hann COLA mask, and VXD1 65535 unity quantization remain intact."
+        }
+      ]
+    },
+    "crates/vx-universal-capture/src/hum_and_whine.rs": {
+      "role": "production_module",
+      "lines": 764,
+      "sha256": "bc9e864554922ae88b24eda840cd7f1d44bef54548a86d386f0c6f0a32e80f25",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub(crate) fn seed_prelocked_frame0(",
+            "let innov_ceil = (4.5 * self.locked_res_env + 0.0014).min(VX_HUM_IDLE_PEAK_CEIL);",
+            "let hands_off_idle = self.attack_freeze_hold == 0"
+          ],
+          "note": "Block 0 of vx-universal-capture hum_and_whine.rs verified: Law 71a 15-harmonic Chebyshev synthesizer, frame-0 rewind pre-lock, and post-subtraction lookahead innovation freeze clutch pass cleanly."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 764,
+          "patrolled": true,
+          "anchors": [
+            "if self.detected_mains_hz != 0 && !self.freq_snapped {",
+            "let fast_capture_window = ((sample_rate_hz * 38) / 100).max(6_000);",
+            "pub(crate) fn fft_512_in_place("
+          ],
+          "note": "Block 1 of vx-universal-capture hum_and_whine.rs verified: two-window phase-slope frequency snap, two-gear quadrature LMS, C1 Hermite restorer, and in-place 512-point FFT run zero-heap."
+        }
+      ]
+    },
+    "crates/vx-universal-capture/src/lib.rs": {
+      "role": "production_module",
+      "lines": 293,
+      "sha256": "52f5df345faa3f61539c9ce867696929db5ffe9e7fa6c3a00fd727f637ef5b0d",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 293,
+          "patrolled": true,
+          "anchors": [
+            "pub const VX_CAP_HUM_HARMONICS: usize = 15;",
+            "pub const VX_CAP_USB_HARMONICS: usize = 4;",
+            "pub static VX_UNIVERSAL_CAPTURE_C_ABI: VxUniversalCaptureCAbiVtable ="
+          ],
+          "note": "Block 0 of vx-universal-capture lib.rs verified: expanded 15 mains harmonics and 4 USB harmonics constants fit within the 24 KiB SRAM cap with zero unsafe code in the C ABI vtable."
+        }
+      ]
+    },
+    "crates/vx-universal-capture/src/math_and_types.rs": {
+      "role": "production_module",
+      "lines": 283,
+      "sha256": "4e2aadee46b104b60acc394553427b2cc0c83288f89c64185edd1056cf24a267",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 283,
+          "patrolled": true,
+          "anchors": [
+            "pub fn vx_cap_crc32_update(running_state: u32, bytes: &[u8]) -> u32 {",
+            "pub struct VxUniversalCaptureConfig {",
+            "pub fn encode_vxd1_chunk_header_no_heap("
+          ],
+          "note": "Block 0 of vx-universal-capture math_and_types.rs verified: minimax trig, IEEE CRC-32, 65535 VXD1 Partition-of-Unity quantizer, and 36-byte header encoder run cleanly."
+        }
+      ]
+    },
+    "crates/vx-universal-capture/src/tests.rs": {
+      "role": "production_module",
+      "lines": 672,
+      "sha256": "2148368dc687c405dac45869098a1292dc62a96fa8f97cfa29fb088adfe02010",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "fn test_01_static_sram_footprint_fits_24kib_embedded_mic_budget() {",
+            "fn test_05_firewall_b_sustained_guitar_chord_locks_out_speech_filter_automatically() {",
+            "fn test_09_c_abi_vtable_mono_and_interleaved_roundtrip() {"
+          ],
+          "note": "Block 0 of vx-universal-capture tests.rs verified: SRAM footprint, Dollar-Bill archival unity, Hermite de-clipper, Firewall-B guards, VXD1 65535 unity, and C ABI roundtrip tests pass."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 672,
+          "patrolled": true,
+          "anchors": [
+            "fn test_11_guitar_open_b_strings_preserved_99_98_pct_over_60hz_interface_buzz() {",
+            "fn test_13_mono_hiz_guitar_cable_chord_classified_as_polyphonic_music() {",
+            "fn test_14_soft_fingerpicked_guitar_ramp_freezes_via_lookahead_innovation_clutch() {"
+          ],
+          "note": "Block 1 of vx-universal-capture tests.rs verified: drifted 60.025 Hz and 50 Hz mains cancellation, open B/G guitar preservation, and soft fingerpicked ramp lookahead innovation clutch pass."
+        }
+      ]
+    },
+    "crates/vx-universal-driver/src/dsp_stages.rs": {
+      "role": "production_module",
+      "lines": 708,
+      "sha256": "047d0d4726b2950844af0c4fff33f6c7c21df18d69ed02068fc0d7b17abd5eb8",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub(crate) pa_hum_servo: VxDrvPaHumServo,",
+            "pub const fn active_latency_frames(&self) -> usize {",
+            "pub fn feed_post_amp_terminal_sense("
+          ],
+          "note": "Block 0 of vx-universal-driver dsp_stages.rs verified: Law 72 PA hum servo fields, touring active_latency_frames computation, post-amp terminal sense feed, and 4th-order subsonic HPF state are cleanly initialized."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 708,
+          "patrolled": true,
+          "anchors": [
+            "if self.config.enable_pa_line_hum_shield != 0 {",
+            "let (mut mid_out, side_out, sub_delayed) = if touring_ll {",
+            "pub fn process_planar_stereo(&mut self, left: &mut [f32], right: &mut [f32]) {"
+          ],
+          "note": "Block 1 of vx-universal-driver dsp_stages.rs verified: Law 72a PA front-door hum shield, 1.33 ms concert touring low-latency branch, stage-wedge 65 Hz Linkwitz-Riley HPF, and DAC ceiling safety pass cleanly."
+        }
+      ]
+    },
+    "crates/vx-universal-driver/src/lib.rs": {
+      "role": "production_module",
+      "lines": 231,
+      "sha256": "94b80a7607146c7f2f31e8f823951636b753da780cd78500c5ae7dfc3afcdbd2",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 231,
+          "patrolled": true,
+          "anchors": [
+            "pub const VX_DRV_STATE_MAX_BYTES: usize = 49_152;",
+            "pub extern \"C\" fn vx_universal_driver_active_latency_frames(",
+            "pub extern \"C\" fn vx_universal_driver_feed_terminal_sense("
+          ],
+          "note": "Block 0 of vx-universal-driver lib.rs verified: 49152-byte C99 SRAM budget constant, pa_hum_and_touring re-exports, and new C ABI latency and terminal-sense symbols maintain forbid(unsafe_code)."
+        }
+      ]
+    },
+    "crates/vx-universal-driver/src/math_and_types.rs": {
+      "role": "production_module",
+      "lines": 515,
+      "sha256": "0047e3025a8e2f5aabb112f0e0b89e4a83ac4f908866008c52b880cdcaab1e60",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "TouringConcertLineArrayAndSub28Hz = 3,",
+            "PoweredStageWedgeAndPaCabinet65Hz = 4,",
+            "pub const fn concert_touring_pa_default(sample_rate_hz: u32) -> Self {"
+          ],
+          "note": "Block 0 of vx-universal-driver math_and_types.rs verified: 5-variant VxSpeakerSizeBucket enum, C-layout touring/PA config fields, and concert_touring_pa_default preset are clean and deterministic."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 515,
+          "patrolled": true,
+          "anchors": [
+            "VxSpeakerSizeBucket::TouringConcertLineArrayAndSub28Hz => {",
+            "VxSpeakerSizeBucket::PoweredStageWedgeAndPaCabinet65Hz => Self {",
+            "pub(crate) fn radix2_fft_512_exact("
+          ],
+          "note": "Block 1 of vx-universal-driver math_and_types.rs verified: from_bucket match arms for all 5 speaker profiles and exact-twiddle 512-point radix-2 FFT pass with zero heap usage."
+        }
+      ]
+    },
+    "crates/vx-universal-driver/src/pa_hum_and_touring.rs": {
+      "role": "production_module",
+      "lines": 569,
+      "sha256": "c9666fa23788d2596ce98c451ae19ba10e855106be2a8f98c7883cb51271a0f1",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub(crate) struct VxDrvPaHumServo {",
+            "pub(crate) fn tick_pa_front_door(",
+            "let note_or_kick_active = if self.locked {"
+          ],
+          "note": "Block 0 of vx-universal-driver pa_hum_and_touring.rs verified: Law 72a 15-harmonic stage-snake and DMX dimmer hum canceler with lookahead innovation clutch and orthogonal 50/60 Hz detector is clean and zero-heap."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 569,
+          "patrolled": true,
+          "anchors": [
+            "pub(crate) fn feed_terminal_voltage_sense(",
+            "pub fn pack_milan_avb_aaf_pcm32_be(sample: f32) -> [u8; 4] {",
+            "pub fn pack_aes3_24bit_subframe_le(sample: f32) -> u32 {"
+          ],
+          "note": "Block 1 of vx-universal-driver pa_hum_and_touring.rs verified: Law 72b post-amp speaker-terminal voltage-sense servo, IEEE 1722 Milan-AVB PCM32 framing, and AES3-2009 even-parity subframe helpers pass cleanly."
+        }
+      ]
+    },
+    "crates/vx-universal-driver/src/tests.rs": {
+      "role": "production_module",
+      "lines": 449,
+      "sha256": "e95ab9b89fb8684d33bc96f869c363ae89b5af8af866709be2b7f5b5a6da2ea8",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "fn test_static_stereo_sram_budget_fits_l1_cache() {",
+            "fn test_09_concert_pa_96khz_low_latency_wipes_stage_snake_and_dmx_dimmer_hum_preserving_60hz_kick_drum(",
+            "fn test_10_post_amp_terminal_voltage_sense_servo_cancels_internal_power_amp_hum() {"
+          ],
+          "note": "Block 0 of vx-universal-driver tests.rs verified: L1 SRAM cap, Dollar-Bill unity, Hermite de-clip, sub-excursion punch, dialogue focus, 96 kHz concert PA hum shield, and terminal servo setup pass cleanly."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 449,
+          "patrolled": true,
+          "anchors": [
+            "let speaker_terminal_l_v = amp_gain * dac_l + internal_psu_ripple_v;",
+            "fn test_11_milan_avb_aaf_pcm32_and_aes3_24bit_open_concert_rack_framing_roundtrip() {",
+            "assert_eq!("
+          ],
+          "note": "Block 1 of vx-universal-driver tests.rs verified: > 30 dB post-amp terminal hum suppression assertion and Milan-AVB / AES3-2009 framing roundtrip assertions pass cleanly."
         }
       ]
     },
@@ -6700,8 +7281,8 @@
     },
     "src-tauri/src/tauri_vector_and_session_commands.rs": {
       "role": "production_module",
-      "lines": 1239,
-      "sha256": "ac67c8395c27d72d552b335f1b63ff504fd1af35c8d810645063508e16e6687a",
+      "lines": 1242,
+      "sha256": "a973923779193eba8f1a0774694a26f585ce0c54bc6b1a279eb0eeaf32189b38",
       "blocks": [
         {
           "block_index": 0,
@@ -6739,14 +7320,14 @@
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1239,
+          "end_line": 1242,
           "patrolled": true,
           "anchors": [
             "let (layers, dur_ticks) = build_default_tauri_canvas_layers(&cues_path);",
-            "assert_eq!(infer_layers_duration_ticks(&layers), dur_ticks);",
-            "fn stage4_rehydrate_session_rejects_dot_colon_and_whitespace_keys() {"
+            "fn stage4_rehydrate_session_rejects_dot_colon_and_whitespace_keys() {",
+            "assert!(!app.ensure_session_rehydrated(\"C:evil\"));"
           ],
-          "note": "Stage-4 verified Nyquist clamping at 8 kHz, multi-second flatten duration preservation, and session rehydration traversal rejection tests in tauri_vector_and_session_commands block 3."
+          "note": "Block 3 of tauri_vector_and_session_commands.rs verified: 8 kHz Nyquist clamp, white-paper title doc lookup, and session path traversal guards pass cleanly."
         }
       ]
     },
