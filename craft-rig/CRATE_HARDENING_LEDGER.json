@@ -1,12 +1,11 @@
 {
   "schema_version": 1,
   "hardened_crate_merkles": {
-    "apps/vectracraft-gpui": "f8b7f12ea5f41ebce2e0f5859b7cf6ac939b4382a6d5923772cf949b408dee33",
     "crates/vc-codec": "cedbaed5f46218e52bac93ac34345c89e09160f107c08c89138e048f5623ce55",
     "crates/vc-core": "ad85e496d6dff075eae8cc9a19ec48a752dc839a8d2118de08109f80fbf8f242",
     "crates/vc-instruments": "8fef74743b9ca471619abb6cdfcc58af140d9b9cedb69cb559fec2544d5ec14b",
-    "crates/vc-qa": "4a69c008dfe6440e97d8069d7895060fa9e61f7c1dd77f30f904f673b345e872",
-    "crates/vc-reperform": "2cf3f0fe2474abfd35424a630395a1ff04652b50625b40fbea30bd81a1695c20",
+    "crates/vc-qa": "7bae4b5e5756c2d95d34fdcfa9c217f9b838b7646940a53784bf7a717aa2ad9b",
+    "crates/vc-reperform": "3726e1d1b6a3296e2ca0d63ae6ceddba158868e7ab4eed4abbedc035df8bdd38",
     "crates/vx-recorder": "d34150085f61fb1e76073b4a8e0a7a0112feb69f004c78feb8e21f8c08e7b8eb",
     "crates/vx-stage-player": "c7c2a0cc430f7508ae6183fe1ccf8f382c0818d045fad336c97a7e8823f9500b",
     "crates/vx-stage-sync": "36c4188fedbc1df7655dec5c2cd95a87f6c7b13a818e5509456afce056faa846",
@@ -15,7 +14,7 @@
     "crates/vx-universal-driver": "3a1ea9011bc8a9ff31121663ab2100445247f08a4ea08ef804c9bedb019057fd",
     "crates/vx-voice-oem": "c4f9f0f8d6c82807f78965319c71f861f3798454ee49e22d93bc6dfd9c0d56ee",
     "crates/vx-workstation-spine": "72a2b0f16383d5a5d0fb826f3aacbf0c63b42d4f460ed228438f6bc6ae8dbc17",
-    "research/vectracraft-causal-lab": "36c9ee0c2f898ab078e78d121fa61c560625a38141ecf7d6a81861e1d275e48b",
+    "research/vectracraft-causal-lab": "5d0c51e31b4328b9b9d5480f7268c13dd1b4f1628aad4d5d3428bc52fb041d19",
     "src-tauri": "222c36acea178e90dc6100a70c7e35646b423763a44e4a0bdb9ea4d6f754a6cf",
     "vectracraft-mono": "c6cc1e5b3783628e2d1b3c0c2008a2f253f67375b2e7513910771c464022d4c1"
   }

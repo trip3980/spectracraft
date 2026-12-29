@@ -90,7 +90,7 @@
     ],
     "source_manifest_path": "vectracraft-mono/SOURCE-SHA256.json",
     "source_manifest_entries": 95,
-    "source_manifest_sha256": "47ab8b941aeb15b2c1d29128a2a41978c735b9a48e6925ac879150692f7979b7",
+    "source_manifest_sha256": "c8cc14e14cc3533b85d9e4781d364cbd5f43b4b3d8f374889c032ff13e69cb1b",
     "whitepaper_sha256": "14b88eb45621fb601068e7a03eff45cd0bc791d56f5997e5e70f0c7d3631baea",
     "cargo_lock_sha256": "33dee77903871f8a02386f0e49f8f994c13e8f864b24c6749c3dc4edb1f2b117",
     "src_tauri_cargo_lock_sha256": "a5a003e32e7e59f9bc60cce87f7bab5bc275abddfcc48379db3a4d26090c345e",
@@ -263,18 +263,18 @@
     },
     "seam_09_gpui_canvas_transport_bridge_help": {
       "files": [
-        "apps/vectracraft-gpui/src/audio_canvas.rs",
-        "apps/vectracraft-gpui/src/audio_canvas_lane_painter.rs",
-        "apps/vectracraft-gpui/src/transport.rs",
-        "apps/vectracraft-gpui/src/bridge.rs",
-        "apps/vectracraft-gpui/src/help_about.rs"
+        "apps/vectracraft-native/src/audio_canvas.rs",
+        "apps/vectracraft-native/src/audio_canvas_lane_painter.rs",
+        "apps/vectracraft-native/src/transport.rs",
+        "apps/vectracraft-native/src/bridge.rs",
+        "apps/vectracraft-native/src/help_about.rs"
       ],
       "verified_sha256_map": {
-        "apps/vectracraft-gpui/src/audio_canvas.rs": "ab261e6fc6851edd774b949fe03125c8f4e6c7f1e3d61d1040706e97a35ba3c9",
-        "apps/vectracraft-gpui/src/audio_canvas_lane_painter.rs": "6ce4717e078d03792b249cf5582d14599f4be3bd931e4cd221038554c7a7ec84",
-        "apps/vectracraft-gpui/src/transport.rs": "2ad5ab734703599a4102502e50921c5fe6b260af0ead204e819e1d339df182fc",
-        "apps/vectracraft-gpui/src/bridge.rs": "3ea09598f9663d1ace81f08e07bd3c9c840b1aa4bb001084d790394a1738bed8",
-        "apps/vectracraft-gpui/src/help_about.rs": "be8965ef74877cf917d0bb98c9f7f0e52f8c4ca24c56922cdd98d9f0ed0a6260"
+        "apps/vectracraft-native/src/audio_canvas.rs": "e41d8e25e8feb245f165c511ea89ea69dc324e9d7b38f43aae09853f76a381c3",
+        "apps/vectracraft-native/src/audio_canvas_lane_painter.rs": "ac591740225cde7c781e5a8c40ef279737aec1b019e9c52a062bd3fb99f8f81c",
+        "apps/vectracraft-native/src/transport.rs": "151cd6549d1d5c2857306adc7fce20b263c8dd8b35610fb8fae26f4346f6d43f",
+        "apps/vectracraft-native/src/bridge.rs": "a37fa7c3f97802edff5841b2980b716bff02eb18117e0d08e7f3fabde9b682dd",
+        "apps/vectracraft-native/src/help_about.rs": "335b6443be800073909a7d4a28f94652c91ca5e52dbea8517be3a07892bc7239"
       },
       "proof_test_symbols": [
         "audio_canvas::tests::seam09_canvas_handles_nan_inf_geometry_micro_buffers_and_384khz_ceilings",
@@ -400,6 +400,7 @@
       "files": [
         "crates/vc-qa/src/qa.rs",
         "crates/vc-qa/src/metrics.rs",
+        "crates/vc-qa/src/metrics_artifact_measure.rs",
         "crates/vc-qa/src/baseline_repeatability.rs",
         "crates/vc-qa/src/research_diagnostics.rs",
         "crates/vc-qa/src/vector_audit.rs",
@@ -415,7 +416,8 @@
       ],
       "verified_sha256_map": {
         "crates/vc-qa/src/qa.rs": "3c98636d3d4b1faa1e3ba4103f9c62a23683a7906fc3bae93439567d7673b62e",
-        "crates/vc-qa/src/metrics.rs": "568347a452ab52cda35d24a3bc04f4c8475f651d81b64ba160856037813df104",
+        "crates/vc-qa/src/metrics.rs": "7dcc98416e0cd6d87d8b17dc00f1efc107449cc537e09be16923f3fe2eaf0a2b",
+        "crates/vc-qa/src/metrics_artifact_measure.rs": "1138456bed50f9e7b6742b3c79dda1fc42db4bfe90cceccdc669704fd5412618",
         "crates/vc-qa/src/baseline_repeatability.rs": "e8b9afe3d01503edfc6d6a8a0e15898542fbb439d8eb0549434d6fcc07882097",
         "crates/vc-qa/src/research_diagnostics.rs": "df8e87d4d0588066c886f2564603e654a3c62e0fbcf291967e409cbe68dd9a19",
         "crates/vc-qa/src/vector_audit.rs": "2a2107f5703c13870882af75ecfe7d287511e3a9c2b41b08a61b5fc2732789f8",
@@ -444,6 +446,7 @@
     "seam_13_vc_reperform_adversarial_hardening": {
       "files": [
         "crates/vc-reperform/src/rosetta_swatches.rs",
+        "crates/vc-reperform/src/rosetta_swatches_signature.rs",
         "crates/vc-reperform/src/rosetta_swatches_bank_and_tiers.rs",
         "crates/vc-reperform/src/four_layer_triangulation.rs",
         "crates/vc-reperform/src/equal_depth_canvas.rs",
@@ -457,7 +460,8 @@
         "crates/vc-reperform/src/reperform/cues.rs"
       ],
       "verified_sha256_map": {
-        "crates/vc-reperform/src/rosetta_swatches.rs": "43d075a9921971eb932f5107ae0aeb922898bca77930bff62c9d685078ad7476",
+        "crates/vc-reperform/src/rosetta_swatches.rs": "7f6261adb5bf1c28955ebc7d438a10ff73ba42ed3623d5e03d0bb069657280c1",
+        "crates/vc-reperform/src/rosetta_swatches_signature.rs": "32481476f1b676c35cda41ad63dd9b3349a927c7608a44d849fde186cba67e0f",
         "crates/vc-reperform/src/rosetta_swatches_bank_and_tiers.rs": "af93a73eade35e4b92576078efdf41def334b6464de908938c662aa87315d896",
         "crates/vc-reperform/src/four_layer_triangulation.rs": "489d73407f9b0c7c4984f620df91a4c910db33e8efc6637b97b9496327142c86",
         "crates/vc-reperform/src/equal_depth_canvas.rs": "45d5f327261cac9649cdd5c8a445f31b0b22c85b449323ee475b0e607d5baff8",
@@ -552,7 +556,7 @@
       "vectracraft-mono"
     ],
     "workspace_excluded_standalone": [
-      "apps/vectracraft-gpui",
+      "apps/vectracraft-native",
       "research/vectracraft-causal-lab",
       "src-tauri"
     ],

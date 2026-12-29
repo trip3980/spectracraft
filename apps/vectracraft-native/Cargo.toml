@@ -1,0 +1,55 @@
+[workspace]
+resolver = "2"
+
+[package]
+name = "vectracraft-native"
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.100.0"
+license-file = "../../LICENSE"
+repository = "https://github.com/trip3980/vectracraft-vx"
+publish = false
+description = "Native egui 0.36 ArtCraft & VX Luxury desktop workstation for VectraCraft VX"
+
+[features]
+default = ["os-audio-dialogs"]
+os-audio-dialogs = ["vectracraft-mono/playback", "vectracraft-mono/dialogs"]
+
+[dependencies]
+egui = "0.36"
+eframe = { version = "0.36", default-features = false, features = ["default_fonts", "glow", "accesskit", "wayland", "x11", "links"] }
+vc-codec = { version = "=0.1.0", path = "../../crates/vc-codec" }
+vectracraft-mono = { version = "=0.1.0", path = "../../vectracraft-mono", default-features = false, features = ["loudness", "docx", "multi-codec"] }
+vx-voice-oem = { version = "=3.2.0", path = "../../crates/vx-voice-oem" }
+vx-system-spine = { version = "=1.0.0", path = "../../crates/vx-system-spine" }
+vx-stage-player = { version = "=0.8.0", path = "../../crates/vx-stage-player" }
+vx-recorder = { version = "=1.0.0", path = "../../crates/vx-recorder" }
+vx-universal-capture = { version = "=1.1.0", path = "../../crates/vx-universal-capture" }
+vx-universal-driver = { version = "=1.0.0", path = "../../crates/vx-universal-driver" }
+
+[dev-dependencies]
+egui_kittest = "0.36"
+
+[patch.crates-io]
+linesweeper = { git = "https://github.com/storytold/craft-libs", rev = "4557d965013a5472dd75436a9748c15bbd4c4444" }
+kurbo = { git = "https://github.com/storytold/craft-libs", rev = "4557d965013a5472dd75436a9748c15bbd4c4444" }
+
+# Zero-DWARF dev/test profiles prevent multi-GiB debug symbol bloat inside < 4 GiB tmpfs sandboxes.
+[profile.dev]
+opt-level = 0
+debug = 0
+incremental = true
+codegen-units = 16
+lto = false
+
+[profile.dev.build-override]
+opt-level = 0
+debug = 0
+incremental = true
+codegen-units = 16
+
+[profile.test]
+inherits = "dev"
+debug = 0
+incremental = true
+codegen-units = 16

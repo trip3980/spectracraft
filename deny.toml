@@ -1,15 +1,14 @@
-# Workspace-level cargo-deny policy for VectraCraft.
+# Workspace-level cargo-deny policy for VectraCraft VX.
 #
-# Policy split (Stage 4 locked workspace architecture):
-# - `vectracraft-mono/deny.toml` remains strictly scoped to the core engine, DAW plugin host,
-#   CLI, and mobile surface: it allows ONLY `storytold/craft-libs` as a Git source (zero GPUI/Zed).
-# - This root `deny.toml` governs full-workspace checks including the opt-in sole native desktop
-#   member `apps/vectracraft-gpui`, explicitly allowlisting only `storytold/craft-libs` plus the
-#   exact pinned GPUI/Zed/wgpu Git repositories required by `apps/vectracraft-gpui`.
+# Policy split:
+# - Both `vectracraft-mono/deny.toml` and this root `deny.toml` allow ONLY `storytold/craft-libs`
+#   as a pinned Git dependency source (zero Zed/GPUI monorepo dependencies).
+# - Native desktop `apps/vectracraft-native` pulls `egui 0.36`, `eframe 0.36`, and `egui_kittest 0.36`
+#   purely from `crates.io`.
 #
 # Run locally:
 #   cargo deny --locked --workspace --config "$PWD/deny.toml" check
-#   cargo deny --locked --manifest-path vectracraft-mono/Cargo.toml --all-features --config "$PWD/vectracraft-mono/deny.toml" check
+#   cargo deny --manifest-path apps/vectracraft-native/Cargo.toml --config "$PWD/deny.toml" check
 
 [graph]
 targets = [{ triple = "x86_64-unknown-linux-gnu" }]
@@ -20,12 +19,12 @@ exclude-dev = true
 version = 2
 unmaintained = "all"
 ignore = [
-    { id = "RUSTSEC-2026-0724", reason = "Transitive Linux desktop portal dependency via rfd 0.15 -> ashpd 0.11 and gpui_linux -> oo7 0.6 (zbus 5.19); zbus 6.x upgraded to 6.9.0 and no untrusted D-Bus server is exposed by local file-picker dialogs" },
-    { id = "RUSTSEC-2026-0370", reason = "Transitive zvariant 5.x via rfd/oo7 -> ashpd -> zbus 5.19; upstream crates pin zbus ^5.0" },
-    { id = "RUSTSEC-2026-0371", reason = "Transitive zbus_names 4.x via rfd/oo7 -> ashpd -> zbus 5.19; upstream crates pin zbus ^5.0" },
-    { id = "RUSTSEC-2026-0372", reason = "Transitive zvariant_derive 5.x via rfd/oo7 -> ashpd -> zbus 5.19; upstream crates pin zbus ^5.0" },
-    { id = "RUSTSEC-2026-0543", reason = "Transitive chrono 0.4 dependency via pinned craft-docx and gpui snapshots" },
-    { id = "RUSTSEC-2026-0192", reason = "Transitive ttf-parser dependency via pinned gpui text rendering snapshot" },
+    { id = "RUSTSEC-2026-0724", reason = "Transitive Linux desktop portal dependency via rfd 0.15 -> ashpd 0.11 (zbus 5.19); no untrusted D-Bus server is exposed by local file-picker dialogs" },
+    { id = "RUSTSEC-2026-0370", reason = "Transitive zvariant 5.x via rfd -> ashpd -> zbus 5.19; upstream crates pin zbus ^5.0" },
+    { id = "RUSTSEC-2026-0371", reason = "Transitive zbus_names 4.x via rfd -> ashpd -> zbus 5.19; upstream crates pin zbus ^5.0" },
+    { id = "RUSTSEC-2026-0372", reason = "Transitive zvariant_derive 5.x via rfd -> ashpd -> zbus 5.19; upstream crates pin zbus ^5.0" },
+    { id = "RUSTSEC-2026-0543", reason = "Transitive chrono 0.4 dependency via pinned craft-docx snapshot" },
+    { id = "RUSTSEC-2026-0192", reason = "Transitive font parser advisory if pulled by optional OS font helpers" },
 ]
 
 [licenses]
@@ -41,6 +40,7 @@ allow = [
     "Zlib",
     "MPL-2.0",
     "Unicode-3.0",
+    "Unicode-DFS-2016",
     "CC0-1.0",
     "BSL-1.0",
 ]
@@ -57,10 +57,4 @@ unknown-git = "deny"
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
 allow-git = [
     "https://github.com/storytold/craft-libs",
-    "https://github.com/zed-industries/zed",
-    "https://github.com/gfx-rs/wgpu",
-    "https://github.com/zed-industries/oo7",
-    "https://github.com/zed-industries/wasm_thread",
-    "https://github.com/zed-industries/font-kit",
-    "https://github.com/zed-industries/scap",
 ]

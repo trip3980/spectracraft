@@ -59,7 +59,7 @@ if (fs.existsSync(desktopCiPath)) {
   const gpuiClippyLine =
     ciText
       .split('\n')
-      .find((l) => l.includes('cargo clippy') && l.includes('apps/vectracraft-gpui/Cargo.toml')) ||
+      .find((l) => l.includes('cargo clippy') && l.includes('apps/vectracraft-native/Cargo.toml')) ||
     '';
   const requiredAllows = [
     '-A clippy::needless_range_loop',
@@ -77,8 +77,8 @@ if (fs.existsSync(desktopCiPath)) {
   }
 }
 
-// 4. Static scan of apps/vectracraft-gpui/src/*.rs for non-test unwrap/expect & Clippy traps
-const gpuiSrcDir = path.join(root, 'apps', 'vectracraft-gpui', 'src');
+// 4. Static scan of apps/vectracraft-native/src/*.rs for non-test unwrap/expect & Clippy traps
+const gpuiSrcDir = path.join(root, 'apps', 'vectracraft-native', 'src');
 if (fs.existsSync(gpuiSrcDir)) {
   for (const fn of fs.readdirSync(gpuiSrcDir).filter((f) => f.endsWith('.rs')).sort()) {
     const full = path.join(gpuiSrcDir, fn);
@@ -89,7 +89,7 @@ if (fs.existsSync(gpuiSrcDir)) {
       const trimmed = line.trimStart();
       if (trimmed.startsWith('//')) return;
       if (trimmed.includes('.unwrap(') || trimmed.includes('.expect(')) {
-        errors.push(`Production unwrap/expect in apps/vectracraft-gpui/src/${fn}:${idx + 1}`);
+        errors.push(`Production unwrap/expect in apps/vectracraft-native/src/${fn}:${idx + 1}`);
       }
     });
 
@@ -131,7 +131,7 @@ if (fs.existsSync(gpuiSrcDir)) {
             const prev = prodLines.slice(Math.max(0, i - 6), i + 1).join('\n');
             if (args.length > 7 && !prev.includes('too_many_arguments')) {
               errors.push(
-                `Un-allowed >7 args (${args.length}) in apps/vectracraft-gpui/src/${fn}:${i + 1}`
+                `Un-allowed >7 args (${args.length}) in apps/vectracraft-native/src/${fn}:${i + 1}`
               );
             }
           }
@@ -140,7 +140,7 @@ if (fs.existsSync(gpuiSrcDir)) {
     }
 
     if (/\blet\s+(knots|handles)\s*=\s*vec!\[/.test(testPart)) {
-      errors.push(`clippy::useless_vec test literal in apps/vectracraft-gpui/src/${fn}`);
+      errors.push(`clippy::useless_vec test literal in apps/vectracraft-native/src/${fn}`);
     }
   }
 }

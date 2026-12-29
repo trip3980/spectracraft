@@ -1,8 +1,8 @@
 #![forbid(unsafe_code)]
 //! Optimal Tier Batch-Size Optimizer (`Easy -> Medium -> Single-Hard`), 4-Substep Hard-Card Cruncher
 //! with `compile_in_flight.lock` OOM Auto-Down-Shifting (`G0..G3`), Persistent `tried_and_falsified`
-//! Hypothesis Exclusion, `FinalWorkspaceVerificationAndSeal` Gatekeeper, and Permanent 6-Slot
-//! Model-Agnostic Prompt Menu (`v0.8`).
+//! Hypothesis Exclusion, Continuous 55-Minute (`< 4 GiB` RAM) Shift Pacer, and Permanent 6-Slot
+//! Model-Agnostic Prompt Menu with Master Completion Progress Headers (`v0.9`).
 
 use crate::sha256::sha256_hex;
 use crate::shopkeeper_and_clipboard::{ClipboardWalkState, ShopkeeperShiftPlan};
@@ -440,7 +440,7 @@ pub fn build_prompt_menu_with_backlog(
     )
 }
 
-/// Preserves exact `v0.3..v0.7` 4-slot return contract so all existing `v0.1..v0.7` unit tests pass untouched.
+/// Preserves exact `v0.3..v0.7` 4-slot return contract so existing unit tests pass untouched.
 pub fn build_prompt_menu_v04(
     stage: &RigStageSummary,
     dead_count: usize,
@@ -486,13 +486,7 @@ pub fn build_prompt_menu_v04(
     ]
 }
 
-/// Builds the `v0.8` 6-Slot Permanent Model-Agnostic Menu:
-/// - `[1]` Active Priority Stage (dynamic blocker or calm verification)
-/// - `[2]` On-Demand Clipboard Walk (always visible; rolling `8`-room fresh inspection + ticket logging, zero code edits)
-/// - `[3]` Calm Shopkeeper Upkeep (always visible; *one aisle per shift*: `<= 1` `200..400L` leaf spoke peel + `<= 3` Easy cards + `<= 5` dead helpers; leaves Medium/Hard untouched)
-/// - `[4]` Deep Single-Crate Hardening (next unhardened crate)
-/// - `[5]` Full Time-Sliced Workspace Verification & Scoreboard Seal
-/// - `[6]` New R&D Feature or Discipline Rule
+/// Backward-compatible `v0.8` 6-Slot Menu delegating to `build_prompt_menu_v09`.
 #[allow(clippy::too_many_arguments)]
 pub fn build_prompt_menu_v08(
     stage: &RigStageSummary,
@@ -504,19 +498,62 @@ pub fn build_prompt_menu_v08(
     clipboard_state: &ClipboardWalkState,
     shopkeeper_plan: Option<&ShopkeeperShiftPlan>,
 ) -> [PromptMenuEntry; 6] {
-    let stage_token_safe_tail = "Stay strictly focused on THIS SINGLE STAGE ONLY—work in small <=3-4 file RAM-safe bites until this stage finishes OR `MARATHON PACING` reports `YIELD_CLEAN_CHECKPOINT` (>=22m) or `YIELD_LOW_RAM_SAFETY` (<1800 MiB). Format strictly via `craft-rig fmt-workspace` (never hardcode `rustfmt --edition 2024` on `2021` crates!), re-invoke `craft-rig verify-green` once if `CRAFT_RIG_VERIFY_SLICE_CHECKPOINTED` exits 0 at `210s`, refresh `craft-rig sync-scoreboard`, and STOP CLEANLY once this single stage seals—NEVER chain a second major stage into the same turn!";
+    build_prompt_menu_v09(
+        stage,
+        dead_count,
+        split_backlog_count,
+        next_monolith_hint,
+        next_unhardened_crate,
+        hardened_progress,
+        clipboard_state,
+        shopkeeper_plan,
+        None,
+        None,
+        1200,
+    )
+}
+
+/// `v0.9` 6-Slot Continuous 1-Hour (`< 4 GiB` RAM) Machine Menu prepending live Master Completion
+/// Progress onto every prompt and instructing workers to keep chaining backlog bites until the
+/// 55-minute clock target or 100.0% zero-debt convergence is reached.
+#[allow(clippy::too_many_arguments)]
+pub fn build_prompt_menu_v09(
+    stage: &RigStageSummary,
+    dead_count: usize,
+    split_backlog_count: usize,
+    next_monolith_hint: Option<&str>,
+    next_unhardened_crate: Option<&str>,
+    hardened_progress: (usize, usize),
+    clipboard_state: &ClipboardWalkState,
+    shopkeeper_plan: Option<&ShopkeeperShiftPlan>,
+    progress_header: Option<&str>,
+    tracked_budgets: Option<&BTreeMap<String, usize>>,
+    soft_warn_lines: usize,
+) -> [PromptMenuEntry; 6] {
+    let pfx = progress_header.map(|h| format!("{h} ")).unwrap_or_default();
+
+    let continuous_hour_tail = "CONTINUOUS 1-HOUR (< 4 GiB RAM) MACHINE PROTOCOL: Run Cargo with `CARGO_BUILD_JOBS=1` to stay strictly under 4 GiB RAM. Do NOT quit early at 25-30 minutes after finishing a single task! After completing the primary objective below, run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- next-bite` to check elapsed clock time and remaining debt; while `elapsed < 47m` (reserving ~8m before the 55m-60m target for final verification), `EffectiveAvail >= 1800 MiB`, and `remaining_debt > 0`, keep chaining consecutive RAM-safe backlog bites (`twin-drift sync`, `>1200L leaf-spoke peel + ratchet-budget`, `open FLEET_BATON ticket`, or `record-crate-hardened`). Only when `elapsed >= 47m`, `EffectiveAvail < 1800 MiB`, or `remaining_debt == 0`, run `craft-rig fmt-workspace`, `craft-rig reseal-hashes --mono-dir vectracraft-mono`, `craft-rig verify-green` (NOTE: exit code `75` means `PARTIAL_SLICE_CHECKPOINTED`—re-run `verify-green` immediately until exit code `0` prints `CRAFT_RIG_CONVERGED_GREEN`; NEVER claim green on exit `75` or `PARTIAL_SANDBOX_SEAL`!), and `craft-rig session-report`, then present the end-of-hour progress report!";
 
     let monolith_target = match next_monolith_hint {
         Some(m) => format!(" (starting with `{m}`)"),
         None => String::new(),
     };
+    let budget_guidance = match (shopkeeper_plan.and_then(|p| p.single_chunk_peel.as_ref()), tracked_budgets) {
+        (Some(peel), Some(bmap)) => {
+            let tracked = bmap.contains_key(&peel.target_file);
+            peel.budget_ratchet_guidance(tracked, soft_warn_lines)
+        }
+        (Some(peel), None) => peel.budget_ratchet_guidance(false, soft_warn_lines),
+        (None, _) => "Run `craft-rig ratchet-budget --file <PATH>` after each cohesive leaf-spoke extraction.".to_string(),
+    };
+
     let one_aisle_peel_prompt = format!(
-        "STAGE FOCUS (1 STAGE — ONE-AISLE MONOLITH LEAF PEEL): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` and `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- shopkeeper-plan` ({}), read `AGENTS.md` and `craft-rig/DOCTRINE.md`, and peel STRICTLY ONE cohesive `200..400`-line leaf spoke off ONE oversized file{monolith_target} (never shatter multiple chunks in one turn!). Keep zero sideways spoke imports and zero behavior change, ratchet that single file's budget down in `craft-rig.json`, run `craft-rig fmt-workspace` + `craft-rig audit-ui-contracts`, patrol modified 400-line rooms, reseal hashes, and pass `craft-rig verify-green`. {stage_token_safe_tail}",
+        "{pfx}SHIFT OBJECTIVE (CONTINUOUS MONOLITH LEAF-SPOKE BURN-DOWN): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` and `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- shopkeeper-plan` ({}), read `AGENTS.md` and `craft-rig/DOCTRINE.md`, and peel cohesive `200..400`-line leaf spokes one file at a time{monolith_target} with zero sideways spoke imports and zero behavior change. {budget_guidance} {continuous_hour_tail}",
         CapabilityRung::Rung2Mason.cli_flag()
     );
 
     let full_seal_prompt = format!(
-        "STAGE FOCUS (1 STAGE — TIME-SLICED HARDWARE-ADMISSION COMPILE & SCOREBOARD SEAL): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, read `AGENTS.md` and `craft-rig/DOCTRINE.md`, and dedicate this turn ({}) to ONE complete verification stage: run `craft-rig fmt-workspace --check` and `craft-rig verify-green` (re-running `craft-rig verify-green` immediately if `CRAFT_RIG_VERIFY_SLICE_CHECKPOINTED` checkpoints at `210s` before the 6-minute sandbox cutoff). Fix any compiler, Clippy, `#[cfg(test)]` UI contract, or advisory failure, re-patrol modified rooms, reseal hashes, refresh `craft-rig sync-scoreboard`, and stop cleanly as soon as `CRAFT_RIG_CONVERGED_GREEN` is minted.",
+        "{pfx}SHIFT OBJECTIVE (FULL NATIVE RUST + EGUI 0.36 VERIFICATION & HOURLY REPORT SEAL): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, read `AGENTS.md` and `craft-rig/DOCTRINE.md` ({}), run `craft-rig fmt-workspace --check` and `craft-rig verify-green` (re-running `verify-green` immediately whenever exit code `75` checkpoints at `210s` until exit code `0` prints `CRAFT_RIG_CONVERGED_GREEN`). Fix any compiler, Clippy, `egui_kittest`, UI contract, or oracle failure, run `craft-rig session-report`, and if time remains under 47m chain `craft-rig next-bite`!",
         CapabilityRung::Rung4Sealer.cli_flag()
     );
 
@@ -524,14 +561,14 @@ pub fn build_prompt_menu_v08(
     let crate_label = next_unhardened_crate.unwrap_or("next-unhardened-crate");
     let hardening_headline = match next_unhardened_crate {
         Some(cr) => format!(
-            "Deep Crate Edge-Case Hardening on `{cr}` ({hard_done}/{hard_total} crates hardened at HEAD, {dead_count} dead, {split_backlog_count} monoliths)"
+            "Deep Crate Edge-Case Hardening on `{cr}` ({hard_done}/{hard_total} crates hardened at HEAD, {dead_count} dead, {split_backlog_count} >1200L files)"
         ),
         None => format!(
             "Deep Single-Crate Audit & Edge-Case Hardening ({hard_done}/{hard_total} crates hardened, {dead_count} dead)"
         ),
     };
     let hardening_prompt = format!(
-        "STAGE FOCUS (1 STAGE — DEEP SINGLE-CRATE EDGE-CASE HARDENING ON `{crate_label}`): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, read `AGENTS.md`, `DISCIPLINE.md`, and `craft-rig/DOCTRINE.md`, and dedicate this turn ({}) strictly to `{crate_label}` ONLY: inspect every module room-by-room for NaN/Inf/subnormal/8k-384k/zero-len/OOM/overflow defects, write failing unit tests proving each concrete >=12-char `breaking_input`, apply minimal panic-free fixes, run `craft-rig fmt-workspace` + single-crate `cargo test` + `cargo clippy -- -D warnings`, re-patrol modified blocks, reseal hashes, run `cargo run --manifest-path craft-rig/Cargo.toml -- record-crate-hardened --crate {crate_label}`, seal `craft-rig verify-green` (re-invoking once if `VERIFY_SLICE_CHECKPOINTED`), and STOP CLEANLY without starting another crate! {stage_token_safe_tail}",
+        "{pfx}SHIFT OBJECTIVE (VERIFIED CRATE EDGE-CASE HARDENING ON `{crate_label}`): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, read `AGENTS.md` and `craft-rig/DOCTRINE.md` ({}), inspect `{crate_label}` for NaN/Inf/subnormal/8k-384k/zero-len/overflow defects, write concrete `>=12-char` regression tests, apply minimal panic-free fixes, and run `cargo run --manifest-path craft-rig/Cargo.toml -- record-crate-hardened --crate {crate_label}` (which executes real `cargo test` verification before stamping the ledger!). {continuous_hour_tail}",
         CapabilityRung::Rung4Sealer.cli_flag()
     );
 
@@ -546,7 +583,7 @@ pub fn build_prompt_menu_v08(
                 "Complete Active Update `{update_id}` Starting at Bite #{bite_index}"
             ),
             copy_paste_prompt: format!(
-                "STAGE FOCUS (1 STAGE — ACTIVE UPDATE `{update_id}`): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` ({}) and complete remaining bites of `{update_id}` starting at Bite #{bite_index}. {stage_token_safe_tail}",
+                "{pfx}SHIFT OBJECTIVE (ACTIVE UPDATE `{update_id}`): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` ({}) and complete remaining bites of `{update_id}` starting at Bite #{bite_index}. {continuous_hour_tail}",
                 CapabilityRung::Rung3Integrator.cli_flag()
             ),
         },
@@ -555,7 +592,7 @@ pub fn build_prompt_menu_v08(
             badge: "STAGE 1: DISCIPLINE & UI CONTRACT REPAIR",
             headline: format!("Resolve All {violations} Discipline / UI Contract Violation(s)"),
             copy_paste_prompt: format!(
-                "STAGE FOCUS (1 STAGE — DISCIPLINE & UI CONTRACT REPAIR): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` ({}), run `craft-rig audit-discipline` and `craft-rig audit-ui-contracts`, and eliminate all {violations} violation(s). {stage_token_safe_tail}",
+                "{pfx}SHIFT OBJECTIVE (DISCIPLINE & UI CONTRACT REPAIR): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` ({}), run `craft-rig audit-discipline` and `craft-rig audit-ui-contracts`, and eliminate all {violations} violation(s). {continuous_hour_tail}",
                 CapabilityRung::Rung2Mason.cli_flag()
             ),
         },
@@ -566,7 +603,7 @@ pub fn build_prompt_menu_v08(
                 "Wire All {pending_doorknobs} Pending UI Doorknob(s) & Verify UI Contracts"
             ),
             copy_paste_prompt: format!(
-                "STAGE FOCUS (1 STAGE — UI DOORKNOB WIRING): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` ({}), wire all {pending_doorknobs} staged UI doorknob(s) in `craft-rig.json`, verify `craft-rig audit-ui-contracts`, and move those tokens into `enforced_doorknobs`. {stage_token_safe_tail}",
+                "{pfx}SHIFT OBJECTIVE (UI DOORKNOB WIRING): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` ({}), wire all {pending_doorknobs} staged UI doorknob(s) in `craft-rig.json`, verify `craft-rig audit-ui-contracts`, and move those tokens into `enforced_doorknobs`. {continuous_hour_tail}",
                 CapabilityRung::Rung3Integrator.cli_flag()
             ),
         },
@@ -577,7 +614,7 @@ pub fn build_prompt_menu_v08(
                 "Split All {violations} Over-Ceiling Hub / Sideways-Spoke Violation(s)"
             ),
             copy_paste_prompt: format!(
-                "STAGE FOCUS (1 STAGE — ANTI-WEB SPOKE SPLIT): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` ({}) and split all {violations} over-ceiling or sideways-coupled spoke module(s) with zero behavior change. {stage_token_safe_tail}",
+                "{pfx}SHIFT OBJECTIVE (ANTI-WEB SPOKE SPLIT): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` ({}) and split all {violations} over-ceiling or sideways-coupled spoke module(s) with zero behavior change. {continuous_hour_tail}",
                 CapabilityRung::Rung3Integrator.cli_flag()
             ),
         },
@@ -586,7 +623,7 @@ pub fn build_prompt_menu_v08(
             badge: "STAGE 1: 400-LINE ROOM PATROL",
             headline: format!("Patrol All {unread_rooms} Unread / Modified 400-Line Room(s)"),
             copy_paste_prompt: format!(
-                "STAGE FOCUS (1 STAGE — 400-LINE ROOM PATROL): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` ({}) and perform zero-edit 400-line proof-of-reading patrol across all {unread_rooms} unread room(s), logging only concrete >=12-char `breaking_input` cards. {stage_token_safe_tail}",
+                "{pfx}SHIFT OBJECTIVE (400-LINE ROOM PATROL): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` ({}) and complete 400-line proof-of-reading patrol across all {unread_rooms} unread room(s), logging only concrete >=12-char `breaking_input` cards. {continuous_hour_tail}",
                 CapabilityRung::Rung1Scout.cli_flag()
             ),
         },
@@ -595,7 +632,7 @@ pub fn build_prompt_menu_v08(
             badge: "STAGE 1: DRAIN EASY QUEUE",
             headline: format!("Drain Easy Queue ({count} open, optimal batch_size={batch_size})"),
             copy_paste_prompt: format!(
-                "STAGE FOCUS (1 STAGE — DRAIN EASY QUEUE): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` ({}) and fix Easy (`TIER_1`) cards in RAM-safe batches of {batch_size} ({count} open) without weakening locked oracle assertions. {stage_token_safe_tail}",
+                "{pfx}SHIFT OBJECTIVE (DRAIN EASY QUEUE): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` ({}) and fix Easy (`TIER_1`) cards in RAM-safe batches of {batch_size} ({count} open) without weakening locked oracle assertions. {continuous_hour_tail}",
                 CapabilityRung::Rung2Mason.cli_flag()
             ),
         },
@@ -604,7 +641,7 @@ pub fn build_prompt_menu_v08(
             badge: "STAGE 1: DRAIN MEDIUM QUEUE",
             headline: format!("Drain Medium Queue ({count} open, optimal slice={batch_size})"),
             copy_paste_prompt: format!(
-                "STAGE FOCUS (1 STAGE — DRAIN MEDIUM QUEUE): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` ({}) and resolve Medium (`TIER_2`) structural cards in slices of {batch_size} ({count} open). {stage_token_safe_tail}",
+                "{pfx}SHIFT OBJECTIVE (DRAIN MEDIUM QUEUE): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` ({}) and resolve Medium (`TIER_2`) structural cards in slices of {batch_size} ({count} open). {continuous_hour_tail}",
                 CapabilityRung::Rung3Integrator.cli_flag()
             ),
         },
@@ -618,7 +655,7 @@ pub fn build_prompt_menu_v08(
                 "Crunch Single Hard Card `{card_id}` (`batch_size=1`, {remaining_hard} Hard left)"
             ),
             copy_paste_prompt: format!(
-                "STAGE FOCUS (1 STAGE — SINGLE-HARD CRUNCH): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` ({}) and solve Hard card `{card_id}` (`batch_size=1`) via Sub-steps A..D bookmarks. {stage_token_safe_tail}",
+                "{pfx}SHIFT OBJECTIVE (SINGLE-HARD CRUNCH): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` ({}) and solve Hard card `{card_id}` (`batch_size=1`) via Sub-steps A..D bookmarks. {continuous_hour_tail}",
                 CapabilityRung::Rung4Sealer.cli_flag()
             ),
         },
@@ -629,7 +666,7 @@ pub fn build_prompt_menu_v08(
                 "Close All {candidate_count} Reachability-Proven Dead or Zombie Symbol(s)"
             ),
             copy_paste_prompt: format!(
-                "STAGE FOCUS (1 STAGE — SAFE DEAD-CODE TIDY): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` ({}), run `craft-rig audit-tidy`, and demote/prune all {candidate_count} unreviewed `D1/D2/D3` symbol(s) while preserving SDK/FFI/UI roots. {stage_token_safe_tail}",
+                "{pfx}SHIFT OBJECTIVE (SAFE DEAD-CODE TIDY): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` ({}), run `craft-rig audit-tidy`, and demote/prune all {candidate_count} unreviewed `D1/D2/D3` symbol(s) while preserving SDK/FFI/UI roots. {continuous_hour_tail}",
                 CapabilityRung::Rung2Mason.cli_flag()
             ),
         },
@@ -645,18 +682,18 @@ pub fn build_prompt_menu_v08(
             if split_backlog_count > 0 {
                 PromptMenuEntry {
                     slot: 1,
-                    badge: "STAGE 1: ONE-AISLE MONOLITH PEEL",
+                    badge: "STAGE 1: CONTINUOUS MONOLITH & BACKLOG CRUNCH",
                     headline: format!(
-                        "Peel One `200..400L` Leaf Spoke From {split_backlog_count} Monolith(s){monolith_target}"
+                        "Continuous 1-Hour Burn-Down Across {split_backlog_count} Oversized >1200L File(s){monolith_target}"
                     ),
                     copy_paste_prompt: one_aisle_peel_prompt,
                 }
             } else {
                 PromptMenuEntry {
                     slot: 1,
-                    badge: "STAGE 1: FULL VERIFICATION & SCOREBOARD SEAL",
+                    badge: "STAGE 1: FULL VERIFICATION & RELEASE SEAL",
                     headline:
-                        "Re-Verify Workspace (`210s` Time-Sliced Gates & Cloud Build Scoreboard) & Mint `CONVERGED_GREEN`"
+                        "Re-Verify Workspace (Full Native Rust + egui 0.36 Gates) & Mint `CONVERGED_GREEN`"
                             .to_string(),
                     copy_paste_prompt: full_seal_prompt.clone(),
                 }
@@ -679,7 +716,7 @@ pub fn build_prompt_menu_v08(
         (
             "cargo run --quiet --manifest-path craft-rig/Cargo.toml -- start-clipboard-walk --rooms-per-bite 8",
             format!(
-                "Start Fresh On-Demand Clipboard Walk Across Workspace (8 x 400L rooms/shift, starting with `{crate_label}` or ALL)"
+                "Start Fresh On-Demand Clipboard Walk Across Workspace (8 x 400L rooms/bite, starting with `{crate_label}` or ALL)"
             ),
         )
     };
@@ -689,7 +726,7 @@ pub fn build_prompt_menu_v08(
         badge: "STAGE 2: ON-DEMAND CLIPBOARD WALK (MODEL-AGNOSTIC TICKET SCOUT)",
         headline: clipboard_headline,
         copy_paste_prompt: format!(
-            "STAGE FOCUS (1 STAGE — MODEL-AGNOSTIC ON-DEMAND CLIPBOARD WALK): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` and `{clipboard_cmd_step}` ({}), inspect ONLY the printed `<= 8` 400-line rooms (`<= 3,200` lines) line-by-line via `view_file` regardless of prior room hashes, and file concrete >=12-char `breaking_input` tickets into `docs/FLEET_BATON.json` classified cleanly as `TIER_1` (Easy localized guard/test/lint), `TIER_2` (Medium structural), or `TIER_3` (Hard DSP/algorithmic) WITHOUT editing any `.rs` source files! Then run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- clipboard-next --advance 8 --tickets-added <COUNT>`, run `craft-rig reseal-hashes --mono-dir vectracraft-mono`, refresh `craft-rig sync-scoreboard`, and STOP CLEANLY!",
+            "{pfx}SHIFT OBJECTIVE (MODEL-AGNOSTIC ON-DEMAND CLIPBOARD WALK): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` and `{clipboard_cmd_step}` ({}), inspect the printed `<= 8` 400-line rooms (`<= 3,200` lines) line-by-line via `view_file` regardless of prior room hashes, and file concrete >=12-char `breaking_input` tickets into `docs/FLEET_BATON.json` classified cleanly as `TIER_1` (Easy), `TIER_2` (Medium), or `TIER_3` (Hard) WITHOUT editing `.rs` source files during the walk! Advance via `craft-rig clipboard-next --advance 8 --tickets-added <COUNT>`, keep walking consecutive 8-room slices while `elapsed < 50m`, and run `craft-rig session-report` at shift end!",
             CapabilityRung::Rung1Scout.cli_flag()
         ),
     };
@@ -698,16 +735,16 @@ pub fn build_prompt_menu_v08(
         .map(ShopkeeperShiftPlan::short_scoreboard_summary)
         .unwrap_or_else(|| {
             format!(
-                "1-spoke peel cap (200..400L) | {split_backlog_count} monolith(s) | {dead_count} dead"
+                "1..3 spoke peels/hour (200..400L each) | {split_backlog_count} >1200L file(s) | {dead_count} dead"
             )
         });
 
     let slot_3_shopkeeper = PromptMenuEntry {
         slot: 3,
-        badge: "STAGE 3: SHOPKEEPER UPKEEP (CALM ONE-AISLE SHIFT — MODEL-AGNOSTIC)",
-        headline: format!("Calm Off-Hours Shopkeeper Shift ({shopkeeper_summary})"),
+        badge: "STAGE 3: SHOPKEEPER UPKEEP (ROTATING MULTI-SPOKE 1-HOUR SHIFT)",
+        headline: format!("Continuous 1-Hour Shopkeeper Shift ({shopkeeper_summary})"),
         copy_paste_prompt: format!(
-            "STAGE FOCUS (1 STAGE — CALM MODEL-AGNOSTIC SHOPKEEPER UPKEEP): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` and `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- shopkeeper-plan` ({}), and complete ONE calm, bounded shopkeeper shift without overreaching: (1) peel AT MOST ONE cohesive `200..400`-line leaf spoke (pure structs, helpers, or tests—NEVER shatter a huge file into multiple pieces at once, and keep zero behavior change!) off the single file printed by `shopkeeper-plan` and lower that single file's line ceiling in `craft-rig.json`; (2) fix AT MOST `3` localized `TIER_1` (Easy) tickets from `docs/FLEET_BATON.json` while leaving ALL `TIER_2` (Medium) and `TIER_3` (Hard) audio-math tickets parked untouched on the board; (3) sweep AT MOST `5` reachability-proven `audit-tidy` dead helpers. Run `craft-rig fmt-workspace`, `craft-rig audit-ui-contracts`, patrol modified 400L rooms, `craft-rig reseal-hashes --mono-dir vectracraft-mono`, `craft-rig verify-green` (re-invoking once if `VERIFY_SLICE_CHECKPOINTED`), and `craft-rig sync-scoreboard`, then STOP CALMLY! {stage_token_safe_tail}",
+            "{pfx}SHIFT OBJECTIVE (CONTINUOUS 1-HOUR SHOPKEEPER UPKEEP): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` and `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- shopkeeper-plan` ({}): (1) peel cohesive `200..400`-line leaf spokes one file at a time (never shattering a file into many pieces at once, zero behavior change!) starting with the target printed by `shopkeeper-plan` — {budget_guidance}; (2) fix up to `3` localized `TIER_1` (Easy) tickets per bite while leaving `TIER_2`/`TIER_3` parked; (3) sweep up to `5` `audit-tidy` dead helpers. {continuous_hour_tail}",
             CapabilityRung::Rung2Mason.cli_flag()
         ),
     };
@@ -725,18 +762,19 @@ pub fn build_prompt_menu_v08(
         PromptMenuEntry {
             slot: 5,
             badge: "STAGE 5: FULL WORKSPACE VERIFICATION & SCOREBOARD SEAL",
-            headline: "Run Time-Sliced Workspace Compile & Cloud Build Scoreboard Seal".to_string(),
+            headline: "Run Full Native Rust + egui 0.36 Compile, Test & Scoreboard Seal"
+                .to_string(),
             copy_paste_prompt: full_seal_prompt,
         },
         PromptMenuEntry {
             slot: 6,
             badge: "STAGE 6: NEW R&D FEATURE OR DISCIPLINE RULE",
             headline:
-                "Bookmark Schedule & Complete One New R&D Feature or Discipline Rule End-to-End"
+                "Bookmark Schedule & Complete One New R&D Feature End-to-End + Chain Next Bite"
                     .to_string(),
-            copy_paste_prompt:
-                "STAGE FOCUS (1 STAGE — NEW R&D FEATURE OR DISCIPLINE RULE): Bookmark the active schedule cursor onto `interrupt_stack`, then design, implement, wire UI doorknobs, add unit tests, run `craft-rig fmt-workspace`, patrol modified 400-line rooms, reseal hashes, pass `craft-rig verify-green`, refresh `craft-rig sync-scoreboard`, and stop cleanly in one turn: [DESCRIBE IDEA OR DISCIPLINE RULE]"
-                    .to_string(),
+            copy_paste_prompt: format!(
+                "{pfx}SHIFT OBJECTIVE (NEW R&D FEATURE + REMAINING-HOUR BACKLOG CRUNCH): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, implement, wire UI doorknobs, and test the requested R&D feature end-to-end: [DESCRIBE IDEA OR DISCIPLINE RULE]. If the feature finishes before minute 47, DO NOT STOP—chain `craft-rig next-bite` for the remainder of the 1-hour (< 4 GiB RAM) shift before sealing `verify-green` and `session-report`! {continuous_hour_tail}"
+            ),
         },
     ]
 }
@@ -747,15 +785,12 @@ pub fn build_cross_vendor_scout_prompt(crate_label: &str) -> PromptMenuEntry {
         badge: "CROSS-VENDOR FULL-CRATE AUDIT",
         headline: format!("Read-Only Room-by-Room Clipboard Audit on `{crate_label}`"),
         copy_paste_prompt: format!(
-            "STAGE FOCUS (1 STAGE — READ-ONLY CLIPBOARD AUDIT ON `{crate_label}`): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- start-clipboard-walk --scope {crate_label} --rooms-per-bite 8` ({}) and log concrete >=12-char `breaking_input` defect cards into `docs/FLEET_BATON.json` without editing `.rs` source files.",
+            "SHIFT OBJECTIVE (READ-ONLY CLIPBOARD AUDIT ON `{crate_label}`): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- start-clipboard-walk --scope {crate_label} --rooms-per-bite 8` ({}) and log concrete >=12-char `breaking_input` defect cards into `docs/FLEET_BATON.json` without editing `.rs` source files.",
             CapabilityRung::Rung1Scout.cli_flag()
         ),
     }
 }
 
-/// Line-count threshold (`1,650L`, i.e. within `150L` of the `1,800L` hard ceiling) at which
-/// CraftRig recommends a calm `[3]` One-Aisle Shopkeeper leaf-spoke peel on a file inside the
-/// next queued crate before running `[4]` Deep Single-Crate Hardening.
 pub const TIGHT_CEILING_PRE_PEEL_LINES: usize = 1650;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -774,15 +809,6 @@ fn file_belongs_to_crate_scope(file_rel: &str, crate_scope: &str) -> bool {
             .is_some_and(|rest| rest.starts_with('/'))
 }
 
-/// Deterministically computes the single best next stage (`[Slot 1]..[Slot 6]`) and a 1-line
-/// epistemic rationale after every CraftRig pass (`status`, `verify-green`, `sync-scoreboard`):
-/// 1. Any unconverged blocker or unverified workspace seal -> `Slot [1]` (restore convergence first).
-/// 2. An active in-progress On-Demand Clipboard Walk -> `Slot [2]` (advance active inspection cursor).
-/// 3. Any grandfathered `> 1,800L` monolith OR a tight `>= 1,650L` file inside `next_unhardened_crate`
-///    -> `Slot [3]` (peel one `200..400L` leaf spoke first so subsequent hardening has headroom).
-/// 4. Next unhardened target crate queued (`done < total`) -> `Slot [4]` (deep single-crate hardening).
-/// 5. All target crates hardened at `HEAD` -> `Slot [3]` if optional `> 1,400L` hub peel exists,
-///    otherwise `Slot [2]` fresh On-Demand Clipboard Walk (with `Slot [6]` ready for new R&D).
 pub fn recommend_next_stage_v08(
     stage: &RigStageSummary,
     next_unhardened_crate: Option<&str>,
@@ -804,7 +830,7 @@ pub fn recommend_next_stage_v08(
                     "Complete Active Update `{update_id}` Starting at Bite #{bite_index}"
                 ),
                 rationale: format!(
-                    "Preempted update `{update_id}` is parked on `interrupt_stack` at Bite #{bite_index}; finish remaining vertical bites before resuming steady-state stages."
+                    "Preempted update `{update_id}` is parked on `interrupt_stack` at Bite #{bite_index}; finish remaining vertical bites before steady-state stages."
                 ),
             };
         }
@@ -824,7 +850,7 @@ pub fn recommend_next_stage_v08(
                 badge: "STAGE 1: UI DOORKNOB WIRING",
                 headline: format!("Wire All {pending_doorknobs} Pending UI Doorknob(s)"),
                 rationale: format!(
-                    "{pending_doorknobs} staged UI doorknob token(s) await production UI call sites; complete Midterm Blast-Radius wiring before steady-state audits."
+                    "{pending_doorknobs} staged UI doorknob token(s) await production UI call sites; complete Midterm Scope-Radius wiring before steady-state audits."
                 ),
             };
         }
@@ -901,8 +927,7 @@ pub fn recommend_next_stage_v08(
             return RecommendedNextStage {
                 slot: 1,
                 badge: "STAGE 1: FULL COMPILE & CI SEAL REQUIRED",
-                headline: "Complete Time-Sliced Workspace Verification & Scoreboard Seal"
-                    .to_string(),
+                headline: "Complete Full Native Compile, Test & Scoreboard Seal".to_string(),
                 rationale: format!(
                     "Workspace Merkle changed ({dirty_reason}); run `craft-rig verify-green` so the release receipt matches HEAD."
                 ),
@@ -936,27 +961,22 @@ pub fn recommend_next_stage_v08(
     {
         let blocks_next_crate = next_unhardened_crate
             .is_none_or(|cr| file_belongs_to_crate_scope(&peel.target_file, cr));
-        if plan.total_monoliths_in_backlog > 0
-            || (peel.current_lines >= TIGHT_CEILING_PRE_PEEL_LINES && blocks_next_crate)
-        {
-            let ceiling_display = if plan.total_monoliths_in_backlog == 0 {
-                peel.current_budget_ceiling.max(1800)
-            } else {
-                peel.current_budget_ceiling
-            };
+        if peel.current_lines >= TIGHT_CEILING_PRE_PEEL_LINES && blocks_next_crate {
+            let ceiling_display = peel.current_budget_ceiling.max(1800);
             return RecommendedNextStage {
                 slot: 3,
-                badge: "STAGE 3: CALM ONE-AISLE SHOPKEEPER PEEL",
+                badge: "STAGE 3: ROTATING SHOPKEEPER SPOKE PEEL",
                 headline: format!(
-                    "Peel One `{}..={}L` Leaf Spoke From `{}` ({}L -> <= {}L)",
+                    "Peel `{}..={}L` Leaf Spoke From `{}` ({}L -> <= {}L; {} >1200L left)",
                     peel.peel_lines_min,
                     peel.peel_lines_max,
                     peel.target_file,
                     peel.current_lines,
-                    peel.recommended_new_budget_ceiling
+                    peel.recommended_new_budget_ceiling,
+                    plan.total_monoliths_in_backlog
                 ),
                 rationale: format!(
-                    "`{}` is at {}L (tight against the {}L ceiling); peel one cohesive leaf spoke first so subsequent crate hardening has safe line-budget headroom.",
+                    "`{}` is at {}L (tight against the {}L ceiling); peel one cohesive leaf spoke first and chain `next-bite` across the 1-hour shift.",
                     peel.target_file, peel.current_lines, ceiling_display
                 ),
             };
@@ -965,15 +985,6 @@ pub fn recommend_next_stage_v08(
 
     if let Some(cr) = next_unhardened_crate {
         let next_done = (hard_done + 1).min(hard_total.max(hard_done + 1));
-        let shopkeeper_note = shopkeeper_plan
-            .and_then(|p| p.single_chunk_peel.as_ref())
-            .map(|peel| {
-                format!(
-                    " (`[3]` also available for optional peel on `{}` at {}L)",
-                    peel.target_file, peel.current_lines
-                )
-            })
-            .unwrap_or_default();
         return RecommendedNextStage {
             slot: 4,
             badge: "STAGE 4: DEEP SINGLE-CRATE HARDENING",
@@ -981,26 +992,27 @@ pub fn recommend_next_stage_v08(
                 "Run Deep Room-by-Room Edge-Case Hardening on `{cr}` ({hard_done}/{hard_total} -> {next_done}/{hard_total})"
             ),
             rationale: format!(
-                "Workspace is sealed green at HEAD with comfortable file-ceiling headroom; harden `{cr}` next to advance the crate ledger from {hard_done}/{hard_total} to {next_done}/{hard_total}.{shopkeeper_note}"
+                "Workspace is sealed green at HEAD with comfortable file-ceiling headroom; harden `{cr}` next to advance the crate ledger from {hard_done}/{hard_total} to {next_done}/{hard_total}."
             ),
         };
     }
 
-    if let Some(peel) = shopkeeper_plan.and_then(|p| p.single_chunk_peel.as_ref()) {
+    if let Some(plan) = shopkeeper_plan
+        && let Some(peel) = &plan.single_chunk_peel
+    {
         return RecommendedNextStage {
             slot: 3,
-            badge: "STAGE 3: CALM ONE-AISLE SHOPKEEPER PEEL",
+            badge: "STAGE 3: CONTINUOUS 1-HOUR MONOLITH BURN-DOWN",
             headline: format!(
-                "Peel One `{}..={}L` Leaf Spoke From `{}` ({}L -> <= {}L)",
-                peel.peel_lines_min,
-                peel.peel_lines_max,
+                "Continuous 1-Hour Peel Starting on `{}` ({}L -> <= {}L; {} >1200L remaining)",
                 peel.target_file,
                 peel.current_lines,
-                peel.recommended_new_budget_ceiling
+                peel.recommended_new_budget_ceiling,
+                plan.total_monoliths_in_backlog
             ),
             rationale: format!(
-                "All {hard_done}/{hard_total} crates are hardened at HEAD; peel one leaf spoke off `{}` ({}L) to keep every hub comfortably below soft warnings.",
-                peel.target_file, peel.current_lines
+                "All {hard_done}/{hard_total} crates are hardened at HEAD; burn down the remaining {} `>1,200L` file(s) continuously across 1-hour shifts starting with `{}` (`{}L`).",
+                plan.total_monoliths_in_backlog, peel.target_file, peel.current_lines
             ),
         };
     }
@@ -1009,10 +1021,10 @@ pub fn recommend_next_stage_v08(
         slot: 2,
         badge: "STAGE 2: ON-DEMAND CLIPBOARD WALK",
         headline: format!(
-            "All {hard_done}/{hard_total} Crates Hardened & Sealed — Run Fresh 8-Room Clipboard Walk (or `[6]` New R&D)"
+            "All {hard_done}/{hard_total} Crates Hardened & 0 Oversized Files — Run Fresh 8-Room Clipboard Walk (or `[6]` New R&D)"
         ),
         rationale: format!(
-            "All {hard_done}/{hard_total} target crates are hardened and sealed green at HEAD with zero open tickets; run a fresh read-only 8-room clipboard cross-check or `[6]` new R&D feature."
+            "All {hard_done}/{hard_total} target crates are hardened and sealed green at HEAD with zero open tickets and zero >1,200L files; run a fresh 8-room clipboard audit or `[6]` new R&D feature."
         ),
     }
 }
@@ -1052,7 +1064,7 @@ pub fn mint_machine_green_witness_v06(
     }
     if ui_contract_violations > 0 {
         return Err(format!(
-            "UI_CONTRACT_VIOLATION: {ui_contract_violations} GPUI/Tauri cross-crate or test-harness contract violation(s) failed"
+            "UI_CONTRACT_VIOLATION: {ui_contract_violations} desktop/Tauri cross-crate or test-harness contract violation(s) failed"
         ));
     }
     if inp.missing_enforced_doorknobs > 0 {
@@ -1086,10 +1098,9 @@ pub fn mint_machine_green_witness_v06(
     ))
 }
 
-/// Preserved `45-minute` constant for `v0.2..v0.6` unit-test compatibility.
 pub const DEFAULT_MARATHON_TARGET_SECS: u64 = 45 * 60;
-/// Full `55-minute` marathon session clock budget (`3,300 seconds`) supporting multi-phase auto-chaining.
 pub const SINGLE_STAGE_SANDBOX_TARGET_SECS: u64 = 55 * 60;
+pub const FINAL_SEAL_RESERVE_SECS: u64 = 8 * 60;
 pub const MIN_AUTO_CHAIN_FREE_RAM_MIB: f64 = 1800.0;
 
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -1111,15 +1122,26 @@ pub enum MarathonDirective {
     },
 }
 
+/// Preserved `v0.2..v0.8` 4-argument pacing evaluator for backward unit-test compatibility.
 pub fn evaluate_marathon_pacing(
     elapsed_secs: u64,
     target_secs: u64,
     free_ram_mib: f64,
     stage: &RigStageSummary,
 ) -> MarathonDirective {
-    if *stage == RigStageSummary::ConvergedGreen {
-        return MarathonDirective::YieldConvergedGreen { elapsed_secs };
-    }
+    evaluate_marathon_pacing_v09(elapsed_secs, target_secs, free_ram_mib, stage, 0)
+}
+
+/// `v0.9` Continuous 1-Hour Pacer: keeps chaining backlog phases (`> 1,200L` peels, twin syncs,
+/// unhardened crate tests) even after a primary stage seals `ConvergedGreen`, stopping ONLY when
+/// `remaining_backlog_debt == 0`, `free_ram_mib < 1800 MiB`, or `elapsed + 8m >= target_secs`.
+pub fn evaluate_marathon_pacing_v09(
+    elapsed_secs: u64,
+    target_secs: u64,
+    free_ram_mib: f64,
+    stage: &RigStageSummary,
+    remaining_backlog_debt: usize,
+) -> MarathonDirective {
     if free_ram_mib < MIN_AUTO_CHAIN_FREE_RAM_MIB {
         return MarathonDirective::YieldLowRamSafetyFloor {
             free_ram_mib_rounded: free_ram_mib.max(0.0) as usize,
@@ -1130,6 +1152,17 @@ pub fn evaluate_marathon_pacing(
             elapsed_secs,
             target_secs,
         };
+    }
+    if *stage == RigStageSummary::ConvergedGreen {
+        let crunch_cutoff = target_secs.saturating_sub(FINAL_SEAL_RESERVE_SECS);
+        if remaining_backlog_debt > 0 && elapsed_secs < crunch_cutoff {
+            return MarathonDirective::AutoChainNextSlot1InSameTurn {
+                elapsed_secs,
+                target_secs,
+                remaining_secs: target_secs - elapsed_secs,
+            };
+        }
+        return MarathonDirective::YieldConvergedGreen { elapsed_secs };
     }
     MarathonDirective::AutoChainNextSlot1InSameTurn {
         elapsed_secs,

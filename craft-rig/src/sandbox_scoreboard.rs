@@ -1,13 +1,13 @@
 #![forbid(unsafe_code)]
-//! Zero-RAM Static Read-Only Cloud Build Scoreboard Generator (`v0.8`).
+//! Zero-RAM Static Read-Only Cloud Build Scoreboard Generator (`v0.9`).
 //!
-//! Generates a pure static HTML5 telemetry page (`0` JavaScript bundles, `0` external network
-//! requests, `0` npm dependencies, WCAG AAA contrast) clearly labeled as a **Headless Cloud Build
-//! Scoreboard**—displaying real live numbers from the Rust workspace (hardened crates, per-crate
-//! Merkle hashes, verification seal tier, patrol rooms, defect queues, UI contracts, RAM, plus
-//! `v0.8` On-Demand Clipboard Walk cursor progress and One-Aisle Shopkeeper Upkeep targets)
-//! instead of pretending to be the native Rust `VectraCraft` desktop workstation.
+//! Renders a pure static HTML5 telemetry page (`0` JavaScript bundles, `0` external network
+//! requests, `0` npm dependencies, WCAG AAA contrast) displaying live Rust verification metrics,
+//! the `v0.9` Master Completion Thermometer (`0.0% .. 100.0%`, completed vs. total units,
+//! estimated 1-hour `< 4 GiB` shifts remaining, reconciled 227 historical patrol receipts,
+//! oversized `> 1,200L` file count, twin-mirror drift), and honest native `egui 0.36` seal badges.
 
+use crate::master_completion_ledger::MasterCompletionReport;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -50,7 +50,7 @@ pub struct SandboxScoreboardSnapshot {
     pub shmem_mib: usize,
 }
 
-/// Optional `v0.8` telemetry card data keeping `SandboxScoreboardSnapshot` 100% struct-compatible with `v0.7` tests.
+/// Optional `v0.8` telemetry card data keeping `SandboxScoreboardSnapshot` 100% struct-compatible.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SandboxScoreboardExtrasV08 {
     pub clipboard_walk_active: bool,
@@ -77,7 +77,8 @@ impl Default for SandboxScoreboardExtrasV08 {
             recommended_headline: "Run `craft-rig status` to compute live Recommended Next Stage"
                 .to_string(),
             recommended_rationale:
-                "CraftRig recommends one concrete single-stage slot after every pass.".to_string(),
+                "CraftRig computes the next continuous 1-hour shift assignment after every pass."
+                    .to_string(),
         }
     }
 }
@@ -97,30 +98,39 @@ pub fn html_escape(raw: &str) -> String {
     out
 }
 
-/// Backward-compatible `v0.7` entry point delegating to `render_cloud_build_scoreboard_html_v08`.
 pub fn render_cloud_build_scoreboard_html(snap: &SandboxScoreboardSnapshot) -> String {
     render_cloud_build_scoreboard_html_v08(snap, &SandboxScoreboardExtrasV08::default())
 }
 
-/// Renders a self-contained, zero-JavaScript, high-contrast static HTML5 scoreboard from live Rust metrics.
 pub fn render_cloud_build_scoreboard_html_v08(
     snap: &SandboxScoreboardSnapshot,
     extras: &SandboxScoreboardExtrasV08,
 ) -> String {
-    let seal_badge_bg = if snap.seal_verified_at_head {
-        "#065f46"
+    render_cloud_build_scoreboard_html_v09(snap, extras, None)
+}
+
+/// Renders the self-contained `v0.9` static HTML5 scoreboard including the Master Completion Thermometer.
+pub fn render_cloud_build_scoreboard_html_v09(
+    snap: &SandboxScoreboardSnapshot,
+    extras: &SandboxScoreboardExtrasV08,
+    master_opt: Option<&MasterCompletionReport>,
+) -> String {
+    let truly_full_native_green =
+        snap.seal_verified_at_head && snap.deferred_gui_manifests.is_empty();
+    let (seal_badge_bg, seal_badge_border, seal_badge_label) = if truly_full_native_green {
+        (
+            "#065f46",
+            "#10b981",
+            "SEAL VERIFIED AT HEAD (100% NATIVE COMPILED)",
+        )
+    } else if snap.seal_verified_at_head {
+        (
+            "#78350f",
+            "#f59e0b",
+            "PARTIAL HEADLESS SEAL (NATIVE GUI DEFERRED — NOT FULL GREEN)",
+        )
     } else {
-        "#78350f"
-    };
-    let seal_badge_border = if snap.seal_verified_at_head {
-        "#10b981"
-    } else {
-        "#f59e0b"
-    };
-    let seal_badge_label = if snap.seal_verified_at_head {
-        "SEAL VERIFIED AT HEAD"
-    } else {
-        "PENDING FULL SEAL"
+        ("#78350f", "#f59e0b", "PENDING FULL SEAL")
     };
     let open_tickets_total = snap.open_easy + snap.open_medium + snap.open_hard;
     let contracts_ok = snap.discipline_violations == 0 && snap.ui_contract_violations == 0;
@@ -169,13 +179,49 @@ pub fn render_cloud_build_scoreboard_html_v08(
         "ON-DEMAND READY".to_string()
     };
 
+    let thermometer_html = if let Some(m) = master_opt {
+        let pct_str = m.completion_percent_display();
+        let pct_css = format!(
+            "{}.{}",
+            m.completion_percent_tenths / 10,
+            m.completion_percent_tenths % 10
+        );
+        format!(
+            r#"<section class="thermo-box" aria-label="Master Progress to 100 Percent Clean">
+      <div class="thermo-head">
+        <span><strong>Master Progress to 100% Zero-Debt Clean:</strong> {pct} ({done} / {tot} verified units)</span>
+        <span><strong>Est. 1-Hour (&lt;4 GiB) Shifts Remaining:</strong> <code>{shifts} shift(s)</code></span>
+      </div>
+      <div class="thermo-track"><div class="thermo-fill" style="width:{pct_css}%"></div></div>
+      <div class="thermo-sub">
+        Remaining Backlog: <code>{rem}</code> total items (<code>{over}</code> files &gt;1200L, <code>{twins}</code> twin-drift pairs, <code>{open_t}</code> open tickets) &bull;
+        Historical <code>docs/patrol_checkpoints/</code> receipts reconciled: <code>{arch} sealed</code> &bull;
+        Next Continuous Assignment: <code>{next_p}</code>
+      </div>
+    </section>"#,
+            pct = html_escape(&pct_str),
+            done = m.completed_work_units,
+            tot = m.total_work_units,
+            shifts = m.estimated_one_hour_shifts_remaining,
+            pct_css = pct_css,
+            rem = m.remaining_action_items_total,
+            over = m.oversized_files.len(),
+            twins = m.twin_divergences.len(),
+            open_t = m.active_open_tickets,
+            arch = m.archived_patrol_receipt_count,
+            next_p = html_escape(&m.next_continuous_phase.short_label()),
+        )
+    } else {
+        String::new()
+    };
+
     format!(
         r#"<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{project} — CraftRig v0.8 Cloud Build Scoreboard</title>
+  <title>{project} — CraftRig v0.9 Cloud Build Scoreboard</title>
   <style>
     :root {{
       color-scheme: dark;
@@ -209,7 +255,7 @@ pub fn render_cloud_build_scoreboard_html_v08(
     }}
     h1 {{ margin: 12px 0 6px; font-size: 26px; letter-spacing: -0.01em; }}
     .honest-note {{
-      margin: 12px 0 22px;
+      margin: 12px 0 18px;
       padding: 12px 16px;
       background: #172554;
       border-left: 4px solid var(--accent);
@@ -217,6 +263,34 @@ pub fn render_cloud_build_scoreboard_html_v08(
       color: #e2e8f0;
       font-size: 14px;
     }}
+    .thermo-box {{
+      background: #0f172a;
+      border: 1px solid #38bdf8;
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+    }}
+    .thermo-head {{
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 14px;
+      margin-bottom: 8px;
+    }}
+    .thermo-track {{
+      width: 100%;
+      height: 12px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }}
+    .thermo-fill {{
+      height: 100%;
+      background: linear-gradient(90deg, #0284c7, #10b981);
+    }}
+    .thermo-sub {{ font-size: 12.5px; color: #cbd5e1; }}
     .seal-banner {{
       display: flex;
       flex-wrap: wrap;
@@ -244,16 +318,8 @@ pub fn render_cloud_build_scoreboard_html_v08(
       padding: 13px 16px;
       margin-bottom: 14px;
     }}
-    .rec-title {{
-      font-size: 14px;
-      font-weight: 700;
-      color: #f0f9ff;
-    }}
-    .rec-why {{
-      margin-top: 4px;
-      font-size: 13px;
-      color: #bae6fd;
-    }}
+    .rec-title {{ font-size: 14px; font-weight: 700; color: #f0f9ff; }}
+    .rec-why {{ margin-top: 4px; font-size: 13px; color: #bae6fd; }}
     .upkeep-strip {{
       background: #0f172a;
       border: 1px solid #334155;
@@ -297,20 +363,18 @@ pub fn render_cloud_build_scoreboard_html_v08(
       font-weight: 700;
       letter-spacing: 0.04em;
     }}
-    .footer-meta {{
-      margin-top: 18px;
-      font-size: 12px;
-      color: var(--muted);
-    }}
+    .footer-meta {{ margin-top: 18px; font-size: 12px; color: var(--muted); }}
   </style>
 </head>
 <body>
   <main class="wrap">
-    <span class="eyebrow">CLOUD BUILD SCOREBOARD &bull; READ-ONLY RUST TELEMETRY</span>
-    <h1>{project} &mdash; CraftRig v0.8 Build, Clipboard &amp; Shopkeeper Monitor</h1>
+    <span class="eyebrow">CLOUD BUILD SCOREBOARD &bull; CONTINUOUS 1-HOUR (&lt;4 GiB) MACHINE TELEMETRY</span>
+    <h1>{project} &mdash; CraftRig v0.9 Convergence &amp; Hourly Progress Monitor</h1>
     <div class="honest-note">
-      <strong>Sandbox Telemetry Notice:</strong> This static read-only scoreboard displays live verification metrics from your pure-Rust crates inside headless cloud containers. This page does <strong>not</strong> emulate or replace the shipping <strong>VectraCraft</strong> native GPU desktop program (<code>apps/vectracraft-gpui</code> + <code>crates/vc-*</code>), which compiles natively on macOS, Windows, Linux, and 16 GiB GitHub Actions runners.
+      <strong>Sandbox Telemetry Notice:</strong> This static read-only scoreboard displays live verification metrics from your pure-Rust crates and native <code>egui 0.36</code> ArtCraft/Luxury desktop studio (<code>apps/vectracraft-native</code> + <code>crates/vc-*</code> + <code>crates/vx-*</code>), compiled and headless-click-tested via <code>egui_kittest</code> under a <code>&lt; 4 GiB</code> RAM budget. This HTML page does <strong>not</strong> emulate or replace the shipping native desktop binary.
     </div>
+
+    {thermo}
 
     <section class="seal-banner">
       <div>
@@ -375,6 +439,7 @@ pub fn render_cloud_build_scoreboard_html_v08(
 </html>
 "#,
         project = html_escape(&snap.project_name),
+        thermo = thermometer_html,
         seal_bg = seal_badge_bg,
         seal_border = seal_badge_border,
         seal_label = seal_badge_label,
@@ -444,7 +509,16 @@ pub fn sync_sandbox_cloud_scoreboard_v08(
     snap: &SandboxScoreboardSnapshot,
     extras: &SandboxScoreboardExtrasV08,
 ) -> Result<Vec<PathBuf>, String> {
-    let html = render_cloud_build_scoreboard_html_v08(snap, extras);
+    sync_sandbox_cloud_scoreboard_v09(repo_root, snap, extras, None)
+}
+
+pub fn sync_sandbox_cloud_scoreboard_v09(
+    repo_root: &Path,
+    snap: &SandboxScoreboardSnapshot,
+    extras: &SandboxScoreboardExtrasV08,
+    master_opt: Option<&MasterCompletionReport>,
+) -> Result<Vec<PathBuf>, String> {
+    let html = render_cloud_build_scoreboard_html_v09(snap, extras, master_opt);
     let targets = discover_preview_html_targets(repo_root);
     let mut written = Vec::with_capacity(targets.len());
     for target in targets {

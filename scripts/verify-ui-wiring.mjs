@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Zero-dependency Phase 4 GPUI Wiring & Open-Foundation Codec Hygiene Gate.
+ * Zero-dependency Phase 4 Native egui 0.36 Studio Wiring & Open-Foundation Codec Hygiene Gate.
  *
- * Verifies that `apps/vectracraft-gpui/src/` contains genuine non-test call sites
+ * Verifies that `apps/vectracraft-native/src/` contains genuine non-test call sites
  * (before `#[cfg(test)]`) for every Phase 4 workstation subsystem and contains
  * zero `#[allow(dead_code)]` shims.
  */
@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const repoRoot = path.resolve(__dirname, '..');
-const gpuiSrcDir = path.join(repoRoot, 'apps', 'vectracraft-gpui', 'src');
+const gpuiSrcDir = path.join(repoRoot, 'apps', 'vectracraft-native', 'src');
 
 function stripTestsAndComments(source) {
   const testIdx = source.indexOf('#[cfg(test)]');
@@ -31,7 +31,7 @@ const rsFiles = fs
   .sort();
 
 if (rsFiles.length === 0) {
-  console.error('verify-ui-wiring FAILED: no .rs files found in apps/vectracraft-gpui/src');
+  console.error('verify-ui-wiring FAILED: no .rs files found in apps/vectracraft-native/src');
   process.exit(1);
 }
 
@@ -42,7 +42,7 @@ for (const file of rsFiles) {
   const fullPath = path.join(gpuiSrcDir, file);
   const raw = fs.readFileSync(fullPath, 'utf8');
   if (raw.includes('allow(dead_code)')) {
-    errors.push(`apps/vectracraft-gpui/src/${file} contains forbidden #[allow(dead_code)] shim`);
+    errors.push(`apps/vectracraft-native/src/${file} contains forbidden #[allow(dead_code)] shim`);
   }
   combinedProd += `\n// --- ${file} ---\n` + stripTestsAndComments(raw);
 }
@@ -227,7 +227,7 @@ const requiredNonTestWiring = [
 for (const check of requiredNonTestWiring) {
   for (const token of check.tokens) {
     if (!combinedProd.includes(token)) {
-      errors.push(`Missing live non-test GPUI wiring token "${token}" for [${check.subsystem}]`);
+      errors.push(`Missing live non-test egui 0.36 wiring token "${token}" for [${check.subsystem}]`);
     }
   }
 }
@@ -241,5 +241,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `verify-ui-wiring OK (${rsFiles.length} GPUI modules verified, ${requiredNonTestWiring.length} Phase-4 workstation subsystems wired live, 0 dead_code shims).`,
+  `verify-ui-wiring OK (${rsFiles.length} egui 0.36 modules verified, ${requiredNonTestWiring.length} Phase-4 workstation subsystems wired live, 0 dead_code shims).`,
 );

@@ -33,7 +33,7 @@ default-members = [
     "vectracraft-mono",
 ]
 exclude = [
-    "apps/vectracraft-gpui",
+    "apps/vectracraft-native",
     "src-tauri",
     "research/vectracraft-causal-lab",
     "craft-rig",
@@ -61,7 +61,7 @@ vx-recorder = { version = "=1.0.0", path = "crates/vx-recorder" }
 # Upstream has no semver Git tags yet; pinned to explicit commit rev.
 # When a release tag (e.g. v0.1.0) is published, switch `rev = "..."` to `tag = "v0.1.0"`.
 # IMPORTANT: Never link `craft-ui*`, `craft-window`, or `ui` features (those pull `egui`/`eframe`);
-# VectraCraft's native desktop stays exclusively on Zed GPUI (`apps/vectracraft-gpui`, isolated in `exclude`).
+# VectraCraft's native desktop (`apps/vectracraft-native` on egui 0.36) stays isolated in `exclude` so headless DSP crates remain UI-free.
 craft-atomic    = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "4557d965013a5472dd75436a9748c15bbd4c4444" }
 craft-audio-dsp = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "4557d965013a5472dd75436a9748c15bbd4c4444" }
 craft-docpath   = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "4557d965013a5472dd75436a9748c15bbd4c4444" }

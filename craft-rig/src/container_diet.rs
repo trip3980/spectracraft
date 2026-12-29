@@ -1,14 +1,14 @@
 #![forbid(unsafe_code)]
-//! Cloud-Sandbox & Low-RAM Container Diet + Hardware-Probed GUI Admission Controller (`v0.7`).
+//! Cloud-Sandbox & Low-RAM Container Diet + Hardware-Probed GUI Admission Controller (`v0.9`).
 //!
-//! Upgrades `v0.6` with three container hygiene improvements:
-//! 1. Workspace-inherited Rust edition resolver (`detect_manifest_rust_edition`) reading root
-//!    `Cargo.toml` when a sub-manifest sets `edition.workspace = true` (preventing `2024` vs `2021`
-//!    `rustfmt` uppercase-import sorting clashes).
-//! 2. Subprocess `PATH` augmentation (`augmented_path_with_cargo_bin`) automatically discovering
-//!    `/tmp/rustup/cargo/bin` and `$CARGO_HOME/bin`.
-//! 3. Stale `/tmp/sysroot`, `/tmp/debs`, and custom `$CARGO_HOME/bin/pkg-config` wrapper sweeping
-//!    inside `< 6,144 MiB` sandboxes so leftover sysroot shims never poison `pkg-config` probes.
+//! Upgrades `v0.8` with native under-`4 GiB` `egui 0.36` desktop compilation and testing:
+//! 1. Recognizes pure `crates.io` `egui 0.36` / `eframe 0.36` desktop manifests
+//!    (`is_egui_native_ui_manifest`) and admits them for full native `cargo clippy` +
+//!    `cargo test` (`egui_kittest` headless click tests) inside `< 4 GiB` containers
+//!    (`FULL_NATIVE_EGUI_MIN_TOTAL_MIB = 3072.0`), eliminating skipped-GUI false greens.
+//! 2. Preserves the `6,144 MiB` guard strictly for legacy Zed `gpui` Git-monorepo manifests.
+//! 3. Resolves workspace-inherited Rust editions (`detect_manifest_rust_edition`) and sweeps
+//!    disposable `tmpfs` / `.crate` tarball caches mid-suite so peak RAM stays under `4 GiB`.
 
 use std::env;
 use std::ffi::OsString;
@@ -18,6 +18,11 @@ use std::process::{Command, Stdio};
 
 pub const FULL_NATIVE_GUI_MIN_TOTAL_MIB: f64 = 6144.0;
 pub const FULL_NATIVE_GUI_MIN_AVAIL_MIB: f64 = 2600.0;
+
+/// Lean `crates.io` `egui 0.36` / `eframe 0.36` desktop shells compile cleanly inside `< 4 GiB`
+/// cloud containers with `CARGO_BUILD_JOBS=1` (`~1.1-1.9 GiB` peak RSS, zero Zed Git fetch).
+pub const FULL_NATIVE_EGUI_MIN_TOTAL_MIB: f64 = 3072.0;
+pub const FULL_NATIVE_EGUI_MIN_AVAIL_MIB: f64 = 1250.0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ContainerMemoryTelemetry {
@@ -147,6 +152,18 @@ pub fn is_heavy_git_ui_manifest(repo_root: &Path, manifest_rel: &str) -> bool {
     false
 }
 
+/// Returns `true` when `manifest_rel` is a lean `crates.io` `egui` / `eframe` desktop manifest
+/// with zero Zed `gpui` Git-monorepo dependencies.
+pub fn is_egui_native_ui_manifest(repo_root: &Path, manifest_rel: &str) -> bool {
+    if is_heavy_git_ui_manifest(repo_root, manifest_rel) || is_tauri_shell_manifest(manifest_rel) {
+        return false;
+    }
+    let Ok(raw) = fs::read_to_string(repo_root.join(manifest_rel)) else {
+        return false;
+    };
+    (raw.contains("egui") || raw.contains("eframe")) && !raw.contains("zed-industries/zed")
+}
+
 /// Returns `true` when `manifest_rel` is the Tauri desktop/mobile shell manifest.
 pub fn is_tauri_shell_manifest(manifest_rel: &str) -> bool {
     manifest_rel.starts_with("src-tauri/") || manifest_rel.contains("tauri")
@@ -171,6 +188,31 @@ pub fn manifest_has_optional_tauri_clutch(repo_root: &Path, manifest_rel: &str) 
 
 /// Returns `true` on macOS/Windows or on Linux when real native `webkit2gtk-4.1` and `gtk+-3.0`
 /// development headers are installed (ignoring broken `/tmp/sysroot` shims).
+/// Checks whether an `egui` desktop manifest declares the optional `os-audio-dialogs` clutch
+/// so bare Linux cloud sandboxes lacking `pkg-config`/`libasound2-dev` still compile and run
+/// 100% of `egui 0.36`, `eframe 0.36`, and `egui_kittest 0.36` tests natively via `--no-default-features`.
+pub fn manifest_has_optional_os_audio_clutch(repo_root: &Path, manifest_rel: &str) -> bool {
+    let Ok(raw) = fs::read_to_string(repo_root.join(manifest_rel)) else {
+        return false;
+    };
+    raw.contains("os-audio-dialogs")
+}
+
+/// Returns `true` on macOS/Windows or on Linux when `pkg-config --exists alsa` succeeds.
+pub fn host_has_native_alsa_dev() -> bool {
+    if !cfg!(target_os = "linux") {
+        return true;
+    }
+    Command::new("pkg-config")
+        .args(["--exists", "alsa"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .map(|s| s.success())
+        .unwrap_or(false)
+}
+
 pub fn host_has_native_webkit2gtk_dev() -> bool {
     if !cfg!(target_os = "linux") {
         return true;
@@ -206,6 +248,23 @@ pub fn plan_manifest_admission(
     }
     if require_full_native {
         return ManifestAdmissionPlan::FullNativeGuiShell;
+    }
+
+    if is_egui_native_ui_manifest(repo_root, manifest_rel) {
+        let egui_ram_ok = mem.total_mib >= FULL_NATIVE_EGUI_MIN_TOTAL_MIB
+            && mem.effective_avail_mib >= FULL_NATIVE_EGUI_MIN_AVAIL_MIB;
+        if egui_ram_ok {
+            return ManifestAdmissionPlan::FullNativeGuiShell;
+        }
+        return ManifestAdmissionPlan::SandboxDeferredDirectRustfmtAndContractOnly {
+            reason: format!(
+                "container RAM {:.0}/{:.0} MiB < {:.0}/{:.0} MiB floor required for native egui 0.36 check+test",
+                mem.effective_avail_mib,
+                mem.total_mib,
+                FULL_NATIVE_EGUI_MIN_AVAIL_MIB,
+                FULL_NATIVE_EGUI_MIN_TOTAL_MIB
+            ),
+        };
     }
 
     let ram_sufficient = mem.total_mib >= FULL_NATIVE_GUI_MIN_TOTAL_MIB
@@ -285,7 +344,7 @@ fn parse_explicit_edition_literal(toml_raw: &str) -> Option<&'static str> {
 
 /// Resolves the true Rust edition (`"2024"`, `"2021"`, or `"2018"`) for `manifest_rel`,
 /// automatically following `edition.workspace = true` back to root `Cargo.toml` so direct
-/// `rustfmt` never applies `2024` import sorting onto a `2021`-edition crate!
+/// `rustfmt` never applies `2024` import sorting onto a `2021`-edition crate.
 pub fn detect_manifest_rust_edition(repo_root: &Path, manifest_rel: &str) -> &'static str {
     if let Ok(raw) = fs::read_to_string(repo_root.join(manifest_rel))
         && let Some(explicit) = parse_explicit_edition_literal(&raw)
@@ -331,7 +390,7 @@ fn collect_rs_recursive(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-/// Orders `manifests` deterministically (`craft-rig` -> core/research -> `src-tauri` -> `gpui` last).
+/// Orders `manifests` deterministically (`craft-rig` -> core/research -> native GUI -> heavy Git last).
 pub fn order_manifests_heavy_git_last(repo_root: &Path, manifests: &[String]) -> Vec<String> {
     let mut tier0 = Vec::new();
     let mut tier1 = Vec::new();
@@ -418,27 +477,45 @@ pub fn build_clippy_invocations_for_manifest(
     manifest_rel: &str,
 ) -> Vec<(String, Vec<String>)> {
     let lint_tail = shared_clippy_lint_tail();
+    let has_lockfile = repo_root
+        .join(manifest_rel)
+        .parent()
+        .is_some_and(|d| d.join("Cargo.lock").is_file())
+        || repo_root.join("Cargo.lock").is_file();
 
     if !is_gui_shell_manifest(manifest_rel) {
-        let mut args = vec![
-            "clippy".to_string(),
-            "--locked".to_string(),
+        let mut args = vec!["clippy".to_string()];
+        if has_lockfile {
+            args.push("--locked".to_string());
+        }
+        args.extend([
             "--manifest-path".to_string(),
             manifest_rel.to_string(),
             "--all-targets".to_string(),
-        ];
+        ]);
         args.extend(lint_tail.iter().map(|s| (*s).to_string()));
         return vec![(format!("clippy-all-targets ({manifest_rel})"), args)];
     }
 
+    let pkg_has_own_lock = repo_root
+        .join(manifest_rel)
+        .parent()
+        .is_some_and(|d| d.join("Cargo.lock").is_file());
+
     let mut invocations = Vec::new();
-    let mut shipping_args = vec![
-        "clippy".to_string(),
-        "--locked".to_string(),
-        "--manifest-path".to_string(),
-        manifest_rel.to_string(),
-        "--no-deps".to_string(),
-    ];
+    let use_no_default_os_audio = is_egui_native_ui_manifest(repo_root, manifest_rel)
+        && manifest_has_optional_os_audio_clutch(repo_root, manifest_rel)
+        && !host_has_native_alsa_dev();
+
+    let mut shipping_args = vec!["clippy".to_string()];
+    if pkg_has_own_lock {
+        shipping_args.push("--locked".to_string());
+    }
+    shipping_args.extend(["--manifest-path".to_string(), manifest_rel.to_string()]);
+    if use_no_default_os_audio {
+        shipping_args.push("--no-default-features".to_string());
+    }
+    shipping_args.push("--no-deps".to_string());
     shipping_args.extend(lint_tail.iter().map(|s| (*s).to_string()));
     invocations.push((
         format!("clippy-shipping-lib-bins ({manifest_rel})"),
@@ -446,19 +523,50 @@ pub fn build_clippy_invocations_for_manifest(
     ));
 
     if manifest_has_any_test_targets(repo_root, manifest_rel) {
-        let mut test_args = vec![
-            "clippy".to_string(),
-            "--locked".to_string(),
-            "--manifest-path".to_string(),
-            manifest_rel.to_string(),
-            "--no-deps".to_string(),
-            "--tests".to_string(),
-        ];
+        let mut test_args = vec!["clippy".to_string()];
+        if pkg_has_own_lock {
+            test_args.push("--locked".to_string());
+        }
+        test_args.extend(["--manifest-path".to_string(), manifest_rel.to_string()]);
+        if use_no_default_os_audio {
+            test_args.push("--no-default-features".to_string());
+        }
+        test_args.extend(["--no-deps".to_string(), "--tests".to_string()]);
         test_args.extend(lint_tail.iter().map(|s| (*s).to_string()));
         invocations.push((format!("clippy-unit-tests ({manifest_rel})"), test_args));
     }
 
     invocations
+}
+
+/// Builds the live headless `egui_kittest` / unit-test execution command for admitted `egui` GUI shells.
+pub fn build_native_gui_test_invocation_for_manifest(
+    repo_root: &Path,
+    manifest_rel: &str,
+) -> Option<(String, Vec<String>)> {
+    if !is_egui_native_ui_manifest(repo_root, manifest_rel)
+        || !manifest_has_any_test_targets(repo_root, manifest_rel)
+    {
+        return None;
+    }
+    let pkg_has_own_lock = repo_root
+        .join(manifest_rel)
+        .parent()
+        .is_some_and(|d| d.join("Cargo.lock").is_file());
+    let mut args = vec!["test".to_string()];
+    if pkg_has_own_lock {
+        args.push("--locked".to_string());
+    }
+    args.extend(["--manifest-path".to_string(), manifest_rel.to_string()]);
+    if manifest_has_optional_os_audio_clutch(repo_root, manifest_rel) && !host_has_native_alsa_dev()
+    {
+        args.push("--no-default-features".to_string());
+    }
+    args.extend(["--".to_string(), "--test-threads=1".to_string()]);
+    Some((
+        format!("egui-kittest-and-unit-tests ({manifest_rel})"),
+        args,
+    ))
 }
 
 pub fn build_headless_clippy_invocations_for_manifest(
@@ -576,7 +684,7 @@ fn resolve_cargo_home() -> Option<PathBuf> {
 }
 
 /// Purges only `$CARGO_HOME/registry/cache` `.crate` tarballs without wiping `gate_target`,
-/// allowing `verify-green` to keep warm `.rmeta` artifacts across sequential manifests!
+/// allowing `verify-green` to keep warm `.rmeta` artifacts across sequential manifests.
 pub fn prune_registry_tarballs_only() -> bool {
     if let Some(cargo_home) = resolve_cargo_home() {
         let reg_cache = cargo_home.join("registry").join("cache");

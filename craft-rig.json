@@ -1,7 +1,7 @@
 {
   "project_name": "vectracraft-vx",
   "discipline_profile_id": "storytold-pure-rust-artcraft",
-  "discipline_philosophy": "100% safe cross-platform Rust (#![forbid(unsafe_code)]), zero Python, storytold/craft-libs spine + 3-pane ArtCraft GPUI shell, VCSAL-1.0 creator-free VectraCraft + Polar downstream VectraCraft VX commercial SDK & pure-physics Spleeter-topology layer-attribution socket, and protected human ear sign-off.",
+  "discipline_philosophy": "100% safe cross-platform Rust (#![forbid(unsafe_code)]), zero Python, storytold/craft-libs spine + 3-pane ArtCraft egui 0.36 & VX Luxury shell (apps/vectracraft-native), VCSAL-1.0 creator-free VectraCraft + Polar downstream VectraCraft VX commercial SDK & pure-physics Spleeter-topology layer-attribution socket, and protected human ear sign-off.",
   "forbidden_file_suffixes": [
     ".py",
     ".ipynb",
@@ -19,7 +19,7 @@
     "Cargo.toml",
     "research/vectracraft-causal-lab/Cargo.toml",
     "src-tauri/Cargo.toml",
-    "apps/vectracraft-gpui/Cargo.toml"
+    "apps/vectracraft-native/Cargo.toml"
   ],
   "required_node_verifiers": [
     "scripts/verify-research-docs.mjs",
@@ -42,7 +42,7 @@
     "crates/vx-universal-capture",
     "crates/vx-universal-driver",
     "vectracraft-mono",
-    "apps/vectracraft-gpui",
+    "apps/vectracraft-native",
     "src-tauri",
     "research/vectracraft-causal-lab"
   ],
@@ -61,7 +61,19 @@
     "crates/vx-universal-driver/ -> gpui::",
     "crates/vx-universal-capture/ -> gpui::",
     "crates/vx-recorder/ -> gpui::",
-    "crates/vx-system-spine/ -> gpui::"
+    "crates/vx-system-spine/ -> gpui::",
+    "crates/vc-codec/ -> egui::",
+    "crates/vc-core/ -> egui::",
+    "crates/vc-reperform/ -> egui::",
+    "crates/vc-instruments/ -> egui::",
+    "crates/vx-workstation-spine/ -> egui::",
+    "crates/vx-stage-sync/ -> egui::",
+    "crates/vx-stage-player/ -> egui::",
+    "crates/vx-voice-oem/ -> egui::",
+    "crates/vx-universal-driver/ -> egui::",
+    "crates/vx-universal-capture/ -> egui::",
+    "crates/vx-recorder/ -> egui::",
+    "crates/vx-system-spine/ -> egui::"
   ],
   "human_sensory_gates": [
     "v18_human_listening"
@@ -69,11 +81,11 @@
   "scan_roots": [
     "crates",
     "vectracraft-mono",
-    "apps/vectracraft-gpui",
+    "apps/vectracraft-native",
     "src-tauri",
     "research/vectracraft-causal-lab"
   ],
-  "ui_src_dir": "apps/vectracraft-gpui/src",
+  "ui_src_dir": "apps/vectracraft-native/src",
   "sdk_public_prefixes": [
     "crates/vc-codec/",
     "vectracraft-mono/src/lib.rs"
@@ -107,22 +119,12 @@
   "soft_warn_lines": 1200,
   "hard_ceiling_lines": 1800,
   "grandfathered_line_budgets": {
-    "apps/vectracraft-gpui/src/app.rs": 1380,
-    "apps/vectracraft-gpui/src/app_tests.rs": 1280,
-    "apps/vectracraft-gpui/src/audio_canvas.rs": 1440,
-    "apps/vectracraft-gpui/src/inspector.rs": 1440,
-    "apps/vectracraft-gpui/src/inspector_pro_spokes.rs": 1445,
-    "crates/vc-codec/src/containers.rs": 1280,
-    "crates/vc-codec/src/sampler_bridge.rs": 1245,
     "crates/vc-codec/src/wave_image_mount.rs": 1410,
     "crates/vc-instruments/src/acoustics_physics.rs": 1425,
     "crates/vc-qa/src/source_qualification/campaign.rs": 1434,
     "crates/vc-qa/src/source_qualification/scorer.rs": 1468,
-    "crates/vc-qa/src/vector_audit.rs": 1265,
     "crates/vc-reperform/src/equal_depth_canvas.rs": 1425,
-    "crates/vc-reperform/src/four_layer_triangulation.rs": 1300,
     "research/vectracraft-causal-lab/src/equal_depth_canvas.rs": 1425,
-    "research/vectracraft-causal-lab/tests/healer_coupler_passivity_soak.rs": 1270,
     "research/vectracraft-causal-lab/tests/rosetta_204_multirate_stress.rs": 1420,
     "src-tauri/src/lib.rs": 1440,
     "src-tauri/src/tauri_render_and_export_commands.rs": 1365,
@@ -130,11 +132,8 @@
     "vectracraft-mono/src/capture.rs": 1460,
     "vectracraft-mono/src/pipeline.rs": 1445,
     "vectracraft-mono/src/plugin_host.rs": 1460,
-    "vectracraft-mono/src/qa.rs": 1260,
     "vectracraft-mono/src/reperform/pitched_analyzer.rs": 1450,
-    "vectracraft-mono/src/session_ledger.rs": 1475,
-    "vectracraft-mono/src/update_manager.rs": 1260,
-    "vectracraft-mono/tests/acoustic_fundamental_regressions.rs": 1340
+    "vectracraft-mono/src/session_ledger.rs": 1475
   },
   "enforced_doorknobs": [
     "load_settings(",

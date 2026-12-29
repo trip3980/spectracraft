@@ -1,17 +1,9 @@
 #![forbid(unsafe_code)]
-//! Model-Agnostic On-Demand Clipboard Walk & Calm One-Aisle Shopkeeper Upkeep Planner (`v0.8`).
+//! Model-Agnostic On-Demand Clipboard Walk & Multi-File Rotating Shopkeeper Planner (`v0.9`).
 //!
-//! Provides two task-bounded, model-agnostic mechanisms:
-//! 1. **On-Demand Clipboard Walk (`ClipboardWalkState`)**: slices workspace `.rs` files into
-//!    deterministic `400-line` rooms and maintains a persistent rolling cursor in
-//!    `craft-rig/CLIPBOARD_WALK.json` (`default = 8 rooms` / `<= 3,200 lines` per shift) so a
-//!    creator can re-open a fresh full-codebase ticket inspection at any time—even when all
-//!    `FLEET_BATON.json` room hashes match—without overwhelming smaller context windows.
-//! 2. **Calm Shopkeeper Upkeep (`ShopkeeperShiftPlan`)**: caps off-peak maintenance to **at most
-//!    one** oversized file and **strictly one** `200..=400`-line leaf-spoke extraction per shift
-//!    (plus `<= 3` `TIER_1` Easy cards and `<= 5` reachability-proven dead helpers), preventing
-//!    multi-chunk shattering panics on multi-thousand-line files and leaving `TIER_2`/`TIER_3`
-//!    core algorithmic cards untouched on `docs/FLEET_BATON.json`.
+//! Upgrades `v0.8` by distinguishing tracked `grandfathered_line_budgets` entries from untracked
+//! `> 1,200`-line source/test files (preventing impossible JSON-key instructions on integration
+//! test files) and rotating past recently peeled files across continuous 1-hour shifts.
 
 use crate::config_and_json::{
     extract_json_bool, extract_json_string, extract_json_string_array, extract_json_usize,
@@ -26,6 +18,7 @@ pub const DEFAULT_CLIPBOARD_ROOMS_PER_BITE: usize = 8;
 pub const SHOPKEEPER_PEEL_MIN_LINES: usize = 200;
 pub const SHOPKEEPER_PEEL_MAX_LINES: usize = 400;
 pub const SHOPKEEPER_MAX_FILES_PER_SHIFT: usize = 1;
+pub const SHOPKEEPER_CONTINUOUS_HOUR_FILE_CAP: usize = 3;
 pub const SHOPKEEPER_MAX_EASY_CARDS_PER_SHIFT: usize = 3;
 pub const SHOPKEEPER_MAX_TIDY_ITEMS_PER_SHIFT: usize = 5;
 
@@ -252,6 +245,36 @@ pub struct SingleChunkPeelAssignment {
     pub recommended_new_budget_ceiling: usize,
 }
 
+impl SingleChunkPeelAssignment {
+    /// Produces truthful budget instructions distinguishing keys present in `grandfathered_line_budgets`
+    /// from untracked `> 1,200`-line test or source modules.
+    pub fn budget_ratchet_guidance(&self, tracked_in_budgets: bool, soft_warn: usize) -> String {
+        if tracked_in_budgets {
+            if self.recommended_new_budget_ceiling <= soft_warn {
+                format!(
+                    "Remove `{}` from `grandfathered_line_budgets` in `craft-rig.json` once `<= {soft_warn}` lines (or run `craft-rig ratchet-budget --file {}`).",
+                    self.target_file, self.target_file
+                )
+            } else {
+                format!(
+                    "Lower `grandfathered_line_budgets[\"{}\"]` to `<= {}` in `craft-rig.json` (or run `craft-rig ratchet-budget --file {}`).",
+                    self.target_file, self.recommended_new_budget_ceiling, self.target_file
+                )
+            }
+        } else {
+            format!(
+                "`{}` is not listed in `grandfathered_line_budgets`; peel `{}`..=`{}` lines so `{}` drops below `<= {}` lines toward the `{soft_warn}L` soft ceiling, then run `craft-rig ratchet-budget --file {}` to record progress in the rotation queue.",
+                self.target_file,
+                self.peel_lines_min,
+                self.peel_lines_max,
+                self.target_file,
+                self.recommended_new_budget_ceiling,
+                self.target_file
+            )
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ShopkeeperShiftPlan {
     pub max_files_to_split_this_shift: usize,
@@ -269,10 +292,11 @@ impl ShopkeeperShiftPlan {
     pub fn short_scoreboard_summary(&self) -> String {
         match &self.single_chunk_peel {
             Some(peel) => format!(
-                "1-spoke peel on {} ({}L -> <= {}L) | Easy<={} | Tidy<={}",
+                "1-spoke peel on {} ({}L -> <= {}L) | >1200L_backlog={} | Easy<={} | Tidy<={}",
                 peel.target_file,
                 peel.current_lines,
                 peel.recommended_new_budget_ceiling,
+                self.total_monoliths_in_backlog,
                 self.easy_cards_this_shift_cap,
                 self.dead_helpers_this_shift_cap
             ),
@@ -284,12 +308,7 @@ impl ShopkeeperShiftPlan {
     }
 }
 
-/// Computes a calm, strictly bounded *One Aisle Per Shift* Shopkeeper Upkeep assignment:
-/// - Picks **at most 1** oversized file (preferring the largest file in `grandfathered_split_backlog`,
-///   or any file exceeding `soft_warn_lines`) and caps extraction to **one `200..=400`-line leaf spoke**
-///   with a monotonic budget ratchet so no model ever tries to shatter a 10,000-line file in one turn!
-/// - Caps `TIER_1` Easy fixes to `<= 3` and dead-helper sweeps to `<= 5`, parking all `TIER_2` Medium
-///   and `TIER_3` Hard cards untouched.
+/// Backward-compatible `v0.8` entry point delegating to `plan_shopkeeper_upkeep_shift_v09`.
 pub fn plan_shopkeeper_upkeep_shift(
     grandfathered_backlog: &[(String, usize, usize)],
     all_line_counts: &BTreeMap<String, usize>,
@@ -299,17 +318,60 @@ pub fn plan_shopkeeper_upkeep_shift(
     open_hard: usize,
     dead_candidates_count: usize,
 ) -> ShopkeeperShiftPlan {
+    plan_shopkeeper_upkeep_shift_v09(
+        grandfathered_backlog,
+        all_line_counts,
+        soft_warn_lines,
+        open_easy,
+        open_medium,
+        open_hard,
+        dead_candidates_count,
+        &[],
+    )
+}
+
+/// `v0.9` rotation-aware Shopkeeper planner counting ALL `> soft_warn_lines` files in the
+/// total backlog and rotating past `recently_peeled_files` so shifts never stall on a single file.
+#[allow(clippy::too_many_arguments)]
+pub fn plan_shopkeeper_upkeep_shift_v09(
+    grandfathered_backlog: &[(String, usize, usize)],
+    all_line_counts: &BTreeMap<String, usize>,
+    soft_warn_lines: usize,
+    open_easy: usize,
+    open_medium: usize,
+    open_hard: usize,
+    dead_candidates_count: usize,
+    recently_peeled_files: &[String],
+) -> ShopkeeperShiftPlan {
+    let floor = soft_warn_lines.max(CLIPBOARD_ROOM_LINES);
+    let total_over_soft_warn = all_line_counts
+        .values()
+        .filter(|&&lines| lines > floor)
+        .count()
+        .max(grandfathered_backlog.len());
+
     let chosen_monolith: Option<(String, usize, usize)> = if !grandfathered_backlog.is_empty() {
         grandfathered_backlog
             .iter()
+            .filter(|(p, _, _)| !recently_peeled_files.contains(p))
             .max_by(|a, b| a.1.cmp(&b.1).then_with(|| b.0.cmp(&a.0)))
+            .or_else(|| {
+                grandfathered_backlog
+                    .iter()
+                    .max_by(|a, b| a.1.cmp(&b.1).then_with(|| b.0.cmp(&a.0)))
+            })
             .cloned()
     } else {
-        let floor = soft_warn_lines.max(CLIPBOARD_ROOM_LINES);
-        all_line_counts
+        let pick_unpeeled = all_line_counts
             .iter()
-            .filter(|(_, lines)| **lines > floor + SHOPKEEPER_PEEL_MIN_LINES)
-            .max_by(|a, b| a.1.cmp(b.1).then_with(|| b.0.cmp(a.0)))
+            .filter(|(path, lines)| **lines > floor && !recently_peeled_files.contains(*path))
+            .max_by(|a, b| a.1.cmp(b.1).then_with(|| b.0.cmp(a.0)));
+        let fallback_any = all_line_counts
+            .iter()
+            .filter(|(_, lines)| **lines > floor)
+            .max_by(|a, b| a.1.cmp(b.1).then_with(|| b.0.cmp(a.0)));
+        pick_unpeeled
+            .or(fallback_any)
             .map(|(path, lines)| (path.clone(), *lines, *lines))
     };
 
@@ -338,7 +400,7 @@ pub fn plan_shopkeeper_upkeep_shift(
     ShopkeeperShiftPlan {
         max_files_to_split_this_shift: SHOPKEEPER_MAX_FILES_PER_SHIFT,
         single_chunk_peel,
-        total_monoliths_in_backlog: grandfathered_backlog.len(),
+        total_monoliths_in_backlog: grandfathered_backlog.len().max(total_over_soft_warn),
         easy_cards_available: open_easy,
         easy_cards_this_shift_cap: open_easy.min(SHOPKEEPER_MAX_EASY_CARDS_PER_SHIFT),
         dead_helpers_available: dead_candidates_count,
