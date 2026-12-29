@@ -415,7 +415,7 @@ fn rerecord_single_soft_channel_unit_scale(
         fft_radix2_eq(&mut re, &mut im, true);
         let origin = (h as isize - 3) * (EQ_HOP_LEN as isize);
         let k0 = (-origin).max(0) as usize;
-        let k1 = ((total as isize - origin) as usize).min(EQ_WIN_LEN);
+        let k1 = ((total as isize - origin).max(0) as usize).min(EQ_WIN_LEN);
         for k in k0..k1 {
             let dst = (origin + (k as isize)) as usize;
             out[dst] += 0.5 * re[k] * win[k];

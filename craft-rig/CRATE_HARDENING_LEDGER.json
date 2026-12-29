@@ -6,7 +6,7 @@
     "crates/vc-core": "ad85e496d6dff075eae8cc9a19ec48a752dc839a8d2118de08109f80fbf8f242",
     "crates/vc-instruments": "8fef74743b9ca471619abb6cdfcc58af140d9b9cedb69cb559fec2544d5ec14b",
     "crates/vc-qa": "7bae4b5e5756c2d95d34fdcfa9c217f9b838b7646940a53784bf7a717aa2ad9b",
-    "crates/vc-reperform": "3726e1d1b6a3296e2ca0d63ae6ceddba158868e7ab4eed4abbedc035df8bdd38",
+    "crates/vc-reperform": "0017825916254c1e55992194a85225578c1e51bbba6072fedc6254d56b84e7d6",
     "crates/vx-recorder": "d34150085f61fb1e76073b4a8e0a7a0112feb69f004c78feb8e21f8c08e7b8eb",
     "crates/vx-stage-player": "c7c2a0cc430f7508ae6183fe1ccf8f382c0818d045fad336c97a7e8823f9500b",
     "crates/vx-stage-sync": "36c4188fedbc1df7655dec5c2cd95a87f6c7b13a818e5509456afce056faa846",
@@ -15,8 +15,8 @@
     "crates/vx-universal-driver": "3a1ea9011bc8a9ff31121663ab2100445247f08a4ea08ef804c9bedb019057fd",
     "crates/vx-voice-oem": "c4f9f0f8d6c82807f78965319c71f861f3798454ee49e22d93bc6dfd9c0d56ee",
     "crates/vx-workstation-spine": "72a2b0f16383d5a5d0fb826f3aacbf0c63b42d4f460ed228438f6bc6ae8dbc17",
-    "research/vectracraft-causal-lab": "5d0c51e31b4328b9b9d5480f7268c13dd1b4f1628aad4d5d3428bc52fb041d19",
+    "research/vectracraft-causal-lab": "b967a918fbb2405462f3908504dc13f3f8ed0cdfdef58d4990f28477fc1885f9",
     "src-tauri": "222c36acea178e90dc6100a70c7e35646b423763a44e4a0bdb9ea4d6f754a6cf",
-    "vectracraft-mono": "9d48956a6f91b3d2c2710bdd7e2480cc8323e5dc6a90b8dad49c0ac71d1a1cdf"
+    "vectracraft-mono": "462be186ba4acba0ce27e744fb968ceaa8f18f36439ed5aed2e39bee33983169"
   }
 }

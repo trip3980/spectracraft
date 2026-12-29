@@ -1,0 +1,40 @@
+{
+  "ticket_seq": 415,
+  "nonce": "8f18ecc721c77147",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vc-reperform/src/equal_depth_canvas.rs",
+      "file_sha256": "014242b50e20d5217daa3e042db3167a1718610ea235d7ad88ff33ce91cdd943",
+      "block_index": 1,
+      "verified_anchors": [
+        "detect_true_quantization_bits(&ac_channels[0], wav.bits_per_sample, raw_peak);",
+        "let mut is_transient_hop = vec![false; num_hops];"
+      ],
+      "audit_note": "Verified vc-reperform equal_depth_canvas.rs block 1 empty channel guard against adversarial channel counts, DC removal, and transient-preserving Bezier canvas solver.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/equal_depth_canvas.rs",
+      "file_sha256": "014242b50e20d5217daa3e042db3167a1718610ea235d7ad88ff33ce91cdd943",
+      "block_index": 1,
+      "verified_anchors": [
+        "let raw_lufs_active = measure_active_k_loudness_lufs(&ac_channels, playable_onset_frame, sr);",
+        "let mut is_transient_hop = vec![false; num_hops];"
+      ],
+      "audit_note": "Verified causal-lab twin equal_depth_canvas.rs block 1 byte-identical parity with vc-reperform across adversarial channel-count hardening and Equal-Depth studio canvas solver.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/four_layer_triangulation.rs",
+      "file_sha256": "38ccd1d7b87bdfc8eb0cf64261429ac9b9b3054c5953e6bb9c38b92a93f4a3a9",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn solve_four_layer_triangulation(",
+        "let mut raw_hole_gain = vec![1.0_f64; nf];"
+      ],
+      "audit_note": "Verified causal-lab twin four_layer_triangulation.rs block 1 byte-identical parity with vc-reperform across spectral band energy integration and finite body warmth boost.",
+      "findings": []
+    }
+  ]
+}

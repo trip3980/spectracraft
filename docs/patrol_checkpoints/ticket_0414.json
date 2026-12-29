@@ -1,0 +1,357 @@
+{
+  "ticket_seq": 414,
+  "nonce": "slot3_5peels_twin_sync_0414",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vc-reperform/src/equal_depth_canvas.rs",
+      "file_sha256": "014242b50e20d5217daa3e042db3167a1718610ea235d7ad88ff33ce91cdd943",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn fft_radix2_eq(",
+        "pub fn measure_active_k_loudness_lufs("
+      ],
+      "audit_note": "Verified vc-reperform equal_depth_canvas.rs block 0 equal_depth_wav_io re-export, radix-2 FFT subnormal flush, and K-weighted LUFS measurement with zero panics.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-reperform/src/equal_depth_canvas.rs",
+      "file_sha256": "014242b50e20d5217daa3e042db3167a1718610ea235d7ad88ff33ce91cdd943",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn rerecord_to_equal_depth_studio_canvas(",
+        "let mut is_transient_hop = vec![false; num_hops];"
+      ],
+      "audit_note": "Verified vc-reperform equal_depth_canvas.rs block 1 empty channel guard against adversarial channel counts, DC removal, and transient-preserving Bezier canvas solver.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-reperform/src/equal_depth_canvas.rs",
+      "file_sha256": "014242b50e20d5217daa3e042db3167a1718610ea235d7ad88ff33ce91cdd943",
+      "block_index": 2,
+      "verified_anchors": [
+        "pub fn apply_dynamic_velocity_blend(",
+        "mod equal_depth_archival_splicer;"
+      ],
+      "audit_note": "Verified vc-reperform equal_depth_canvas.rs block 2 dynamic velocity blend envelope, soft-knee headroom ceiling, and archival splicer submodule wiring below 1200 lines.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-reperform/src/equal_depth_wav_io.rs",
+      "file_sha256": "0b38f16a98216afc6af3f34f2942f21ef92abfd08a3c7697ccd7ea3e7acd74e0",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn decode_universal_wav_bytes(",
+        "pub fn build_locked_two_take_ab_wav_24bit("
+      ],
+      "audit_note": "Verified vc-reperform equal_depth_wav_io.rs leaf spoke regular-file metadata check, 256 MiB take cap, 24-bit TPDF dithered WAV encoder, and locked two-take A/B builder.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-reperform/src/four_layer_triangulation_tests.rs",
+      "file_sha256": "7c69c8eb488073044a4e081afcdb080be8a9ddbb2034ca413a31e1d5814bd361",
+      "block_index": 0,
+      "verified_anchors": [
+        "fn peer_reviewed_five_dsp_theorems_hold()",
+        "fn adversarial_four_layer_triangulation_handles_nan_inf_and_unbounded_sr()"
+      ],
+      "audit_note": "Verified vc-reperform four_layer_triangulation_tests.rs leaf test spoke covering five DSP theorem proofs, classical guitar phrase triangulation, and NaN/Inf/SR hardening.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-reperform/src/four_layer_triangulation.rs",
+      "file_sha256": "38ccd1d7b87bdfc8eb0cf64261429ac9b9b3054c5953e6bb9c38b92a93f4a3a9",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn pack_sub_haas_polyphonic_frame(",
+        "pub fn find_bounded_sine_mainlobes("
+      ],
+      "audit_note": "Verified vc-reperform four_layer_triangulation.rs block 0 sub-Haas polyphonic frame packer, VCS1 sub-Haas master encoder, and bounded sine mainlobe detector.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-reperform/src/four_layer_triangulation.rs",
+      "file_sha256": "38ccd1d7b87bdfc8eb0cf64261429ac9b9b3054c5953e6bb9c38b92a93f4a3a9",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn solve_four_layer_triangulation(",
+        "let mut raw_hole_gain = vec![1.0_f64; nf];"
+      ],
+      "audit_note": "Verified vc-reperform four_layer_triangulation.rs block 1 four-layer spectral triangulation solver, finite body warmth boost clamp, and bounded hole-gain vector.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-reperform/src/four_layer_triangulation.rs",
+      "file_sha256": "38ccd1d7b87bdfc8eb0cf64261429ac9b9b3054c5953e6bb9c38b92a93f4a3a9",
+      "block_index": 2,
+      "verified_anchors": [
+        "pub fn solve_four_layer_triangulation_auto(",
+        "let over_edit_audit = audit_working_take_over_edit("
+      ],
+      "audit_note": "Verified vc-reperform four_layer_triangulation.rs block 2 auto-triangulation entrypoint, over-edit audit feedback coupling, and clean test spoke separation below 1200 lines.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-reperform/src/soft_track_rerecorder.rs",
+      "file_sha256": "61c9b1c6c6352a056bd92fb7694877e9764a47d2b9eb16dc93140d82d528311a",
+      "block_index": 0,
+      "verified_anchors": [
+        "fn estimate_dominant_f0_post_onset(",
+        "fn rerecord_single_soft_channel_unit_scale("
+      ],
+      "audit_note": "Verified vc-reperform soft_track_rerecorder.rs block 0 dominant post-onset F0 estimator, finite sample sanitization, and unit-scale single-channel soft rerecorder.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-reperform/src/soft_track_rerecorder.rs",
+      "file_sha256": "61c9b1c6c6352a056bd92fb7694877e9764a47d2b9eb16dc93140d82d528311a",
+      "block_index": 1,
+      "verified_anchors": [
+        "let k1 = ((total as isize - origin).max(0) as usize).min(EQ_WIN_LEN);",
+        "pub fn rerecord_soft_track_to_24bit_headroom("
+      ],
+      "audit_note": "Verified vc-reperform soft_track_rerecorder.rs block 1 bounded window slice bounds, harmonic spectral tilt audit, and 24-bit headroom soft-track rerecord pipeline.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-reperform/src/soft_track_rerecorder.rs",
+      "file_sha256": "61c9b1c6c6352a056bd92fb7694877e9764a47d2b9eb16dc93140d82d528311a",
+      "block_index": 2,
+      "verified_anchors": [
+        "assert!(res.diagnostics.harmonic_tilt_deviation_db.is_finite());"
+      ],
+      "audit_note": "Verified vc-reperform soft_track_rerecorder.rs block 2 closing adversarial unit test assertion confirming finite harmonic tilt deviation under extreme sample inputs.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/equal_depth_canvas.rs",
+      "file_sha256": "014242b50e20d5217daa3e042db3167a1718610ea235d7ad88ff33ce91cdd943",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn fft_radix2_eq(",
+        "pub fn detect_true_quantization_bits("
+      ],
+      "audit_note": "Verified causal-lab twin equal_depth_canvas.rs block 0 byte-identical parity with vc-reperform across radix-2 FFT, quantization bit detector, and LUFS loudness meter.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/equal_depth_canvas.rs",
+      "file_sha256": "014242b50e20d5217daa3e042db3167a1718610ea235d7ad88ff33ce91cdd943",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn rerecord_to_equal_depth_studio_canvas(",
+        "let upper_band_min_bin ="
+      ],
+      "audit_note": "Verified causal-lab twin equal_depth_canvas.rs block 1 byte-identical parity with vc-reperform across adversarial channel-count hardening and Equal-Depth studio canvas solver.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/equal_depth_canvas.rs",
+      "file_sha256": "014242b50e20d5217daa3e042db3167a1718610ea235d7ad88ff33ce91cdd943",
+      "block_index": 2,
+      "verified_anchors": [
+        "pub fn apply_dynamic_velocity_blend(",
+        "pub use equal_depth_archival_splicer::*;"
+      ],
+      "audit_note": "Verified causal-lab twin equal_depth_canvas.rs block 2 byte-identical parity with vc-reperform across dynamic velocity blend and archival splicer re-export below 1200 lines.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/equal_depth_wav_io.rs",
+      "file_sha256": "0b38f16a98216afc6af3f34f2942f21ef92abfd08a3c7697ccd7ea3e7acd74e0",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn read_universal_wav(",
+        "pub fn encode_stereo_24bit_tpdf_wav_bytes("
+      ],
+      "audit_note": "Verified causal-lab twin equal_depth_wav_io.rs leaf spoke byte-identical parity with vc-reperform across 256 MiB bounded WAV reader and 24-bit TPDF stereo WAV encoder.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/four_layer_triangulation_tests.rs",
+      "file_sha256": "7c69c8eb488073044a4e081afcdb080be8a9ddbb2034ca413a31e1d5814bd361",
+      "block_index": 0,
+      "verified_anchors": [
+        "fn build_classical_guitar_phrase(",
+        "fn damaged_classical_guitar_four_layer_triangulation_meets_all_four_targets()"
+      ],
+      "audit_note": "Verified causal-lab twin four_layer_triangulation_tests.rs leaf test spoke byte-identical parity with vc-reperform across classical guitar triangulation and theorem checks.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/four_layer_triangulation_theorems.rs",
+      "file_sha256": "d1c0d4057008a2f6b114fd47317c744b9e44fed61eae6bc716af5fc39dae5ac0",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn degrade_into_ai_split_stem_fixture(",
+        "pub fn verify_schroter_multiframe_complex_vs_1tap_real()"
+      ],
+      "audit_note": "Verified causal-lab twin four_layer_triangulation_theorems.rs byte-identical parity with vc-reperform across AI split-stem degradation fixture and Schroter multiframe proof.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/four_layer_triangulation.rs",
+      "file_sha256": "38ccd1d7b87bdfc8eb0cf64261429ac9b9b3054c5953e6bb9c38b92a93f4a3a9",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn encode_vcs1_sub_haas_master(",
+        "fn percentile_sorted("
+      ],
+      "audit_note": "Verified causal-lab twin four_layer_triangulation.rs block 0 byte-identical parity with vc-reperform across sub-Haas VCS1 master encoder and sorted percentile helper.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/four_layer_triangulation.rs",
+      "file_sha256": "38ccd1d7b87bdfc8eb0cf64261429ac9b9b3054c5953e6bb9c38b92a93f4a3a9",
+      "block_index": 1,
+      "verified_anchors": [
+        "fn measure_band_energy(",
+        "let body_warmth_boost = if raw_boost.is_finite()"
+      ],
+      "audit_note": "Verified causal-lab twin four_layer_triangulation.rs block 1 byte-identical parity with vc-reperform across spectral band energy integration and finite body warmth boost.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/four_layer_triangulation.rs",
+      "file_sha256": "38ccd1d7b87bdfc8eb0cf64261429ac9b9b3054c5953e6bb9c38b92a93f4a3a9",
+      "block_index": 2,
+      "verified_anchors": [
+        "let mut solved_specs = boosted_specs.clone();",
+        "pub fn solve_four_layer_triangulation_auto("
+      ],
+      "audit_note": "Verified causal-lab twin four_layer_triangulation.rs block 2 byte-identical parity with vc-reperform across solved spectra synthesis and auto-triangulation below 1200 lines.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/ingest_router.rs",
+      "file_sha256": "179881f724c005ee049357d2a49b25afca8a464a081d1802468f4011f04746fd",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn detect_stationary_mains_hum_hz(",
+        "pub fn route_incoming_audio_asset("
+      ],
+      "audit_note": "Verified causal-lab twin ingest_router.rs block 0 byte-identical parity with vc-reperform across stationary mains hum detector and incoming audio asset triage router.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/ingest_router.rs",
+      "file_sha256": "179881f724c005ee049357d2a49b25afca8a464a081d1802468f4011f04746fd",
+      "block_index": 1,
+      "verified_anchors": [
+        "fn router_dispatches_forensic_heal_equal_depth_and_zero_copy_modes_accurately()",
+        "fn adversarial_ingest_router_clamps_unbounded_sr_for_dropout_detection()"
+      ],
+      "audit_note": "Verified causal-lab twin ingest_router.rs block 1 byte-identical parity with vc-reperform across forensic heal, equal-depth, zero-copy dispatch, and sample-rate clamp tests.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/rosetta_swatches_bank_and_tiers.rs",
+      "file_sha256": "a05b94bd73fc782c4cdfe192b3a97d6e561d4baafad1e5525dbaf956d19c6a63",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn read_any_wav_file(",
+        "pub fn unpack_rosetta_swatch_bank("
+      ],
+      "audit_note": "Verified causal-lab twin rosetta_swatches_bank_and_tiers.rs block 0 byte-identical parity with vc-reperform across bounded WAV reader and RSB1 swatch bank unpacker.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/rosetta_swatches_bank_and_tiers.rs",
+      "file_sha256": "a05b94bd73fc782c4cdfe192b3a97d6e561d4baafad1e5525dbaf956d19c6a63",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn audit_working_take_over_edit(",
+        "pub fn synthesize_physical_swatch_specimen("
+      ],
+      "audit_note": "Verified causal-lab twin rosetta_swatches_bank_and_tiers.rs block 1 byte-identical parity with vc-reperform across working-take over-edit auditor and specimen synthesizer.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/rosetta_swatches_bank_and_tiers.rs",
+      "file_sha256": "a05b94bd73fc782c4cdfe192b3a97d6e561d4baafad1e5525dbaf956d19c6a63",
+      "block_index": 2,
+      "verified_anchors": [
+        "fn sonic_signature_68_byte_wire_and_rsb1_roundtrip()",
+        "fn adversarial_rosetta_swatches_rejects_nan_overflow_and_unbounded_sr()"
+      ],
+      "audit_note": "Verified causal-lab twin rosetta_swatches_bank_and_tiers.rs block 2 byte-identical parity with vc-reperform across 68-byte RSB1 roundtrip and NaN/overflow hardening tests.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/rosetta_swatches_signature.rs",
+      "file_sha256": "32481476f1b676c35cda41ad63dd9b3349a927c7608a44d849fde186cba67e0f",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn extract_sonic_signature(",
+        "pub fn detect_octave_shift_semitones("
+      ],
+      "audit_note": "Verified causal-lab twin rosetta_swatches_signature.rs leaf spoke byte-identical parity with vc-reperform across sonic signature extractor and octave-shift detector.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/rosetta_swatches.rs",
+      "file_sha256": "7f6261adb5bf1c28955ebc7d438a10ff73ba42ed3623d5e03d0bb069657280c1",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn fft_radix2(",
+        "pub fn pack_swatch_spectrum_to_ridges("
+      ],
+      "audit_note": "Verified causal-lab twin rosetta_swatches.rs block 0 byte-identical parity with vc-reperform across radix-2 FFT and swatch spectrum ridge packer.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/rosetta_swatches.rs",
+      "file_sha256": "7f6261adb5bf1c28955ebc7d438a10ff73ba42ed3623d5e03d0bb069657280c1",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn blind_discover_f0_hz(",
+        "pub fn encode_vcs1_with_optional_room_floor("
+      ],
+      "audit_note": "Verified causal-lab twin rosetta_swatches.rs block 1 byte-identical parity with vc-reperform across blind F0 discovery and VCS1 room-floor encoder.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/rosetta_swatches.rs",
+      "file_sha256": "7f6261adb5bf1c28955ebc7d438a10ff73ba42ed3623d5e03d0bb069657280c1",
+      "block_index": 2,
+      "verified_anchors": [
+        "pub fn synthesize_wave(",
+        "pub fn from_68_bytes("
+      ],
+      "audit_note": "Verified causal-lab twin rosetta_swatches.rs block 2 byte-identical parity with vc-reperform across harmonic wave synthesizer, 68-byte codec, and spoke re-exports below 1200 lines.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/soft_track_rerecorder.rs",
+      "file_sha256": "61c9b1c6c6352a056bd92fb7694877e9764a47d2b9eb16dc93140d82d528311a",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub struct SoftTrackReRecordDiagnostics",
+        "fn rerecord_single_soft_channel_unit_scale("
+      ],
+      "audit_note": "Verified causal-lab twin soft_track_rerecorder.rs block 0 byte-identical parity with vc-reperform across diagnostics struct and unit-scale soft-channel rerecorder.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/soft_track_rerecorder.rs",
+      "file_sha256": "61c9b1c6c6352a056bd92fb7694877e9764a47d2b9eb16dc93140d82d528311a",
+      "block_index": 1,
+      "verified_anchors": [
+        "fn measure_harmonic_spectral_tilt_deviation_db(",
+        "fn adversarial_soft_track_rerecorder_clamps_sr_and_extreme_samples()"
+      ],
+      "audit_note": "Verified causal-lab twin soft_track_rerecorder.rs block 1 byte-identical parity with vc-reperform across harmonic spectral tilt deviation metric and adversarial clamp tests.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/soft_track_rerecorder.rs",
+      "file_sha256": "61c9b1c6c6352a056bd92fb7694877e9764a47d2b9eb16dc93140d82d528311a",
+      "block_index": 2,
+      "verified_anchors": [
+        "assert!(res.diagnostics.harmonic_tilt_deviation_db.is_finite());"
+      ],
+      "audit_note": "Verified causal-lab twin soft_track_rerecorder.rs block 2 byte-identical parity with vc-reperform across closing finite harmonic tilt assertion.",
+      "findings": []
+    }
+  ]
+}

@@ -88,7 +88,14 @@ pub fn pack_sub_haas_polyphonic_frame(
     let mut mag = vec![0.0_f64; num_bins];
     let mut pkm = 0.0_f64;
     for b in 1..(num_bins - 1) {
-        let m = (spec[b].0 * spec[b].0 + spec[b].1 * spec[b].1).sqrt();
+        let (re, im) = spec[b];
+        if !re.is_finite() || !im.is_finite() {
+            continue;
+        }
+        let m = re.hypot(im);
+        if !m.is_finite() {
+            continue;
+        }
         mag[b] = m;
         if m > pkm {
             pkm = m;
@@ -280,7 +287,17 @@ pub fn find_bounded_sine_mainlobes(mag_row: &[f64]) -> Vec<(Vec<usize>, usize)> 
     let mut peaks: Vec<(f64, usize)> = Vec::new();
     for b in 1..(n - 1) {
         let m = mag_row[b];
-        if m > 1.0e-10 && m >= mag_row[b - 1] && m >= mag_row[b + 1] {
+        let prev = if mag_row[b - 1].is_finite() {
+            mag_row[b - 1]
+        } else {
+            0.0
+        };
+        let next = if mag_row[b + 1].is_finite() {
+            mag_row[b + 1]
+        } else {
+            0.0
+        };
+        if m.is_finite() && m > 1.0e-10 && m >= prev && m >= next {
             peaks.push((m, b));
         }
     }
@@ -294,34 +311,50 @@ pub fn find_bounded_sine_mainlobes(mag_row: &[f64]) -> Vec<(Vec<usize>, usize)> 
         let left_free = pk >= 2 && !used[pk - 1];
         let right_free = (pk + 1 < n - 1) && !used[pk + 1];
         let m_pk = mag_row[pk];
-        let m_l = if left_free { mag_row[pk - 1] } else { 0.0 };
-        let m_r = if right_free { mag_row[pk + 1] } else { 0.0 };
+        let m_l = if left_free && mag_row[pk - 1].is_finite() {
+            mag_row[pk - 1]
+        } else {
+            0.0
+        };
+        let m_r = if right_free && mag_row[pk + 1].is_finite() {
+            mag_row[pk + 1]
+        } else {
+            0.0
+        };
 
         let mut grp = Vec::with_capacity(4);
         if right_free && m_r >= 0.52 * m_pk && m_r >= m_l {
-            if left_free && m_l <= 0.22 * m_pk {
+            if left_free && mag_row[pk - 1].is_finite() && m_l <= 0.22 * m_pk {
                 grp.push(pk - 1);
             }
             grp.push(pk);
             grp.push(pk + 1);
-            if (pk + 2 < n - 1) && !used[pk + 2] && mag_row[pk + 2] <= 0.22 * m_r {
+            if (pk + 2 < n - 1)
+                && !used[pk + 2]
+                && mag_row[pk + 2].is_finite()
+                && mag_row[pk + 2] <= 0.22 * m_r
+            {
                 grp.push(pk + 2);
             }
         } else if left_free && m_l >= 0.52 * m_pk {
-            if pk >= 3 && !used[pk - 2] && mag_row[pk - 2] <= 0.22 * m_l {
+            if pk >= 3
+                && !used[pk - 2]
+                && mag_row[pk - 2].is_finite()
+                && mag_row[pk - 2] <= 0.22 * m_l
+            {
                 grp.push(pk - 2);
             }
             grp.push(pk - 1);
             grp.push(pk);
-            if right_free && m_r <= 0.22 * m_pk {
+            if right_free && mag_row[pk + 1].is_finite() && m_r <= 0.22 * m_pk {
                 grp.push(pk + 1);
             }
         } else {
-            if left_free && m_l <= 0.52 * m_pk {
+            if left_free && mag_row[pk - 1].is_finite() && m_l <= 0.52 * m_pk {
                 grp.push(pk - 1);
             }
             grp.push(pk);
-            if right_free && m_r <= 0.52 * m_pk {
+            if right_free && mag_row[pk + 1].is_finite() && m_r <= 0.52 * m_pk {
                 grp.push(pk + 1);
             }
         }
@@ -333,7 +366,7 @@ pub fn find_bounded_sine_mainlobes(mag_row: &[f64]) -> Vec<(Vec<usize>, usize)> 
     }
 
     for (b, &is_u) in used.iter().enumerate().take(n - 1).skip(1) {
-        if !is_u {
+        if !is_u && mag_row[b].is_finite() {
             lobes.push((vec![b], b));
         }
     }
@@ -867,7 +900,11 @@ pub fn solve_four_layer_triangulation(
 
     // Optional Layer-4 Working-Take Proximal Blending (`working_take_opt`)
     if let Some(work_pcm) = working_take_opt {
-        let w_blend = config.working_take_blend.clamp(0.0, 1.0);
+        let w_blend = if config.working_take_blend.is_finite() {
+            config.working_take_blend.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
         if w_blend > 0.0 && !work_pcm.is_empty() {
             let work_clip = encode_vcs1_sub_haas_master(work_pcm, sr, 48, 0x4444_0077);
             for (solved_frame, wpkt_opt) in solved_specs.iter_mut().zip(work_clip.frames.iter()) {
@@ -924,6 +961,7 @@ pub fn solve_four_layer_triangulation(
 
     let mut layer4_working_pcm = layer4_clip.synthesize_wave(false);
     let n = original_pcm.len().min(layer4_working_pcm.len());
+    layer4_working_pcm.truncate(n);
 
     let pk4 = layer4_working_pcm[..n]
         .iter()
@@ -1031,177 +1069,13 @@ pub fn solve_four_layer_triangulation_auto(
 }
 
 #[path = "four_layer_triangulation_theorems.rs"]
-mod four_layer_triangulation_theorems;
-pub use four_layer_triangulation_theorems::{
+mod theorems;
+pub use theorems::{
     degrade_into_ai_split_stem_fixture, mlt_sine_window_normalized_mag,
     plomp_levelt_sethares_roughness, verify_cappe_cohen_musical_noise_and_onset,
     verify_laroche_dolson_and_sub_haas_pre_echo, verify_schroter_multiframe_complex_vs_1tap_real,
 };
 
 #[cfg(test)]
-mod tests {
-    use std::f64::consts::TAU;
-
-    use super::*;
-    use crate::rosetta_swatches::{
-        harvest_single_instrument_swatch_from_pcm, synthesize_physical_swatch_specimen,
-    };
-
-    fn build_classical_guitar_phrase(sr: u32) -> Vec<f64> {
-        let fs = f64::from(sr);
-        let dur_s = 3.40_f64;
-        let len = (dur_s * fs).round() as usize;
-        let mut out = vec![0.0_f64; len];
-        // Four-note fingerpicked classical nylon guitar phrase (A2 -> E3 -> C#4+E4 dyad -> A2)
-        // spanning both dropout hole windows (0.58..0.78 s and 2.52..2.74 s)
-        let notes: &[(f64, f64, f64)] = &[
-            (0.05, 110.00, 1.35),
-            (1.18, 164.81, 1.15),
-            (1.95, 220.00, 1.40),
-            (1.96, 138.59, 1.38),
-        ];
-        let formants = [98.0_f64, 204.0, 410.0, 2150.0];
-        let b_coeff = 0.000_045_f64;
-
-        for &(t_on, f0, dur) in notes {
-            let i0 = (t_on * fs).round() as usize;
-            let n_samp = (dur * fs).round() as usize;
-            for k in 0..n_samp {
-                if i0 + k >= len {
-                    break;
-                }
-                let dt = (k as f64) / fs;
-                let att = 1.0 - (-dt / 0.0018).exp();
-                let env = att * (-1.35 * dt).exp();
-                let mut s = 0.0_f64;
-                for p in 1..=14_usize {
-                    let pf = p as f64;
-                    let fk = pf * f0 * (1.0 + b_coeff * pf * pf).sqrt();
-                    if fk >= 4800.0 {
-                        break;
-                    }
-                    let mut amp = 10.0_f64.powf((-7.8 * pf.log2()) / 20.0);
-                    if p % 2 == 0 {
-                        amp *= 1.15;
-                    }
-                    for &fm in &formants {
-                        let bw = (0.22 * fm).max(35.0);
-                        let u = (fk - fm) / bw;
-                        amp *= 1.0 + 1.45 / (1.0 + u * u);
-                    }
-                    let p_dec = (-0.22 * (pf - 1.0) * dt).exp();
-                    s += amp * p_dec * (TAU * fk * dt + 0.17 * pf).sin();
-                }
-                out[i0 + k] += env * s;
-            }
-        }
-        let pk = out.iter().map(|x| x.abs()).fold(1.0e-9_f64, f64::max);
-        for slot in &mut out {
-            *slot *= 0.68 / pk;
-        }
-        out
-    }
-
-    #[test]
-    fn peer_reviewed_five_dsp_theorems_hold() {
-        assert!(mlt_sine_window_normalized_mag(1.5) < 1.0e-15);
-        assert!(20.0 * mlt_sine_window_normalized_mag(2.0).log10() < -23.0);
-
-        let (_df, _df_pk, rough) = plomp_levelt_sethares_roughness(1318.5, 1378.125);
-        assert!(rough > 0.94);
-
-        let (bv_ml, _bv_c, bv_nc, og_c, og_nc) = verify_cappe_cohen_musical_noise_and_onset();
-        assert!(20.0 * (bv_nc / bv_ml).log10() < -26.0);
-        assert!(og_nc > 2.2 * og_c);
-
-        let (_gd_chop, gd_rigid, pe_chop, pe_sub) = verify_laroche_dolson_and_sub_haas_pre_echo();
-        assert!(gd_rigid < 1.0e-12);
-        assert!(pe_sub < 1.0e-12 && pe_chop > 0.05);
-
-        let (snr_1tap, snr_mf, triad_ret) = verify_schroter_multiframe_complex_vs_1tap_real();
-        assert!(snr_mf > snr_1tap + 5.5);
-        assert!(triad_ret > 0.75);
-    }
-
-    #[test]
-    fn damaged_classical_guitar_four_layer_triangulation_meets_all_four_targets() {
-        let sr = 44_100_u32;
-        let swatch_pcm = synthesize_physical_swatch_specimen(
-            110.0,
-            0.000_045,
-            &[98.0, 204.0, 410.0, 2150.0],
-            -7.8,
-            1.15,
-            4.0,
-            -9.5,
-            sr,
-        );
-        let swatch = harvest_single_instrument_swatch_from_pcm(
-            "raimundo_118_nylon_guitar",
-            "Raimundo 118 Classical Nylon Guitar",
-            45,
-            204.0,
-            sr,
-            &swatch_pcm,
-        );
-
-        let clean_guitar = build_classical_guitar_phrase(sr);
-        let damaged_stem = degrade_into_ai_split_stem_fixture(&clean_guitar, sr);
-        let baseline_v6 = encode_vcs1_sub_haas_master(&damaged_stem, sr, 50, 0x4444_0002);
-
-        let cfg = FourLayerTriangulationConfig {
-            sample_rate: sr,
-            donor_strength: 0.97,
-            working_take_blend: 0.0,
-            pothole_probe_window_s: (2.56, 2.70),
-        };
-        let res =
-            solve_four_layer_triangulation(&damaged_stem, Some(&baseline_v6), &swatch, None, &cfg);
-
-        let full_corr = pearson_correlation(&clean_guitar, &res.layer4_working_pcm);
-        let h1_a = (0.58 * f64::from(sr)) as usize;
-        let h1_b = (0.78 * f64::from(sr)) as usize;
-        let h2_a = (2.52 * f64::from(sr)) as usize;
-        let h2_b = (2.74 * f64::from(sr)) as usize;
-        let hole1_corr = pearson_correlation(
-            &clean_guitar[h1_a..h1_b],
-            &res.layer4_working_pcm[h1_a..h1_b],
-        );
-        let hole2_corr = pearson_correlation(
-            &clean_guitar[h2_a..h2_b],
-            &res.layer4_working_pcm[h2_a..h2_b],
-        );
-
-        assert!(
-            full_corr >= 0.980,
-            "full-track correlation {:.4} < 0.980",
-            full_corr
-        );
-        assert!(
-            hole1_corr >= 0.970 && hole2_corr >= 0.970,
-            "dropout hole correlations ({:.4}, {:.4}) < 0.970",
-            hole1_corr,
-            hole2_corr
-        );
-        assert!(
-            res.shimmer_change_db <= -25.0,
-            "shimmer change {:.2} dB > -25.0 dB",
-            res.shimmer_change_db
-        );
-        assert!(
-            res.low_body_restored_db >= 8.0,
-            "chest restoration +{:.2} dB < +8.0 dB",
-            res.low_body_restored_db
-        );
-        assert!(res.layer2_tonal_spine_fidelity > 0.998);
-        assert_eq!(res.guardrail_status, GuardrailStatus::LockedAndCompetitive);
-
-        // Guardrail backoff check when donor_strength > 1.0
-        let res_guard =
-            solve_four_layer_triangulation_auto(&damaged_stem, sr, &swatch, (2.56, 2.70), 1.50);
-        assert_eq!(
-            res_guard.guardrail_status,
-            GuardrailStatus::AutoBackedOffToProtectVibe
-        );
-    }
-}
+#[path = "four_layer_triangulation_tests.rs"]
+mod tests;

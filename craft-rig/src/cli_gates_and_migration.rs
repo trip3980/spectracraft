@@ -160,6 +160,8 @@ fn run_native_gui_test_reclaiming_target_ram(
         vec!["--test-threads=1".to_string()]
     };
 
+    let _ = prune_disposable_caches(repo_root, gate_target, false, false);
+    let _ = prune_registry_tarballs_only();
     run_streaming_subprocess_gate(
         repo_root,
         &format!("{test_label} [compile --no-run]"),
@@ -824,34 +826,51 @@ pub fn verify_and_record_crate_hardened(
         let manifest_rel = format!("{target_crate}/Cargo.toml");
         if repo_root.join(&manifest_rel).is_file() {
             let gate_target = gate_scratch_target_dir();
-            let test_args = if target_crate.starts_with("src-tauri") {
-                vec![
+            let mem = read_linux_memory_and_cgroup_headroom();
+            let label = format!("record-crate-hardened live proof ({target_crate})");
+            if target_crate.starts_with("src-tauri") {
+                let check_args = vec![
                     "check".to_string(),
                     "--manifest-path".to_string(),
                     manifest_rel,
                     "--no-default-features".to_string(),
-                ]
+                ];
+                let res = run_streaming_subprocess_gate(
+                    repo_root,
+                    &label,
+                    "cargo",
+                    &check_args,
+                    Some(&gate_target),
+                );
+                if mem.total_mib < 6144.0 {
+                    let _ = prune_disposable_caches(repo_root, &gate_target, false, false);
+                }
+                res?;
             } else {
-                let mut v = vec![
+                let mut test_args = vec![
                     "test".to_string(),
                     "--manifest-path".to_string(),
                     manifest_rel.clone(),
                 ];
+                if mem.total_mib < 6144.0
+                    && repo_root.join(target_crate).join("src/lib.rs").is_file()
+                {
+                    test_args.push("--lib".to_string());
+                }
                 if manifest_has_optional_os_audio_clutch(repo_root, &manifest_rel)
                     && !host_has_native_alsa_dev()
                 {
-                    v.push("--no-default-features".to_string());
+                    test_args.push("--no-default-features".to_string());
                 }
-                v.extend(["--".to_string(), "--test-threads=1".to_string()]);
-                v
-            };
-            run_streaming_subprocess_gate(
-                repo_root,
-                &format!("record-crate-hardened live proof ({target_crate})"),
-                "cargo",
-                &test_args,
-                Some(&gate_target),
-            )?;
+                test_args.extend(["--".to_string(), "--test-threads=1".to_string()]);
+                run_native_gui_test_reclaiming_target_ram(
+                    repo_root,
+                    &manifest_rel,
+                    &label,
+                    &test_args,
+                    &gate_target,
+                )?;
+            }
             let _ = prune_registry_tarballs_only();
         }
     }

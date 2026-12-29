@@ -12,14 +12,20 @@ use crate::rosetta_swatches::{
 /// Degrades a clean acoustic recording into a realistic AI-splitter stem (`-12.4 dB` soundboard chest
 /// loss below `440 Hz`, two `200 ms` `-17 dB` U-trough dropouts, and `3.65/6.4/9.8 kHz` metallic shimmer).
 pub fn degrade_into_ai_split_stem_fixture(clean: &[f64], sr: u32) -> Vec<f64> {
-    let safe_sr = sr.max(8_000);
+    let safe_sr = sr.clamp(8_000, 384_000);
     let fs = f64::from(safe_sr);
     let num_bins = SWATCH_WIN_LEN / 2 + 1;
     let bin_hz = fs / (SWATCH_WIN_LEN as f64);
     let w = sine_cola_window(SWATCH_WIN_LEN);
     let pad = SWATCH_WIN_LEN;
     let mut xp = vec![0.0_f64; clean.len() + 2 * pad];
-    xp[pad..pad + clean.len()].copy_from_slice(clean);
+    for (dst, &src) in xp[pad..pad + clean.len()].iter_mut().zip(clean.iter()) {
+        *dst = if src.is_finite() {
+            src.clamp(-1.0e6, 1.0e6)
+        } else {
+            0.0
+        };
+    }
     let nf = (xp.len() - SWATCH_WIN_LEN) / SWATCH_HOP_LEN + 1;
     let mut thin_padded = vec![0.0_f64; xp.len()];
     let mut win_buf = vec![0.0_f64; SWATCH_WIN_LEN];
@@ -67,12 +73,22 @@ pub fn degrade_into_ai_split_stem_fixture(clean: &[f64], sr: u32) -> Vec<f64> {
             1.0
         };
         let (g0, g1) = next_gaussian_pair(&mut rng);
-        let env_follow = clean[i].abs() * 0.45 + 0.015;
+        let clean_abs = if clean[i].is_finite() {
+            clean[i].abs().min(1.0e6)
+        } else {
+            0.0
+        };
+        let env_follow = clean_abs * 0.45 + 0.015;
         let ai_metallic_shimmer = env_follow
             * (0.045 * (TAU * 3650.0 * t).sin() * g0
                 + 0.14 * (TAU * 6400.0 * t).cos() * g1
                 + 0.11 * (TAU * 9800.0 * t).sin() * g0);
-        out.push((x_thin * hole1 * hole2 + ai_metallic_shimmer).clamp(-0.95, 0.95));
+        let sample = x_thin * hole1 * hole2 + ai_metallic_shimmer;
+        out.push(if sample.is_finite() {
+            sample.clamp(-0.95, 0.95)
+        } else {
+            0.0
+        });
     }
     out
 }
@@ -84,10 +100,18 @@ pub fn degrade_into_ai_split_stem_fixture(clean: &[f64], sr: u32) -> Vec<f64> {
 /// Theorem 1 (Julius O. Smith III, MLT Sine Window Continuous-Time Normalized Magnitude Kernel):
 /// Exact first zero sits at `|\Delta_b| = 1.5` bins; first sidelobe at `|\Delta_b| = 2.0` is `-23.52 dB`.
 pub fn mlt_sine_window_normalized_mag(delta_bins: f64) -> f64 {
+    if !delta_bins.is_finite() {
+        return 0.0;
+    }
     if (delta_bins.abs() - 0.5).abs() < 1.0e-9 {
         return PI * 0.25;
     }
-    ((PI * delta_bins).cos() / (1.0 - 4.0 * delta_bins * delta_bins)).abs()
+    let val = ((PI * delta_bins).cos() / (1.0 - 4.0 * delta_bins * delta_bins)).abs();
+    if val.is_finite() {
+        val
+    } else {
+        0.0
+    }
 }
 
 /// Theorem 2 (Plomp & Levelt 1965; Sethares 1993 Critical-Band Sensory Roughness Curve).

@@ -223,7 +223,11 @@ pub fn harvest_single_instrument_swatch_from_pcm(
         nominal_midi,
         detected_midi,
         octave_bug_semitones,
-        textbook_formant_hz,
+        textbook_formant_hz: if textbook_formant_hz.is_finite() {
+            textbook_formant_hz.max(0.0)
+        } else {
+            0.0
+        },
         pre_onset_room_snr_db: room_snr_db,
         tonal_spine_fidelity,
         vcs1_bytes,
@@ -306,7 +310,7 @@ pub fn unpack_rosetta_swatch_bank(
         }
         let id_len = bytes[pos] as usize;
         pos += 1;
-        if pos + id_len >= bytes.len() {
+        if bytes.len().saturating_sub(pos) <= id_len {
             return Err("truncated RSB1 id string");
         }
         let rosetta_id = std::str::from_utf8(&bytes[pos..pos + id_len])
@@ -315,7 +319,8 @@ pub fn unpack_rosetta_swatch_bank(
         pos += id_len;
         let name_len = bytes[pos] as usize;
         pos += 1;
-        if pos + name_len + 15 + 68 + 8 + 40 + 48 + 40 + 4 > bytes.len() {
+        let fixed_entry_bytes = 15_usize + 68 + 8 + 40 + 48 + 40 + 4;
+        if bytes.len().saturating_sub(pos) < name_len.saturating_add(fixed_entry_bytes) {
             return Err("truncated RSB1 swatch entry");
         }
         let display_name = std::str::from_utf8(&bytes[pos..pos + name_len])
@@ -367,7 +372,7 @@ pub fn unpack_rosetta_swatch_bank(
             u32::from_le_bytes([bytes[pos], bytes[pos + 1], bytes[pos + 2], bytes[pos + 3]])
                 as usize;
         pos += 4;
-        if pos.checked_add(vcs_len).is_none_or(|end| end > bytes.len()) {
+        if bytes.len().saturating_sub(pos) < vcs_len {
             return Err("truncated RSB1 embedded VCS1 bytes");
         }
         let vcs1_bytes = bytes[pos..pos + vcs_len].to_vec();
@@ -402,8 +407,13 @@ pub fn classify_against_swatch_bank(
     sr: u32,
     bank: &[HarvestedRosettaSwatch],
 ) -> Vec<SwatchMatchEntry> {
-    let safe_sr = sr.clamp(8_000, 384_000);
-    let clip = encode_vcs1_with_optional_room_floor(unknown_pcm, safe_sr, 26, None, 0x9999);
+    let clip = encode_vcs1_with_optional_room_floor(
+        unknown_pcm,
+        sr.clamp(8_000, 384_000),
+        26,
+        None,
+        0x9999,
+    );
     let sig = extract_sonic_signature(&clip, unknown_pcm);
     let mut ranked: Vec<SwatchMatchEntry> = bank
         .iter()
@@ -479,22 +489,35 @@ pub fn audit_working_take_over_edit(
 ) -> OverEditAuditReport {
     let (_, master_match_before_pct) = compare_sonic_signature(baseline_sig, master_swatch_sig);
     let (_, master_match_after_pct) = compare_sonic_signature(working_sig, master_swatch_sig);
-    let attack_dulling_ratio = working_sig.attack_rise_ms / baseline_sig.attack_rise_ms.max(1.0);
+    let finite_or = |v: f64, fallback: f64| if v.is_finite() { v } else { fallback };
+    let base_att = finite_or(baseline_sig.attack_rise_ms, 1.5).max(1.0);
+    let work_att = finite_or(working_sig.attack_rise_ms, base_att).max(1.0);
+    let attack_dulling_ratio = (work_att / base_att).clamp(0.0, 100.0);
 
     let n = baseline_pcm.len().min(working_pcm.len());
+    let finite_sq = |x: f64| {
+        if x.is_finite() {
+            let s = x.clamp(-1.0e6, 1.0e6);
+            s * s
+        } else {
+            0.0
+        }
+    };
     let base_rms =
-        (baseline_pcm[..n].iter().map(|&x| x * x).sum::<f64>() / (n.max(1) as f64)).sqrt();
+        (baseline_pcm[..n].iter().map(|&x| finite_sq(x)).sum::<f64>() / (n.max(1) as f64)).sqrt();
     let work_rms =
-        (working_pcm[..n].iter().map(|&x| x * x).sum::<f64>() / (n.max(1) as f64)).sqrt();
+        (working_pcm[..n].iter().map(|&x| finite_sq(x)).sum::<f64>() / (n.max(1) as f64)).sqrt();
     let mid_body_loss_db =
         (20.0 * (base_rms.max(1.0e-12) / work_rms.max(1.0e-12)).log10()).max(0.0);
 
-    let ref_frost = baseline_sig
-        .hf_air_frost_db
-        .max(master_swatch_sig.hf_air_frost_db);
-    let brightness_excess_db = (working_sig.hf_air_frost_db - ref_frost).max(0.0);
-    let phase_coherence_drop =
-        (baseline_sig.phase_coherence - working_sig.phase_coherence).max(0.0);
+    let base_frost = finite_or(baseline_sig.hf_air_frost_db, 0.0);
+    let master_frost = finite_or(master_swatch_sig.hf_air_frost_db, base_frost);
+    let work_frost = finite_or(working_sig.hf_air_frost_db, base_frost);
+    let ref_frost = base_frost.max(master_frost);
+    let brightness_excess_db = (work_frost - ref_frost).max(0.0);
+    let base_coh = finite_or(baseline_sig.phase_coherence, 0.5).clamp(0.0, 1.0);
+    let work_coh = finite_or(working_sig.phase_coherence, base_coh).clamp(0.0, 1.0);
+    let phase_coherence_drop = (base_coh - work_coh).max(0.0);
 
     let verdict = if phase_coherence_drop > 0.18 {
         OverEditVerdict::PhaseHollowed
@@ -922,5 +945,61 @@ mod tests {
             &sw_guitar.signature,
         );
         assert_eq!(starved.verdict, OverEditVerdict::BodyStarved);
+    }
+
+    #[test]
+    fn adversarial_rosetta_swatches_rejects_nan_overflow_and_unbounded_sr() {
+        // A1: hypot overflow on (1.0e200, 0.0) & NaN bin isolation
+        let num_bins = SWATCH_WIN_LEN / 2 + 1;
+        let mut spec = vec![(0.0_f64, 0.0_f64); num_bins];
+        spec[12] = (1.0e200, 0.0);
+        spec[18] = (f64::NAN, f64::INFINITY);
+        let ridges = pack_swatch_spectrum_to_ridges(&spec, false, 4);
+        assert!(!ridges.is_empty());
+        match ridges[0] {
+            QuantizedGaborRidge::Primary5 { coeffs_i16, .. } => {
+                assert_eq!(coeffs_i16[2].0, 32767);
+            }
+            QuantizedGaborRidge::Secondary3 { .. } => panic!("expected Primary5"),
+        }
+
+        // A2 & A3: unbounded sr = u32::MAX clamped to <= 384_000 and NaN room_bark_floor ignored
+        let tone: Vec<f64> = (0..4096)
+            .map(|i| 0.3 * (TAU * 220.0 * (i as f64) / 48_000.0).sin())
+            .collect();
+        let nan_floor = [f64::NAN; 10];
+        let clip_hi_sr =
+            encode_vcs1_with_optional_room_floor(&tone, u32::MAX, 8, Some(&nan_floor), 7);
+        assert!(clip_hi_sr.sample_rate <= 384_000);
+
+        // A4: extract_sonic_signature with f32::INFINITY mean_f0_hz & NaN PCM sample
+        let mut bad_clip = clip_hi_sr.clone();
+        bad_clip.mean_f0_hz = f32::INFINITY;
+        let mut bad_pcm = tone.clone();
+        bad_pcm[0] = f64::NAN;
+        let sig = extract_sonic_signature(&bad_clip, &bad_pcm);
+        assert!(sig.observed_f0_hz.is_finite() && sig.observed_f0_hz <= 4200.0);
+        assert!(sig.crest_factor_db.is_finite());
+        assert!(sig.attack_rise_ms.is_finite() && sig.attack_rise_ms >= 1.5);
+
+        // A5: compare_sonic_signature with attack_rise_ms == 0.0 and NaN fields
+        let mut zero_att = sig;
+        zero_att.attack_rise_ms = 0.0;
+        let (dist_z, pct_z) = compare_sonic_signature(&zero_att, &sig);
+        assert!(dist_z.is_finite() && pct_z.is_finite());
+        let mut nan_sig = sig;
+        nan_sig.attack_rise_ms = f64::NAN;
+        nan_sig.hf_air_frost_db = f64::NAN;
+        nan_sig.phase_coherence = f64::NAN;
+        let (dist_n, pct_n) = compare_sonic_signature(&nan_sig, &sig);
+        assert!(dist_n.is_finite() && pct_n.is_finite());
+
+        // A7: audit_working_take_over_edit must never leak NaN fields
+        let rep = audit_working_take_over_edit(&tone, &sig, &bad_pcm, &nan_sig, &sig);
+        assert!(rep.attack_dulling_ratio.is_finite());
+        assert!(rep.mid_body_loss_db.is_finite());
+        assert!(rep.brightness_excess_db.is_finite());
+        assert!(rep.phase_coherence_drop.is_finite());
+        assert!(rep.master_match_after_pct.is_finite());
     }
 }

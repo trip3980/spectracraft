@@ -10,10 +10,11 @@
 //! offsets losslessly in `EqualDepthZoneReceipt`.
 
 use std::f64::consts::{PI, TAU};
-use std::fs::File;
-use std::io::{Read, Write};
-use std::path::Path;
 use std::time::Instant;
+
+#[path = "equal_depth_wav_io.rs"]
+mod equal_depth_wav_io;
+pub use equal_depth_wav_io::*;
 
 pub const EQ_WIN_LEN: usize = 1024; // 23.22 ms Sub-Haas Sine window at 44.1 kHz
 pub const EQ_HOP_LEN: usize = 256; // 5.80 ms 4x-COLA stride (sum w^2 == 2.0)
@@ -97,226 +98,15 @@ pub fn wrap_phase_pi(rad: f64) -> f64 {
     }
 }
 
-/// Decoded multi-channel RIFF / `WAVE_FORMAT_EXTENSIBLE` audio container (`16/24/32-bit` PCM or `32-bit` float).
-#[derive(Clone, Debug)]
-pub struct UniversalWav {
-    pub channels: usize,
-    pub sample_rate: u32,
-    pub bits_per_sample: u16,
-    pub format_tag: u16,
-    pub sub_format: u16,
-    pub ch_data: Vec<Vec<f64>>,
-}
-
-/// Decodes in-memory RIFF `WAVE` bytes (`0x0001` PCM `16/24/32-bit`, `0x0003` IEEE `32-bit` float,
-/// and `0xFFFE` `WAVE_FORMAT_EXTENSIBLE`) into a planar `UniversalWav`.
-pub fn decode_universal_wav_bytes(
-    bytes: &[u8],
-    max_frames: Option<usize>,
-) -> Result<UniversalWav, String> {
-    if bytes.len() < 44 || &bytes[0..4] != b"RIFF" || &bytes[8..12] != b"WAVE" {
-        return Err(String::from("Invalid RIFF WAVE magic header"));
+fn gcd_i64(a: i64, b: i64) -> i64 {
+    let mut x = a.unsigned_abs();
+    let mut y = b.unsigned_abs();
+    while y != 0 {
+        let t = x % y;
+        x = y;
+        y = t;
     }
-    let mut pos = 12_usize;
-    let mut fmt_tag = 1_u16;
-    let mut sub_fmt = 1_u16;
-    let mut channels = 1_usize;
-    let mut sample_rate = 44_100_u32;
-    let mut bps = 16_u16;
-    let mut found_fmt = false;
-    let mut data_slice: Option<&[u8]> = None;
-
-    while pos + 8 <= bytes.len() {
-        let cid = &bytes[pos..pos + 4];
-        let csz = u32::from_le_bytes([
-            bytes[pos + 4],
-            bytes[pos + 5],
-            bytes[pos + 6],
-            bytes[pos + 7],
-        ]) as usize;
-        let body_start = pos + 8;
-        let body_end = body_start.saturating_add(csz).min(bytes.len());
-        let body = &bytes[body_start..body_end];
-        if cid == b"fmt " && body.len() >= 16 {
-            fmt_tag = u16::from_le_bytes([body[0], body[1]]);
-            channels = usize::from(u16::from_le_bytes([body[2], body[3]]));
-            sample_rate =
-                u32::from_le_bytes([body[4], body[5], body[6], body[7]]).clamp(8_000, 384_000);
-            bps = u16::from_le_bytes([body[14], body[15]]);
-            sub_fmt = fmt_tag;
-            if fmt_tag == 0xFFFE && body.len() >= 26 {
-                sub_fmt = u16::from_le_bytes([body[24], body[25]]);
-            }
-            found_fmt = true;
-        } else if cid == b"data" {
-            data_slice = Some(body);
-            break;
-        }
-        let padded_csz = csz.saturating_add(csz & 1);
-        pos = body_start.saturating_add(padded_csz);
-    }
-
-    if !found_fmt {
-        return Err(String::from("WAVE fmt chunk missing"));
-    }
-    if !(1..=64).contains(&channels) {
-        return Err(format!("Unsupported WAVE channel count {channels}"));
-    }
-    if !matches!((sub_fmt, bps), (1, 16) | (1, 24) | (1, 32) | (3, 32)) {
-        return Err(format!(
-            "Unsupported WAVE sub_format=0x{sub_fmt:04X} bits_per_sample={bps}"
-        ));
-    }
-    let raw_data = data_slice.ok_or_else(|| String::from("WAVE data chunk missing"))?;
-    let bytes_per_smp = usize::from(bps / 8);
-    let frame_sz = bytes_per_smp
-        .checked_mul(channels)
-        .filter(|&sz| sz > 0)
-        .ok_or_else(|| String::from("WAVE frame size overflow"))?;
-    let avail_frames = raw_data.len() / frame_sz;
-    let n_frames = max_frames.map_or(avail_frames, |cap| avail_frames.min(cap));
-    let mut ch_data = vec![Vec::with_capacity(n_frames); channels];
-
-    for (ch_idx, ch_vec) in ch_data.iter_mut().enumerate().take(channels) {
-        for frame_idx in 0..n_frames {
-            let off = frame_idx * frame_sz + ch_idx * bytes_per_smp;
-            let sample = match (sub_fmt, bps) {
-                (1, 16) => {
-                    let s = i16::from_le_bytes([raw_data[off], raw_data[off + 1]]);
-                    f64::from(s) / 32_768.0
-                }
-                (1, 24) => {
-                    let b0 = u32::from(raw_data[off]);
-                    let b1 = u32::from(raw_data[off + 1]);
-                    let b2 = u32::from(raw_data[off + 2]);
-                    let mut iv = (b0 | (b1 << 8) | (b2 << 16)) as i32;
-                    if (iv & 0x0080_0000) != 0 {
-                        iv -= 0x0100_0000;
-                    }
-                    f64::from(iv) / 8_388_608.0
-                }
-                (1, 32) => {
-                    let s = i32::from_le_bytes([
-                        raw_data[off],
-                        raw_data[off + 1],
-                        raw_data[off + 2],
-                        raw_data[off + 3],
-                    ]);
-                    f64::from(s) / 2_147_483_648.0
-                }
-                (3, 32) => {
-                    let s = f32::from_le_bytes([
-                        raw_data[off],
-                        raw_data[off + 1],
-                        raw_data[off + 2],
-                        raw_data[off + 3],
-                    ]);
-                    if s.is_finite() {
-                        f64::from(s)
-                    } else {
-                        0.0
-                    }
-                }
-                _ => {
-                    return Err(format!(
-                        "Unsupported WAVE sub_format=0x{sub_fmt:04X} bits_per_sample={bps}"
-                    ));
-                }
-            };
-            ch_vec.push(sample);
-        }
-    }
-
-    Ok(UniversalWav {
-        channels,
-        sample_rate,
-        bits_per_sample: bps,
-        format_tag: fmt_tag,
-        sub_format: sub_fmt,
-        ch_data,
-    })
-}
-
-/// Reads a disk `.wav` file into a `UniversalWav` and closes the file descriptor immediately.
-pub fn read_universal_wav(path: &Path, max_frames: Option<usize>) -> Result<UniversalWav, String> {
-    let mut file = File::open(path).map_err(|err| format!("open {}: {err}", path.display()))?;
-    let mut bytes = Vec::new();
-    file.read_to_end(&mut bytes)
-        .map_err(|err| format!("read {}: {err}", path.display()))?;
-    decode_universal_wav_bytes(&bytes, max_frames)
-}
-
-/// Encodes TPDF-dithered `24-bit` (`8,388,607`-step) stereo PCM `WAVE` bytes in memory.
-pub fn encode_stereo_24bit_tpdf_wav_bytes(left: &[f64], right: &[f64], sr: u32) -> Vec<u8> {
-    let safe_sr = sr.clamp(8_000, 384_000);
-    let max_riff_frames = ((u32::MAX - 44) / 6) as usize;
-    let frames = left.len().min(right.len()).min(max_riff_frames);
-    let data_bytes = (frames * 6) as u32;
-    let riff_size = 36_u32.saturating_add(data_bytes);
-    let mut buf = Vec::with_capacity(44_usize.saturating_add(data_bytes as usize));
-    buf.extend_from_slice(b"RIFF");
-    buf.extend_from_slice(&riff_size.to_le_bytes());
-    buf.extend_from_slice(b"WAVEfmt ");
-    buf.extend_from_slice(&16_u32.to_le_bytes());
-    buf.extend_from_slice(&1_u16.to_le_bytes());
-    buf.extend_from_slice(&2_u16.to_le_bytes());
-    buf.extend_from_slice(&safe_sr.to_le_bytes());
-    buf.extend_from_slice(&(safe_sr.saturating_mul(6)).to_le_bytes());
-    buf.extend_from_slice(&6_u16.to_le_bytes());
-    buf.extend_from_slice(&24_u16.to_le_bytes());
-    buf.extend_from_slice(b"data");
-    buf.extend_from_slice(&data_bytes.to_le_bytes());
-
-    let mut dither_state: u64 = 0x9E37_79B9_7F4A_7C15;
-    let mut next_tpdf = || -> f64 {
-        dither_state = dither_state
-            .wrapping_mul(6_364_136_223_846_793_005)
-            .wrapping_add(1);
-        let u1 = ((dither_state >> 32) as f64) / (u32::MAX as f64);
-        dither_state = dither_state
-            .wrapping_mul(6_364_136_223_846_793_005)
-            .wrapping_add(1);
-        let u2 = ((dither_state >> 32) as f64) / (u32::MAX as f64);
-        (u1 - u2) / 8_388_608.0
-    };
-
-    for idx in 0..frames {
-        for &sample in &[left[idx], right[idx]] {
-            let clean = if sample.is_finite() { sample } else { 0.0 };
-            let q24 = ((clean + next_tpdf()) * 8_388_607.0)
-                .round()
-                .clamp(-8_388_608.0, 8_388_607.0) as i32;
-            let le = q24.to_le_bytes();
-            buf.push(le[0]);
-            buf.push(le[1]);
-            buf.push(le[2]);
-        }
-    }
-    buf
-}
-
-/// Writes TPDF-dithered `24-bit` stereo `WAVE` bytes to `path`.
-pub fn write_24bit_stereo_wav(
-    path: &Path,
-    left: &[f64],
-    right: &[f64],
-    sr: u32,
-) -> Result<(), String> {
-    let bytes = encode_stereo_24bit_tpdf_wav_bytes(left, right, sr);
-    let mut file = File::create(path).map_err(|err| format!("create {}: {err}", path.display()))?;
-    file.write_all(&bytes)
-        .map_err(|err| format!("write {}: {err}", path.display()))
-}
-
-fn gcd_i64(mut a: i64, mut b: i64) -> i64 {
-    a = a.abs();
-    b = b.abs();
-    while b != 0 {
-        let t = a % b;
-        a = b;
-        b = t;
-    }
-    a
+    x.min(i64::MAX as u64) as i64
 }
 
 /// Pre-Normalized `16-Bit` Imposter Quantum-Step Detector (`Law 49.1`):
@@ -529,7 +319,7 @@ impl Default for EqualDepthConfig {
     }
 }
 
-/// Non-destructive per-zone diagnostic receipt for the Right-Pane GPUI Equal-Depth Studio Inspector.
+/// Non-destructive per-zone diagnostic receipt for the Right-Pane Equal-Depth Studio Inspector.
 #[derive(Clone, Debug)]
 pub struct EqualDepthZoneReceipt {
     pub label: String,
@@ -618,7 +408,7 @@ pub fn rerecord_to_equal_depth_studio_canvas(
                 dc_offset_removed_lsbs: 0.0,
                 elapsed_ms: 0.0,
             },
-            out_channels: vec![Vec::new(); wav.channels],
+            out_channels: vec![Vec::new(); wav.ch_data.len()],
             sample_rate: sr,
         };
     }
@@ -796,7 +586,7 @@ pub fn rerecord_to_equal_depth_studio_canvas(
     let upper_band_min_bin =
         ((12_000.0 / hz_per_bin).round() as usize).clamp(64, EQ_NUM_BINS.saturating_sub(16));
 
-    let mut out_channels: Vec<Vec<f64>> = Vec::with_capacity(wav.channels);
+    let mut out_channels: Vec<Vec<f64>> = Vec::with_capacity(ac_channels.len());
     let mut raw_analog_floor_pow_max = 1.0e-16_f64;
     let mut out_highband_floor_pow_max = 1.0e-16_f64;
     let mut fader_highband_floor_pow_max = 1.0e-16_f64;
@@ -1312,101 +1102,6 @@ pub fn apply_dynamic_velocity_blend(
                 .collect()
         })
         .collect()
-}
-
-/// Renders a strictly locked Two-Take Stereo `24-bit` A/B comparison `WAVE` byte buffer where
-/// **Take 1 = Untouched Raw Audio** and **Take 2 = Equal-Depth `24-Bit` Re-Recorded Output**
-/// aligned at identical playable onset frame `n0`.
-pub fn build_locked_two_take_ab_wav_24bit(
-    raw_wav: &UniversalWav,
-    rerecorded: &EqualDepthWaveImageResult,
-    note_duration_frames: Option<usize>,
-    gap_frames: usize,
-) -> Vec<u8> {
-    let n0 = rerecorded.receipt.playable_onset_frame;
-    let raw_total = if raw_wav.ch_data.is_empty() {
-        0
-    } else {
-        raw_wav.ch_data.iter().map(Vec::len).min().unwrap_or(0)
-    };
-    let rec_total = if rerecorded.out_channels.is_empty() {
-        0
-    } else {
-        rerecorded
-            .out_channels
-            .iter()
-            .map(Vec::len)
-            .min()
-            .unwrap_or(0)
-    };
-    let safe_sr = rerecorded.sample_rate.clamp(8_000, 384_000);
-    let max_gap = (safe_sr as usize).saturating_mul(30);
-    let safe_gap = gap_frames.min(max_gap);
-    let avail = raw_total.min(rec_total).saturating_sub(n0);
-    let take_frames = note_duration_frames
-        .map_or(avail, |req| avail.min(req))
-        .min(16_777_216);
-    let total_len = take_frames
-        .saturating_mul(2)
-        .saturating_add(safe_gap)
-        .min(33_554_432);
-    let mut ab_l = vec![0.0_f64; total_len];
-    let mut ab_r = vec![0.0_f64; total_len];
-    let fade_len = ((0.030 * f64::from(safe_sr)) as usize)
-        .min(take_frames / 4)
-        .max(1);
-
-    for idx in 0..take_frames {
-        let src = n0 + idx;
-        let env = if idx + fade_len > take_frames {
-            let rem = (take_frames - idx) as f64 / (fade_len as f64);
-            0.5 * (1.0 - (PI * rem).cos())
-        } else {
-            1.0
-        };
-        let raw_l_val = raw_wav.ch_data[0][src];
-        let raw_l = if raw_l_val.is_finite() {
-            raw_l_val
-        } else {
-            0.0
-        };
-        let raw_r_val = if raw_wav.channels > 1 && raw_wav.ch_data.len() > 1 {
-            raw_wav.ch_data[1][src]
-        } else {
-            raw_l
-        };
-        let raw_r = if raw_r_val.is_finite() {
-            raw_r_val
-        } else {
-            0.0
-        };
-        ab_l[idx] = raw_l * env;
-        ab_r[idx] = raw_r * env;
-
-        let rec_l_val = rerecorded.out_channels[0][src];
-        let rec_l = if rec_l_val.is_finite() {
-            rec_l_val
-        } else {
-            0.0
-        };
-        let rec_r_val = if rerecorded.out_channels.len() > 1 {
-            rerecorded.out_channels[1][src]
-        } else {
-            rec_l
-        };
-        let rec_r = if rec_r_val.is_finite() {
-            rec_r_val
-        } else {
-            0.0
-        };
-        let t2 = take_frames.saturating_add(safe_gap).saturating_add(idx);
-        if t2 < total_len {
-            ab_l[t2] = rec_l * env;
-            ab_r[t2] = rec_r * env;
-        }
-    }
-
-    encode_stereo_24bit_tpdf_wav_bytes(&ab_l, &ab_r, safe_sr)
 }
 
 #[path = "equal_depth_archival_splicer.rs"]
