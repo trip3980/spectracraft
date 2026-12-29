@@ -1,0 +1,51 @@
+{
+  "ticket_seq": 423,
+  "nonce": "3b23197953794259",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "vectracraft-mono/src/pipeline/post_dry_runner.rs",
+      "file_sha256": "341d5df017bc24750d0168053991f63ea4e2e6f2143e464f3e65ad16985eb128",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn run_post_dry_pipeline_with_options(",
+        "pub fn run_post_dry_pipeline_stereo("
+      ],
+      "audit_note": "Verified vectracraft-mono pipeline/post_dry_runner.rs block 0 sequential Stage 3-5 mono/stereo execution, independent stage bypasses, and constant-power multi-mic ITD panning.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/pipeline/post_dry_runner.rs",
+      "file_sha256": "341d5df017bc24750d0168053991f63ea4e2e6f2143e464f3e65ad16985eb128",
+      "block_index": 1,
+      "verified_anchors": [
+        "let plugin_active = cfg.plugin_slot.enabled && cfg.plugin_slot.plugin_id != PluginId::None;",
+        "let output_sha256 = hash_f32_samples(&interleave);"
+      ],
+      "audit_note": "Verified vectracraft-mono pipeline/post_dry_runner.rs block 1 stereo Stage 5 tail propagation, BS.1770-4 loudness metering, and interleaved SHA-256 bit-identity summary.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/plugin_host.rs",
+      "file_sha256": "c7fb2f1992c3e293eabd9a58e3dcb33bd7773ba0544c83d8b860360a1a288f8c",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn set_param_normalized(&mut self, id: PluginParamId, normalized: f64) -> Result<()> {",
+        "pub fn apply_vector_touchup_pin("
+      ],
+      "audit_note": "Verified vectracraft-mono plugin_host.rs block 1 finite automation clamping, Law-30 anchor-locked P1..P8 vector touch-up pins, and zero-allocation Law-29 stem mixing.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/plugin_host.rs",
+      "file_sha256": "c7fb2f1992c3e293eabd9a58e3dcb33bd7773ba0544c83d8b860360a1a288f8c",
+      "block_index": 2,
+      "verified_anchors": [
+        "pub fn process_realtime_stage5_mono(",
+        "pub fn import_state_json(&mut self, bytes: &[u8]) -> Result<()> {"
+      ],
+      "audit_note": "Verified vectracraft-mono plugin_host.rs block 2 zero-allocation real-time Stage 5 mono/stereo callbacks, preset JSON snapshot import/export, and optional plugin-ffi export.",
+      "findings": []
+    }
+  ]
+}

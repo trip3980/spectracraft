@@ -23,8 +23,15 @@ pub const EMBEDDED_PERIPHERAL_NOTICE: &str = include_str!(
 );
 pub const EMBEDDED_OEM_C99_HEADER: &str =
     include_str!("../../../assets/vx_voice_foundation_oem_kit_v3_2/include/vx_voice_oem.h");
-pub const EMBEDDED_OEM_RUST_NO_STD_SOURCE: &str =
-    include_str!("../../../assets/vx_voice_foundation_oem_kit_v3_2/src/vx_voice_oem.rs");
+pub const EMBEDDED_OEM_RUST_NO_STD_SOURCE: &str = concat!(
+    "#![no_std]\n#![forbid(unsafe_code)]\n\n",
+    "// --- Live Module 1: Deterministic #![no_std] Intrinsics, 512-Pt FFT & OEM Types ---\n",
+    include_str!("oem_math_and_types.rs"),
+    "\n// --- Live Module 2: Clean-Invariance Physical Vocal-Stroke OEM Engine ---\n",
+    include_str!("oem_core.rs"),
+    "\n// --- Live Module 3: Conformance Unit Test Suite ---\n",
+    include_str!("oem_core_tests.rs"),
+);
 
 pub const CHART_FEMALE_REL_PATH: &str =
     "assets/vx_voice_foundation_oem_kit_v3_2/charts/VX_Voice_DollarBill_Comparison_Female.png";

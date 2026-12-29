@@ -3,6 +3,7 @@
 #[cfg(test)]
 mod suite {
     use super::super::*;
+    use crate::acoustic_evolve_adapter::AcousticGuardedEvolveVerdict;
 
     /// Synthesizes a realistic multi-harmonic plucked guitar note whose upper partials decay
     /// faster than the fundamental (natural downward spectral cooling, `d(Centroid)/dt < 0`).

@@ -11,6 +11,7 @@
 
 use std::f64::consts::PI;
 
+pub mod acoustic_evolve_adapter;
 pub mod auditor;
 pub mod community_benchmark;
 pub mod disentangle;

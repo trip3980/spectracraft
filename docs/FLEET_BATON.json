@@ -1,8 +1,8 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "updated_at": "2026-12-29T10:20:25.169Z",
-  "last_ticket_seq": 415,
+  "updated_at": "2026-12-29T21:17:00.821Z",
+  "last_ticket_seq": 429,
   "post_v4_initial_patrol_complete": true,
   "clean_baseline_green_gate_verified": true,
   "active_ticket": null,
@@ -1612,8 +1612,8 @@
     },
     "crates/vc-codec/src/wave_image_mount.rs": {
       "role": "production_module",
-      "lines": 1396,
-      "sha256": "7ec090906f098951a01cddc1c4ce8642471f4394bbf023444366315897c329f4",
+      "lines": 985,
+      "sha256": "8107948d919ed7f6be8748f87f7cdb0e9fe2220dc90c4029337dc7f322d38a6e",
       "blocks": [
         {
           "block_index": 0,
@@ -1622,10 +1622,9 @@
           "patrolled": true,
           "anchors": [
             "pub struct ZeroHandleVirtualMount {",
-            "pub fn parse_wav_header_bytes(prefix: &[u8]) -> Result<WavHeaderGeometry, DsPreflightError> {",
-            "pub fn scan_wav_header_prefix(path: &Path) -> Result<(WavHeaderGeometry, u64), DsPreflightError> {"
+            "pub fn parse_wav_header_bytes(prefix: &[u8]) -> Result<WavHeaderGeometry, DsPreflightError> {"
           ],
-          "note": "Wave image mount block 0 verified: zero-handle virtual mount descriptors, RIFF WAVE_FORMAT_EXTENSIBLE header parser, transient prefix scanner, and BitReader bit-stream cursor drop file handles immediately."
+          "note": "Verified vc-codec wave_image_mount.rs block 0 zero-handle virtual mount descriptors, WAVE_FORMAT_EXTENSIBLE subtype check, and bounded RIFF header prefix parser."
         },
         {
           "block_index": 1,
@@ -1634,34 +1633,49 @@
           "patrolled": true,
           "anchors": [
             "fn from_code_lengths(lengths: &[u8]) -> Result<Self, DsPreflightError> {",
-            "pub fn inflate_rfc1951_raw_stream(",
-            "pub fn deflate_rfc1951_fixed_huffman(raw: &[u8]) -> Vec<u8> {"
+            "pub fn inflate_rfc1951_raw_stream("
           ],
-          "note": "Wave image mount block 1 verified: Kraft-inequality canonical Huffman decoder, 256-MiB bounded RFC 1951 raw DEFLATE inflater, and fixed-Huffman LZ77 test encoder contain zero unsafe or panicking paths."
+          "note": "Verified vc-codec wave_image_mount.rs block 1 Kraft-inequality canonical Huffman decoder, 256-MiB output ceiling, and pure-Rust RFC 1951 DEFLATE RAM stream inflater."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1200,
+          "end_line": 985,
           "patrolled": true,
           "anchors": [
             "pub fn build_mixed_pkzip_dslibrary(entries: &[(&str, &[u8], bool)]) -> Vec<u8> {",
-            "pub fn mount_loose_wav_folder_zero_handle(",
-            "pub fn mount_pkzip_dslibrary_zero_handle("
+            "pub fn mount_loose_wav_folder_zero_handle("
           ],
-          "note": "Wave image mount block 2 verified: mixed PKZIP builder, loose WAV folder indexer, and EOCD Central Directory scanner enforce 64-MiB safety bounds and reject encrypted .dsproduct containers."
-        },
+          "note": "Verified vc-codec wave_image_mount.rs block 2 overflow-checked PKZIP builder, loose WAV folder zero-handle mount, and wave_image_pkzip_mount out-of-line spoke re-export."
+        }
+      ]
+    },
+    "crates/vc-codec/src/wave_image_pkzip_mount.rs": {
+      "role": "production_module",
+      "lines": 423,
+      "sha256": "6a5e6d068721c15dab446a8296ea7bfbf38469beed09b11bd36b0264189a877a",
+      "blocks": [
         {
-          "block_index": 3,
-          "start_line": 1201,
-          "end_line": 1396,
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "ZoneStorageLocator::ZipArchiveStorePcm {",
-            "mod wave_image_range_slicer;",
-            "transient_read_planar_frames,"
+            "pub fn mount_pkzip_dslibrary_zero_handle(",
+            "if crc32_ieee(&wav_bytes) != crc {"
           ],
-          "note": "Wave image mount block 3 verified: PKZIP STORE and IEEE CRC-32 verified DEFLATE zone indexing plus wave_image_range_slicer leaf spoke re-export keep wave_image_mount.rs at 1,396 lines under 1,410 ceiling."
+          "note": "Verified vc-codec wave_image_pkzip_mount.rs block 0 PKZIP EOCD tail scanner, .dsproduct DRM refusal, STORE byte-span overflow checks, and DEFLATE CRC-32 validation."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 423,
+          "patrolled": true,
+          "anchors": [
+            "locator: ZoneStorageLocator::ZipArchiveDeflateEntry {",
+            "Unsupported PKZIP compression method {method} on entry {entry_name}"
+          ],
+          "note": "Verified vc-codec wave_image_pkzip_mount.rs block 1 DEFLATE virtual zone descriptor construction and unsupported PKZIP compression method rejection."
         }
       ]
     },
@@ -1800,10 +1814,28 @@
         }
       ]
     },
+    "crates/vc-instruments/src/acoustics_offaxis_and_fdn.rs": {
+      "role": "production_module",
+      "lines": 392,
+      "sha256": "36089055d7e3a18e068cea1c1afb33564ff8c82f272163edc7a1729cd0f1f293",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 392,
+          "patrolled": true,
+          "anchors": [
+            "pub fn offaxis_6band_pressure(",
+            "pub struct LateRoomFdn {"
+          ],
+          "note": "Verified vc-instruments acoustics_offaxis_and_fdn.rs block 0 6-band off-axis polar cosine interpolation, Eyring RT60 bounds, and 8-channel Householder FDN subnormal flush."
+        }
+      ]
+    },
     "crates/vc-instruments/src/acoustics_physics.rs": {
       "role": "production_module",
-      "lines": 1413,
-      "sha256": "f1c1cb4e50e9dae81fb776fa6796090afa40edb35eafc24890787e7283990616",
+      "lines": 1028,
+      "sha256": "2955031db54f1befe362e7d1d558457db1fa49ec603a73e9c8ece5514de0d68a",
       "blocks": [
         {
           "block_index": 0,
@@ -1823,35 +1855,21 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "apply_fir",
-            "interp_table_db",
-            "offaxis_6band_pressure"
+            "fn allpass_butterworth(fs: f64, fc: f64) -> Self {",
+            "pub struct Lr4SixBandSplit {"
           ],
-          "note": "Verified verbatim Stage-1 spoke-split block 1 (crates/vc-instruments/src/acoustics_physics.rs L401..800, anchors: apply_fir, interp_table_db, offaxis_6band_pressure): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
+          "note": "Verified vc-instruments acoustics_physics.rs block 1 Butterworth allpass phase compensation and Linkwitz-Riley 4th-order 6-band octave crossover."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1200,
+          "end_line": 1028,
           "patrolled": true,
           "anchors": [
-            "flush_subnormal",
-            "flush_subnormal_f32",
-            "stiff_string_ratio"
+            "pub struct ModalBodyResonator {",
+            "pub fn synthesize_onset_transient("
           ],
-          "note": "Verified verbatim Stage-1 spoke-split block 2 (crates/vc-instruments/src/acoustics_physics.rs L801..1200, anchors: flush_subnormal, flush_subnormal_f32, stiff_string_ratio): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
-        },
-        {
-          "block_index": 3,
-          "start_line": 1201,
-          "end_line": 1413,
-          "patrolled": true,
-          "anchors": [
-            "for_source",
-            "process_inplace",
-            "synthesize_onset_transient"
-          ],
-          "note": "Verified verbatim Stage-1 spoke-split block 3 (crates/vc-instruments/src/acoustics_physics.rs L1201..1600, anchors: for_source, process_inplace, synthesize_onset_transient): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
+          "note": "Verified vc-instruments acoustics_physics.rs block 2 ModalBodyResonator physical body modes, onset transient generator, and preamp/loudness submodule re-export."
         }
       ]
     },
@@ -3527,8 +3545,8 @@
     },
     "crates/vc-reperform/src/real_recording_acoustic_guard_and_healer.rs": {
       "role": "production_module",
-      "lines": 965,
-      "sha256": "fb1e1f4ad6d601264ae179f63d48b4e0c50ace18ab95483d9682b9479694e695",
+      "lines": 975,
+      "sha256": "c4b80080cca95fd7d0a89997d89bcd4693fb5248dc8df1feb428403ba3553ed8",
       "blocks": [
         {
           "block_index": 0,
@@ -3557,7 +3575,7 @@
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 965,
+          "end_line": 975,
           "patrolled": true,
           "anchors": [
             "extract_band_knot",
@@ -5205,20 +5223,19 @@
     },
     "crates/vx-voice-oem/src/foundation_lab.rs": {
       "role": "production_module",
-      "lines": 239,
-      "sha256": "c1a5b56a099c03904694e763a7f759b4eaedbddbf00772ccd350c6bd2381ae9b",
+      "lines": 246,
+      "sha256": "af4c8db9494694ec20c57047329fc212a883135fee0153eb928a15fa9c7497b5",
       "blocks": [
         {
           "block_index": 0,
           "start_line": 1,
-          "end_line": 239,
+          "end_line": 246,
           "patrolled": true,
           "anchors": [
-            "pub const CMD_TOGGLE_UNIVERSAL_HERMITE_DECLIP: &str = \"vx.audio.toggle_universal_hermite_declip\";",
-            "pub const EMBEDDED_WHITEPAPER_V3_2: &str = include_str!(",
+            "pub const EMBEDDED_OEM_RUST_NO_STD_SOURCE: &str = concat!(",
             "pub const fn evaluate_foundation_download_gate("
           ],
-          "note": "Block 0 of foundation_lab.rs verified: CMD_TOGGLE_UNIVERSAL_HERMITE_DECLIP registered and EMBEDDED_WHITEPAPER_V3_2 embeds Section 5 Appendix directly into UI and starter kit ZIP."
+          "note": "Verified vx-voice-oem foundation_lab.rs block 0 single-source-of-truth concat! no_std OEM source assembly, listening reel cues, and dual-track download license gate."
         }
       ]
     },
@@ -5482,6 +5499,24 @@
             "fn main() -> ExitCode {"
           ],
           "note": "Checked standalone CLI example reproducing Discoveries 1 through 6 and invoking run_community_benchmark in reproduce_six_discoveries.rs; uses zero unwrap/expect calls and cleans temporary directories when --out-dir is omitted."
+        }
+      ]
+    },
+    "research/vectracraft-causal-lab/src/acoustic_evolve_adapter.rs": {
+      "role": "production_module",
+      "lines": 75,
+      "sha256": "0733ea76b799d15af3373d20b9356cf47abe8df1c803d09a87152ec1634a5e73",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 75,
+          "patrolled": true,
+          "anchors": [
+            "pub enum AcousticGuardedEvolveVerdict {",
+            "pub fn evaluate_challenger_with_acoustic_gate<R, C>("
+          ],
+          "note": "Verified causal-lab acoustic_evolve_adapter.rs block 0 Track B Stage-4 evolve_gate challenger cascade paired with PerceptualAcousticSanityAuditor decay validation."
         }
       ]
     },
@@ -5972,8 +6007,8 @@
     },
     "research/vectracraft-causal-lab/src/lib.rs": {
       "role": "production_module",
-      "lines": 880,
-      "sha256": "013096bec83739f383a506411fb0c903ed25031a0417bd3fa37e882a5cd2a29a",
+      "lines": 881,
+      "sha256": "a45f05bd49856f2f0a5d3d4067707c89c339b8497ff4e3b96b641295719bbdb4",
       "blocks": [
         {
           "block_index": 0,
@@ -5981,11 +6016,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub fn dispersion_bore(mode_index: usize, c1: f64, c2: f64) -> f64 {",
-            "(if l_part.is_finite() { l_part } else { obs_l }, phi_part)",
-            "let w = body_b.omega[i];"
+            "pub mod acoustic_evolve_adapter;",
+            "pub struct CoupledModalResonator {"
           ],
-          "note": "Stage-4 verified core causal ontology, partial shrinkage, and CoupledModalResonator construction in lib block 0."
+          "note": "Verified causal-lab lib.rs block 0 module exports, stiff-string and bore dispersion formulas, Empirical-Bayes partial shrinkage, and passive CoupledModalResonator init."
         },
         {
           "block_index": 1,
@@ -5993,23 +6027,21 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "for i in 0..self.n_total {",
-            "let safe_q = if q.is_finite() { q } else { 5.5 };",
-            ".step_sample(&self.f_ext[..self.n_a], g_a, g_b);"
+            "pub fn step_sample(&mut self, f_ext_a: &[f64], g_a: f64, g_b: f64) -> f64 {",
+            "pub struct FourOntologySynth {"
           ],
-          "note": "Stage-4 verified clippy-clean zip iterator in excite_body_a_displacement and finite formant/hammer stepping in lib block 1."
+          "note": "Verified causal-lab lib.rs block 1 O(M_A + M_B) Sherman-Morrison sample step, Hertzian nonlinear felt-hammer force law, FormantBiquad, and FourOntologySynth passivity."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 880,
+          "end_line": 881,
           "patrolled": true,
           "anchors": [
-            "evaluate_physical_residuals(0.1, 0.1, 0.9, 0.2, 1.0, true, true),",
-            "let _ = s.set_coupling(0.0, 0.0);",
-            "s.strike_hammer(f64::NAN);"
+            "fn evaluate_physical_residuals_never_defaults_uncertain_cases_to_explainable() {",
+            "fn partial_shrinkage_hammer_and_resonator_guard_non_finite_inputs() {"
           ],
-          "note": "Stage-4 verified lib unit tests for residual partitioning, FourOntologySynth determinism, and non-finite guards in lib block 2."
+          "note": "Verified causal-lab lib.rs block 2 conservative residual uncertainty tests, Empirical-Bayes non-finite guards, and coupled energy jump auditing."
         }
       ]
     },
@@ -6073,8 +6105,8 @@
     },
     "research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs": {
       "role": "production_module",
-      "lines": 1043,
-      "sha256": "fd7e0da9f02791f2737b1f1fc8d2c54c10364786d208ccc483252db078c9807c",
+      "lines": 975,
+      "sha256": "c4b80080cca95fd7d0a89997d89bcd4693fb5248dc8df1feb428403ba3553ed8",
       "blocks": [
         {
           "block_index": 0,
@@ -6094,23 +6126,21 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "audit_repaired_recording_seam",
-            "evaluate_challenger_with_acoustic_gate",
-            "SoundboardCouplerConfig"
+            "pub fn audit_repaired_recording_seam(",
+            "pub struct PassiveSoundboardBodyCoupler {"
           ],
-          "note": "Verified verbatim Stage-1 spoke-split block 1 (research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs L401..800, anchors: audit_repaired_recording_seam, evaluate_challenger_with_acoustic_gate, SoundboardCouplerConfig): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
+          "note": "Verified causal-lab real_recording_acoustic_guard_and_healer.rs block 1 repaired seam click-and-spectral auditor plus PassiveSoundboardBodyCoupler multi-rate filter bank."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1043,
+          "end_line": 975,
           "patrolled": true,
           "anchors": [
-            "has_clean_state",
-            "Fsst2BezierKnotObservation",
-            "Fsst2ChirpletExtractor"
+            "pub fn extract_band_knot(",
+            "pub use self::healer::{RealRecordingWassersteinHealer, RealWassersteinHealTelemetry};"
           ],
-          "note": "Verified verbatim Stage-1 spoke-split block 2 (research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs L801..1044, anchors: has_clean_state, Fsst2BezierKnotObservation, Fsst2ChirpletExtractor): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
+          "note": "Verified causal-lab real_recording_acoustic_guard_and_healer.rs block 2 Wasserstein optimal-transport band-knot interpolation and mid-bend dropout healer re-exports."
         }
       ]
     },
@@ -6157,13 +6187,13 @@
     },
     "research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer/tests.rs": {
       "role": "production_module",
-      "lines": 377,
-      "sha256": "ab2f4b0530ccc650321f3e0170b7fb262c5d098564e478054009e29d32f1a844",
+      "lines": 378,
+      "sha256": "b743729563ac5d309e378c12d3d28d841d218d5ba0082f5355f7e792c62b3c99",
       "blocks": [
         {
           "block_index": 0,
           "start_line": 1,
-          "end_line": 377,
+          "end_line": 378,
           "patrolled": true,
           "anchors": [
             "suite",
@@ -6735,8 +6765,8 @@
     },
     "research/vectracraft-causal-lab/tests/healer_coupler_passivity_soak.rs": {
       "role": "test_or_example",
-      "lines": 1247,
-      "sha256": "4fed63f911e931d4ededb6b17652e9940511ccd7aa850b5e35c6afa4fe2905b8",
+      "lines": 1248,
+      "sha256": "29d3500dfdbe3d48ede7f85e04a77e814ecca76cfdadb0b8f8fb11098c10a0c5",
       "blocks": [
         {
           "block_index": 0,
@@ -6744,10 +6774,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "fn count_subnormals(buf: &[f64]) -> usize {",
-            "fn synthesize_plucked_string_probe(fs: u32, dur_s: f64, f0: f64) -> Vec<f64> {"
+            "fn unit11_passive_soundboard_coupler_multirate_and_tail() -> Result<(), String> {",
+            "fn unit13_perceptual_auditor_trap_kill_matrix() -> Result<(), String> {"
           ],
-          "note": "Verified healer_coupler_passivity_soak.rs lines 1..400 retain forbid(unsafe_code), ALL_RATES_HZ constants, XorShift64 RNG, and plucked string probe helpers unchanged."
+          "note": "Verified causal-lab healer_coupler_passivity_soak.rs block 0 Unit 11 PassiveSoundboardBodyCoupler multi-rate tail energy passivity and Unit 13 perceptual trap matrix."
         },
         {
           "block_index": 1,
@@ -6755,10 +6785,10 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "let natural = synthesize_plucked_string_probe(fs, 0.45, 220.0);",
-            "let v_nat = auditor.audit_free_decay_note(&natural, fs, 220.0);"
+            "fn unit14_coupled_modal_formant_ontology_passivity_soak() -> Result<(), String> {",
+            "fn tier5_evolve_gate_5pair_equivalence_soak() -> Result<(), String> {"
           ],
-          "note": "Verified healer_coupler_passivity_soak.rs lines 401..800 retain Unit 13 auditor trap kill-matrix and Tier 5 evolve equivalence assertions intact."
+          "note": "Verified causal-lab healer_coupler_passivity_soak.rs block 1 Unit 14 coupled modal odd-polarity passivity soak and Tier 5 seeded evolve_gate equivalence harness."
         },
         {
           "block_index": 2,
@@ -6767,20 +6797,20 @@
           "patrolled": true,
           "anchors": [
             "fn tier5_vector_engine_7gate_multirate_soak() -> Result<(), String> {",
-            "let rates = [22_050_u32, 44_100, 47_999, 48_000, 88_200, 96_000];"
+            "fn tier5_m2_m3_passivity_disentangle_adversarial_soak() -> Result<(), String> {"
           ],
-          "note": "Verified healer_coupler_passivity_soak.rs lines 801..1200 retain vector_engine multi-rate 7-gate soak and adversarial auditor checks unchanged."
+          "note": "Verified causal-lab healer_coupler_passivity_soak.rs block 2 Tier 5 vector_engine 7-gate mono-downmix soak and M2/M3 passivity-inpainting-disentangle adversarial suite."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1247,
+          "end_line": 1248,
           "patrolled": true,
           "anchors": [
-            "assert_eq!(median_inplace(&mut [3.0, 1.0, 2.0, f64::NAN]), 2.0);",
+            "assert_eq!(median_inplace(&mut []), 0.0);",
             "mod healer_coupler_tier5_soak;"
           ],
-          "note": "Verified healer_coupler_passivity_soak.rs tail block retains median NaN guards and mounts healer_coupler_tier5_soak cleanly below the tightened 1270-line budget."
+          "note": "Verified causal-lab healer_coupler_passivity_soak.rs block 3 single-harmonic notch auditor checks, NaN-safe median_inplace assertions, and tier5 soak submodule link."
         }
       ]
     },
@@ -7000,8 +7030,8 @@
     },
     "src-tauri/src/lib.rs": {
       "role": "production_module",
-      "lines": 1424,
-      "sha256": "b9850fcc62330421cea603df94f28a52bc249dbaebc826acb488f37bee1f60de",
+      "lines": 1014,
+      "sha256": "c1d298383ef0905916af3943a732cc3aa4cce092a2ba7e624ab750bf5ef36dc4",
       "blocks": [
         {
           "block_index": 0,
@@ -7028,25 +7058,13 @@
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1200,
+          "end_line": 1014,
           "patrolled": true,
           "anchors": [
             "get_studio_catalogs",
             "run_blocking_cancellable"
           ],
           "note": "Verified cfg_attr(feature = \"tauri-native\", tauri::command) attributes, cancellation token lifecycle, and load_reference_session rehydration."
-        },
-        {
-          "block_index": 3,
-          "start_line": 1201,
-          "end_line": 1424,
-          "patrolled": true,
-          "anchors": [
-            "#[path = \"tauri_report_and_daw_commands.rs\"]",
-            "mod tauri_report_and_daw_commands;",
-            "pub(crate) use tauri_report_and_daw_commands::*;"
-          ],
-          "note": "Stage-3 Shopkeeper peel verified: lib.rs block 3 registers and re-exports tauri_report_and_daw_commands with 1424L <= 1440L budget and 15/15 src-tauri tests passing."
         }
       ]
     },
@@ -7147,6 +7165,35 @@
             "\"files\": files,"
           ],
           "note": "Stage-3 Shopkeeper peel verified: closing JSON response fields of export_daw_interchange verified verbatim."
+        }
+      ]
+    },
+    "src-tauri/src/tauri_rig_and_payload_helpers.rs": {
+      "role": "production_module",
+      "lines": 426,
+      "sha256": "639c19e3e4334d32dc98dbcaab039222a786c58fb93ea679762a78c68c06e8d9",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub(crate) fn sanitize_display_filename(raw: &str) -> String {",
+            "pub fn parse_studio_rig_config("
+          ],
+          "note": "Verified src-tauri tauri_rig_and_payload_helpers.rs block 0 filename sanitizer, StudioRig JSON parser bounds, and core-delegated revision session payload builder."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 426,
+          "patrolled": true,
+          "anchors": [
+            "pub(crate) fn build_session_payload(",
+            "build_session_payload_for_revision("
+          ],
+          "note": "Verified src-tauri tauri_rig_and_payload_helpers.rs block 1 build_session_payload wrapper delegating revision metadata assembly to build_session_payload_for_revision."
         }
       ]
     },
@@ -7799,8 +7846,8 @@
     },
     "vectracraft-mono/src/capture.rs": {
       "role": "production_module",
-      "lines": 1446,
-      "sha256": "6e69d3730eff7efa8db3a7f50a713217b8605c9e091dfc4ec78270087c0bacc8",
+      "lines": 1013,
+      "sha256": "b04cd3e9aee73c8d73f6419eb469415bfc22a756a030ab4ca298b542fe3bb3b8",
       "blocks": [
         {
           "block_index": 0,
@@ -7808,11 +7855,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "mod image_source_setup;",
-            "pub fn parse_selection(spec: &str) -> Result<Vec<Self>> {",
-            "pub fn load_wav_for_studio(path: &Path) -> Result<(u32, Vec<f32>, Recording)> {"
+            "pub fn load_wav_for_capture(path: &Path) -> Result<(u32, Vec<f32>, Recording)> {",
+            "pub fn predict_studio_rig("
           ],
-          "note": "Verified Biquad coefficients, clean_f32 subnormal flush inside apply_biquad_chain and enforce_editing_headroom, and bounded WAV studio loader."
+          "note": "Verified vectracraft-mono capture.rs block 0 WAV validation, DryReviewStatus human approval lock, 6-band DRR prediction, and Stage 3 mic FIR/proximity chain."
         },
         {
           "block_index": 1,
@@ -7820,35 +7866,50 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub struct StudioPrediction {",
-            "pub const TAIL_DECAY_THRESHOLD_DB: f64 = 96.0;",
-            "pub fn render_studio_rig_with_timing_order_and_status("
+            "pub fn render_studio_rig_with_timing_order_and_status(",
+            "pub fn render_studio_rig_stereo_with_timing_and_status("
           ],
-          "note": "Verified StudioRig prediction geometry, bounded 6-band path planning, and physical reflection order clamping with zero panics or unsafe code."
+          "note": "Verified vectracraft-mono capture.rs block 1 dynamic -96 dBFS room-tail drainage, Householder FDN late bloom, and stereo tail-completeness diagnostics."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1200,
+          "end_line": 1013,
           "patrolled": true,
           "anchors": [
-            "pub fn render_studio_rig_with_timing_and_status(",
-            "pub fn render_studio_rig_stereo_with_options_and_status(",
-            "pub fn render_studio_rig_with_tail("
-          ],
-          "note": "Verified stereo Householder FDN late bloom, tail completeness diagnostics, and fixed-block aligned direct monitoring options in capture.rs."
-        },
-        {
-          "block_index": 3,
-          "start_line": 1201,
-          "end_line": 1446,
-          "patrolled": true,
-          "anchors": [
-            "pub fn render_studio_rig(",
-            "pub fn render_analog_circuit(dry: &[f32], rate: u32) -> Vec<f32> {",
+            "pub fn render_studio_rig_stereo_with_timing(",
             "pub fn render_three_stage_studio_capture("
           ],
-          "note": "Verified 8_000..=384_000 Hz sample-rate clamping in render_natural_amp_mic, render_digital_direct, and render_analog_circuit plus DC-block subnormal flushing."
+          "note": "Verified vectracraft-mono capture.rs block 2 stereo StudioRig wrappers, Way-IN decoloration guardrails, and Way-OUT three-stage studio capture bridge."
+        }
+      ]
+    },
+    "vectracraft-mono/src/capture/guitar_variants.rs": {
+      "role": "production_module",
+      "lines": 453,
+      "sha256": "86f2688ac15ecf7d5fafae1857893197364ce17623959fed437984a60d16d788",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub fn enforce_editing_headroom(samples: &[f32], peak_ceiling: f32) -> (Vec<f32>, f32) {",
+            "pub fn render_analog_circuit(dry: &[f32], rate: u32) -> Vec<f32> {"
+          ],
+          "note": "Verified vectracraft-mono capture/guitar_variants.rs block 0 module-private Biquad helpers, capsule profile filters, headroom guard, and 2x oversampled analog circuit."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 453,
+          "patrolled": true,
+          "anchors": [
+            "pub fn render_guitar_variant_checked(",
+            "pub fn render_guitar_variant("
+          ],
+          "note": "Verified vectracraft-mono capture/guitar_variants.rs block 1 human dry-review export gate and source-free cue synthesis across Natural, Digital, Analog, and Expressive variants."
         }
       ]
     },
@@ -8384,8 +8445,8 @@
     },
     "vectracraft-mono/src/pipeline.rs": {
       "role": "production_module",
-      "lines": 1431,
-      "sha256": "93a981965bf7bd1334a498ab0da55299eb3549aa1b8317ac463d53f7d2e6747f",
+      "lines": 997,
+      "sha256": "e5902f4f7dddac5ec245f89f6e9037631d267698fa0ee5f0d8fcc8a244a82c99",
       "blocks": [
         {
           "block_index": 0,
@@ -8405,35 +8466,21 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "run_post_dry_pipeline_with_options",
-            "StereoPipelineOutput",
-            "run_post_dry_pipeline_stereo"
+            "fn apply_biquad_shelf_with_tail(",
+            "pub fn regenerate_dry_from_reference(&mut self, reference_mono: &[f32]) -> Result<&[f32]> {"
           ],
-          "note": "Verified verbatim Stage-1 spoke-split block 1 (vectracraft-mono/src/pipeline.rs L401..800, anchors: run_post_dry_pipeline_with_options, StereoPipelineOutput, run_post_dry_pipeline_stereo): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
+          "note": "Verified vectracraft-mono pipeline.rs block 1 -96 dBFS biquad shelf tail drainage, EngineStateSnapshot contract, and Stage 1 reference-to-dry regeneration."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1200,
+          "end_line": 997,
           "patrolled": true,
           "anchors": [
-            "apply_biquad_shelf_with_tail",
-            "TAIL_FLOOR",
-            "QUIET_HOLD_SAMPLES"
-          ],
-          "note": "Verified verbatim Stage-1 spoke-split block 2 (vectracraft-mono/src/pipeline.rs L801..1200, anchors: apply_biquad_shelf_with_tail, TAIL_FLOOR, QUIET_HOLD_SAMPLES): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
-        },
-        {
-          "block_index": 3,
-          "start_line": 1201,
-          "end_line": 1431,
-          "patrolled": true,
-          "anchors": [
-            "pub fn resynthesize_dry_from_cues(&mut self) -> Result<&[f32]> {",
             "pub fn process_post_dry_buffer(",
-            "pub fn apply_state(&mut self, mut state: EngineStateSnapshot) -> Result<()> {"
+            "pub fn import_state_json(&mut self, bytes: &[u8]) -> Result<()> {"
           ],
-          "note": "Pipeline block 3 verified: AudioPipelineEngine Stage 1 cue resynthesis, Stage 2 region edit delegation, mono and stereo Stages 3-5 buffer entry points, and 2 MiB JSON state import enforce finite bounds."
+          "note": "Verified vectracraft-mono pipeline.rs block 2 Stage 2 surgical region editing, fixed-block mono/stereo DAW buffer processing, and 2 MiB bounded state JSON import."
         }
       ]
     },
@@ -8453,6 +8500,35 @@
             "fn apply_plugin_slot(buf: &mut [f32], rate: u32, slot: &PluginSlotConfig) {"
           ],
           "note": "Extracted Stage 5 plugin-slot DSP leaf spoke verified: GentleEq shelf tail draining, SoftDynamics RMS feed-forward compression, NoiseControl downward expansion, and 4x oversampled true-peak PhaseLimiter flush subnormals."
+        }
+      ]
+    },
+    "vectracraft-mono/src/pipeline/post_dry_runner.rs": {
+      "role": "production_module",
+      "lines": 455,
+      "sha256": "341d5df017bc24750d0168053991f63ea4e2e6f2143e464f3e65ad16985eb128",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub fn run_post_dry_pipeline_with_options(",
+            "pub fn run_post_dry_pipeline_stereo("
+          ],
+          "note": "Verified vectracraft-mono pipeline/post_dry_runner.rs block 0 sequential Stage 3-5 mono/stereo execution, independent stage bypasses, and constant-power multi-mic ITD panning."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 455,
+          "patrolled": true,
+          "anchors": [
+            "let plugin_active = cfg.plugin_slot.enabled && cfg.plugin_slot.plugin_id != PluginId::None;",
+            "let output_sha256 = hash_f32_samples(&interleave);"
+          ],
+          "note": "Verified vectracraft-mono pipeline/post_dry_runner.rs block 1 stereo Stage 5 tail propagation, BS.1770-4 loudness metering, and interleaved SHA-256 bit-identity summary."
         }
       ]
     },
@@ -8539,8 +8615,8 @@
     },
     "vectracraft-mono/src/plugin_host.rs": {
       "role": "production_module",
-      "lines": 1442,
-      "sha256": "6b583a339930b8cd1b3f2aa63752594bbfa4e38b92275c2be07c50df00515151",
+      "lines": 880,
+      "sha256": "271749896c11b77b73dcbfca5ed0206ad640e57a359639fb2a2afa34801ec2fe",
       "blocks": [
         {
           "block_index": 0,
@@ -8560,35 +8636,21 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub fn process_block_mono_in_place(",
-            "fn process_channel_in_place(&mut self, ch: usize, buf: &mut [f32], slot: &PluginSlotConfig) {",
-            "pub fn new(sample_rate: u32, max_block_size: usize) -> Result<Self> {"
+            "pub fn set_param_normalized(&mut self, id: PluginParamId, normalized: f64) -> Result<()> {",
+            "pub fn apply_vector_touchup_pin("
           ],
-          "note": "Verified zero-allocation RealtimeStage5Processor stereo/mono callbacks, linked true-peak 8-tap sinc lookahead limiter, subnormal f32 flush, and DawPluginHost initialization."
+          "note": "Verified vectracraft-mono plugin_host.rs block 1 finite automation clamping, Law-30 anchor-locked P1..P8 vector touch-up pins, and zero-allocation Law-29 stem mixing."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1200,
+          "end_line": 880,
           "patrolled": true,
           "anchors": [
-            "pub fn get_param_plain(&self, id: PluginParamId) -> f64 {",
-            "pub fn set_param_plain(&mut self, id: PluginParamId, plain: f64) -> Result<()> {",
-            "pub fn set_locked_vector_anchor_dry(&mut self, dry_mono: &[f32]) -> Result<()> {"
-          ],
-          "note": "Verified runtime catalog-bounded parameter normalization, finite validation in set_param_plain and set_param_normalized, and non-empty finite anchor guards."
-        },
-        {
-          "block_index": 3,
-          "start_line": 1201,
-          "end_line": 1442,
-          "patrolled": true,
-          "anchors": [
-            "pub fn remove_vector_touchup_pin(&mut self, pin_id: &str) -> Result<Vec<f32>> {",
-            "pub fn prepare_vector_stems_from_dry(",
+            "pub fn process_realtime_stage5_mono(",
             "pub fn import_state_json(&mut self, bytes: &[u8]) -> Result<()> {"
           ],
-          "note": "Verified collision-free unnamed pin numbering, deterministic anchor-locked P1..P8 touch-up reconstruction on pin removal, CATALOG_204 stem preparation, and state chunk reset."
+          "note": "Verified vectracraft-mono plugin_host.rs block 2 zero-allocation real-time Stage 5 mono/stereo callbacks, preset JSON snapshot import/export, and optional plugin-ffi export."
         }
       ]
     },
@@ -8639,6 +8701,35 @@
             "pub fn param_spec(id: PluginParamId) -> &'static PluginParamSpec {"
           ],
           "note": "Verified forbid(unsafe_code), zero sideways spoke imports, finite span guards in normalize and denormalize, and all 22 display-free DAW automation parameter specs."
+        }
+      ]
+    },
+    "vectracraft-mono/src/plugin_host/rt_stage5.rs": {
+      "role": "production_module",
+      "lines": 569,
+      "sha256": "addb4083d228499fbf71ef764af7ca477521205bbf039b3bfd0c04cb2fce0d8a",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub struct RealtimeStage5Processor {",
+            "pub fn process_block_stereo("
+          ],
+          "note": "Verified vectracraft-mono plugin_host/rt_stage5.rs block 0 pre-allocated RealtimeStage5Processor ring buffers, 4x sinc8 true-peak lookahead, and linked stereo limiter."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 569,
+          "patrolled": true,
+          "anchors": [
+            "fn process_channel_in_place(&mut self, ch: usize, buf: &mut [f32], slot: &PluginSlotConfig) {",
+            "lim.sinc_hist[7] = driven;"
+          ],
+          "note": "Verified vectracraft-mono plugin_host/rt_stage5.rs block 1 zero-allocation per-channel GentleEq, SoftDynamics, NoiseControl, and PhaseLimiter DSP with subnormal flush."
         }
       ]
     },
@@ -9357,6 +9448,35 @@
         }
       ]
     },
+    "vectracraft-mono/src/session_ledger_io.rs": {
+      "role": "production_module",
+      "lines": 407,
+      "sha256": "eda02f0fd90b39ad61c64544116240c4959372cb198a6118be8a500f6fe5a2a9",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "struct StreamingSha256 {",
+            "pub fn rel_inside_dir(base: &Path, target: &Path) -> Option<String> {"
+          ],
+          "note": "Verified vectracraft-mono session_ledger_io.rs block 0 module-private StreamingSha256 hasher, bounded file reader, RevisionLedgerError codes, and symlink confinement."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 407,
+          "patrolled": true,
+          "anchors": [
+            "let canon_base = std::fs::canonicalize(base).ok()?;",
+            "if !canon_joined.starts_with(&canon_base) {"
+          ],
+          "note": "Verified vectracraft-mono session_ledger_io.rs block 1 canonical prefix boundary check in resolve_inside_dir blocking escaped symlink traversal."
+        }
+      ]
+    },
     "vectracraft-mono/src/session_ledger_tests.rs": {
       "role": "production_module",
       "lines": 238,
@@ -9378,8 +9498,8 @@
     },
     "vectracraft-mono/src/session_ledger.rs": {
       "role": "production_module",
-      "lines": 1466,
-      "sha256": "ee22597437ffacff11584c94b5a1048cc92a9f5b18f3bdedddd98853ccfab9dc",
+      "lines": 1078,
+      "sha256": "a31223a114d9e81f3d69cf2f4ebfd40c3f887d570db9a6018193aab8366eca5f",
       "blocks": [
         {
           "block_index": 0,
@@ -9387,11 +9507,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "struct StreamingSha256 {",
-            "pub struct RevisionLedgerError {",
-            "pub fn rel_inside_dir(base: &Path, target: &Path) -> Option<String> {"
+            "pub struct RevisionLedger {",
+            "pub fn check_expected_head_generation("
           ],
-          "note": "Block 0 of session_ledger.rs verified: bounded file reader, streaming SHA-256 digest, typed RevisionLedgerError codes, and canonicalized symlink-confined path helpers pass audit."
+          "note": "Verified vectracraft-mono session_ledger.rs block 0 unconditional normalize_confined_path import, PreparedSessionRestore disk validation, and generation guards."
         },
         {
           "block_index": 1,
@@ -9399,35 +9518,21 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub struct PreparedSessionRestore {",
-            "pub struct RevisionLedger {",
-            "fn cleanup_unreferenced_paths(&self, candidates: &[PathBuf]) {"
+            "fn cleanup_unreferenced_paths(&self, candidates: &[PathBuf]) {",
+            "pub fn activate_dry_revision("
           ],
-          "note": "Block 1 of session_ledger.rs verified: 3-phase PreparedSessionRestore off-lock validator, LedgerRollbackPoint snapshots, and reference-counted work_dir file cleanup pass audit."
+          "note": "Verified vectracraft-mono session_ledger.rs block 1 reference-counted eviction cleanup, 512 MiB disk budget enforcement, and transactional dry revision activation."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1200,
+          "end_line": 1078,
           "patrolled": true,
           "anchors": [
-            "fn enforce_cues_and_pipeline_budgets(&mut self) {",
-            "pub fn activate_dry_revision(",
-            "pub fn commit_restore("
-          ],
-          "note": "Block 2 of session_ledger.rs verified: disk-byte and run-count LRU eviction budgets, lineage parent verification, transactional dry activation, and rollback-protected commit_restore pass audit."
-        },
-        {
-          "block_index": 3,
-          "start_line": 1201,
-          "end_line": 1466,
-          "patrolled": true,
-          "anchors": [
-            "pub fn plan_and_apply_restore(",
             "pub fn persist_manifest(&self) -> Result<(), RevisionLedgerError> {",
             "pub fn load_from_manifest(work_dir: &Path) -> Option<Self> {"
           ],
-          "note": "Block 3 of session_ledger.rs verified: atomic session-manifest.json persistence, symlink-escape rejection, schema-checked reload, and out-of-line session_ledger_tests binding pass audit."
+          "note": "Verified vectracraft-mono session_ledger.rs block 2 all-or-nothing commit_restore rollback, symlink-confined atomic manifest write, and schema-checked manifest loader."
         }
       ]
     },

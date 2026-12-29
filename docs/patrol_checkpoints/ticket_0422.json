@@ -1,0 +1,51 @@
+{
+  "ticket_seq": 422,
+  "nonce": "39627bf06cc8c094",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "vectracraft-mono/src/capture/guitar_variants.rs",
+      "file_sha256": "7d040a193b895e98c45811b29357f033834001198462e6c334128f020a0a3910",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn enforce_editing_headroom(samples: &[f32], peak_ceiling: f32) -> (Vec<f32>, f32) {",
+        "pub fn render_analog_circuit(dry: &[f32], rate: u32) -> Vec<f32> {"
+      ],
+      "audit_note": "Verified vectracraft-mono capture/guitar_variants.rs block 0 Direct Form II biquads, capsule profile approximations, editing headroom guard, and 2x oversampled analog triode path.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/capture/guitar_variants.rs",
+      "file_sha256": "7d040a193b895e98c45811b29357f033834001198462e6c334128f020a0a3910",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn render_guitar_variant_checked(",
+        "pub fn render_guitar_variant("
+      ],
+      "audit_note": "Verified vectracraft-mono capture/guitar_variants.rs block 1 human dry-review export gate and source-free cue synthesis across Natural, Digital, Analog, and Expressive variants.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/pipeline.rs",
+      "file_sha256": "98d07c828e1db39abd1f8cbc5d761789df615250fdd85541c107ea8da6f7bc8c",
+      "block_index": 1,
+      "verified_anchors": [
+        "fn apply_biquad_shelf_with_tail(",
+        "pub fn regenerate_dry_from_reference(&mut self, reference_mono: &[f32]) -> Result<&[f32]> {"
+      ],
+      "audit_note": "Verified vectracraft-mono pipeline.rs block 1 -96 dBFS biquad shelf tail drainage, EngineStateSnapshot contract, and Stage 1 reference-to-dry regeneration.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/pipeline.rs",
+      "file_sha256": "98d07c828e1db39abd1f8cbc5d761789df615250fdd85541c107ea8da6f7bc8c",
+      "block_index": 2,
+      "verified_anchors": [
+        "pub fn process_post_dry_buffer(",
+        "pub fn import_state_json(&mut self, bytes: &[u8]) -> Result<()> {"
+      ],
+      "audit_note": "Verified vectracraft-mono pipeline.rs block 2 Stage 2 surgical region editing, fixed-block mono/stereo DAW buffer processing, and 2 MiB bounded state JSON import.",
+      "findings": []
+    }
+  ]
+}

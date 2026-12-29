@@ -90,7 +90,7 @@
     ],
     "source_manifest_path": "vectracraft-mono/SOURCE-SHA256.json",
     "source_manifest_entries": 95,
-    "source_manifest_sha256": "bf2aadde518fa5bd6c413fd128bd4de3d51aab2ad913b6932af50c530960e902",
+    "source_manifest_sha256": "8459b0b3e508b100a243fca5b382a1b0b1fa026367e9d6268711fa46d8d9eade",
     "whitepaper_sha256": "14b88eb45621fb601068e7a03eff45cd0bc791d56f5997e5e70f0c7d3631baea",
     "cargo_lock_sha256": "33dee77903871f8a02386f0e49f8f994c13e8f864b24c6749c3dc4edb1f2b117",
     "src_tauri_cargo_lock_sha256": "a5a003e32e7e59f9bc60cce87f7bab5bc275abddfcc48379db3a4d26090c345e",
@@ -158,7 +158,7 @@
       ],
       "verified_sha256_map": {
         "vectracraft-mono/src/app_session.rs": "3849badaf3199a812b955709ac697f5424f890411ba128002c2d256f230dfe4c",
-        "vectracraft-mono/src/session_ledger.rs": "ee22597437ffacff11584c94b5a1048cc92a9f5b18f3bdedddd98853ccfab9dc"
+        "vectracraft-mono/src/session_ledger.rs": "a31223a114d9e81f3d69cf2f4ebfd40c3f887d570db9a6018193aab8366eca5f"
       },
       "proof_test_symbols": [
         "app_session::project_transaction_tests::dst_seeded_interleaved_sliders_pins_bezier_undo_redo_and_scproj_roundtrip",
@@ -175,7 +175,7 @@
         "vectracraft-mono/src/daw_bridge.rs"
       ],
       "verified_sha256_map": {
-        "vectracraft-mono/src/plugin_host.rs": "6b583a339930b8cd1b3f2aa63752594bbfa4e38b92275c2be07c50df00515151",
+        "vectracraft-mono/src/plugin_host.rs": "271749896c11b77b73dcbfca5ed0206ad640e57a359639fb2a2afa34801ec2fe",
         "vectracraft-mono/src/daw_bridge.rs": "db4079ffa06d98a620f8c130b8e0120f8028bdb1fa1f56b66b183bf687222614"
       },
       "proof_test_symbols": [
@@ -211,7 +211,7 @@
       ],
       "verified_sha256_map": {
         "vectracraft-mono/src/app_jobs.rs": "933a892b29fe1c9dc128499871c2cf52bd55536beb9ecc365e1c76b4c006c45d",
-        "vectracraft-mono/src/pipeline.rs": "93a981965bf7bd1334a498ab0da55299eb3549aa1b8317ac463d53f7d2e6747f",
+        "vectracraft-mono/src/pipeline.rs": "e5902f4f7dddac5ec245f89f6e9037631d267698fa0ee5f0d8fcc8a244a82c99",
         "vectracraft-mono/src/platform.rs": "9d864bd7d53b7b9542b9d7cdb585b4881627d8c82ac8776a30f04804fda2d1eb"
       },
       "proof_test_symbols": [
@@ -250,7 +250,7 @@
       ],
       "verified_sha256_map": {
         "crates/vc-instruments/src/book_priors/studio_pipeline.rs": "221b9c34c9a9d6f84ded6341503eb357c7510e6c0585687bb85b38e8a5cdd1e3",
-        "crates/vc-instruments/src/acoustics_physics.rs": "f1c1cb4e50e9dae81fb776fa6796090afa40edb35eafc24890787e7283990616",
+        "crates/vc-instruments/src/acoustics_physics.rs": "2955031db54f1befe362e7d1d558457db1fa49ec603a73e9c8ece5514de0d68a",
         "crates/vc-instruments/src/studio_catalog.rs": "28725d62834b6e3bcd526a1da3e36eb1c06feca58a00425b84e9acb066d6d3d6"
       },
       "proof_test_symbols": [
@@ -303,11 +303,11 @@
         "crates/vc-instruments/src/book_priors/rosetta_v2_contract.rs": "d51da26cabe70a2e43cc1dcaaea015eb4ae6878cb7fa2bdf5c51bf332b38eb35",
         "crates/vc-reperform/src/lib.rs": "2b320fa93512b19c47b561c8c31ae01b28171244172ffb73bba54a3b94370aa5",
         "crates/vc-reperform/src/rosetta_v2_contract.rs": "7e7bdcd8b21652ca18077ac8361bdbd964eb314fe5c3c5898252b7305ff6981c",
-        "crates/vc-reperform/src/real_recording_acoustic_guard_and_healer.rs": "fb1e1f4ad6d601264ae179f63d48b4e0c50ace18ab95483d9682b9479694e695",
+        "crates/vc-reperform/src/real_recording_acoustic_guard_and_healer.rs": "c4b80080cca95fd7d0a89997d89bcd4693fb5248dc8df1feb428403ba3553ed8",
         "crates/vc-reperform/src/scvec_v2_engine.rs": "686e60d8208f0f3dd0ea9d4bc2defd24dfc96739b0128b77dc69758c41e7492b",
-        "research/vectracraft-causal-lab/src/lib.rs": "013096bec83739f383a506411fb0c903ed25031a0417bd3fa37e882a5cd2a29a",
+        "research/vectracraft-causal-lab/src/lib.rs": "a45f05bd49856f2f0a5d3d4067707c89c339b8497ff4e3b96b641295719bbdb4",
         "research/vectracraft-causal-lab/src/rosetta_v2_contract.rs": "7e7bdcd8b21652ca18077ac8361bdbd964eb314fe5c3c5898252b7305ff6981c",
-        "research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs": "fd7e0da9f02791f2737b1f1fc8d2c54c10364786d208ccc483252db078c9807c",
+        "research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs": "c4b80080cca95fd7d0a89997d89bcd4693fb5248dc8df1feb428403ba3553ed8",
         "research/vectracraft-causal-lab/src/scvec_v2_engine.rs": "686e60d8208f0f3dd0ea9d4bc2defd24dfc96739b0128b77dc69758c41e7492b",
         "research/vectracraft-causal-lab/src/evolve_gate.rs": "d8830696b07d9b181e08578791390896bc40d8b3c3c008f0698f86173307cdd2"
       },
@@ -360,7 +360,7 @@
         "crates/vc-codec/src/sampler_bridge.rs": "5e243caa0bb0f1cf8ea438568e17aa5a3cb70b09ca8c1c149f95ed9fb9e9a849",
         "crates/vc-codec/src/sampler_bridge_dspreset.rs": "6a3880226e15f99055f895d39a653b039af4450821996437d85dc31838c0d6fb",
         "crates/vc-codec/src/sampler_bridge_clean_room.rs": "b5841d85f05db0185e2e56f9a6c8ff6e470f6b3db9a4fba2a1a5c98df08a9c1c",
-        "crates/vc-codec/src/wave_image_mount.rs": "7ec090906f098951a01cddc1c4ce8642471f4394bbf023444366315897c329f4",
+        "crates/vc-codec/src/wave_image_mount.rs": "8107948d919ed7f6be8748f87f7cdb0e9fe2220dc90c4029337dc7f322d38a6e",
         "crates/vc-codec/src/wave_image_range_slicer.rs": "94ec4905e0cb4216aeb2b552c201188813b77b66a2e105ee0fd4523266db61fa",
         "crates/vc-codec/src/wave_image_frame.rs": "fd261eccfa6c6086f8a6664fff18d527acd6a9656e1cc9e57a1ed3ae63a87f64",
         "crates/vc-codec/src/dual_real_arena.rs": "8c684c2ce17c030c649c383a1dec5e7af60484a8909b70d8792b4477456e766b",
@@ -512,7 +512,7 @@
       "verified_sha256_map": {
         "crates/vc-instruments/src/lib.rs": "5453b0d8915c392dc5ec806f43335971f9efd3fb5a0a1434814b8972c35f7b8e",
         "crates/vc-instruments/src/acoustic_math.rs": "a0f99d755cefc74254302cca08eb2c9c0ac787db563c28cc28073e7869ab118a",
-        "crates/vc-instruments/src/acoustics_physics.rs": "f1c1cb4e50e9dae81fb776fa6796090afa40edb35eafc24890787e7283990616",
+        "crates/vc-instruments/src/acoustics_physics.rs": "2955031db54f1befe362e7d1d558457db1fa49ec603a73e9c8ece5514de0d68a",
         "crates/vc-instruments/src/acoustics_physics/tests.rs": "f43eabee5fa1d22a6c1da1ac6d31c45197ec87e486efb890ad1dd176f0e858b9",
         "crates/vc-instruments/src/reference_profiles.rs": "1e86a9012e4a1ed06e4478c7341cc7ad3a624518217e3ce29450a8eb3e431c75",
         "crates/vc-instruments/src/shape_profile.rs": "feb1ab313310975d200cf27b8d804142f292d2e93a32d25d088e6ed76dae0160",

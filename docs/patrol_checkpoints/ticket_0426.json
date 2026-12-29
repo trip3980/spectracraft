@@ -1,0 +1,51 @@
+{
+  "ticket_seq": 426,
+  "nonce": "28a3d9ef120ddeb9",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vc-instruments/src/acoustics_physics.rs",
+      "file_sha256": "2955031db54f1befe362e7d1d558457db1fa49ec603a73e9c8ece5514de0d68a",
+      "block_index": 1,
+      "verified_anchors": [
+        "fn allpass_butterworth(fs: f64, fc: f64) -> Self {",
+        "pub struct Lr4SixBandSplit {"
+      ],
+      "audit_note": "Verified vc-instruments acoustics_physics.rs block 1 Butterworth allpass phase compensation and Linkwitz-Riley 4th-order 6-band octave crossover.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/acoustics_physics.rs",
+      "file_sha256": "2955031db54f1befe362e7d1d558457db1fa49ec603a73e9c8ece5514de0d68a",
+      "block_index": 2,
+      "verified_anchors": [
+        "pub struct ModalBodyResonator {",
+        "pub fn synthesize_onset_transient("
+      ],
+      "audit_note": "Verified vc-instruments acoustics_physics.rs block 2 ModalBodyResonator physical body modes, onset transient generator, and preamp/loudness submodule re-export.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/capture.rs",
+      "file_sha256": "b04cd3e9aee73c8d73f6419eb469415bfc22a756a030ab4ca298b542fe3bb3b8",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn load_wav_for_capture(path: &Path) -> Result<(u32, Vec<f32>, Recording)> {",
+        "pub fn predict_studio_rig("
+      ],
+      "audit_note": "Verified vectracraft-mono capture.rs block 0 WAV validation, DryReviewStatus human approval lock, 6-band DRR prediction, and Stage 3 mic FIR/proximity chain.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/capture.rs",
+      "file_sha256": "b04cd3e9aee73c8d73f6419eb469415bfc22a756a030ab4ca298b542fe3bb3b8",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn render_studio_rig_with_timing_order_and_status(",
+        "pub fn render_studio_rig_stereo_with_timing_and_status("
+      ],
+      "audit_note": "Verified vectracraft-mono capture.rs block 1 dynamic -96 dBFS room-tail drainage, Householder FDN late bloom, and stereo tail-completeness diagnostics.",
+      "findings": []
+    }
+  ]
+}

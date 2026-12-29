@@ -1,0 +1,51 @@
+{
+  "ticket_seq": 429,
+  "nonce": "fc7e8afde89fdefb",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "vectracraft-mono/src/pipeline.rs",
+      "file_sha256": "e5902f4f7dddac5ec245f89f6e9037631d267698fa0ee5f0d8fcc8a244a82c99",
+      "block_index": 1,
+      "verified_anchors": [
+        "fn apply_biquad_shelf_with_tail(",
+        "pub fn regenerate_dry_from_reference(&mut self, reference_mono: &[f32]) -> Result<&[f32]> {"
+      ],
+      "audit_note": "Verified vectracraft-mono pipeline.rs block 1 -96 dBFS biquad shelf tail drainage, EngineStateSnapshot contract, and Stage 1 reference-to-dry regeneration.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/pipeline.rs",
+      "file_sha256": "e5902f4f7dddac5ec245f89f6e9037631d267698fa0ee5f0d8fcc8a244a82c99",
+      "block_index": 2,
+      "verified_anchors": [
+        "pub fn process_post_dry_buffer(",
+        "pub fn import_state_json(&mut self, bytes: &[u8]) -> Result<()> {"
+      ],
+      "audit_note": "Verified vectracraft-mono pipeline.rs block 2 Stage 2 surgical region editing, fixed-block mono/stereo DAW buffer processing, and 2 MiB bounded state JSON import.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/plugin_host.rs",
+      "file_sha256": "271749896c11b77b73dcbfca5ed0206ad640e57a359639fb2a2afa34801ec2fe",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn set_param_normalized(&mut self, id: PluginParamId, normalized: f64) -> Result<()> {",
+        "pub fn apply_vector_touchup_pin("
+      ],
+      "audit_note": "Verified vectracraft-mono plugin_host.rs block 1 finite automation clamping, Law-30 anchor-locked P1..P8 vector touch-up pins, and zero-allocation Law-29 stem mixing.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/plugin_host.rs",
+      "file_sha256": "271749896c11b77b73dcbfca5ed0206ad640e57a359639fb2a2afa34801ec2fe",
+      "block_index": 2,
+      "verified_anchors": [
+        "pub fn process_realtime_stage5_mono(",
+        "pub fn import_state_json(&mut self, bytes: &[u8]) -> Result<()> {"
+      ],
+      "audit_note": "Verified vectracraft-mono plugin_host.rs block 2 zero-allocation real-time Stage 5 mono/stereo callbacks, preset JSON snapshot import/export, and optional plugin-ffi export.",
+      "findings": []
+    }
+  ]
+}

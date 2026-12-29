@@ -1,9 +1,9 @@
 {
   "schema_version": 3,
-  "verified_tree_merkle_sha256": "a79d3dc6d0a3fae75f4fc9dd840c2f9c8cd3a3150f898cfeb79e5939338f0cbc",
-  "in_progress_tree_merkle_sha256": "a79d3dc6d0a3fae75f4fc9dd840c2f9c8cd3a3150f898cfeb79e5939338f0cbc",
+  "verified_tree_merkle_sha256": "d81e360388f72c405b32846c56819019762f0e53805ef3b6fba260dcc51dbc92",
+  "in_progress_tree_merkle_sha256": "d81e360388f72c405b32846c56819019762f0e53805ef3b6fba260dcc51dbc92",
   "verification_tier": "SANDBOX_HEADLESS_AND_CONTRACT_SEAL",
-  "completed_gate_steps": ["manifest:Cargo.toml", "manifest:apps/vectracraft-native/Cargo.toml", "manifest:craft-rig/Cargo.toml", "manifest:research/vectracraft-causal-lab/Cargo.toml", "manifest:src-tauri/Cargo.toml", "sub:apps/vectracraft-native/Cargo.toml:clippy-shipping-lib-bins (apps/vectracraft-native/Cargo.toml)", "sub:apps/vectracraft-native/Cargo.toml:clippy-unit-tests (apps/vectracraft-native/Cargo.toml)", "sub:apps/vectracraft-native/Cargo.toml:egui-kittest-and-unit-tests (apps/vectracraft-native/Cargo.toml)", "sub:craft-rig/Cargo.toml:clippy-all-targets (craft-rig/Cargo.toml)", "sub:craft-rig/Cargo.toml:egui-kittest-and-unit-tests (craft-rig/Cargo.toml)", "ffi:vectracraft-mono", "node-verifiers"],
+  "completed_gate_steps": ["ffi:vectracraft-mono", "manifest:Cargo.toml", "manifest:apps/vectracraft-native/Cargo.toml", "manifest:craft-rig/Cargo.toml", "manifest:research/vectracraft-causal-lab/Cargo.toml", "manifest:src-tauri/Cargo.toml", "node-verifiers", "sub:apps/vectracraft-native/Cargo.toml:clippy-shipping-lib-bins (apps/vectracraft-native/Cargo.toml)", "sub:apps/vectracraft-native/Cargo.toml:clippy-unit-tests (apps/vectracraft-native/Cargo.toml)", "sub:apps/vectracraft-native/Cargo.toml:egui-kittest-and-unit-tests (apps/vectracraft-native/Cargo.toml)", "sub:craft-rig/Cargo.toml:clippy-all-targets (craft-rig/Cargo.toml)", "sub:craft-rig/Cargo.toml:egui-kittest-and-unit-tests (craft-rig/Cargo.toml)"],
   "headless_clutch_manifests": ["src-tauri/Cargo.toml"],
   "deferred_native_gui_manifests": [],
   "checked_manifests_count": 5,

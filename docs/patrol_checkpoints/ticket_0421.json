@@ -1,0 +1,51 @@
+{
+  "ticket_seq": 421,
+  "nonce": "8c222062da8b18eb",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "src-tauri/src/tauri_rig_and_payload_helpers.rs",
+      "file_sha256": "639c19e3e4334d32dc98dbcaab039222a786c58fb93ea679762a78c68c06e8d9",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub(crate) fn build_session_payload(",
+        "build_session_payload_for_revision("
+      ],
+      "audit_note": "Verified src-tauri tauri_rig_and_payload_helpers.rs block 1 build_session_payload wrapper delegating revision metadata assembly to build_session_payload_for_revision.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/capture.rs",
+      "file_sha256": "971add663bd1964437268826225cf8b56f6b7e927ed5cce085292f81b7785332",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn load_wav_for_capture(path: &Path) -> Result<(u32, Vec<f32>, Recording)> {",
+        "pub fn predict_studio_rig("
+      ],
+      "audit_note": "Verified vectracraft-mono capture.rs block 0 WAV spec validation, DryReviewStatus human review lock, 6-band DRR prediction, and Stage 3 mic FIR/proximity setup.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/capture.rs",
+      "file_sha256": "971add663bd1964437268826225cf8b56f6b7e927ed5cce085292f81b7785332",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn render_studio_rig_with_timing_order_and_status(",
+        "pub fn render_studio_rig_stereo_with_timing_and_status("
+      ],
+      "audit_note": "Verified vectracraft-mono capture.rs block 1 dynamic -96 dBFS room-tail preservation, Householder FDN late bloom, and stereo tail-completeness diagnostics.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/capture.rs",
+      "file_sha256": "971add663bd1964437268826225cf8b56f6b7e927ed5cce085292f81b7785332",
+      "block_index": 2,
+      "verified_anchors": [
+        "pub fn render_studio_rig_stereo_with_timing(",
+        "pub fn render_three_stage_studio_capture("
+      ],
+      "audit_note": "Verified vectracraft-mono capture.rs block 2 stereo StudioRig rendering wrappers, Way-IN decoloration guardrails, and Way-OUT three-stage studio capture bridge.",
+      "findings": []
+    }
+  ]
+}

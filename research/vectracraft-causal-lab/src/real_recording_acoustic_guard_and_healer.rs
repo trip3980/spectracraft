@@ -24,7 +24,6 @@
 //!      boundary collar for healing real mid-bend/vibrato guitar dropouts while keeping 100% of
 //!      untouched exterior samples bit-exact.
 
-use crate::evolve_gate::{evaluate_dsp_challenger_cascade, EvolveDisposition};
 use std::f64::consts::{PI, TAU};
 
 /// Flushes non-finite values and IEEE-754 subnormal / near-subnormal recursive tails
@@ -220,18 +219,6 @@ pub enum RepairSeamVerdict {
         interior_to_collar_rms_ratio: f64,
         seam_derivative_crest_ratio: f64,
         interior_centroid_hz: f64,
-    },
-}
-
-/// Combined Stage-4 guarded verdict pairing `evolve_gate` numerical checks with automated
-/// perceptual/acoustic rejection so headless CI never passes `"boing"` or lifeless artifacts.
-#[derive(Debug, Clone, PartialEq)]
-pub enum AcousticGuardedEvolveVerdict {
-    RejectedByNumericCascade(EvolveDisposition),
-    RejectedByAcousticDecayGate(AcousticDecayVerdict),
-    PassedNumericAndAcousticGates {
-        cascade_verdict: EvolveDisposition,
-        acoustic_verdict: AcousticDecayVerdict,
     },
 }
 
@@ -562,59 +549,6 @@ impl PerceptualAcousticSanityAuditor {
             interior_centroid_hz: c_int,
         }
     }
-
-    /// Stage-4 wrapper around `evolve_gate::evaluate_dsp_challenger_cascade` ensuring no DSP
-    /// challenger in headless CI or Google AI Studio can earn `CandidateAwaitingHumanEarAudit`
-    /// or auto-promotion if its rendered note fails physical acoustic decay sanity.
-    #[allow(clippy::too_many_arguments)]
-    pub fn evaluate_challenger_with_acoustic_gate<R, C>(
-        &self,
-        reference_fn: R,
-        challenger_fn: C,
-        real_recording_probe: &[f64],
-        sample_rate: u32,
-        nominal_f0_hz: f64,
-        enforce_odd_polarity_symmetry: bool,
-        equivalence_tol: f64,
-        min_speedup: f64,
-        timing_reps: usize,
-    ) -> AcousticGuardedEvolveVerdict
-    where
-        R: Fn(&[f64]) -> Vec<f64>,
-        C: Fn(&[f64]) -> Vec<f64>,
-    {
-        let cascade = evaluate_dsp_challenger_cascade(
-            reference_fn,
-            &challenger_fn,
-            real_recording_probe,
-            enforce_odd_polarity_symmetry,
-            equivalence_tol,
-            min_speedup,
-            timing_reps,
-        );
-        match cascade {
-            EvolveDisposition::RejectedStage1NonFiniteOrShape { .. }
-            | EvolveDisposition::RejectedStage1SignShortcutTrap { .. }
-            | EvolveDisposition::RejectedStage2SubnormalTailLeak { .. } => {
-                return AcousticGuardedEvolveVerdict::RejectedByNumericCascade(cascade);
-            }
-            EvolveDisposition::AutoPromotableBitEquivalentSpeedup { .. }
-            | EvolveDisposition::EquivalentNoMaterialSpeedup { .. }
-            | EvolveDisposition::CandidateAwaitingHumanEarAudit { .. } => {}
-        }
-
-        let chal_audio = challenger_fn(real_recording_probe);
-        let acoustic = self.audit_free_decay_note(&chal_audio, sample_rate, nominal_f0_hz);
-        match acoustic {
-            AcousticDecayVerdict::PassedNaturalAcousticDecay { .. } => {
-                AcousticGuardedEvolveVerdict::PassedNumericAndAcousticGates {
-                    cascade_verdict: cascade,
-                    acoustic_verdict: acoustic,
-                }
-            }
-            fail => AcousticGuardedEvolveVerdict::RejectedByAcousticDecayGate(fail),
-        }
-    }
 }
 
 // ============================================================================
@@ -751,10 +685,8 @@ impl PassiveSoundboardBodyCoupler {
         for i in 0..self.n_modes {
             // Exact midpoint trapezoidal step:
             // M (v^{n+1} - v^n)/dt + D v_mid + K (q^n + dt/2 * v_mid) = f_i
-            // => (M/dt + D/2 + dt*K/4) v_mid - (D/2 + dt*K/4)? Wait:
-            // Since v^{n+1} - v^n = 2*(v_mid - v^n), M*(v^{n+1}-v^n)/dt = (2M/dt)*v_mid - (2M/dt)*v^n,
-            // OR dividing the whole equation by 2:
-            // (M/dt + D/2 + dt*K/4) v_mid = (M/dt) v^n - (K/2) q^n + 0.5 * f_i !
+            // Since v^{n+1} - v^n = 2*(v_mid - v^n), dividing the full equation by 2 yields:
+            // (M/dt + D/2 + dt*K/4) v_mid = (M/dt) v^n - (K/2) q^n + 0.5 * f_i
             let rhs = (self.masses[i] / self.dt) * self.v[i] - 0.5 * self.stiffs[i] * self.q[i]
                 + 0.5 * self.drive_weights[i] * f_bridge;
             let v_mid = rhs * self.inv_lhs[i];

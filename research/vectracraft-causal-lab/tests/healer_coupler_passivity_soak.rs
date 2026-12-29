@@ -6,15 +6,16 @@
 //! passivity soak across `8–384 kHz`.
 
 use std::f64::consts::PI;
+use vectracraft_causal_lab::acoustic_evolve_adapter::AcousticGuardedEvolveVerdict;
 use vectracraft_causal_lab::evolve_gate::FOUR_DISTRIBUTIONS;
 use vectracraft_causal_lab::passivity::{
     audit_coupled_energy_passivity, classify_energy_with_ontology, EnergyAuditVerdict,
     DEFAULT_ENERGY_JUMP_THRESH,
 };
 use vectracraft_causal_lab::real_recording_acoustic_guard_and_healer::{
-    AcousticDecayVerdict, AcousticGuardedEvolveVerdict, Fsst2ChirpletExtractor,
-    PassiveSoundboardBodyCoupler, PerceptualAcousticSanityAuditor, RealRecordingWassersteinHealer,
-    RepairSeamVerdict, SoundboardCouplerConfig,
+    AcousticDecayVerdict, Fsst2ChirpletExtractor, PassiveSoundboardBodyCoupler,
+    PerceptualAcousticSanityAuditor, RealRecordingWassersteinHealer, RepairSeamVerdict,
+    SoundboardCouplerConfig,
 };
 use vectracraft_causal_lab::{
     CoupledModalResonator, FormantBiquad, FourOntologySynth, ModalBodyConfig, ResidualDecision,

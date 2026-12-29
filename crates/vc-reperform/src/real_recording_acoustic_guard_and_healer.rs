@@ -497,7 +497,7 @@ impl PerceptualAcousticSanityAuditor {
             .chain(right_collar.windows(2))
             .map(|w| (w[1] - w[0]).abs())
             .collect();
-        collar_diffs.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+        collar_diffs.sort_by(f64::total_cmp);
         let p98_idx = ((collar_diffs.len() * 98) / 100).min(collar_diffs.len().saturating_sub(1));
         let ref_diff = collar_diffs
             .get(p98_idx)
@@ -683,6 +683,10 @@ impl PassiveSoundboardBodyCoupler {
 
         let mut y_wood = 0.0_f64;
         for i in 0..self.n_modes {
+            // Exact midpoint trapezoidal step:
+            // M (v^{n+1} - v^n)/dt + D v_mid + K (q^n + dt/2 * v_mid) = f_i
+            // Since v^{n+1} - v^n = 2*(v_mid - v^n), dividing the full equation by 2 yields:
+            // (M/dt + D/2 + dt*K/4) v_mid = (M/dt) v^n - (K/2) q^n + 0.5 * f_i
             let rhs = (self.masses[i] / self.dt) * self.v[i] - 0.5 * self.stiffs[i] * self.q[i]
                 + 0.5 * self.drive_weights[i] * f_bridge;
             let v_mid = rhs * self.inv_lhs[i];
@@ -702,6 +706,7 @@ impl PassiveSoundboardBodyCoupler {
     }
 
     /// Exact stored mechanical Hamiltonian `H = 0.5 * sum(m_i * v_i^2 + k_i * q_i^2) >= 0`.
+    /// When `x_real == 0.0` (free decay with DC block bypassed or zeroed), `H[n+1] - H[n] = -dt * sum(d_i * v_mid_i^2) <= 0`.
     pub fn stored_energy_joules(&self) -> f64 {
         let mut e = 0.0_f64;
         for i in 0..self.n_modes {
@@ -771,7 +776,10 @@ pub struct Fsst2ChirpletExtractor {
 
 impl Fsst2ChirpletExtractor {
     pub fn new(fft_len_pow2: usize, sample_rate: u32, window_sigma_s: f64) -> Self {
-        let m = fft_len_pow2.clamp(64, 65_536).next_power_of_two();
+        let m = fft_len_pow2
+            .checked_next_power_of_two()
+            .unwrap_or(65_536)
+            .clamp(64, 65_536);
         let fs = f64::from(sample_rate.clamp(8_000, 384_000));
         let sigma = if window_sigma_s.is_finite() {
             window_sigma_s.clamp(4.0 / fs, (m as f64) / (2.5 * fs))
@@ -830,7 +838,9 @@ impl Fsst2ChirpletExtractor {
         let half = m / 2;
         for k in 0..m {
             let fft_pos = (k + half) % m;
-            let sig_idx = (center_sample + k).checked_sub(half);
+            let sig_idx = center_sample
+                .checked_add(k)
+                .and_then(|s| s.checked_sub(half));
             let s_val = match sig_idx {
                 Some(si) if si < signal.len() && signal[si].is_finite() => signal[si],
                 _ => 0.0,
