@@ -251,7 +251,7 @@
       "verified_sha256_map": {
         "crates/vc-instruments/src/book_priors/studio_pipeline.rs": "221b9c34c9a9d6f84ded6341503eb357c7510e6c0585687bb85b38e8a5cdd1e3",
         "crates/vc-instruments/src/acoustics_physics.rs": "2955031db54f1befe362e7d1d558457db1fa49ec603a73e9c8ece5514de0d68a",
-        "crates/vc-instruments/src/studio_catalog.rs": "28725d62834b6e3bcd526a1da3e36eb1c06feca58a00425b84e9acb066d6d3d6"
+        "crates/vc-instruments/src/studio_catalog.rs": "b6df3e7d31200bb2638d8488115cb2a7775a759ebfd10478fc33b25728e7129e"
       },
       "proof_test_symbols": [
         "book_priors::studio_pipeline::tests::seam08_three_stage_studio_handles_8k_to_384k_micro_buffers_roundtrip_and_subnormal_decay",
@@ -274,7 +274,7 @@
         "apps/vectracraft-native/src/audio_canvas_lane_painter.rs": "ac591740225cde7c781e5a8c40ef279737aec1b019e9c52a062bd3fb99f8f81c",
         "apps/vectracraft-native/src/transport.rs": "151cd6549d1d5c2857306adc7fce20b263c8dd8b35610fb8fae26f4346f6d43f",
         "apps/vectracraft-native/src/bridge.rs": "a37fa7c3f97802edff5841b2980b716bff02eb18117e0d08e7f3fabde9b682dd",
-        "apps/vectracraft-native/src/help_about.rs": "335b6443be800073909a7d4a28f94652c91ca5e52dbea8517be3a07892bc7239"
+        "apps/vectracraft-native/src/help_about.rs": "09815cb329eb414afce4b8fc20cecd941b3b8ff195c4c6df37e48182b4df97dc"
       },
       "proof_test_symbols": [
         "audio_canvas::tests::seam09_canvas_handles_nan_inf_geometry_micro_buffers_and_384khz_ceilings",
@@ -299,7 +299,7 @@
         "research/vectracraft-causal-lab/src/scvec_v2_engine.rs"
       ],
       "verified_sha256_map": {
-        "crates/vc-instruments/src/book_priors/mod.rs": "b5fca7bd27bd78a7f845b97567d2eeb5f2ea83cd371cd029ad3e2fd18f888658",
+        "crates/vc-instruments/src/book_priors/mod.rs": "c0931cf154ed6b89c363ad700e2fc6edd8b6060726c8940d506a390a0bd5dd12",
         "crates/vc-instruments/src/book_priors/rosetta_v2_contract.rs": "d51da26cabe70a2e43cc1dcaaea015eb4ae6878cb7fa2bdf5c51bf332b38eb35",
         "crates/vc-reperform/src/lib.rs": "2b320fa93512b19c47b561c8c31ae01b28171244172ffb73bba54a3b94370aa5",
         "crates/vc-reperform/src/rosetta_v2_contract.rs": "7e7bdcd8b21652ca18077ac8361bdbd964eb314fe5c3c5898252b7305ff6981c",
@@ -510,16 +510,16 @@
         "crates/vc-instruments/src/non_destructive_batch_mirror.rs"
       ],
       "verified_sha256_map": {
-        "crates/vc-instruments/src/lib.rs": "5453b0d8915c392dc5ec806f43335971f9efd3fb5a0a1434814b8972c35f7b8e",
+        "crates/vc-instruments/src/lib.rs": "461c69b837550af3b453b4f71e1e1c6d8933e4c018edab7c866755d21ce68c03",
         "crates/vc-instruments/src/acoustic_math.rs": "a0f99d755cefc74254302cca08eb2c9c0ac787db563c28cc28073e7869ab118a",
         "crates/vc-instruments/src/acoustics_physics.rs": "2955031db54f1befe362e7d1d558457db1fa49ec603a73e9c8ece5514de0d68a",
         "crates/vc-instruments/src/acoustics_physics/tests.rs": "f43eabee5fa1d22a6c1da1ac6d31c45197ec87e486efb890ad1dd176f0e858b9",
         "crates/vc-instruments/src/reference_profiles.rs": "1e86a9012e4a1ed06e4478c7341cc7ad3a624518217e3ce29450a8eb3e431c75",
         "crates/vc-instruments/src/shape_profile.rs": "feb1ab313310975d200cf27b8d804142f292d2e93a32d25d088e6ed76dae0160",
-        "crates/vc-instruments/src/rosetta_204_signature_bank.rs": "847df020b1a351d77f0b7548073df4446dc52d79ddb7e60355bbaded8de5621f",
-        "crates/vc-instruments/src/studio_catalog.rs": "28725d62834b6e3bcd526a1da3e36eb1c06feca58a00425b84e9acb066d6d3d6",
+        "crates/vc-instruments/src/rosetta_204_signature_bank.rs": "9b64288485d6dce270dc68de387bccc8cc12ba91080a07fbc37d3d8c9722923a",
+        "crates/vc-instruments/src/studio_catalog.rs": "b6df3e7d31200bb2638d8488115cb2a7775a759ebfd10478fc33b25728e7129e",
         "crates/vc-instruments/src/studio_catalog/tests.rs": "d525e8c69250e905936610971a178e0fff00f32d5398c4d94ac3c16adb9b660b",
-        "crates/vc-instruments/src/book_priors/mod.rs": "b5fca7bd27bd78a7f845b97567d2eeb5f2ea83cd371cd029ad3e2fd18f888658",
+        "crates/vc-instruments/src/book_priors/mod.rs": "c0931cf154ed6b89c363ad700e2fc6edd8b6060726c8940d506a390a0bd5dd12",
         "crates/vc-instruments/src/book_priors/rosetta_v2_contract.rs": "d51da26cabe70a2e43cc1dcaaea015eb4ae6878cb7fa2bdf5c51bf332b38eb35",
         "crates/vc-instruments/src/book_priors/hdr_solid_pipeline.rs": "20fdf5cced48fe5f642ebfdf4c1844ffb88b7af7315533acbccea250b4e1392b",
         "crates/vc-instruments/src/book_priors/hdr_solid_pipeline/pipeline_impl.rs": "d6829c827dd3ce8f5f5572e71d3cdd9e9017f984ee3ad3bd9a7a95340e6032bb",

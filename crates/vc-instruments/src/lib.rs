@@ -17,6 +17,7 @@ pub mod codec_and_library_autodiscovery;
 #[cfg(feature = "multi-codec")]
 pub mod non_destructive_batch_mirror;
 pub mod reference_profiles;
+pub mod rosetta_204_dispersion_router;
 pub mod rosetta_204_signature_bank;
 pub mod shape_profile;
 pub mod studio_catalog;

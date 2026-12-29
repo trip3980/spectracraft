@@ -1,0 +1,41 @@
+{
+  "group": "unknown",
+  "sources": [
+    {
+      "index": 0,
+      "id": "unknown_unknown___unspecified_source",
+      "name": "Unknown / Unspecified Source",
+      "category": "Unknown",
+      "family": "Unknown",
+      "symbol": "unknown",
+      "radiation": "omni",
+      "published_range_hz": null,
+      "published_fundamental_range_hz": null,
+      "published_fundamental_notes": null,
+      "published_practical_range_hz": null,
+      "spectral_regions": {
+        "body_warmth_hz": null,
+        "presence_attack_hz": null,
+        "air_high_hz": null,
+        "formants_and_resonances_note": "No instrument or vocal source specified; no formant, body resonance, or harmonic bias assumed."
+      },
+      "published_notes": "Neutral omnidirectional radiation estimate; no instrument assumptions applied.",
+      "source_references": [
+        "VectraCraft neutral reference baseline (no external instrument assumption)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues.",
+        "Source type is unspecified; fundamental range and spectral character regions are intentionally null."
+      ],
+      "regen_model": {
+        "model_id": "neutral_cue_modal",
+        "model_label": "Neutral Cue-Driven Modal Synthesizer (Baseline)",
+        "family_kind": "neutral",
+        "description": "Unbiased modal partial synthesis driven directly by extracted cue pitch, amplitude, and strike events with flat spectral tilt and zero instrument body assumptions."
+      }
+    }
+  ],
+  "canonical_indices": [0]
+}

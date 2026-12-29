@@ -1,0 +1,556 @@
+{
+  "group": "guitar",
+  "sources": [
+    {
+      "index": 1,
+      "id": "strings___plucked_&_fretted_electric_guitar__direct___unamped_body_",
+      "name": "Electric Guitar (Direct / Unamped Body)",
+      "category": "Instrument",
+      "family": "Strings — Plucked & Fretted",
+      "symbol": "guitar",
+      "radiation": "forward_wide",
+      "published_range_hz": [
+        82,
+        1319
+      ],
+      "published_fundamental_range_hz": [
+        82,
+        1319
+      ],
+      "published_fundamental_notes": "E2–E6",
+      "published_practical_range_hz": [
+        82,
+        6500
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          100,
+          300
+        ],
+        "presence_attack_hz": [
+          1500,
+          4000
+        ],
+        "air_high_hz": [
+          4500,
+          8000
+        ],
+        "formants_and_resonances_note": "Magnetic pickup & string harmonic content centers warmth in 100–300 Hz and pick/fret attack in 1.5–4 kHz; exact pickup resonance depends on coil inductance and cable capacitance."
+      },
+      "published_notes": "Published fundamental range (informational only; upper harmonics & noise are never truncated).",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Acoustics of stringed instruments & guitar cabinets (Fletcher & Rossing, The Physics of Musical Instruments)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "plucked_electric_string",
+        "model_label": "Modeled Plucked Electric String (Baseline)",
+        "family_kind": "plucked_electric",
+        "description": "Plucked-string modal synthesis with fret-scaled pick/pickup comb weighting, natural upper-partial decay, and clean midrange definition. Driven 100% by extracted cues."
+      }
+    },
+    {
+      "index": 4,
+      "id": "strings___plucked_&_fretted_electric_guitar__7_string_",
+      "name": "Electric Guitar (7-String)",
+      "category": "Instrument",
+      "family": "Strings — Plucked & Fretted",
+      "symbol": "guitar",
+      "radiation": "forward_wide",
+      "published_range_hz": [
+        62,
+        1319
+      ],
+      "published_fundamental_range_hz": [
+        62,
+        1319
+      ],
+      "published_fundamental_notes": "B1–E6",
+      "published_practical_range_hz": [
+        62,
+        6500
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          80,
+          250
+        ],
+        "presence_attack_hz": [
+          1400,
+          3800
+        ],
+        "air_high_hz": [
+          4500,
+          8000
+        ],
+        "formants_and_resonances_note": "Extended low B1 fundamental (~62 Hz) adds sub-body weight while pick attack remains in 1.4–3.8 kHz."
+      },
+      "published_notes": "Published fundamental range (informational only; upper harmonics & noise are never truncated).",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Acoustics of stringed instruments & guitar cabinets (Fletcher & Rossing, The Physics of Musical Instruments)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "plucked_electric_string",
+        "model_label": "Modeled Plucked Electric String (Baseline)",
+        "family_kind": "plucked_electric",
+        "description": "Plucked-string modal synthesis with fret-scaled pick/pickup comb weighting, natural upper-partial decay, and clean midrange definition. Driven 100% by extracted cues."
+      }
+    },
+    {
+      "index": 5,
+      "id": "strings___plucked_&_fretted_electric_guitar__baritone_",
+      "name": "Electric Guitar (Baritone)",
+      "category": "Instrument",
+      "family": "Strings — Plucked & Fretted",
+      "symbol": "guitar",
+      "radiation": "forward_wide",
+      "published_range_hz": [
+        62,
+        988
+      ],
+      "published_fundamental_range_hz": [
+        62,
+        988
+      ],
+      "published_fundamental_notes": "B1–B5",
+      "published_practical_range_hz": [
+        62,
+        6000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          80,
+          250
+        ],
+        "presence_attack_hz": [
+          1200,
+          3400
+        ],
+        "air_high_hz": [
+          4000,
+          7500
+        ],
+        "formants_and_resonances_note": "Longer scale length yields strong low-string fundamentals (~62–250 Hz) and piano-like upper partials."
+      },
+      "published_notes": "Published fundamental range (informational only; upper harmonics & noise are never truncated).",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Acoustics of stringed instruments & guitar cabinets (Fletcher & Rossing, The Physics of Musical Instruments)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "plucked_electric_string",
+        "model_label": "Modeled Plucked Electric String (Baseline)",
+        "family_kind": "plucked_electric",
+        "description": "Plucked-string modal synthesis with fret-scaled pick/pickup comb weighting, natural upper-partial decay, and clean midrange definition. Driven 100% by extracted cues."
+      }
+    },
+    {
+      "index": 6,
+      "id": "strings___plucked_&_fretted_acoustic_guitar__dreadnought_steel_",
+      "name": "Acoustic Guitar (Dreadnought Steel)",
+      "category": "Instrument",
+      "family": "Strings — Plucked & Fretted",
+      "symbol": "guitar",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        82,
+        1175
+      ],
+      "published_fundamental_range_hz": [
+        82,
+        1175
+      ],
+      "published_fundamental_notes": "E2–D6",
+      "published_practical_range_hz": [
+        82,
+        12000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          100,
+          250
+        ],
+        "presence_attack_hz": [
+          2000,
+          5000
+        ],
+        "air_high_hz": [
+          6000,
+          12000
+        ],
+        "formants_and_resonances_note": "Large dreadnought soundbox produces strong air/top body warmth around 100–250 Hz, with steel-string pick brilliance in 2–5 kHz and string air up to 12 kHz."
+      },
+      "published_notes": "Published fundamental range (informational only; upper harmonics & noise are never truncated).",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Acoustics of stringed instruments & guitar cabinets (Fletcher & Rossing, The Physics of Musical Instruments)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "plucked_acoustic_wood",
+        "model_label": "Modeled Plucked Acoustic String + Wood Body",
+        "family_kind": "plucked_acoustic",
+        "description": "Plucked-string modal synthesis with broad acoustic wood-body warmth (~140–240 Hz shelf), gentle low-mid scoop (~420 Hz), and crisp string/pick upper-harmonic sparkle (~3–5 kHz)."
+      }
+    },
+    {
+      "index": 7,
+      "id": "strings___plucked_&_fretted_acoustic_guitar__om___auditorium_",
+      "name": "Acoustic Guitar (OM / Auditorium)",
+      "category": "Instrument",
+      "family": "Strings — Plucked & Fretted",
+      "symbol": "guitar",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        82,
+        1175
+      ],
+      "published_fundamental_range_hz": [
+        82,
+        1175
+      ],
+      "published_fundamental_notes": "E2–D6",
+      "published_practical_range_hz": [
+        82,
+        12000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          110,
+          260
+        ],
+        "presence_attack_hz": [
+          2000,
+          5000
+        ],
+        "air_high_hz": [
+          6000,
+          12000
+        ],
+        "formants_and_resonances_note": "Balanced medium-body acoustic guitar with focused 110–260 Hz warmth, clear midrange projection, and steel-string shimmer in 2–5 kHz."
+      },
+      "published_notes": "Published fundamental range (informational only; upper harmonics & noise are never truncated).",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Acoustics of stringed instruments & guitar cabinets (Fletcher & Rossing, The Physics of Musical Instruments)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "plucked_acoustic_wood",
+        "model_label": "Modeled Plucked Acoustic String + Wood Body",
+        "family_kind": "plucked_acoustic",
+        "description": "Plucked-string modal synthesis with broad acoustic wood-body warmth (~140–240 Hz shelf), gentle low-mid scoop (~420 Hz), and crisp string/pick upper-harmonic sparkle (~3–5 kHz)."
+      }
+    },
+    {
+      "index": 8,
+      "id": "strings___plucked_&_fretted_acoustic_guitar__parlor_",
+      "name": "Acoustic Guitar (Parlor)",
+      "category": "Instrument",
+      "family": "Strings — Plucked & Fretted",
+      "symbol": "guitar",
+      "radiation": "forward_wide",
+      "published_range_hz": [
+        82,
+        1175
+      ],
+      "published_fundamental_range_hz": [
+        82,
+        1175
+      ],
+      "published_fundamental_notes": "E2–D6",
+      "published_practical_range_hz": [
+        82,
+        11000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          130,
+          300
+        ],
+        "presence_attack_hz": [
+          1800,
+          4800
+        ],
+        "air_high_hz": [
+          5500,
+          11000
+        ],
+        "formants_and_resonances_note": "Smaller parlor soundbox shifts body warmth slightly higher (~130–300 Hz) with intimate midrange focus."
+      },
+      "published_notes": "Published fundamental range (informational only; upper harmonics & noise are never truncated).",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Acoustics of stringed instruments & guitar cabinets (Fletcher & Rossing, The Physics of Musical Instruments)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "plucked_acoustic_wood",
+        "model_label": "Modeled Plucked Acoustic String + Wood Body",
+        "family_kind": "plucked_acoustic",
+        "description": "Plucked-string modal synthesis with broad acoustic wood-body warmth (~140–240 Hz shelf), gentle low-mid scoop (~420 Hz), and crisp string/pick upper-harmonic sparkle (~3–5 kHz)."
+      }
+    },
+    {
+      "index": 9,
+      "id": "strings___plucked_&_fretted_acoustic_guitar__12_string_",
+      "name": "Acoustic Guitar (12-String)",
+      "category": "Instrument",
+      "family": "Strings — Plucked & Fretted",
+      "symbol": "guitar",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        82,
+        1319
+      ],
+      "published_fundamental_range_hz": [
+        82,
+        1319
+      ],
+      "published_fundamental_notes": "E2–E6",
+      "published_practical_range_hz": [
+        82,
+        14000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          110,
+          260
+        ],
+        "presence_attack_hz": [
+          2200,
+          5500
+        ],
+        "air_high_hz": [
+          6500,
+          14000
+        ],
+        "formants_and_resonances_note": "Octave-paired courses enrich 2.2–5.5 kHz shimmer and 6.5–14 kHz high-frequency chime above the wooden body warmth."
+      },
+      "published_notes": "Published fundamental range (informational only; upper harmonics & noise are never truncated).",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Acoustics of stringed instruments & guitar cabinets (Fletcher & Rossing, The Physics of Musical Instruments)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "plucked_acoustic_wood",
+        "model_label": "Modeled Plucked Acoustic String + Wood Body",
+        "family_kind": "plucked_acoustic",
+        "description": "Plucked-string modal synthesis with broad acoustic wood-body warmth (~140–240 Hz shelf), gentle low-mid scoop (~420 Hz), and crisp string/pick upper-harmonic sparkle (~3–5 kHz)."
+      }
+    },
+    {
+      "index": 10,
+      "id": "strings___plucked_&_fretted_classical_nylon_guitar",
+      "name": "Classical Nylon Guitar",
+      "category": "Instrument",
+      "family": "Strings — Plucked & Fretted",
+      "symbol": "guitar",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        82,
+        988
+      ],
+      "published_fundamental_range_hz": [
+        82,
+        988
+      ],
+      "published_fundamental_notes": "E2–B5",
+      "published_practical_range_hz": [
+        82,
+        9000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          100,
+          250
+        ],
+        "presence_attack_hz": [
+          1200,
+          3200
+        ],
+        "air_high_hz": [
+          4500,
+          9000
+        ],
+        "formants_and_resonances_note": "Nylon strings produce rounder upper harmonics than steel, with warm air/top body coupling (~100–250 Hz) and softer finger-nail attack (~1.2–3.2 kHz)."
+      },
+      "published_notes": "Published fundamental range (informational only; upper harmonics & noise are never truncated).",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Acoustics of stringed instruments & guitar cabinets (Fletcher & Rossing, The Physics of Musical Instruments)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "plucked_acoustic_wood",
+        "model_label": "Modeled Plucked Acoustic String + Wood Body",
+        "family_kind": "plucked_acoustic",
+        "description": "Plucked-string modal synthesis with broad acoustic wood-body warmth (~140–240 Hz shelf), gentle low-mid scoop (~420 Hz), and crisp string/pick upper-harmonic sparkle (~3–5 kHz)."
+      }
+    },
+    {
+      "index": 11,
+      "id": "strings___plucked_&_fretted_flamenco_guitar",
+      "name": "Flamenco Guitar",
+      "category": "Instrument",
+      "family": "Strings — Plucked & Fretted",
+      "symbol": "guitar",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        82,
+        988
+      ],
+      "published_fundamental_range_hz": [
+        82,
+        988
+      ],
+      "published_fundamental_notes": "E2–B5",
+      "published_practical_range_hz": [
+        82,
+        10000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          110,
+          260
+        ],
+        "presence_attack_hz": [
+          1600,
+          4200
+        ],
+        "air_high_hz": [
+          5000,
+          10000
+        ],
+        "formants_and_resonances_note": "Lighter cypress-style build emphasizes fast percussive attack and rasgueado definition (~1.6–4.2 kHz) with tighter low-end decay."
+      },
+      "published_notes": "Published fundamental range (informational only; upper harmonics & noise are never truncated).",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Acoustics of stringed instruments & guitar cabinets (Fletcher & Rossing, The Physics of Musical Instruments)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "plucked_acoustic_wood",
+        "model_label": "Modeled Plucked Acoustic String + Wood Body",
+        "family_kind": "plucked_acoustic",
+        "description": "Plucked-string modal synthesis with broad acoustic wood-body warmth (~140–240 Hz shelf), gentle low-mid scoop (~420 Hz), and crisp string/pick upper-harmonic sparkle (~3–5 kHz)."
+      }
+    },
+    {
+      "index": 12,
+      "id": "strings___plucked_&_fretted_archtop_jazz_guitar__acoustic_",
+      "name": "Archtop Jazz Guitar (Acoustic)",
+      "category": "Instrument",
+      "family": "Strings — Plucked & Fretted",
+      "symbol": "guitar",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        82,
+        1175
+      ],
+      "published_fundamental_range_hz": [
+        82,
+        1175
+      ],
+      "published_fundamental_notes": "E2–D6",
+      "published_practical_range_hz": [
+        82,
+        9500
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          120,
+          280
+        ],
+        "presence_attack_hz": [
+          1400,
+          3600
+        ],
+        "air_high_hz": [
+          4500,
+          9500
+        ],
+        "formants_and_resonances_note": "Carved archtop plate projects focused upper-bass and lower-midrange punch (~120–280 Hz and 1.4–3.6 kHz) with dry decay."
+      },
+      "published_notes": "Published fundamental range (informational only; upper harmonics & noise are never truncated).",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Acoustics of stringed instruments & guitar cabinets (Fletcher & Rossing, The Physics of Musical Instruments)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "plucked_acoustic_wood",
+        "model_label": "Modeled Plucked Acoustic String + Wood Body",
+        "family_kind": "plucked_acoustic",
+        "description": "Plucked-string modal synthesis with broad acoustic wood-body warmth (~140–240 Hz shelf), gentle low-mid scoop (~420 Hz), and crisp string/pick upper-harmonic sparkle (~3–5 kHz)."
+      }
+    }
+  ],
+  "canonical_indices": [1,4,5,6,7,8,9,10,11,12]
+}

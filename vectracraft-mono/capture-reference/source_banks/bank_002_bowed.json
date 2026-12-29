@@ -1,0 +1,556 @@
+{
+  "group": "bowed",
+  "sources": [
+    {
+      "index": 23,
+      "id": "strings___bowed_violin__solo_",
+      "name": "Violin (Solo)",
+      "category": "Instrument",
+      "family": "Strings — Bowed",
+      "symbol": "bowed",
+      "radiation": "forward_wide",
+      "published_range_hz": [
+        196,
+        3136
+      ],
+      "published_fundamental_range_hz": [
+        196,
+        3136
+      ],
+      "published_fundamental_notes": "G3–G7",
+      "published_practical_range_hz": [
+        196,
+        12000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          200,
+          500
+        ],
+        "presence_attack_hz": [
+          2000,
+          4500
+        ],
+        "air_high_hz": [
+          6000,
+          12000
+        ],
+        "formants_and_resonances_note": "Published violin acoustics show warm air/main-wood body region (~200–500 Hz) and bright bridge-hill/bow-presence region (~2–4.5 kHz); exact Stradivari/Guarneri plate modes vary per violin and are not invented."
+      },
+      "published_notes": "Published bowed-string fundamental range; bow noise & body resonances span higher frequencies.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "bowed_violin_high",
+        "model_label": "Modeled Bowed Upper-String (Violin / Fiddle)",
+        "family_kind": "bowed_high",
+        "description": "Sustained bowed-string synthesis with smooth bow onset (~22 ms), extended upper-harmonic energy, warm body contour (~320 Hz), bridge-hill brilliance (~2.8 kHz), and subtle cue-modulated bow friction air."
+      }
+    },
+    {
+      "index": 24,
+      "id": "strings___bowed_viola",
+      "name": "Viola",
+      "category": "Instrument",
+      "family": "Strings — Bowed",
+      "symbol": "bowed",
+      "radiation": "forward_wide",
+      "published_range_hz": [
+        131,
+        1319
+      ],
+      "published_fundamental_range_hz": [
+        131,
+        1319
+      ],
+      "published_fundamental_notes": "C3–E6",
+      "published_practical_range_hz": [
+        131,
+        10000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          150,
+          420
+        ],
+        "presence_attack_hz": [
+          1500,
+          3500
+        ],
+        "air_high_hz": [
+          5000,
+          10000
+        ],
+        "formants_and_resonances_note": "Darker, throatier bowed body than violin with main body warmth around 150–420 Hz and velvety upper-mid bow definition (~1.5–3.5 kHz)."
+      },
+      "published_notes": "Published bowed-string fundamental range; bow noise & body resonances span higher frequencies.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "bowed_cello_low",
+        "model_label": "Modeled Bowed Low-String (Cello / Viola / Bass)",
+        "family_kind": "bowed_low",
+        "description": "Sustained bowed-string harmonic envelope with slower bow-bite attack ramp (~26 ms), rich lower-order harmonics, broad warm body resonance (~170 Hz), mellow box dip (~650 Hz), bow-bridge presence (~2.1 kHz), and subtle cue-modulated rosin-bow air."
+      }
+    },
+    {
+      "index": 25,
+      "id": "strings___bowed_cello",
+      "name": "Cello",
+      "category": "Instrument",
+      "family": "Strings — Bowed",
+      "symbol": "bowed",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        65,
+        880
+      ],
+      "published_fundamental_range_hz": [
+        65,
+        880
+      ],
+      "published_fundamental_notes": "C2–A5",
+      "published_practical_range_hz": [
+        65,
+        9000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          100,
+          280
+        ],
+        "presence_attack_hz": [
+          1400,
+          3500
+        ],
+        "air_high_hz": [
+          4500,
+          9000
+        ],
+        "formants_and_resonances_note": "Rich low-string Helmholtz/wood body warmth (~100–280 Hz), vocal-like upper-mid lyricism (~1.4–3.5 kHz), and rosin bow texture extending above 4.5 kHz; exact individual body modes vary per instrument."
+      },
+      "published_notes": "Published bowed-string fundamental range; bow noise & body resonances span higher frequencies.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "bowed_cello_low",
+        "model_label": "Modeled Bowed Low-String (Cello / Viola / Bass)",
+        "family_kind": "bowed_low",
+        "description": "Sustained bowed-string harmonic envelope with slower bow-bite attack ramp (~26 ms), rich lower-order harmonics, broad warm body resonance (~170 Hz), mellow box dip (~650 Hz), bow-bridge presence (~2.1 kHz), and subtle cue-modulated rosin-bow air."
+      }
+    },
+    {
+      "index": 26,
+      "id": "strings___bowed_double_bass__pizzicato_",
+      "name": "Double Bass (Pizzicato)",
+      "category": "Instrument",
+      "family": "Strings — Bowed",
+      "symbol": "bowed",
+      "radiation": "omni",
+      "published_range_hz": [
+        41,
+        262
+      ],
+      "published_fundamental_range_hz": [
+        41,
+        262
+      ],
+      "published_fundamental_notes": "E1–C4",
+      "published_practical_range_hz": [
+        41,
+        5000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          60,
+          200
+        ],
+        "presence_attack_hz": [
+          600,
+          2000
+        ],
+        "air_high_hz": [
+          2500,
+          5000
+        ],
+        "formants_and_resonances_note": "Deep acoustic upright fundamentals (41–200 Hz) with woody fingerboard growl and pluck definition around 600 Hz–2 kHz."
+      },
+      "published_notes": "Published bowed-string fundamental range; bow noise & body resonances span higher frequencies.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "plucked_bass_string",
+        "model_label": "Modeled Plucked Bass String (Low Fundamental Weight)",
+        "family_kind": "plucked_bass",
+        "description": "Strong fundamental and 2nd/3rd harmonic weighting with steeper upper-partial decay, warm low-body contour (~95–180 Hz), and controlled finger/pick definition (~1.2–2.2 kHz)."
+      }
+    },
+    {
+      "index": 27,
+      "id": "strings___bowed_double_bass__arco_",
+      "name": "Double Bass (Arco)",
+      "category": "Instrument",
+      "family": "Strings — Bowed",
+      "symbol": "bowed",
+      "radiation": "forward_wide",
+      "published_range_hz": [
+        41,
+        392
+      ],
+      "published_fundamental_range_hz": [
+        41,
+        392
+      ],
+      "published_fundamental_notes": "E1–G4",
+      "published_practical_range_hz": [
+        41,
+        6000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          60,
+          220
+        ],
+        "presence_attack_hz": [
+          700,
+          2200
+        ],
+        "air_high_hz": [
+          2500,
+          6000
+        ],
+        "formants_and_resonances_note": "Sustained bowed fundamentals with massive low-end body resonance (60–220 Hz) and textured horsehair rosin bite (700 Hz–2.2 kHz)."
+      },
+      "published_notes": "Published bowed-string fundamental range; bow noise & body resonances span higher frequencies.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "bowed_cello_low",
+        "model_label": "Modeled Bowed Low-String (Cello / Viola / Bass)",
+        "family_kind": "bowed_low",
+        "description": "Sustained bowed-string harmonic envelope with slower bow-bite attack ramp (~26 ms), rich lower-order harmonics, broad warm body resonance (~170 Hz), mellow box dip (~650 Hz), bow-bridge presence (~2.1 kHz), and subtle cue-modulated rosin-bow air."
+      }
+    },
+    {
+      "index": 28,
+      "id": "strings___bowed_baroque_violin",
+      "name": "Baroque Violin",
+      "category": "Instrument",
+      "family": "Strings — Bowed",
+      "symbol": "bowed",
+      "radiation": "forward_wide",
+      "published_range_hz": [
+        196,
+        2637
+      ],
+      "published_fundamental_range_hz": [
+        196,
+        2637
+      ],
+      "published_fundamental_notes": "G3–E7",
+      "published_practical_range_hz": [
+        196,
+        10500
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          200,
+          480
+        ],
+        "presence_attack_hz": [
+          1800,
+          4000
+        ],
+        "air_high_hz": [
+          5500,
+          10500
+        ],
+        "formants_and_resonances_note": "Gut strings and lower bridge tension yield softer high-frequency edge and transparent woody midrange compared to modern steel-wound strings."
+      },
+      "published_notes": "Published bowed-string fundamental range; bow noise & body resonances span higher frequencies.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "bowed_violin_high",
+        "model_label": "Modeled Bowed Upper-String (Violin / Fiddle)",
+        "family_kind": "bowed_high",
+        "description": "Sustained bowed-string synthesis with smooth bow onset (~22 ms), extended upper-harmonic energy, warm body contour (~320 Hz), bridge-hill brilliance (~2.8 kHz), and subtle cue-modulated bow friction air."
+      }
+    },
+    {
+      "index": 29,
+      "id": "strings___bowed_hardanger_fiddle",
+      "name": "Hardanger Fiddle",
+      "category": "Instrument",
+      "family": "Strings — Bowed",
+      "symbol": "bowed",
+      "radiation": "forward_wide",
+      "published_range_hz": [
+        196,
+        2637
+      ],
+      "published_fundamental_range_hz": [
+        196,
+        2637
+      ],
+      "published_fundamental_notes": "G3–E7",
+      "published_practical_range_hz": [
+        196,
+        12000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          220,
+          500
+        ],
+        "presence_attack_hz": [
+          2000,
+          4800
+        ],
+        "air_high_hz": [
+          6000,
+          12000
+        ],
+        "formants_and_resonances_note": "Under-strings add sympathetic shimmering overtone sustain in the 2–6 kHz region above the bowed melody strings."
+      },
+      "published_notes": "Published bowed-string fundamental range; bow noise & body resonances span higher frequencies.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "bowed_violin_high",
+        "model_label": "Modeled Bowed Upper-String (Violin / Fiddle)",
+        "family_kind": "bowed_high",
+        "description": "Sustained bowed-string synthesis with smooth bow onset (~22 ms), extended upper-harmonic energy, warm body contour (~320 Hz), bridge-hill brilliance (~2.8 kHz), and subtle cue-modulated bow friction air."
+      }
+    },
+    {
+      "index": 30,
+      "id": "strings___bowed_viola_da_gamba",
+      "name": "Viola da Gamba",
+      "category": "Instrument",
+      "family": "Strings — Bowed",
+      "symbol": "bowed",
+      "radiation": "forward_wide",
+      "published_range_hz": [
+        73,
+        587
+      ],
+      "published_fundamental_range_hz": [
+        73,
+        587
+      ],
+      "published_fundamental_notes": "D2–D5",
+      "published_practical_range_hz": [
+        73,
+        8500
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          110,
+          300
+        ],
+        "presence_attack_hz": [
+          1200,
+          3200
+        ],
+        "air_high_hz": [
+          4000,
+          8500
+        ],
+        "formants_and_resonances_note": "Fretted gut-strung viol family produces clear, reedy upper harmonics with lighter low-body boom than a modern cello."
+      },
+      "published_notes": "Published bowed-string fundamental range; bow noise & body resonances span higher frequencies.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "bowed_cello_low",
+        "model_label": "Modeled Bowed Low-String (Cello / Viola / Bass)",
+        "family_kind": "bowed_low",
+        "description": "Sustained bowed-string harmonic envelope with slower bow-bite attack ramp (~26 ms), rich lower-order harmonics, broad warm body resonance (~170 Hz), mellow box dip (~650 Hz), bow-bridge presence (~2.1 kHz), and subtle cue-modulated rosin-bow air."
+      }
+    },
+    {
+      "index": 31,
+      "id": "strings___bowed_erhu",
+      "name": "Erhu",
+      "category": "Instrument",
+      "family": "Strings — Bowed",
+      "symbol": "bowed",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        294,
+        1760
+      ],
+      "published_fundamental_range_hz": [
+        294,
+        1760
+      ],
+      "published_fundamental_notes": "D4–A6",
+      "published_practical_range_hz": [
+        294,
+        10000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          300,
+          650
+        ],
+        "presence_attack_hz": [
+          1500,
+          4000
+        ],
+        "air_high_hz": [
+          5000,
+          10000
+        ],
+        "formants_and_resonances_note": "Python-skin membrane soundbox yields focused, vocal-like nasal formants in 1.5–4 kHz with expressive continuous pitch slides."
+      },
+      "published_notes": "Published bowed-string fundamental range; bow noise & body resonances span higher frequencies.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "bowed_violin_high",
+        "model_label": "Modeled Bowed Upper-String (Violin / Fiddle)",
+        "family_kind": "bowed_high",
+        "description": "Sustained bowed-string synthesis with smooth bow onset (~22 ms), extended upper-harmonic energy, warm body contour (~320 Hz), bridge-hill brilliance (~2.8 kHz), and subtle cue-modulated bow friction air."
+      }
+    },
+    {
+      "index": 32,
+      "id": "strings___bowed_nyckelharpa",
+      "name": "Nyckelharpa",
+      "category": "Instrument",
+      "family": "Strings — Bowed",
+      "symbol": "bowed",
+      "radiation": "forward_wide",
+      "published_range_hz": [
+        131,
+        1568
+      ],
+      "published_fundamental_range_hz": [
+        131,
+        1568
+      ],
+      "published_fundamental_notes": "C3–G6",
+      "published_practical_range_hz": [
+        131,
+        10500
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          160,
+          420
+        ],
+        "presence_attack_hz": [
+          1600,
+          4200
+        ],
+        "air_high_hz": [
+          5000,
+          10500
+        ],
+        "formants_and_resonances_note": "Keyed bowed fiddle with sympathetic strings producing woody midrange warmth and lingering resonant upper-harmonic halo."
+      },
+      "published_notes": "Published bowed-string fundamental range; bow noise & body resonances span higher frequencies.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "bowed_violin_high",
+        "model_label": "Modeled Bowed Upper-String (Violin / Fiddle)",
+        "family_kind": "bowed_high",
+        "description": "Sustained bowed-string synthesis with smooth bow onset (~22 ms), extended upper-harmonic energy, warm body contour (~320 Hz), bridge-hill brilliance (~2.8 kHz), and subtle cue-modulated bow friction air."
+      }
+    }
+  ],
+  "canonical_indices": [23,24,25,26,27,28,29,30,31,32]
+}

@@ -1,0 +1,62 @@
+{
+  "ticket_seq": 442,
+  "nonce": "c1f90442b4c3d2e1",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vc-instruments/src/book_priors/studio_pipeline.rs",
+      "file_sha256": "221b9c34c9a9d6f84ded6341503eb357c7510e6c0585687bb85b38e8a5cdd1e3",
+      "block_index": 1,
+      "verified_anchors": [
+        "render_way_out_three_stage_studio",
+        "apply_gentle_macro_tilt_shelf",
+        "way_out_bypass_is_bit_identical_and_active_three_stage_chain_renders_cleanly"
+      ],
+      "audit_note": "Audited crates/vc-instruments/src/book_priors/studio_pipeline.rs block 1 Way-OUT FDN tail allocation and mic slot resolution, finding inverted sign passed to LateRoomFdn::recommended_tail_seconds(-60.0, 2.0) and unclamped active_mic lookup before clamp_all.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 459,
+          "breaking_input": "render_way_out_three_stage_studio(&[1.0_f32; 256], 48_000, &ThreeStageSessionConfig { way_out_enabled: true, ..Default::default() })",
+          "summary": "In render_way_out_three_stage_studio, fdn.recommended_tail_seconds(-60.0, 2.0) passes negative -60.0 into LateRoomFdn::unbounded_tail_seconds(threshold_db), which expects positive attenuation magnitude and clamps threshold_db to 24.0..=120.0, truncating every Way-OUT room tail at -24 dBFS (0.4 * RT60) instead of -60 dBFS; lines 361-366 also read cfg.studio_rig.active_mic() prior to clamped_rig.clamp_all()."
+        }
+      ]
+    },
+    {
+      "file": "crates/vc-instruments/src/codec_and_library_autodiscovery.rs",
+      "file_sha256": "e365bdec1233db43f936a17300b19428d79b4ac02c0951601af87ddb77fe1c60",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub const CRAFT_LIBS_SYNCED_REV: &str = \"4557d965013a5472dd75436a9748c15bbd4c4444\";",
+        "pub fn save_discovery_state_ledger_atomic("
+      ],
+      "audit_note": "Audited crates/vc-instruments/src/codec_and_library_autodiscovery.rs block 0 subnormal helper and identified hard [-1.0, 1.0] clamping inside flush_subnormal_f32 that clips > 0 dBFS IEEE float audio streams.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 256,
+          "breaking_input": "decode_any_supported_audio_bytes(&ieee_f32_wav_with_1_414_peak, Some(\"wav\"), None)",
+          "summary": "In codec_and_library_autodiscovery::flush_subnormal_f32, valid finite samples are returned via sample.clamp(-1.0, 1.0), hard-clipping legitimate > 0 dBFS 32-bit IEEE float WAV/AIFF/stem headroom peaks (such as +3 dBFS = 1.414) during decode_any_supported_audio_bytes."
+        }
+      ]
+    },
+    {
+      "file": "crates/vc-instruments/src/codec_and_library_autodiscovery.rs",
+      "file_sha256": "e365bdec1233db43f936a17300b19428d79b4ac02c0951601af87ddb77fe1c60",
+      "block_index": 2,
+      "verified_anchors": [
+        "pub fn discover_universal_codec_inventory(",
+        "pub fn decode_any_supported_audio_bytes("
+      ],
+      "audit_note": "Audited crates/vc-instruments/src/codec_and_library_autodiscovery.rs block 2 universal audio decoding and module size budget, noting 1,235-line breach of 1,200-line spoke ceiling plus missing max_samples truncation on QOA and DSD decode branches.",
+      "findings": [
+        {
+          "tier": "TIER_2_STRUCTURAL",
+          "line": 1138,
+          "breaking_input": "decode_any_supported_audio_bytes(&qoa_or_dsf_payload, Some(\"qoa\"), Some(1024))",
+          "summary": "Module codec_and_library_autodiscovery.rs spans 1,235 lines (exceeding the 1,200-line spoke ceiling), and decode_any_supported_audio_bytes ignores max_samples / sample_cap in both the qoa::decode(bytes) branch (line 1138) and dsd::decode(bytes) branch (line 1160), returning unbounded PCM buffers despite caller-requested sample_cap."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "ticket_seq": 432,
+  "nonce": "c1f90432d4e3f2a1",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-native/src/workstation_modals_and_cards.rs",
+      "file_sha256": "075502c5d90b23d5243c7df62e2aadc9eacb1564e2b0da9a51f51bb3ed6ae333",
+      "block_index": 1,
+      "verified_anchors": [
+        "ActiveWorkstationModal::MicPicker => {",
+        "ui.text_edit_singleline(&mut app.hub.mic_filter_query);"
+      ],
+      "audit_note": "Audited workstation_modals_and_cards.rs block 1 MicPicker pagination and filter input handling and identified unbounded page offset blanking filtered results.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 694,
+          "breaking_input": "hub.mic_page_offset = 120; hub.mic_filter_query = \"Neumann\".into(); render MicPicker",
+          "summary": "ActiveWorkstationModal::MicPicker neither resets mic_page_offset to 0 when mic_filter_query changes nor clamps Next Page against filtered_mics().len(), so filtering after paging forward skips past all matching microphones and displays an empty 0-row picker."
+        }
+      ]
+    },
+    {
+      "file": "apps/vectracraft-native/src/workstation_panels_actions_core.rs",
+      "file_sha256": "3089d690345e4f1f71bea14b164d55326b5421eecc9a9953142484bf67f5bd38",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn flatten_active_vector_layers(&mut self) {",
+        "flatten_layers_to_compound_vector(source_layers, 900, 1, dur_ticks, 18.0);"
+      ],
+      "audit_note": "Audited workstation_panels_actions_core.rs block 0 flatten_active_vector_layers duration resolution and identified 1-second MASTER_TICKS_PER_SEC truncation on re-flatten.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 314,
+          "breaking_input": "4.0s dry take -> flatten_active_vector_layers() -> unflatten_active_vector_layers() -> flatten_active_vector_layers()",
+          "summary": "When hub.flatten_layers.len() >= 2 (such as immediately after unflatten_active_vector_layers on a multi-second take), flatten_active_vector_layers hardcodes dur_ticks = MASTER_TICKS_PER_SEC (1.0 s) instead of deriving the maximum end_tick across source_layers or active dry duration, truncating multi-second compound vector layers to 1 second."
+        }
+      ]
+    }
+  ]
+}

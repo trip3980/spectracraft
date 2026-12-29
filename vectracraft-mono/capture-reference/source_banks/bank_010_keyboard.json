@@ -1,0 +1,171 @@
+{
+  "group": "keyboard",
+  "sources": [
+    {
+      "index": 102,
+      "id": "keyboards_&_free_reed_piano_accordion",
+      "name": "Piano Accordion",
+      "category": "Instrument",
+      "family": "Keyboards & Free-Reed",
+      "symbol": "keyboard",
+      "radiation": "dipole_open_back",
+      "published_range_hz": [
+        65,
+        2093
+      ],
+      "published_fundamental_range_hz": [
+        65,
+        2093
+      ],
+      "published_fundamental_notes": "C2–C7",
+      "published_practical_range_hz": [
+        65,
+        9500
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          100,
+          350
+        ],
+        "presence_attack_hz": [
+          1200,
+          3800
+        ],
+        "air_high_hz": [
+          4500,
+          9500
+        ],
+        "formants_and_resonances_note": "Bellows-driven free reeds generate rich sustained harmonics with bright musette/reed presence in 1.2–3.8 kHz."
+      },
+      "published_notes": "Published keyboard compass; hammer, keybed, and reed transients extend beyond fundamentals.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "keyboard_reed_organ",
+        "model_label": "Modeled Sustained Organ / Free-Reed Keyboard",
+        "family_kind": "keyboard_organ",
+        "description": "Sustained steady-state harmonic drawbar/reed weighting with minimal mid-note decay, crisp key-on ramp (~10 ms), and broad reed midrange body (~600–2200 Hz)."
+      }
+    },
+    {
+      "index": 103,
+      "id": "keyboards_&_free_reed_bandoneon___concertina",
+      "name": "Bandoneon / Concertina",
+      "category": "Instrument",
+      "family": "Keyboards & Free-Reed",
+      "symbol": "keyboard",
+      "radiation": "dipole_open_back",
+      "published_range_hz": [
+        73,
+        1760
+      ],
+      "published_fundamental_range_hz": [
+        73,
+        1760
+      ],
+      "published_fundamental_notes": "D2–A6",
+      "published_practical_range_hz": [
+        73,
+        9000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          120,
+          380
+        ],
+        "presence_attack_hz": [
+          1200,
+          3600
+        ],
+        "air_high_hz": [
+          4200,
+          9000
+        ],
+        "formants_and_resonances_note": "Compact wooden free-reed body creates expressive nasal midrange presence and intimate bellows air."
+      },
+      "published_notes": "Published keyboard compass; hammer, keybed, and reed transients extend beyond fundamentals.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "keyboard_reed_organ",
+        "model_label": "Modeled Sustained Organ / Free-Reed Keyboard",
+        "family_kind": "keyboard_organ",
+        "description": "Sustained steady-state harmonic drawbar/reed weighting with minimal mid-note decay, crisp key-on ramp (~10 ms), and broad reed midrange body (~600–2200 Hz)."
+      }
+    },
+    {
+      "index": 104,
+      "id": "keyboards_&_free_reed_diatonic___chromatic_harmonica",
+      "name": "Diatonic / Chromatic Harmonica",
+      "category": "Instrument",
+      "family": "Keyboards & Free-Reed",
+      "symbol": "keyboard",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        262,
+        2093
+      ],
+      "published_fundamental_range_hz": [
+        262,
+        2093
+      ],
+      "published_fundamental_notes": "C4–C7",
+      "published_practical_range_hz": [
+        262,
+        10000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          280,
+          700
+        ],
+        "presence_attack_hz": [
+          1500,
+          4500
+        ],
+        "air_high_hz": [
+          5000,
+          10000
+        ],
+        "formants_and_resonances_note": "Hand-cupped free-reed acoustics allow strong formant shaping across 1–4.5 kHz alongside breath articulation."
+      },
+      "published_notes": "Published keyboard compass; hammer, keybed, and reed transients extend beyond fundamentals.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "keyboard_reed_organ",
+        "model_label": "Modeled Sustained Organ / Free-Reed Keyboard",
+        "family_kind": "keyboard_organ",
+        "description": "Sustained steady-state harmonic drawbar/reed weighting with minimal mid-note decay, crisp key-on ramp (~10 ms), and broad reed midrange body (~600–2200 Hz)."
+      }
+    }
+  ],
+  "canonical_indices": [102,103,104]
+}

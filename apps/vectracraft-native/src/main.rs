@@ -17,6 +17,8 @@ mod audio_canvas;
 mod bridge;
 mod help_about;
 mod inspector;
+mod shell_help_cards_catalog;
+mod shell_menu_and_help_catalog;
 mod theme;
 mod transport;
 mod volume_v_intent_spokes;

@@ -216,5 +216,19 @@
     "STATE.json",
     "docs/MATH_SPEC.md",
     "vectracraft-mono/source-qualification/baseline-repeatability-v1.json"
+  ],
+  "max_cartridge_bytes": 24576,
+  "max_spine_bytes": 16384,
+  "asset_bank_shards": [
+    "vectracraft-mono/capture-reference/mic-archive-972.json | mics | transducer | vectracraft-mono/capture-reference/mic_banks",
+    "vectracraft-mono/capture-reference/source-profiles-138.json | sources | symbol | vectracraft-mono/capture-reference/source_banks"
+  ],
+  "whitelisted_upstream_repos": [
+    "storytold-craft-libs | https://github.com/storytold/craft-libs.git | main | Cargo.toml",
+    "storytold-artcraft | https://github.com/storytold/artcraft.git | main | artcraft-native/src/shell.rs,artcraft-native/src/ui/window.rs,artcraft-native/src/pages/toolbar.rs"
+  ],
+  "qol_leaf_files": [
+    "apps/vectracraft-native/src/shell_menu_and_help_catalog.rs",
+    "apps/vectracraft-native/src/shell_help_cards_catalog.rs"
   ]
 }

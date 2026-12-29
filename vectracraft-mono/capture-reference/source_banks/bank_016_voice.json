@@ -1,0 +1,330 @@
+{
+  "group": "voice",
+  "sources": [
+    {
+      "index": 125,
+      "id": "female_female_soprano_voice",
+      "name": "Female Soprano Voice",
+      "category": "Human",
+      "family": "Female",
+      "symbol": "voice",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        262,
+        1047
+      ],
+      "published_fundamental_range_hz": [
+        262,
+        1047
+      ],
+      "published_fundamental_notes": "C4–C6",
+      "published_practical_range_hz": [
+        262,
+        14000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          240,
+          520
+        ],
+        "presence_attack_hz": [
+          2600,
+          5200
+        ],
+        "air_high_hz": [
+          7500,
+          14000
+        ],
+        "formants_and_resonances_note": "High lyrical vocal fundamentals (C4–C6) with elevated vocal-tract formants (F1/F2/F3), luminous 2.6–5.2 kHz brilliance, and airy upper shimmer; exact formant peaks shift with vowel and pitch."
+      },
+      "published_notes": "Published vocal fundamental range; formants, breath, and sibilance extend to 12+ kHz.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Vocal acoustics & formant tables (Sundberg, The Science of the Singing Voice; Rossing, The Science of Sound)",
+        "RWC Music Database — Vocal & Choral reference ranges"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "voice_female_formant",
+        "model_label": "Modeled Female Vocal Glottal + Formant Contour",
+        "family_kind": "voice_female",
+        "description": "Glottal-like harmonic slope shaped through broad female vocal-tract formant regions (F1 ~680 Hz, F2 ~1650 Hz, presence/brilliance F3 ~3100 Hz), smooth lyrical attack (~22 ms), and subtle cue-modulated vocal air."
+      }
+    },
+    {
+      "index": 126,
+      "id": "female_female_coloratura_soprano",
+      "name": "Female Coloratura Soprano",
+      "category": "Human",
+      "family": "Female",
+      "symbol": "voice",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        262,
+        1397
+      ],
+      "published_fundamental_range_hz": [
+        262,
+        1397
+      ],
+      "published_fundamental_notes": "C4–F6",
+      "published_practical_range_hz": [
+        262,
+        14500
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          250,
+          550
+        ],
+        "presence_attack_hz": [
+          2800,
+          5500
+        ],
+        "air_high_hz": [
+          8000,
+          14500
+        ],
+        "formants_and_resonances_note": "Extended upper soprano compass (up to F6) where high fundamentals approach F1 tuning and produce pure flute-like brilliance."
+      },
+      "published_notes": "Published vocal fundamental range; formants, breath, and sibilance extend to 12+ kHz.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Vocal acoustics & formant tables (Sundberg, The Science of the Singing Voice; Rossing, The Science of Sound)",
+        "RWC Music Database — Vocal & Choral reference ranges"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "voice_female_formant",
+        "model_label": "Modeled Female Vocal Glottal + Formant Contour",
+        "family_kind": "voice_female",
+        "description": "Glottal-like harmonic slope shaped through broad female vocal-tract formant regions (F1 ~680 Hz, F2 ~1650 Hz, presence/brilliance F3 ~3100 Hz), smooth lyrical attack (~22 ms), and subtle cue-modulated vocal air."
+      }
+    },
+    {
+      "index": 127,
+      "id": "female_female_spoken_voice__broadcast_",
+      "name": "Female Spoken Voice (Broadcast)",
+      "category": "Human",
+      "family": "Female",
+      "symbol": "voice",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        165,
+        350
+      ],
+      "published_fundamental_range_hz": [
+        165,
+        350
+      ],
+      "published_fundamental_notes": "E3–F4",
+      "published_practical_range_hz": [
+        165,
+        13000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          170,
+          360
+        ],
+        "presence_attack_hz": [
+          2400,
+          5000
+        ],
+        "air_high_hz": [
+          6500,
+          13000
+        ],
+        "formants_and_resonances_note": "Clear spoken fundamentals (165–350 Hz), crisp consonant intelligibility (2.4–5 kHz), and delicate sibilance/air (6.5–13 kHz)."
+      },
+      "published_notes": "Published vocal fundamental range; formants, breath, and sibilance extend to 12+ kHz.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Vocal acoustics & formant tables (Sundberg, The Science of the Singing Voice; Rossing, The Science of Sound)",
+        "RWC Music Database — Vocal & Choral reference ranges"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "voice_female_formant",
+        "model_label": "Modeled Female Vocal Glottal + Formant Contour",
+        "family_kind": "voice_female",
+        "description": "Glottal-like harmonic slope shaped through broad female vocal-tract formant regions (F1 ~680 Hz, F2 ~1650 Hz, presence/brilliance F3 ~3100 Hz), smooth lyrical attack (~22 ms), and subtle cue-modulated vocal air."
+      }
+    },
+    {
+      "index": 128,
+      "id": "female_female_narrator___audiobook",
+      "name": "Female Narrator / Audiobook",
+      "category": "Human",
+      "family": "Female",
+      "symbol": "voice",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        165,
+        380
+      ],
+      "published_fundamental_range_hz": [
+        165,
+        380
+      ],
+      "published_fundamental_notes": "E3–F#4",
+      "published_practical_range_hz": [
+        165,
+        13000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          170,
+          380
+        ],
+        "presence_attack_hz": [
+          2200,
+          4800
+        ],
+        "air_high_hz": [
+          6500,
+          13000
+        ],
+        "formants_and_resonances_note": "Intimate spoken vocal warmth with transparent articulation and natural breath cadence."
+      },
+      "published_notes": "Published vocal fundamental range; formants, breath, and sibilance extend to 12+ kHz.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Vocal acoustics & formant tables (Sundberg, The Science of the Singing Voice; Rossing, The Science of Sound)",
+        "RWC Music Database — Vocal & Choral reference ranges"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "voice_female_formant",
+        "model_label": "Modeled Female Vocal Glottal + Formant Contour",
+        "family_kind": "voice_female",
+        "description": "Glottal-like harmonic slope shaped through broad female vocal-tract formant regions (F1 ~680 Hz, F2 ~1650 Hz, presence/brilliance F3 ~3100 Hz), smooth lyrical attack (~22 ms), and subtle cue-modulated vocal air."
+      }
+    },
+    {
+      "index": 129,
+      "id": "female_female_belt___contemporary_lead",
+      "name": "Female Belt / Contemporary Lead",
+      "category": "Human",
+      "family": "Female",
+      "symbol": "voice",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        196,
+        988
+      ],
+      "published_fundamental_range_hz": [
+        196,
+        988
+      ],
+      "published_fundamental_notes": "G3–B5",
+      "published_practical_range_hz": [
+        196,
+        14000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          200,
+          460
+        ],
+        "presence_attack_hz": [
+          2500,
+          5200
+        ],
+        "air_high_hz": [
+          7000,
+          14000
+        ],
+        "formants_and_resonances_note": "Strong chest-dominant harmonic energy in 1–4.5 kHz with powerful upper-mid presence and crisp air."
+      },
+      "published_notes": "Published vocal fundamental range; formants, breath, and sibilance extend to 12+ kHz.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Vocal acoustics & formant tables (Sundberg, The Science of the Singing Voice; Rossing, The Science of Sound)",
+        "RWC Music Database — Vocal & Choral reference ranges"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "voice_female_formant",
+        "model_label": "Modeled Female Vocal Glottal + Formant Contour",
+        "family_kind": "voice_female",
+        "description": "Glottal-like harmonic slope shaped through broad female vocal-tract formant regions (F1 ~680 Hz, F2 ~1650 Hz, presence/brilliance F3 ~3100 Hz), smooth lyrical attack (~22 ms), and subtle cue-modulated vocal air."
+      }
+    },
+    {
+      "index": 130,
+      "id": "female_female_whisper___intimate_vocal",
+      "name": "Female Whisper / Intimate Vocal",
+      "category": "Human",
+      "family": "Female",
+      "symbol": "voice",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        180,
+        7000
+      ],
+      "published_fundamental_range_hz": [
+        180,
+        7000
+      ],
+      "published_fundamental_notes": null,
+      "published_practical_range_hz": [
+        180,
+        15000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          200,
+          450
+        ],
+        "presence_attack_hz": [
+          2400,
+          6000
+        ],
+        "air_high_hz": [
+          7000,
+          15000
+        ],
+        "formants_and_resonances_note": "Airy turbulent breath formants spanning 1.5–7 kHz with delicate high-frequency sibilance."
+      },
+      "published_notes": "Published vocal fundamental range; formants, breath, and sibilance extend to 12+ kHz.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Vocal acoustics & formant tables (Sundberg, The Science of the Singing Voice; Rossing, The Science of Sound)",
+        "RWC Music Database — Vocal & Choral reference ranges"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "voice_female_formant",
+        "model_label": "Modeled Female Vocal Glottal + Formant Contour",
+        "family_kind": "voice_female",
+        "description": "Glottal-like harmonic slope shaped through broad female vocal-tract formant regions (F1 ~680 Hz, F2 ~1650 Hz, presence/brilliance F3 ~3100 Hz), smooth lyrical attack (~22 ms), and subtle cue-modulated vocal air."
+      }
+    }
+  ],
+  "canonical_indices": [125,126,127,128,129,130]
+}

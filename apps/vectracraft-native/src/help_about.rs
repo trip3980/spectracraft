@@ -7,8 +7,7 @@
 
 #![forbid(unsafe_code)]
 
-use crate::app::StudioPalette;
-use crate::app::VectraCraftGpuiApp;
+use crate::app::{StudioPalette, VectraCraftGpuiApp, help_cards_for_tab_index};
 use crate::theme;
 use egui::{
     Color32, Context as EguiContext, RichText, ScrollArea, Stroke, TextureHandle, Ui, vec2,
@@ -131,64 +130,36 @@ pub fn render_help_about_modal(
                 .auto_shrink([false, false])
                 .show(ui, |ui| match active_tab {
                     HelpAboutTab::WelcomeVectorConcept => {
-                        help_card(
-                            ui,
-                            palette,
-                            "THE ILLUSTRATOR SHIFT FOR RECORDED SOUND",
-                            "Pixel paint editors store fixed grids of colored squares that blur whenever brushed, whereas vector illustration traces mathematical Bezier curves that remain crisp at any zoom. VectraCraft VX brings that exact mathematical discipline to recorded music, dialogue, and live concert audio.",
-                        );
-                        ui.add_space(6.0);
-                        help_card(
-                            ui,
-                            palette,
-                            "ZERO PIXEL-SMUDGING & ZERO GENERATIVE GUESSWORK",
-                            "Stage 1 peels every real harmonic vibration, pick transient, and wooden resonance of a performance into deterministic Bezier curves (0.0% raw noisy passthrough and zero generative neural weights), leaving unpitched hiss, stage-snake hum, and USB packet whine behind.",
-                        );
-                        ui.add_space(6.0);
-                        help_card(
-                            ui,
-                            palette,
-                            "FIVE WORKSPACES IN ONE ARTCRAFT SHELL",
-                            "Switch seamlessly via the left ArtCraft navigation rail across: (1) Vector Studio, (2) VXD1 Recorder & Capture (Law 71 cold-start hum tomography & power-loss-safe Smart-WAV), (3) Concert PA & 5-OS Speaker Driver (Law 72 96 kHz 1.33 ms line-array hum shield, post-amp rail servo, Milan-AVB & AES3 framing), (4) Docked VX Stage & Player (705.6 MHz flicks), and (5) Voice & Living 4-Kit OEM Hub.",
-                        );
+                        for (idx, card) in help_cards_for_tab_index(0).enumerate() {
+                            if idx > 0 {
+                                ui.add_space(6.0);
+                            }
+                            help_card(ui, palette, card.heading, card.body);
+                        }
                     }
                     HelpAboutTab::SlidersAndTrashBin => {
-                        help_card(
-                            ui,
-                            palette,
-                            "GAPLESS < 5.4 MS REAL-TIME VECTOR STEM MIXING",
-                            "Pre-split Law-29 vector stems stream through a lock-free atomic slider bus directly into the audio callback with zero dropouts, coalescing an entire slider scrub into a single Undo step while updating the concert-bloom contour live on the canvas.",
-                        );
-                        ui.add_space(6.0);
-                        help_card(
-                            ui,
-                            palette,
-                            "SOLO REMOVED AIR & HONEST EAR VERIFICATION",
-                            "Fullness & Depth couples strings to energy-conserving wooden body resonators; Pluck Clarity shapes millisecond attack articulation; Floor Cleanliness sets persistence gating; and Solo Removed Air auditions only the subtracted residual so human ears verify zero lost musical tone.",
-                        );
+                        for (idx, card) in help_cards_for_tab_index(1).enumerate() {
+                            if idx > 0 {
+                                ui.add_space(6.0);
+                            }
+                            help_card(ui, palette, card.heading, card.body);
+                        }
                     }
                     HelpAboutTab::VectorHealingBrush => {
-                        help_card(
-                            ui,
-                            palette,
-                            "LOCKED STAGE-1 ANCHORS & P1..P8 SURGICAL PINS",
-                            "Highlight any time span (or hold Shift + Drag for a 2-D Harmonic Thread Box) and apply Heal Glitch, Tighten Tail, Quiet Hiss, or Balance Body. Every pass solves from locked Stage-1 vector anchors—never re-filtering prior strokes—and any P1..P8 pin restores bit-identically when removed.",
-                        );
+                        for (idx, card) in help_cards_for_tab_index(2).enumerate() {
+                            if idx > 0 {
+                                ui.add_space(6.0);
+                            }
+                            help_card(ui, palette, card.heading, card.body);
+                        }
                     }
                     HelpAboutTab::ProLayersAndShortcuts => {
-                        help_card(
-                            ui,
-                            palette,
-                            "BEZIER PITCH KNOTS, 4-BAND STREAMING & DAW BUNDLES",
-                            "Drag Bezier pitch knots or tangent handles on the spectrogram (Cmd/Ctrl = 12-TET semitone snap, Alt = corner inflection), stream 4-band stereo transducer splits, or export multi-track Law-29 vector stems + P1..P8 surgical markers to REAPER, Audacity, DaVinci Resolve, or Generic DAW bundles.",
-                        );
-                        ui.add_space(6.0);
-                        help_card(
-                            ui,
-                            palette,
-                            "KEYBOARD SHORTCUTS",
-                            "Space: Play / Pause  |  B: Loudness-Matched A/B Bypass  |  ? or Cmd/Ctrl+K: Shortcut Overlay  |  Cmd/Ctrl+,: Preferences  |  Cmd/Ctrl+Z / Shift+Z: 64-Step Undo / Redo  |  = / - / 0: Zoom In / Out / Fit  |  1..4: Switch Take  |  F1: Help & White Pages  |  Esc: Close Modal or Stop.",
-                        );
+                        for (idx, card) in help_cards_for_tab_index(3).enumerate() {
+                            if idx > 0 {
+                                ui.add_space(6.0);
+                            }
+                            help_card(ui, palette, card.heading, card.body);
+                        }
                     }
                     HelpAboutTab::AboutVectraCraft => {
                         if let Some(tex) = emblem_tex {

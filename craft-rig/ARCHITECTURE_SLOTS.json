@@ -1,0 +1,14 @@
+{
+  "schema": "craft-rig.pre-ingest-slots.v1.1",
+  "domain_dir": "crates/vc-instruments/src/book_priors/catalog_banks",
+  "prompt_sha256": "78efc2a94aeffb575d42afb63c40d13392c888fb1ced6d82bd2f29d5c7d11813",
+  "sibling_mutation_forbidden": true,
+  "phase_a_spine_path": "crates/vc-instruments/src/book_priors/catalog_banks/mod.rs",
+  "phase_a_max_lines": 80,
+  "phase_a_max_bytes": 4096,
+  "phase_b_leaf_slots": [
+    {"slot_id": "slot_00_bank_separate_rosetta_instrument", "target_rel_path": "crates/vc-instruments/src/book_priors/catalog_banks/bank_00_separate_rosetta_instrument.rs", "assigned_role": "PURE_DATA_BANK", "max_bytes": 24576, "sibling_mutation_forbidden": true, "responsibility": "Isolated append-only static data bank (`<= 24576` B, `0` `&mut` state, zero embedded solver math)."},
+    {"slot_id": "slot_01_bank_studio_microphone_archive", "target_rel_path": "crates/vc-instruments/src/book_priors/catalog_banks/bank_01_studio_microphone_archive.rs", "assigned_role": "PURE_DATA_BANK", "max_bytes": 24576, "sibling_mutation_forbidden": true, "responsibility": "Isolated append-only static data bank (`<= 24576` B, `0` `&mut` state, zero embedded solver math)."},
+    {"slot_id": "slot_02_kernel_stage_physical_dispersion", "target_rel_path": "crates/vc-instruments/src/book_priors/catalog_banks/kernel_02_stage_physical_dispersion.rs", "assigned_role": "STATELESS_OR_SCOPED_KERNEL", "max_bytes": 24576, "sibling_mutation_forbidden": true, "responsibility": "Isolated stateless execution kernel (`<= 24576` B, zero bulk `const` tables or `include_str!` payloads)."}
+  ]
+}

@@ -16,7 +16,11 @@ pub mod studio_pipeline;
 
 use serde::{Deserialize, Serialize};
 
-pub use catalog_204::CATALOG_204;
+pub use catalog_204::{
+    decode_banked_wire_u16, encode_banked_wire_u16, family_bank_slice, lookup_banked_address_by_id,
+    resolve_banked_prior, BankedPriorAddress, CATALOG_204, EXPANSION_CARTRIDGE_BANKS,
+    FAMILY_CARTRIDGE_SLICES,
+};
 pub use hdr_solid_pipeline::{
     davinci_intermediate_decode, davinci_intermediate_encode, hable_filmic_s_curve,
     peel_gabor_exposure_mono, sanitize_open_string_tuning_hz, solve_screened_biharmonic_1d,
@@ -132,15 +136,12 @@ pub fn all_book_priors() -> &'static [InstrumentBookPrior] {
 
 /// Looks up one canonical physical prior by stable snake_case identifier.
 pub fn lookup_book_prior(id: &str) -> Option<&'static InstrumentBookPrior> {
-    CATALOG_204.iter().find(|entry| entry.id == id)
+    catalog_204::lookup_banked_address_by_id(id).and_then(catalog_204::resolve_banked_prior)
 }
 
-/// Collects all selectable physical priors belonging to `family`.
+/// Collects all selectable physical priors belonging to `family` via `O(1)` family bank selection.
 pub fn book_priors_by_family(family: InstrumentFamily) -> Vec<&'static InstrumentBookPrior> {
-    CATALOG_204
-        .iter()
-        .filter(|entry| entry.family == family)
-        .collect()
+    catalog_204::family_bank_slice(family).iter().collect()
 }
 
 /// Case-insensitive search across identifier, display title, and physical mechanism summary.

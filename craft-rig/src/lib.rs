@@ -1,26 +1,35 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 #![forbid(unsafe_code)]
-//! CraftRig (`craft-rig` `v1.0.0`): 100% Project-Agnostic Four-Station Model Factory, Structural
-//! Shoring & Safe-Room Doorway Lock Engine, Zero-ROM-Mutation Executable-Code Hash Lock,
-//! Single-Crate `--lib` Phone-Booth Gate, One-Strike Shopkeeper Bailout, & Native `egui 0.36` Referee.
+//! CraftRig (`craft-rig` `v1.2.0`): 100% Project-Agnostic Four-Station Model Factory, Pre-Ingest
+//! `<= 24 KiB` Cartridge & Attention-Page Governor, Staged Anti-Panic R&D Intake Cartridges &
+//! Phased `D4` Bloat-Reduction Sweeper, Proactive Upstream GitHub Scout, & Doorway-Locked Shell QoL Gate.
 
+pub mod asset_bank_sharder;
 pub mod autopilot_gearbox;
 pub mod autopilot_runner;
+pub mod autopilot_shift_exec;
 pub mod brand_migrator;
 pub mod cli_v10_stations;
+pub mod cli_v11_cartridges;
+pub mod cli_v12_intake_and_qol;
 pub mod code_token_lock;
 pub mod config_and_json;
 pub mod container_diet;
 pub mod cruncher_and_scheduler;
+pub mod cruncher_menu_v09;
+pub mod cruncher_stage_recommender;
 pub mod discipline_compiler;
 pub mod lexer_and_tidy;
 pub mod master_completion_ledger;
 pub mod phone_booth_gate;
+pub mod pre_ingest_cartridge;
+pub mod rnd_intake_cartridge;
 pub mod sandbox_scoreboard;
 pub mod sha256;
 pub mod shopkeeper_and_clipboard;
 pub mod structural_shoring;
 pub mod ui_contract_referee;
+pub mod upstream_qol_scout;
 
 #[cfg(test)]
 mod tests_v01_v05;
@@ -32,3 +41,7 @@ mod tests_v07_v08;
 mod tests_v09;
 #[cfg(test)]
 mod tests_v10;
+#[cfg(test)]
+mod tests_v11;
+#[cfg(test)]
+mod tests_v12;

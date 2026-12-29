@@ -1,0 +1,386 @@
+{
+  "group": "ensemble",
+  "sources": [
+    {
+      "index": 131,
+      "id": "other___ensemble_child___treble_voice",
+      "name": "Child / Treble Voice",
+      "category": "Human",
+      "family": "Other / Ensemble",
+      "symbol": "ensemble",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        262,
+        1047
+      ],
+      "published_fundamental_range_hz": [
+        262,
+        1047
+      ],
+      "published_fundamental_notes": "C4–C6",
+      "published_practical_range_hz": [
+        262,
+        14000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          260,
+          560
+        ],
+        "presence_attack_hz": [
+          2600,
+          5400
+        ],
+        "air_high_hz": [
+          7500,
+          14000
+        ],
+        "formants_and_resonances_note": "Shorter vocal tract shifts vowel formants higher than adult voices, giving clear pure upper-mid brightness."
+      },
+      "published_notes": "Published group reference; spatial radiation is approximated as a single virtual point source.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Vocal acoustics & formant tables (Sundberg, The Science of the Singing Voice; Rossing, The Science of Sound)",
+        "RWC Music Database — Vocal & Choral reference ranges"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "voice_treble_ensemble",
+        "model_label": "Modeled Vocal Ensemble / Treble Formant Contour",
+        "family_kind": "voice_ensemble",
+        "description": "Smooth blended glottal harmonic profile with wide neutral vocal formant contour (F1 ~580 Hz, F2 ~1500 Hz, air ~3000 Hz) and gentle sustain smoothing."
+      }
+    },
+    {
+      "index": 132,
+      "id": "other___ensemble_non_binary___androgynous_voice",
+      "name": "Non-Binary / Androgynous Voice",
+      "category": "Human",
+      "family": "Other / Ensemble",
+      "symbol": "ensemble",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        125,
+        660
+      ],
+      "published_fundamental_range_hz": [
+        125,
+        660
+      ],
+      "published_fundamental_notes": "B2–E5",
+      "published_practical_range_hz": [
+        125,
+        13000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          140,
+          360
+        ],
+        "presence_attack_hz": [
+          2100,
+          4600
+        ],
+        "air_high_hz": [
+          6500,
+          13000
+        ],
+        "formants_and_resonances_note": "Broad mid-register vocal compass spanning classic tenor/alto overlap with balanced formant warmth and intelligibility."
+      },
+      "published_notes": "Published group reference; spatial radiation is approximated as a single virtual point source.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Vocal acoustics & formant tables (Sundberg, The Science of the Singing Voice; Rossing, The Science of Sound)",
+        "RWC Music Database — Vocal & Choral reference ranges"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "voice_treble_ensemble",
+        "model_label": "Modeled Vocal Ensemble / Treble Formant Contour",
+        "family_kind": "voice_ensemble",
+        "description": "Smooth blended glottal harmonic profile with wide neutral vocal formant contour (F1 ~580 Hz, F2 ~1500 Hz, air ~3000 Hz) and gentle sustain smoothing."
+      }
+    },
+    {
+      "index": 133,
+      "id": "other___ensemble_vocal_duo___harmony_pair",
+      "name": "Vocal Duo / Harmony Pair",
+      "category": "Human",
+      "family": "Other / Ensemble",
+      "symbol": "ensemble",
+      "radiation": "forward_wide",
+      "published_range_hz": [
+        110,
+        880
+      ],
+      "published_fundamental_range_hz": [
+        110,
+        880
+      ],
+      "published_fundamental_notes": "A2–A5",
+      "published_practical_range_hz": [
+        110,
+        13500
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          140,
+          380
+        ],
+        "presence_attack_hz": [
+          2000,
+          4800
+        ],
+        "air_high_hz": [
+          6500,
+          13500
+        ],
+        "formants_and_resonances_note": "Two blended voices spanning combined chest warmth and overlapping formant presence; approximated as one virtual point source."
+      },
+      "published_notes": "Published group reference; spatial radiation is approximated as a single virtual point source.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Vocal acoustics & formant tables (Sundberg, The Science of the Singing Voice; Rossing, The Science of Sound)",
+        "RWC Music Database — Vocal & Choral reference ranges"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "voice_treble_ensemble",
+        "model_label": "Modeled Vocal Ensemble / Treble Formant Contour",
+        "family_kind": "voice_ensemble",
+        "description": "Smooth blended glottal harmonic profile with wide neutral vocal formant contour (F1 ~580 Hz, F2 ~1500 Hz, air ~3000 Hz) and gentle sustain smoothing."
+      }
+    },
+    {
+      "index": 134,
+      "id": "other___ensemble_a_cappella_quartet",
+      "name": "A Cappella Quartet",
+      "category": "Human",
+      "family": "Other / Ensemble",
+      "symbol": "ensemble",
+      "radiation": "forward_wide",
+      "published_range_hz": [
+        82,
+        1047
+      ],
+      "published_fundamental_range_hz": [
+        82,
+        1047
+      ],
+      "published_fundamental_notes": "E2–C6",
+      "published_practical_range_hz": [
+        82,
+        13000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          100,
+          350
+        ],
+        "presence_attack_hz": [
+          1800,
+          4500
+        ],
+        "air_high_hz": [
+          6000,
+          13000
+        ],
+        "formants_and_resonances_note": "SATB vocal blend spanning bass through soprano fundamentals with smooth choral formant fusion."
+      },
+      "published_notes": "Published group reference; spatial radiation is approximated as a single virtual point source.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Vocal acoustics & formant tables (Sundberg, The Science of the Singing Voice; Rossing, The Science of Sound)",
+        "RWC Music Database — Vocal & Choral reference ranges"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "voice_treble_ensemble",
+        "model_label": "Modeled Vocal Ensemble / Treble Formant Contour",
+        "family_kind": "voice_ensemble",
+        "description": "Smooth blended glottal harmonic profile with wide neutral vocal formant contour (F1 ~580 Hz, F2 ~1500 Hz, air ~3000 Hz) and gentle sustain smoothing."
+      }
+    },
+    {
+      "index": 135,
+      "id": "other___ensemble_chamber_choir__satb_",
+      "name": "Chamber Choir (SATB)",
+      "category": "Human",
+      "family": "Other / Ensemble",
+      "symbol": "ensemble",
+      "radiation": "forward_wide",
+      "published_range_hz": [
+        82,
+        1047
+      ],
+      "published_fundamental_range_hz": [
+        82,
+        1047
+      ],
+      "published_fundamental_notes": "E2–C6",
+      "published_practical_range_hz": [
+        82,
+        13000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          100,
+          360
+        ],
+        "presence_attack_hz": [
+          1600,
+          4200
+        ],
+        "air_high_hz": [
+          6000,
+          13000
+        ],
+        "formants_and_resonances_note": "Multi-voice choral blend smooths individual vowel peaks into a broad warm harmonic sheen."
+      },
+      "published_notes": "Published group reference; spatial radiation is approximated as a single virtual point source.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Vocal acoustics & formant tables (Sundberg, The Science of the Singing Voice; Rossing, The Science of Sound)",
+        "RWC Music Database — Vocal & Choral reference ranges"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "voice_treble_ensemble",
+        "model_label": "Modeled Vocal Ensemble / Treble Formant Contour",
+        "family_kind": "voice_ensemble",
+        "description": "Smooth blended glottal harmonic profile with wide neutral vocal formant contour (F1 ~580 Hz, F2 ~1500 Hz, air ~3000 Hz) and gentle sustain smoothing."
+      }
+    },
+    {
+      "index": 136,
+      "id": "other___ensemble_string_quartet__ensemble_",
+      "name": "String Quartet (Ensemble)",
+      "category": "Human",
+      "family": "Other / Ensemble",
+      "symbol": "ensemble",
+      "radiation": "omni",
+      "published_range_hz": [
+        65,
+        3136
+      ],
+      "published_fundamental_range_hz": [
+        65,
+        3136
+      ],
+      "published_fundamental_notes": "C2–G7",
+      "published_practical_range_hz": [
+        65,
+        12000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          100,
+          350
+        ],
+        "presence_attack_hz": [
+          1500,
+          4200
+        ],
+        "air_high_hz": [
+          5500,
+          12000
+        ],
+        "formants_and_resonances_note": "Combined cello, viola, and two violins span warm low body (100–350 Hz) through violin bridge brilliance (2–4.5 kHz)."
+      },
+      "published_notes": "Published group reference; spatial radiation is approximated as a single virtual point source.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "bowed_cello_low",
+        "model_label": "Modeled Bowed Low-String (Cello / Viola / Bass)",
+        "family_kind": "bowed_low",
+        "description": "Sustained bowed-string harmonic envelope with slower bow-bite attack ramp (~26 ms), rich lower-order harmonics, broad warm body resonance (~170 Hz), mellow box dip (~650 Hz), bow-bridge presence (~2.1 kHz), and subtle cue-modulated rosin-bow air."
+      }
+    },
+    {
+      "index": 137,
+      "id": "other___ensemble_small_acoustic_combo__ensemble_",
+      "name": "Small Acoustic Combo (Ensemble)",
+      "category": "Human",
+      "family": "Other / Ensemble",
+      "symbol": "ensemble",
+      "radiation": "omni",
+      "published_range_hz": [
+        41,
+        4186
+      ],
+      "published_fundamental_range_hz": [
+        41,
+        4186
+      ],
+      "published_fundamental_notes": "E1–C8",
+      "published_practical_range_hz": [
+        41,
+        13000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          70,
+          300
+        ],
+        "presence_attack_hz": [
+          1500,
+          4500
+        ],
+        "air_high_hz": [
+          5500,
+          13000
+        ],
+        "formants_and_resonances_note": "Full-range acoustic combo spanning bass fundamentals through acoustic guitar/piano/percussion transients."
+      },
+      "published_notes": "Published group reference; spatial radiation is approximated as a single virtual point source.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "plucked_acoustic_wood",
+        "model_label": "Modeled Plucked Acoustic String + Wood Body",
+        "family_kind": "plucked_acoustic",
+        "description": "Plucked-string modal synthesis with broad acoustic wood-body warmth (~140–240 Hz shelf), gentle low-mid scoop (~420 Hz), and crisp string/pick upper-harmonic sparkle (~3–5 kHz)."
+      }
+    }
+  ],
+  "canonical_indices": [131,132,133,134,135,136,137]
+}

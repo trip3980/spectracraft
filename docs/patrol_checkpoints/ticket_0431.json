@@ -1,0 +1,25 @@
+{
+  "ticket_seq": 431,
+  "nonce": "c1f90431b9c8d7e6",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-native/src/volume_v_intent_spokes.rs",
+      "file_sha256": "277ca6cd1606a28f1626d2cc3a488edf9c17d1e6e0fc9b0de07cb43fc391e414",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn generate_5layer_dspreset_and_sfz_preview(&mut self) {",
+        "pub fn trigger_export_5layer_dspreset_and_sfz_to_folder(&mut self) {"
+      ],
+      "audit_note": "Audited volume_v_intent_spokes.rs block 1 5-layer DecentSampler and SFZ export path formatting and identified unsanitized path separators in session.source_name.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 651,
+          "breaking_input": "session.source_name = Some(\"Guitar [XLR/Hi-Z Hum Cleanse]\".into()); trigger_export_5layer_dspreset_and_sfz_to_folder()",
+          "summary": "generate_5layer_dspreset_and_sfz_preview and trigger_export_5layer_dspreset_and_sfz_to_folder derive stem directly from session.source_name without sanitizing path separators or '../' components, so labels appended by XLR/Hi-Z Hum Cleanse or 96 kHz / 1.33 ms Speaker Driver inject '/' into dir.join(format!(\"{stem}_5layer.dspreset\")) and cause atomic_write_bytes ENOENT failures or unintended path traversal."
+        }
+      ]
+    }
+  ]
+}

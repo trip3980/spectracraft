@@ -1,0 +1,116 @@
+{
+  "group": "amp",
+  "sources": [
+    {
+      "index": 113,
+      "id": "amplifiers_&_cabinets_8x10_bass_cabinet",
+      "name": "8x10 Bass Cabinet",
+      "category": "Instrument",
+      "family": "Amplifiers & Cabinets",
+      "symbol": "amp",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        38,
+        4000
+      ],
+      "published_fundamental_range_hz": [
+        38,
+        4000
+      ],
+      "published_fundamental_notes": null,
+      "published_practical_range_hz": [
+        38,
+        4000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          50,
+          180
+        ],
+        "presence_attack_hz": [
+          700,
+          2200
+        ],
+        "air_high_hz": [
+          2500,
+          4000
+        ],
+        "formants_and_resonances_note": "Bass speaker enclosure reinforces low-end cabinet warmth (50–190 Hz) with punchy upper-bass articulation and natural speaker rolloff above 3.5–4.2 kHz."
+      },
+      "published_notes": "Published speaker passband estimate; open-back vs closed-back affects rear wall radiation.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Acoustics of stringed instruments & guitar cabinets (Fletcher & Rossing, The Physics of Musical Instruments)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "plucked_bass_string",
+        "model_label": "Modeled Plucked Bass String (Low Fundamental Weight)",
+        "family_kind": "plucked_bass",
+        "description": "Strong fundamental and 2nd/3rd harmonic weighting with steeper upper-partial decay, warm low-body contour (~95–180 Hz), and controlled finger/pick definition (~1.2–2.2 kHz)."
+      }
+    },
+    {
+      "index": 114,
+      "id": "amplifiers_&_cabinets_acoustic_instrument_combo_amp",
+      "name": "Acoustic Instrument Combo Amp",
+      "category": "Instrument",
+      "family": "Amplifiers & Cabinets",
+      "symbol": "amp",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        55,
+        14000
+      ],
+      "published_fundamental_range_hz": [
+        55,
+        14000
+      ],
+      "published_fundamental_notes": null,
+      "published_practical_range_hz": [
+        55,
+        14000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          80,
+          250
+        ],
+        "presence_attack_hz": [
+          1800,
+          4800
+        ],
+        "air_high_hz": [
+          6000,
+          14000
+        ],
+        "formants_and_resonances_note": "Instrument speaker cone shapes strong midrange presence (~1–3.6 kHz) and smooth high-frequency mechanical rolloff above ~5 kHz (except full-range tweeter acoustic combo)."
+      },
+      "published_notes": "Published speaker passband estimate; open-back vs closed-back affects rear wall radiation.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Acoustics of stringed instruments & guitar cabinets (Fletcher & Rossing, The Physics of Musical Instruments)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "amp_cabinet_voiced",
+        "model_label": "Modeled Guitar / Bass Amplifier Cabinet Contour",
+        "family_kind": "amp_cabinet",
+        "description": "Plucked-string excitation passed through a broad speaker-cabinet contour (cabinet low thump ~120 Hz, cone midrange push ~1.3–2.6 kHz, smooth speaker rolloff above 5 kHz)."
+      }
+    }
+  ],
+  "canonical_indices": [113,114]
+}

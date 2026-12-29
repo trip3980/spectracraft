@@ -1,0 +1,25 @@
+{
+  "ticket_seq": 434,
+  "nonce": "c1f90434f6a5b4c3",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vc-codec/src/containers.rs",
+      "file_sha256": "559cf0b0675c9307e926db95a2ca87960f7887732e2aefb5536fefa5a968508f",
+      "block_index": 2,
+      "verified_anchors": [
+        "pub fn embed_vcs1_in_flac_reusing_padding(",
+        "let needed_total = 4_usize + app_body_len;"
+      ],
+      "audit_note": "Audited crates/vc-codec/src/containers.rs block 2 zero-shift FLAC PADDING partitioner and identified missing APPLICATION(vcrc) IEEE CRC-32 seal block.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 982,
+          "breaking_input": "let (mut flac, true) = embed_vcs1_in_flac_reusing_padding(&padded_256b_flac, b\"VCS1_TEST\"); flac[52] ^= 0xFF; decode_flac_chained_vcs1_blocks(&flac)",
+          "summary": "When embed_vcs1_in_flac_reusing_padding partitions an existing FLAC PADDING block in place, the partitioner omits the 12-byte APPLICATION(\"vcrc\") IEEE CRC-32 seal emitted by embed_vcs1_in_flac_sharded, so decode_flac_chained_vcs1_blocks and probe_any_dual_codec_container accept corrupted VCS1 payload bytes without CRC-32 rejection."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,556 @@
+{
+  "group": "keyboard",
+  "sources": [
+    {
+      "index": 92,
+      "id": "keyboards_&_free_reed_concert_grand_piano__lid_open_",
+      "name": "Concert Grand Piano (Lid Open)",
+      "category": "Instrument",
+      "family": "Keyboards & Free-Reed",
+      "symbol": "keyboard",
+      "radiation": "forward_wide",
+      "published_range_hz": [
+        28,
+        4186
+      ],
+      "published_fundamental_range_hz": [
+        28,
+        4186
+      ],
+      "published_fundamental_notes": "A0–C8",
+      "published_practical_range_hz": [
+        28,
+        12000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          80,
+          280
+        ],
+        "presence_attack_hz": [
+          2000,
+          5000
+        ],
+        "air_high_hz": [
+          6000,
+          12000
+        ],
+        "formants_and_resonances_note": "Full 88-key compass (A0–C8) with rich soundboard warmth (80–280 Hz), felt hammer articulation (2–5 kHz), and slight string inharmonicity."
+      },
+      "published_notes": "Published keyboard compass; hammer, keybed, and reed transients extend beyond fundamentals.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "keyboard_struck_hammer",
+        "model_label": "Modeled Struck String / Tine Keyboard (Piano / Rhodes)",
+        "family_kind": "keyboard_struck",
+        "description": "Crisp hammer/tine attack (~6 ms), balanced harmonic series with progressive high-partial decay, broad soundboard warmth (~180–320 Hz), and articulate hammer clarity (~2.4 kHz)."
+      }
+    },
+    {
+      "index": 93,
+      "id": "keyboards_&_free_reed_baby_grand_piano",
+      "name": "Baby Grand Piano",
+      "category": "Instrument",
+      "family": "Keyboards & Free-Reed",
+      "symbol": "keyboard",
+      "radiation": "forward_wide",
+      "published_range_hz": [
+        28,
+        4186
+      ],
+      "published_fundamental_range_hz": [
+        28,
+        4186
+      ],
+      "published_fundamental_notes": "A0–C8",
+      "published_practical_range_hz": [
+        28,
+        11000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          90,
+          300
+        ],
+        "presence_attack_hz": [
+          1800,
+          4800
+        ],
+        "air_high_hz": [
+          5500,
+          11000
+        ],
+        "formants_and_resonances_note": "Shorter bass strings yield slightly tighter low-end and prominent midrange projection compared to a 9-ft concert grand."
+      },
+      "published_notes": "Published keyboard compass; hammer, keybed, and reed transients extend beyond fundamentals.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "keyboard_struck_hammer",
+        "model_label": "Modeled Struck String / Tine Keyboard (Piano / Rhodes)",
+        "family_kind": "keyboard_struck",
+        "description": "Crisp hammer/tine attack (~6 ms), balanced harmonic series with progressive high-partial decay, broad soundboard warmth (~180–320 Hz), and articulate hammer clarity (~2.4 kHz)."
+      }
+    },
+    {
+      "index": 94,
+      "id": "keyboards_&_free_reed_upright_piano",
+      "name": "Upright Piano",
+      "category": "Instrument",
+      "family": "Keyboards & Free-Reed",
+      "symbol": "keyboard",
+      "radiation": "dipole_open_back",
+      "published_range_hz": [
+        28,
+        4186
+      ],
+      "published_fundamental_range_hz": [
+        28,
+        4186
+      ],
+      "published_fundamental_notes": "A0–C8",
+      "published_practical_range_hz": [
+        28,
+        10000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          100,
+          320
+        ],
+        "presence_attack_hz": [
+          1600,
+          4500
+        ],
+        "air_high_hz": [
+          5000,
+          10000
+        ],
+        "formants_and_resonances_note": "Vertical soundboard radiates strongly front and rear with intimate wooden midrange character."
+      },
+      "published_notes": "Published keyboard compass; hammer, keybed, and reed transients extend beyond fundamentals.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "keyboard_struck_hammer",
+        "model_label": "Modeled Struck String / Tine Keyboard (Piano / Rhodes)",
+        "family_kind": "keyboard_struck",
+        "description": "Crisp hammer/tine attack (~6 ms), balanced harmonic series with progressive high-partial decay, broad soundboard warmth (~180–320 Hz), and articulate hammer clarity (~2.4 kHz)."
+      }
+    },
+    {
+      "index": 95,
+      "id": "keyboards_&_free_reed_harpsichord",
+      "name": "Harpsichord",
+      "category": "Instrument",
+      "family": "Keyboards & Free-Reed",
+      "symbol": "keyboard",
+      "radiation": "forward_wide",
+      "published_range_hz": [
+        44,
+        2794
+      ],
+      "published_fundamental_range_hz": [
+        44,
+        2794
+      ],
+      "published_fundamental_notes": "F1–F7",
+      "published_practical_range_hz": [
+        44,
+        14000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          100,
+          300
+        ],
+        "presence_attack_hz": [
+          2000,
+          6000
+        ],
+        "air_high_hz": [
+          6500,
+          14000
+        ],
+        "formants_and_resonances_note": "Quill-plucked strings generate dense upper-harmonic sparkle (2–14 kHz) with minimal dynamic touch variation."
+      },
+      "published_notes": "Published keyboard compass; hammer, keybed, and reed transients extend beyond fundamentals.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "plucked_acoustic_wood",
+        "model_label": "Modeled Plucked Acoustic String + Wood Body",
+        "family_kind": "plucked_acoustic",
+        "description": "Plucked-string modal synthesis with broad acoustic wood-body warmth (~140–240 Hz shelf), gentle low-mid scoop (~420 Hz), and crisp string/pick upper-harmonic sparkle (~3–5 kHz)."
+      }
+    },
+    {
+      "index": 96,
+      "id": "keyboards_&_free_reed_celesta",
+      "name": "Celesta",
+      "category": "Instrument",
+      "family": "Keyboards & Free-Reed",
+      "symbol": "keyboard",
+      "radiation": "forward_wide",
+      "published_range_hz": [
+        262,
+        4186
+      ],
+      "published_fundamental_range_hz": [
+        262,
+        4186
+      ],
+      "published_fundamental_notes": "C4–C8",
+      "published_practical_range_hz": [
+        262,
+        12000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          260,
+          650
+        ],
+        "presence_attack_hz": [
+          1800,
+          5000
+        ],
+        "air_high_hz": [
+          5500,
+          12000
+        ],
+        "formants_and_resonances_note": "Felt-struck steel plates over wooden resonators produce bell-like pure fundamentals and delicate high sheen."
+      },
+      "published_notes": "Published keyboard compass; hammer, keybed, and reed transients extend beyond fundamentals.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "keyboard_struck_hammer",
+        "model_label": "Modeled Struck String / Tine Keyboard (Piano / Rhodes)",
+        "family_kind": "keyboard_struck",
+        "description": "Crisp hammer/tine attack (~6 ms), balanced harmonic series with progressive high-partial decay, broad soundboard warmth (~180–320 Hz), and articulate hammer clarity (~2.4 kHz)."
+      }
+    },
+    {
+      "index": 97,
+      "id": "keyboards_&_free_reed_electric_piano__rhodes___tine_amp_",
+      "name": "Electric Piano (Rhodes / Tine Amp)",
+      "category": "Instrument",
+      "family": "Keyboards & Free-Reed",
+      "symbol": "keyboard",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        41,
+        2093
+      ],
+      "published_fundamental_range_hz": [
+        41,
+        2093
+      ],
+      "published_fundamental_notes": "E1–C7",
+      "published_practical_range_hz": [
+        41,
+        7500
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          100,
+          320
+        ],
+        "presence_attack_hz": [
+          1200,
+          3500
+        ],
+        "air_high_hz": [
+          4000,
+          7500
+        ],
+        "formants_and_resonances_note": "Warm sine-heavy fundamental body (100–320 Hz) with signature tine bell bark (~1.2–3.5 kHz) when struck hard."
+      },
+      "published_notes": "Published keyboard compass; hammer, keybed, and reed transients extend beyond fundamentals.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "keyboard_struck_hammer",
+        "model_label": "Modeled Struck String / Tine Keyboard (Piano / Rhodes)",
+        "family_kind": "keyboard_struck",
+        "description": "Crisp hammer/tine attack (~6 ms), balanced harmonic series with progressive high-partial decay, broad soundboard warmth (~180–320 Hz), and articulate hammer clarity (~2.4 kHz)."
+      }
+    },
+    {
+      "index": 98,
+      "id": "keyboards_&_free_reed_electric_piano__wurlitzer_reed_",
+      "name": "Electric Piano (Wurlitzer Reed)",
+      "category": "Instrument",
+      "family": "Keyboards & Free-Reed",
+      "symbol": "keyboard",
+      "radiation": "forward_wide",
+      "published_range_hz": [
+        44,
+        2093
+      ],
+      "published_fundamental_range_hz": [
+        44,
+        2093
+      ],
+      "published_fundamental_notes": "F1–C7",
+      "published_practical_range_hz": [
+        44,
+        7000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          120,
+          360
+        ],
+        "presence_attack_hz": [
+          1000,
+          3200
+        ],
+        "air_high_hz": [
+          3800,
+          7000
+        ],
+        "formants_and_resonances_note": "Struck steel reeds create punchy midrange bark (~1–3.2 kHz) and tighter bass than tine pianos."
+      },
+      "published_notes": "Published keyboard compass; hammer, keybed, and reed transients extend beyond fundamentals.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "keyboard_struck_hammer",
+        "model_label": "Modeled Struck String / Tine Keyboard (Piano / Rhodes)",
+        "family_kind": "keyboard_struck",
+        "description": "Crisp hammer/tine attack (~6 ms), balanced harmonic series with progressive high-partial decay, broad soundboard warmth (~180–320 Hz), and articulate hammer clarity (~2.4 kHz)."
+      }
+    },
+    {
+      "index": 99,
+      "id": "keyboards_&_free_reed_clavinet__through_amp_",
+      "name": "Clavinet (Through Amp)",
+      "category": "Instrument",
+      "family": "Keyboards & Free-Reed",
+      "symbol": "keyboard",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        44,
+        2637
+      ],
+      "published_fundamental_range_hz": [
+        44,
+        2637
+      ],
+      "published_fundamental_notes": "F1–E7",
+      "published_practical_range_hz": [
+        44,
+        9000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          120,
+          340
+        ],
+        "presence_attack_hz": [
+          1500,
+          4500
+        ],
+        "air_high_hz": [
+          5000,
+          9000
+        ],
+        "formants_and_resonances_note": "Tangent-struck strings with magnetic pickups yield sharp funky midrange transients (~1.5–4.5 kHz)."
+      },
+      "published_notes": "Published keyboard compass; hammer, keybed, and reed transients extend beyond fundamentals.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "plucked_electric_string",
+        "model_label": "Modeled Plucked Electric String (Baseline)",
+        "family_kind": "plucked_electric",
+        "description": "Plucked-string modal synthesis with fret-scaled pick/pickup comb weighting, natural upper-partial decay, and clean midrange definition. Driven 100% by extracted cues."
+      }
+    },
+    {
+      "index": 100,
+      "id": "keyboards_&_free_reed_tonewheel_organ__rotary_speaker_",
+      "name": "Tonewheel Organ (Rotary Speaker)",
+      "category": "Instrument",
+      "family": "Keyboards & Free-Reed",
+      "symbol": "keyboard",
+      "radiation": "omni",
+      "published_range_hz": [
+        33,
+        4186
+      ],
+      "published_fundamental_range_hz": [
+        33,
+        4186
+      ],
+      "published_fundamental_notes": "C1–C8",
+      "published_practical_range_hz": [
+        33,
+        8000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          80,
+          300
+        ],
+        "presence_attack_hz": [
+          1000,
+          3500
+        ],
+        "air_high_hz": [
+          4000,
+          8000
+        ],
+        "formants_and_resonances_note": "Additive harmonic drawbars produce sustained steady-state organ harmonics modulated by horn/rotor dispersion."
+      },
+      "published_notes": "Published keyboard compass; hammer, keybed, and reed transients extend beyond fundamentals.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "keyboard_reed_organ",
+        "model_label": "Modeled Sustained Organ / Free-Reed Keyboard",
+        "family_kind": "keyboard_organ",
+        "description": "Sustained steady-state harmonic drawbar/reed weighting with minimal mid-note decay, crisp key-on ramp (~10 ms), and broad reed midrange body (~600–2200 Hz)."
+      }
+    },
+    {
+      "index": 101,
+      "id": "keyboards_&_free_reed_pipe_organ__positive___small_",
+      "name": "Pipe Organ (Positive / Small)",
+      "category": "Instrument",
+      "family": "Keyboards & Free-Reed",
+      "symbol": "keyboard",
+      "radiation": "forward_wide",
+      "published_range_hz": [
+        33,
+        4186
+      ],
+      "published_fundamental_range_hz": [
+        33,
+        4186
+      ],
+      "published_fundamental_notes": "C1–C8",
+      "published_practical_range_hz": [
+        33,
+        12000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          60,
+          260
+        ],
+        "presence_attack_hz": [
+          1200,
+          4000
+        ],
+        "air_high_hz": [
+          5000,
+          12000
+        ],
+        "formants_and_resonances_note": "Flue and reed pipe ranks span wide sustained harmonic spectra with characteristic wind-chest chiff."
+      },
+      "published_notes": "Published keyboard compass; hammer, keybed, and reed transients extend beyond fundamentals.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "keyboard_reed_organ",
+        "model_label": "Modeled Sustained Organ / Free-Reed Keyboard",
+        "family_kind": "keyboard_organ",
+        "description": "Sustained steady-state harmonic drawbar/reed weighting with minimal mid-note decay, crisp key-on ramp (~10 ms), and broad reed midrange body (~600–2200 Hz)."
+      }
+    }
+  ],
+  "canonical_indices": [92,93,94,95,96,97,98,99,100,101]
+}

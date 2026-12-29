@@ -1,0 +1,546 @@
+{
+  "group": "voice",
+  "sources": [
+    {
+      "index": 115,
+      "id": "male_male_bass_voice",
+      "name": "Male Bass Voice",
+      "category": "Human",
+      "family": "Male",
+      "symbol": "voice",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        82,
+        330
+      ],
+      "published_fundamental_range_hz": [
+        82,
+        330
+      ],
+      "published_fundamental_notes": "E2–E4",
+      "published_practical_range_hz": [
+        82,
+        12000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          90,
+          240
+        ],
+        "presence_attack_hz": [
+          1800,
+          3400
+        ],
+        "air_high_hz": [
+          6000,
+          12000
+        ],
+        "formants_and_resonances_note": "Deep chest resonance (90–240 Hz), lower vocal-tract formants F1/F2, singer presence cluster (~2.4–3.2 kHz), and consonant/breath air above 6 kHz."
+      },
+      "published_notes": "Published vocal fundamental range; formants, breath, and sibilance extend to 12+ kHz.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Vocal acoustics & formant tables (Sundberg, The Science of the Singing Voice; Rossing, The Science of Sound)",
+        "RWC Music Database — Vocal & Choral reference ranges"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "voice_male_formant",
+        "model_label": "Modeled Male Vocal Glottal + Formant Contour",
+        "family_kind": "voice_male",
+        "description": "Glottal-like harmonic slope shaped through broad male vocal-tract formant regions (chest ~160 Hz, F1 ~500 Hz, F2 ~1350 Hz, singer/presence F3 ~2700 Hz), smooth syllabic attack (~20 ms), and subtle cue-modulated breathiness."
+      }
+    },
+    {
+      "index": 116,
+      "id": "male_male_baritone_voice",
+      "name": "Male Baritone Voice",
+      "category": "Human",
+      "family": "Male",
+      "symbol": "voice",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        98,
+        392
+      ],
+      "published_fundamental_range_hz": [
+        98,
+        392
+      ],
+      "published_fundamental_notes": "G2–G4",
+      "published_practical_range_hz": [
+        98,
+        12000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          110,
+          280
+        ],
+        "presence_attack_hz": [
+          2000,
+          3800
+        ],
+        "air_high_hz": [
+          6000,
+          12000
+        ],
+        "formants_and_resonances_note": "Warm baritone chest body (110–280 Hz), expressive vowel formants (F1 ~400–700 Hz, F2 ~900–2100 Hz), and presence/singer cluster (~2.4–3.5 kHz)."
+      },
+      "published_notes": "Published vocal fundamental range; formants, breath, and sibilance extend to 12+ kHz.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Vocal acoustics & formant tables (Sundberg, The Science of the Singing Voice; Rossing, The Science of Sound)",
+        "RWC Music Database — Vocal & Choral reference ranges"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "voice_male_formant",
+        "model_label": "Modeled Male Vocal Glottal + Formant Contour",
+        "family_kind": "voice_male",
+        "description": "Glottal-like harmonic slope shaped through broad male vocal-tract formant regions (chest ~160 Hz, F1 ~500 Hz, F2 ~1350 Hz, singer/presence F3 ~2700 Hz), smooth syllabic attack (~20 ms), and subtle cue-modulated breathiness."
+      }
+    },
+    {
+      "index": 117,
+      "id": "male_male_tenor_voice",
+      "name": "Male Tenor Voice",
+      "category": "Human",
+      "family": "Male",
+      "symbol": "voice",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        131,
+        523
+      ],
+      "published_fundamental_range_hz": [
+        131,
+        523
+      ],
+      "published_fundamental_notes": "C3–C5",
+      "published_practical_range_hz": [
+        131,
+        12000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          140,
+          340
+        ],
+        "presence_attack_hz": [
+          2200,
+          4200
+        ],
+        "air_high_hz": [
+          6500,
+          12000
+        ],
+        "formants_and_resonances_note": "Focused upper-chest and head balance with strong singer formant ring (~2.6–3.4 kHz) and clear intelligibility in 2.2–4.2 kHz."
+      },
+      "published_notes": "Published vocal fundamental range; formants, breath, and sibilance extend to 12+ kHz.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Vocal acoustics & formant tables (Sundberg, The Science of the Singing Voice; Rossing, The Science of Sound)",
+        "RWC Music Database — Vocal & Choral reference ranges"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "voice_male_formant",
+        "model_label": "Modeled Male Vocal Glottal + Formant Contour",
+        "family_kind": "voice_male",
+        "description": "Glottal-like harmonic slope shaped through broad male vocal-tract formant regions (chest ~160 Hz, F1 ~500 Hz, F2 ~1350 Hz, singer/presence F3 ~2700 Hz), smooth syllabic attack (~20 ms), and subtle cue-modulated breathiness."
+      }
+    },
+    {
+      "index": 118,
+      "id": "male_male_countertenor_voice",
+      "name": "Male Countertenor Voice",
+      "category": "Human",
+      "family": "Male",
+      "symbol": "voice",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        165,
+        698
+      ],
+      "published_fundamental_range_hz": [
+        165,
+        698
+      ],
+      "published_fundamental_notes": "E3–F5",
+      "published_practical_range_hz": [
+        165,
+        12500
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          180,
+          420
+        ],
+        "presence_attack_hz": [
+          2400,
+          4500
+        ],
+        "air_high_hz": [
+          6500,
+          12500
+        ],
+        "formants_and_resonances_note": "Alto/falsetto-register vocal fundamentals with pure upper harmonics and focused formant ring in 2.4–4.5 kHz."
+      },
+      "published_notes": "Published vocal fundamental range; formants, breath, and sibilance extend to 12+ kHz.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Vocal acoustics & formant tables (Sundberg, The Science of the Singing Voice; Rossing, The Science of Sound)",
+        "RWC Music Database — Vocal & Choral reference ranges"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "voice_male_formant",
+        "model_label": "Modeled Male Vocal Glottal + Formant Contour",
+        "family_kind": "voice_male",
+        "description": "Glottal-like harmonic slope shaped through broad male vocal-tract formant regions (chest ~160 Hz, F1 ~500 Hz, F2 ~1350 Hz, singer/presence F3 ~2700 Hz), smooth syllabic attack (~20 ms), and subtle cue-modulated breathiness."
+      }
+    },
+    {
+      "index": 119,
+      "id": "male_male_spoken_voice__broadcast_",
+      "name": "Male Spoken Voice (Broadcast)",
+      "category": "Human",
+      "family": "Male",
+      "symbol": "voice",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        85,
+        255
+      ],
+      "published_fundamental_range_hz": [
+        85,
+        255
+      ],
+      "published_fundamental_notes": "F2–C4",
+      "published_practical_range_hz": [
+        85,
+        12000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          100,
+          250
+        ],
+        "presence_attack_hz": [
+          2000,
+          4500
+        ],
+        "air_high_hz": [
+          6000,
+          12000
+        ],
+        "formants_and_resonances_note": "Conversational chest warmth (100–250 Hz), speech intelligibility consonants (2–4.5 kHz), and sibilance/breath (6–10 kHz)."
+      },
+      "published_notes": "Published vocal fundamental range; formants, breath, and sibilance extend to 12+ kHz.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Vocal acoustics & formant tables (Sundberg, The Science of the Singing Voice; Rossing, The Science of Sound)",
+        "RWC Music Database — Vocal & Choral reference ranges"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "voice_male_formant",
+        "model_label": "Modeled Male Vocal Glottal + Formant Contour",
+        "family_kind": "voice_male",
+        "description": "Glottal-like harmonic slope shaped through broad male vocal-tract formant regions (chest ~160 Hz, F1 ~500 Hz, F2 ~1350 Hz, singer/presence F3 ~2700 Hz), smooth syllabic attack (~20 ms), and subtle cue-modulated breathiness."
+      }
+    },
+    {
+      "index": 120,
+      "id": "male_male_narrator___audiobook",
+      "name": "Male Narrator / Audiobook",
+      "category": "Human",
+      "family": "Male",
+      "symbol": "voice",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        85,
+        280
+      ],
+      "published_fundamental_range_hz": [
+        85,
+        280
+      ],
+      "published_fundamental_notes": "F2–C#4",
+      "published_practical_range_hz": [
+        85,
+        12000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          100,
+          260
+        ],
+        "presence_attack_hz": [
+          1800,
+          4200
+        ],
+        "air_high_hz": [
+          6000,
+          12000
+        ],
+        "formants_and_resonances_note": "Close-miked spoken warmth with balanced articulation formants and natural mouth/breath detail."
+      },
+      "published_notes": "Published vocal fundamental range; formants, breath, and sibilance extend to 12+ kHz.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Vocal acoustics & formant tables (Sundberg, The Science of the Singing Voice; Rossing, The Science of Sound)",
+        "RWC Music Database — Vocal & Choral reference ranges"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "voice_male_formant",
+        "model_label": "Modeled Male Vocal Glottal + Formant Contour",
+        "family_kind": "voice_male",
+        "description": "Glottal-like harmonic slope shaped through broad male vocal-tract formant regions (chest ~160 Hz, F1 ~500 Hz, F2 ~1350 Hz, singer/presence F3 ~2700 Hz), smooth syllabic attack (~20 ms), and subtle cue-modulated breathiness."
+      }
+    },
+    {
+      "index": 121,
+      "id": "male_male_percussive___rap_vocal",
+      "name": "Male Percussive / Rap Vocal",
+      "category": "Human",
+      "family": "Male",
+      "symbol": "voice",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        85,
+        350
+      ],
+      "published_fundamental_range_hz": [
+        85,
+        350
+      ],
+      "published_fundamental_notes": "F2–F4",
+      "published_practical_range_hz": [
+        85,
+        13000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          100,
+          260
+        ],
+        "presence_attack_hz": [
+          2200,
+          5000
+        ],
+        "air_high_hz": [
+          6500,
+          13000
+        ],
+        "formants_and_resonances_note": "Strong rhythmic consonant plosives and sharp intelligibility presence (2.2–5 kHz) above chest weight."
+      },
+      "published_notes": "Published vocal fundamental range; formants, breath, and sibilance extend to 12+ kHz.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Vocal acoustics & formant tables (Sundberg, The Science of the Singing Voice; Rossing, The Science of Sound)",
+        "RWC Music Database — Vocal & Choral reference ranges"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "voice_male_formant",
+        "model_label": "Modeled Male Vocal Glottal + Formant Contour",
+        "family_kind": "voice_male",
+        "description": "Glottal-like harmonic slope shaped through broad male vocal-tract formant regions (chest ~160 Hz, F1 ~500 Hz, F2 ~1350 Hz, singer/presence F3 ~2700 Hz), smooth syllabic attack (~20 ms), and subtle cue-modulated breathiness."
+      }
+    },
+    {
+      "index": 122,
+      "id": "male_male_whisper___intimate_vocal",
+      "name": "Male Whisper / Intimate Vocal",
+      "category": "Human",
+      "family": "Male",
+      "symbol": "voice",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        100,
+        6000
+      ],
+      "published_fundamental_range_hz": [
+        100,
+        6000
+      ],
+      "published_fundamental_notes": null,
+      "published_practical_range_hz": [
+        100,
+        14000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          140,
+          350
+        ],
+        "presence_attack_hz": [
+          2000,
+          5500
+        ],
+        "air_high_hz": [
+          6000,
+          14000
+        ],
+        "formants_and_resonances_note": "Unvoiced/breathy turbulent vocal-tract airflow emphasizes broadband formant bands (1–6 kHz) and high air rather than strong glottal fundamentals."
+      },
+      "published_notes": "Published vocal fundamental range; formants, breath, and sibilance extend to 12+ kHz.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Vocal acoustics & formant tables (Sundberg, The Science of the Singing Voice; Rossing, The Science of Sound)",
+        "RWC Music Database — Vocal & Choral reference ranges"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "voice_male_formant",
+        "model_label": "Modeled Male Vocal Glottal + Formant Contour",
+        "family_kind": "voice_male",
+        "description": "Glottal-like harmonic slope shaped through broad male vocal-tract formant regions (chest ~160 Hz, F1 ~500 Hz, F2 ~1350 Hz, singer/presence F3 ~2700 Hz), smooth syllabic attack (~20 ms), and subtle cue-modulated breathiness."
+      }
+    },
+    {
+      "index": 123,
+      "id": "female_female_contralto_voice",
+      "name": "Female Contralto Voice",
+      "category": "Human",
+      "family": "Female",
+      "symbol": "voice",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        175,
+        698
+      ],
+      "published_fundamental_range_hz": [
+        175,
+        698
+      ],
+      "published_fundamental_notes": "F3–F5",
+      "published_practical_range_hz": [
+        175,
+        13000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          180,
+          400
+        ],
+        "presence_attack_hz": [
+          2200,
+          4500
+        ],
+        "air_high_hz": [
+          6500,
+          13000
+        ],
+        "formants_and_resonances_note": "Rich dark female chest resonance (180–400 Hz) with warm lower vowel formants and articulate presence (2.2–4.5 kHz)."
+      },
+      "published_notes": "Published vocal fundamental range; formants, breath, and sibilance extend to 12+ kHz.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Vocal acoustics & formant tables (Sundberg, The Science of the Singing Voice; Rossing, The Science of Sound)",
+        "RWC Music Database — Vocal & Choral reference ranges"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "voice_female_formant",
+        "model_label": "Modeled Female Vocal Glottal + Formant Contour",
+        "family_kind": "voice_female",
+        "description": "Glottal-like harmonic slope shaped through broad female vocal-tract formant regions (F1 ~680 Hz, F2 ~1650 Hz, presence/brilliance F3 ~3100 Hz), smooth lyrical attack (~22 ms), and subtle cue-modulated vocal air."
+      }
+    },
+    {
+      "index": 124,
+      "id": "female_female_mezzo_soprano_voice",
+      "name": "Female Mezzo-Soprano Voice",
+      "category": "Human",
+      "family": "Female",
+      "symbol": "voice",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        220,
+        880
+      ],
+      "published_fundamental_range_hz": [
+        220,
+        880
+      ],
+      "published_fundamental_notes": "A3–A5",
+      "published_practical_range_hz": [
+        220,
+        13500
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          200,
+          450
+        ],
+        "presence_attack_hz": [
+          2400,
+          4800
+        ],
+        "air_high_hz": [
+          7000,
+          13500
+        ],
+        "formants_and_resonances_note": "Balanced warm mid-register body (200–450 Hz) with bright lyrical vowel formants and crisp presence (2.4–4.8 kHz)."
+      },
+      "published_notes": "Published vocal fundamental range; formants, breath, and sibilance extend to 12+ kHz.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Vocal acoustics & formant tables (Sundberg, The Science of the Singing Voice; Rossing, The Science of Sound)",
+        "RWC Music Database — Vocal & Choral reference ranges"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "voice_female_formant",
+        "model_label": "Modeled Female Vocal Glottal + Formant Contour",
+        "family_kind": "voice_female",
+        "description": "Glottal-like harmonic slope shaped through broad female vocal-tract formant regions (F1 ~680 Hz, F2 ~1650 Hz, presence/brilliance F3 ~3100 Hz), smooth lyrical attack (~22 ms), and subtle cue-modulated vocal air."
+      }
+    }
+  ],
+  "canonical_indices": [115,116,117,118,119,120,121,122,123,124]
+}

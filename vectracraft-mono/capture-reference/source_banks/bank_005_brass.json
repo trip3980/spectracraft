@@ -1,0 +1,226 @@
+{
+  "group": "brass",
+  "sources": [
+    {
+      "index": 64,
+      "id": "winds___brass_baritone_horn",
+      "name": "Baritone Horn",
+      "category": "Instrument",
+      "family": "Winds — Brass",
+      "symbol": "brass",
+      "radiation": "directional_bell",
+      "published_range_hz": [
+        65,
+        466
+      ],
+      "published_fundamental_range_hz": [
+        65,
+        466
+      ],
+      "published_fundamental_notes": "C2–Bb4",
+      "published_practical_range_hz": [
+        65,
+        6500
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          110,
+          340
+        ],
+        "presence_attack_hz": [
+          800,
+          2100
+        ],
+        "air_high_hz": [
+          3000,
+          6500
+        ],
+        "formants_and_resonances_note": "Medium conical bore offers slightly brighter midrange articulation than euphonium."
+      },
+      "published_notes": "Published brass fundamental range; bell directivity narrows at upper harmonics.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "brass_warm_horn",
+        "model_label": "Modeled Warm Conical Brass (Horn / Euphonium / Tuba)",
+        "family_kind": "brass_warm",
+        "description": "Warm conical-bore brass harmonic rolloff, rounded low-mid fullness (~220–420 Hz), smoother bell brilliance (~1.1–2.0 kHz), and gentle upper rolloff above 4.5 kHz."
+      }
+    },
+    {
+      "index": 65,
+      "id": "winds___brass_bbb_tuba",
+      "name": "BBb Tuba",
+      "category": "Instrument",
+      "family": "Winds — Brass",
+      "symbol": "brass",
+      "radiation": "forward_wide",
+      "published_range_hz": [
+        29,
+        311
+      ],
+      "published_fundamental_range_hz": [
+        29,
+        311
+      ],
+      "published_fundamental_notes": "Bb0–Eb4",
+      "published_practical_range_hz": [
+        29,
+        4000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          50,
+          180
+        ],
+        "presence_attack_hz": [
+          400,
+          1200
+        ],
+        "air_high_hz": [
+          1800,
+          4000
+        ],
+        "formants_and_resonances_note": "Foundation orchestral bass instrument with broad low-frequency warmth (50–180 Hz) and smooth low-mid projection."
+      },
+      "published_notes": "Published brass fundamental range; bell directivity narrows at upper harmonics.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "brass_warm_horn",
+        "model_label": "Modeled Warm Conical Brass (Horn / Euphonium / Tuba)",
+        "family_kind": "brass_warm",
+        "description": "Warm conical-bore brass harmonic rolloff, rounded low-mid fullness (~220–420 Hz), smoother bell brilliance (~1.1–2.0 kHz), and gentle upper rolloff above 4.5 kHz."
+      }
+    },
+    {
+      "index": 66,
+      "id": "winds___brass_sousaphone",
+      "name": "Sousaphone",
+      "category": "Instrument",
+      "family": "Winds — Brass",
+      "symbol": "brass",
+      "radiation": "directional_bell",
+      "published_range_hz": [
+        29,
+        311
+      ],
+      "published_fundamental_range_hz": [
+        29,
+        311
+      ],
+      "published_fundamental_notes": "Bb0–Eb4",
+      "published_practical_range_hz": [
+        29,
+        4500
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          55,
+          190
+        ],
+        "presence_attack_hz": [
+          450,
+          1400
+        ],
+        "air_high_hz": [
+          2000,
+          4500
+        ],
+        "formants_and_resonances_note": "Forward-facing marching tuba bell focuses low-mid punch (~150–600 Hz) directly toward the front axis."
+      },
+      "published_notes": "Published brass fundamental range; bell directivity narrows at upper harmonics.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "brass_warm_horn",
+        "model_label": "Modeled Warm Conical Brass (Horn / Euphonium / Tuba)",
+        "family_kind": "brass_warm",
+        "description": "Warm conical-bore brass harmonic rolloff, rounded low-mid fullness (~220–420 Hz), smoother bell brilliance (~1.1–2.0 kHz), and gentle upper rolloff above 4.5 kHz."
+      }
+    },
+    {
+      "index": 67,
+      "id": "winds___brass_baritone_saxophone__brass_section_role_",
+      "name": "Baritone Saxophone (Brass-section role)",
+      "category": "Instrument",
+      "family": "Winds — Brass",
+      "symbol": "brass",
+      "radiation": "directional_bell",
+      "published_range_hz": [
+        69,
+        415
+      ],
+      "published_fundamental_range_hz": [
+        69,
+        415
+      ],
+      "published_fundamental_notes": "C#2–Ab4",
+      "published_practical_range_hz": [
+        69,
+        7000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          90,
+          280
+        ],
+        "presence_attack_hz": [
+          800,
+          2400
+        ],
+        "air_high_hz": [
+          3200,
+          7000
+        ],
+        "formants_and_resonances_note": "Large single-reed conical brass body combining deep 69–280 Hz foundation with gritty reed bark (~800 Hz–2.4 kHz)."
+      },
+      "published_notes": "Published brass fundamental range; bell directivity narrows at upper harmonics.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "woodwind_reed",
+        "model_label": "Modeled Reed Woodwind (Clarinet / Oboe / Sax)",
+        "family_kind": "woodwind_reed",
+        "description": "Reed-excited harmonic template emphasizing odd/nasal mid harmonics, smooth reed attack (~18 ms), broad nasal/reed presence contour (~1.4–2.6 kHz), and gentle high rolloff."
+      }
+    }
+  ],
+  "canonical_indices": [64,65,66,67]
+}

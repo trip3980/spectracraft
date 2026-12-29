@@ -6,11 +6,10 @@
 //! (`68` bytes) plus `20` bytes of 4-band zero-phase speaker energy shares and broadband transient
 //! crest priors (`88` bytes per entry; `17,960` bytes total `RSB2` bank protected by IEEE `CRC-32`).
 
-use std::cmp::Ordering;
 use std::f64::consts::{PI, TAU};
 
 use vc_reperform::ingest_router::{heal_4band_with_rosetta_prior, Heal4BandSummary};
-use vc_reperform::rosetta_swatches::{compare_sonic_signature, SonicSignatureV1};
+use vc_reperform::rosetta_swatches::SonicSignatureV1;
 
 use crate::book_priors::{
     InstrumentBookPrior, InstrumentFamily, PhysicalDispersionLaw, CATALOG_204,
@@ -419,58 +418,14 @@ pub fn match_top3_rosetta_204_signatures(
         mono_pcm
     };
     let obs_shares = measure_4band_energy_shares(slice, safe_sr);
-    let mut pk = 1.0e-12_f64;
-    let mut sq = 0.0_f64;
-    for &v in mono_pcm {
-        let c = if v.is_finite() {
-            v.clamp(-1.0e6, 1.0e6)
-        } else {
-            0.0
-        };
-        pk = pk.max(c.abs());
-        sq += c * c;
-    }
-    let rms = (sq / (mono_pcm.len().max(1) as f64)).sqrt().max(1.0e-12);
-    let obs_crest = (bank_amp_to_db(pk) - bank_amp_to_db(rms)).clamp(1.5, 36.0);
-
-    let mut probe_sig = bank
-        .entries
-        .first()
-        .map(|e| e.signature_v1)
-        .unwrap_or(SonicSignatureV1::from_68_bytes(&[0_u8; 68]));
-    probe_sig.low_warmth_share_db = 10.0 * (obs_shares[0] + obs_shares[1]).max(1.0e-6).log10();
-    probe_sig.hf_air_frost_db = 10.0 * obs_shares[3].max(1.0e-6).log10();
-    probe_sig.crest_factor_db = obs_crest;
-
-    let mut scored: Vec<Rosetta204CatalogMatch> = bank
-        .entries
-        .iter()
-        .map(|entry| {
-            let (_, sig_sim_pct) = compare_sonic_signature(&probe_sig, &entry.signature_v1);
-            let l1_band: f64 = obs_shares
-                .iter()
-                .zip(entry.band_energy_share.iter())
-                .map(|(a, b)| (a - b).abs())
-                .sum();
-            let band_sim_pct = (100.0 * (1.0 - 0.5 * l1_band)).clamp(0.0, 100.0);
-            let similarity_pct = (0.45 * sig_sim_pct + 0.55 * band_sim_pct).clamp(0.0, 100.0);
-            Rosetta204CatalogMatch {
-                id: entry.id,
-                display_name: entry.display_name,
-                family: entry.family,
-                similarity_pct,
-                band_energy_share: entry.band_energy_share,
-            }
-        })
-        .collect();
-
-    scored.sort_by(|a, b| {
-        b.similarity_pct
-            .partial_cmp(&a.similarity_pct)
-            .unwrap_or(Ordering::Equal)
-    });
-    scored.truncate(3);
-    scored
+    let (top3, _scanned) =
+        crate::rosetta_204_dispersion_router::match_top3_rosetta_204_by_dispersion_regime(
+            mono_pcm,
+            safe_sr,
+            &obs_shares,
+            bank,
+        );
+    top3
 }
 
 /// Repairs stereo audio using the 4-band + Rosetta-signature healer (`C1` Cubic Hermite dropout

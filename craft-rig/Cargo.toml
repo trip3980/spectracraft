@@ -1,11 +1,11 @@
 [package]
 name = "craft-rig"
-version = "1.0.0"
+version = "1.2.0"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT OR Apache-2.0"
 publish = false
-description = "Project-agnostic Four-Station Model Factory, Structural Shoring & Doorway Lock Engine, Zero-ROM-Mutation Code Hash Lock, Single-Crate Phone-Booth Gate, and Native egui 0.36 Referee (v1.0.0)."
+description = "Project-agnostic Four-Station Model Factory, Pre-Ingest 24 KiB Cartridge Governor, Staged Anti-Panic R&D Intake & Phased D4 Sweep, Upstream GitHub Scout, and Doorway-Locked Shell QoL Gate (v1.2.0)."
 
 [workspace]
 resolver = "2"

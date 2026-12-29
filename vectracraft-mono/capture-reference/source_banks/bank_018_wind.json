@@ -1,0 +1,556 @@
+{
+  "group": "wind",
+  "sources": [
+    {
+      "index": 44,
+      "id": "winds___woodwinds_oboe",
+      "name": "Oboe",
+      "category": "Instrument",
+      "family": "Winds — Woodwinds",
+      "symbol": "wind",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        233,
+        1568
+      ],
+      "published_fundamental_range_hz": [
+        233,
+        1568
+      ],
+      "published_fundamental_notes": "Bb3–G6",
+      "published_practical_range_hz": [
+        233,
+        10000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          250,
+          600
+        ],
+        "presence_attack_hz": [
+          1200,
+          3500
+        ],
+        "air_high_hz": [
+          4500,
+          10000
+        ],
+        "formants_and_resonances_note": "Conical double-reed bore produces strong vocal-like nasal formant region around ~1.2–3.5 kHz that cuts cleanly through ensembles."
+      },
+      "published_notes": "Published woodwind compass; embouchure breath and key clicks extend well above fundamental.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "woodwind_reed",
+        "model_label": "Modeled Reed Woodwind (Clarinet / Oboe / Sax)",
+        "family_kind": "woodwind_reed",
+        "description": "Reed-excited harmonic template emphasizing odd/nasal mid harmonics, smooth reed attack (~18 ms), broad nasal/reed presence contour (~1.4–2.6 kHz), and gentle high rolloff."
+      }
+    },
+    {
+      "index": 45,
+      "id": "winds___woodwinds_english_horn__cor_anglais_",
+      "name": "English Horn (Cor Anglais)",
+      "category": "Instrument",
+      "family": "Winds — Woodwinds",
+      "symbol": "wind",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        165,
+        1047
+      ],
+      "published_fundamental_range_hz": [
+        165,
+        1047
+      ],
+      "published_fundamental_notes": "E3–C6",
+      "published_practical_range_hz": [
+        165,
+        8500
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          200,
+          500
+        ],
+        "presence_attack_hz": [
+          1000,
+          2800
+        ],
+        "air_high_hz": [
+          4000,
+          8500
+        ],
+        "formants_and_resonances_note": "Pear-shaped bell and double reed emphasize melancholic lower-formant warmth around 1–2.8 kHz."
+      },
+      "published_notes": "Published woodwind compass; embouchure breath and key clicks extend well above fundamental.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "woodwind_reed",
+        "model_label": "Modeled Reed Woodwind (Clarinet / Oboe / Sax)",
+        "family_kind": "woodwind_reed",
+        "description": "Reed-excited harmonic template emphasizing odd/nasal mid harmonics, smooth reed attack (~18 ms), broad nasal/reed presence contour (~1.4–2.6 kHz), and gentle high rolloff."
+      }
+    },
+    {
+      "index": 46,
+      "id": "winds___woodwinds_bb_clarinet",
+      "name": "Bb Clarinet",
+      "category": "Instrument",
+      "family": "Winds — Woodwinds",
+      "symbol": "wind",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        147,
+        1568
+      ],
+      "published_fundamental_range_hz": [
+        147,
+        1568
+      ],
+      "published_fundamental_notes": "D3–G6",
+      "published_practical_range_hz": [
+        147,
+        9500
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          160,
+          450
+        ],
+        "presence_attack_hz": [
+          1200,
+          3200
+        ],
+        "air_high_hz": [
+          4500,
+          9500
+        ],
+        "formants_and_resonances_note": "Closed cylindrical bore strongly suppresses even harmonics in the chalumeau register, yielding hollow woody warmth and smooth clarion upper presence."
+      },
+      "published_notes": "Published woodwind compass; embouchure breath and key clicks extend well above fundamental.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "woodwind_reed",
+        "model_label": "Modeled Reed Woodwind (Clarinet / Oboe / Sax)",
+        "family_kind": "woodwind_reed",
+        "description": "Reed-excited harmonic template emphasizing odd/nasal mid harmonics, smooth reed attack (~18 ms), broad nasal/reed presence contour (~1.4–2.6 kHz), and gentle high rolloff."
+      }
+    },
+    {
+      "index": 47,
+      "id": "winds___woodwinds_a_clarinet",
+      "name": "A Clarinet",
+      "category": "Instrument",
+      "family": "Winds — Woodwinds",
+      "symbol": "wind",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        139,
+        1480
+      ],
+      "published_fundamental_range_hz": [
+        139,
+        1480
+      ],
+      "published_fundamental_notes": "C#3–F#6",
+      "published_practical_range_hz": [
+        139,
+        9500
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          150,
+          430
+        ],
+        "presence_attack_hz": [
+          1150,
+          3100
+        ],
+        "air_high_hz": [
+          4500,
+          9500
+        ],
+        "formants_and_resonances_note": "Slightly longer cylindrical bore than Bb clarinet with dark odd-harmonic chalumeau warmth."
+      },
+      "published_notes": "Published woodwind compass; embouchure breath and key clicks extend well above fundamental.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "woodwind_reed",
+        "model_label": "Modeled Reed Woodwind (Clarinet / Oboe / Sax)",
+        "family_kind": "woodwind_reed",
+        "description": "Reed-excited harmonic template emphasizing odd/nasal mid harmonics, smooth reed attack (~18 ms), broad nasal/reed presence contour (~1.4–2.6 kHz), and gentle high rolloff."
+      }
+    },
+    {
+      "index": 48,
+      "id": "winds___woodwinds_bass_clarinet",
+      "name": "Bass Clarinet",
+      "category": "Instrument",
+      "family": "Winds — Woodwinds",
+      "symbol": "wind",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        73,
+        784
+      ],
+      "published_fundamental_range_hz": [
+        73,
+        784
+      ],
+      "published_fundamental_notes": "D2–G5",
+      "published_practical_range_hz": [
+        73,
+        7000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          85,
+          280
+        ],
+        "presence_attack_hz": [
+          800,
+          2400
+        ],
+        "air_high_hz": [
+          3200,
+          7000
+        ],
+        "formants_and_resonances_note": "Deep resonant odd-harmonic low register (73–280 Hz) with reedy midrange presence and mechanical key/pad texture."
+      },
+      "published_notes": "Published woodwind compass; embouchure breath and key clicks extend well above fundamental.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "woodwind_reed",
+        "model_label": "Modeled Reed Woodwind (Clarinet / Oboe / Sax)",
+        "family_kind": "woodwind_reed",
+        "description": "Reed-excited harmonic template emphasizing odd/nasal mid harmonics, smooth reed attack (~18 ms), broad nasal/reed presence contour (~1.4–2.6 kHz), and gentle high rolloff."
+      }
+    },
+    {
+      "index": 49,
+      "id": "winds___woodwinds_bassoon",
+      "name": "Bassoon",
+      "category": "Instrument",
+      "family": "Winds — Woodwinds",
+      "symbol": "wind",
+      "radiation": "forward_wide",
+      "published_range_hz": [
+        58,
+        622
+      ],
+      "published_fundamental_range_hz": [
+        58,
+        622
+      ],
+      "published_fundamental_notes": "Bb1–Eb5",
+      "published_practical_range_hz": [
+        58,
+        7500
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          80,
+          300
+        ],
+        "presence_attack_hz": [
+          900,
+          2500
+        ],
+        "air_high_hz": [
+          3500,
+          7500
+        ],
+        "formants_and_resonances_note": "Folded conical double-reed bore shows strong warm mid-bass formant region (~300–600 Hz) and reedy tenor definition (~1–2.5 kHz)."
+      },
+      "published_notes": "Published woodwind compass; embouchure breath and key clicks extend well above fundamental.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "woodwind_reed",
+        "model_label": "Modeled Reed Woodwind (Clarinet / Oboe / Sax)",
+        "family_kind": "woodwind_reed",
+        "description": "Reed-excited harmonic template emphasizing odd/nasal mid harmonics, smooth reed attack (~18 ms), broad nasal/reed presence contour (~1.4–2.6 kHz), and gentle high rolloff."
+      }
+    },
+    {
+      "index": 50,
+      "id": "winds___woodwinds_contrabassoon",
+      "name": "Contrabassoon",
+      "category": "Instrument",
+      "family": "Winds — Woodwinds",
+      "symbol": "wind",
+      "radiation": "omni",
+      "published_range_hz": [
+        29,
+        262
+      ],
+      "published_fundamental_range_hz": [
+        29,
+        262
+      ],
+      "published_fundamental_notes": "Bb0–C4",
+      "published_practical_range_hz": [
+        29,
+        4500
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          40,
+          160
+        ],
+        "presence_attack_hz": [
+          400,
+          1400
+        ],
+        "air_high_hz": [
+          2000,
+          4500
+        ],
+        "formants_and_resonances_note": "Sub-octave double reed extending down to Bb0 (~29 Hz) with dense low-frequency reed rattle and buzzing overtones."
+      },
+      "published_notes": "Published woodwind compass; embouchure breath and key clicks extend well above fundamental.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "woodwind_reed",
+        "model_label": "Modeled Reed Woodwind (Clarinet / Oboe / Sax)",
+        "family_kind": "woodwind_reed",
+        "description": "Reed-excited harmonic template emphasizing odd/nasal mid harmonics, smooth reed attack (~18 ms), broad nasal/reed presence contour (~1.4–2.6 kHz), and gentle high rolloff."
+      }
+    },
+    {
+      "index": 51,
+      "id": "winds___woodwinds_soprano_saxophone",
+      "name": "Soprano Saxophone",
+      "category": "Instrument",
+      "family": "Winds — Woodwinds",
+      "symbol": "wind",
+      "radiation": "directional_bell",
+      "published_range_hz": [
+        208,
+        1245
+      ],
+      "published_fundamental_range_hz": [
+        208,
+        1245
+      ],
+      "published_fundamental_notes": "Ab3–Eb6",
+      "published_practical_range_hz": [
+        208,
+        10000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          220,
+          550
+        ],
+        "presence_attack_hz": [
+          1400,
+          3600
+        ],
+        "air_high_hz": [
+          4500,
+          10000
+        ],
+        "formants_and_resonances_note": "Straight conical single-reed bore produces bright, oboe-adjacent upper-mid projection (~1.4–3.6 kHz)."
+      },
+      "published_notes": "Published woodwind compass; embouchure breath and key clicks extend well above fundamental.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "woodwind_reed",
+        "model_label": "Modeled Reed Woodwind (Clarinet / Oboe / Sax)",
+        "family_kind": "woodwind_reed",
+        "description": "Reed-excited harmonic template emphasizing odd/nasal mid harmonics, smooth reed attack (~18 ms), broad nasal/reed presence contour (~1.4–2.6 kHz), and gentle high rolloff."
+      }
+    },
+    {
+      "index": 52,
+      "id": "winds___woodwinds_alto_saxophone",
+      "name": "Alto Saxophone",
+      "category": "Instrument",
+      "family": "Winds — Woodwinds",
+      "symbol": "wind",
+      "radiation": "directional_bell",
+      "published_range_hz": [
+        139,
+        831
+      ],
+      "published_fundamental_range_hz": [
+        139,
+        831
+      ],
+      "published_fundamental_notes": "C#3–Ab5",
+      "published_practical_range_hz": [
+        139,
+        9500
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          180,
+          480
+        ],
+        "presence_attack_hz": [
+          1200,
+          3200
+        ],
+        "air_high_hz": [
+          4500,
+          9500
+        ],
+        "formants_and_resonances_note": "Conical brass body with single reed generates balanced even and odd harmonics with expressive presence in 1.2–3.2 kHz."
+      },
+      "published_notes": "Published woodwind compass; embouchure breath and key clicks extend well above fundamental.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "woodwind_reed",
+        "model_label": "Modeled Reed Woodwind (Clarinet / Oboe / Sax)",
+        "family_kind": "woodwind_reed",
+        "description": "Reed-excited harmonic template emphasizing odd/nasal mid harmonics, smooth reed attack (~18 ms), broad nasal/reed presence contour (~1.4–2.6 kHz), and gentle high rolloff."
+      }
+    },
+    {
+      "index": 53,
+      "id": "winds___woodwinds_tenor_saxophone",
+      "name": "Tenor Saxophone",
+      "category": "Instrument",
+      "family": "Winds — Woodwinds",
+      "symbol": "wind",
+      "radiation": "directional_bell",
+      "published_range_hz": [
+        104,
+        622
+      ],
+      "published_fundamental_range_hz": [
+        104,
+        622
+      ],
+      "published_fundamental_notes": "Ab2–Eb5",
+      "published_practical_range_hz": [
+        104,
+        8500
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          130,
+          380
+        ],
+        "presence_attack_hz": [
+          1000,
+          2800
+        ],
+        "air_high_hz": [
+          4000,
+          8500
+        ],
+        "formants_and_resonances_note": "Warm smoky low-mid fullness (~130–380 Hz) paired with breathy reed edge (~1–2.8 kHz)."
+      },
+      "published_notes": "Published woodwind compass; embouchure breath and key clicks extend well above fundamental.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "woodwind_reed",
+        "model_label": "Modeled Reed Woodwind (Clarinet / Oboe / Sax)",
+        "family_kind": "woodwind_reed",
+        "description": "Reed-excited harmonic template emphasizing odd/nasal mid harmonics, smooth reed attack (~18 ms), broad nasal/reed presence contour (~1.4–2.6 kHz), and gentle high rolloff."
+      }
+    }
+  ],
+  "canonical_indices": [44,45,46,47,48,49,50,51,52,53]
+}

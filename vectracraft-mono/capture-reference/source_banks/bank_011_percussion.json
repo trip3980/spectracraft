@@ -1,0 +1,600 @@
+{
+  "group": "percussion",
+  "sources": [
+    {
+      "index": 68,
+      "id": "percussion_snare_drum__wood_shell_",
+      "name": "Snare Drum (Wood Shell)",
+      "category": "Instrument",
+      "family": "Percussion",
+      "symbol": "percussion",
+      "radiation": "omni",
+      "published_range_hz": [
+        140,
+        4500
+      ],
+      "published_fundamental_range_hz": [
+        140,
+        4500
+      ],
+      "published_fundamental_notes": null,
+      "published_practical_range_hz": [
+        120,
+        12000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          150,
+          300
+        ],
+        "presence_attack_hz": [
+          1500,
+          4500
+        ],
+        "air_high_hz": [
+          5000,
+          12000
+        ],
+        "formants_and_resonances_note": "Wood shell warmth centers near 150–300 Hz while stick crack and snare wires span 1.5–12 kHz."
+      },
+      "published_notes": "Published spectral reference; transient impact energy spans full audio bandwidth.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Percussion acoustics tables (Rossing, Science of Percussion Instruments)",
+        "RWC Musical Instrument Sound Database (Goto et al.)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "percussion_resonant",
+        "model_label": "Modeled Resonant Percussion / Mallet",
+        "family_kind": "percussion",
+        "description": "Fast stick/mallet impact transient (~3 ms) with rapid upper-harmonic decay, warm shell/bar body resonance (~150–350 Hz), and crisp attack snap (~3.0–5.0 kHz)."
+      }
+    },
+    {
+      "index": 69,
+      "id": "percussion_snare_drum__metal_shell_",
+      "name": "Snare Drum (Metal Shell)",
+      "category": "Instrument",
+      "family": "Percussion",
+      "symbol": "percussion",
+      "radiation": "omni",
+      "published_range_hz": [
+        160,
+        5500
+      ],
+      "published_fundamental_range_hz": [
+        160,
+        5500
+      ],
+      "published_fundamental_notes": null,
+      "published_practical_range_hz": [
+        140,
+        14000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          160,
+          320
+        ],
+        "presence_attack_hz": [
+          1800,
+          5500
+        ],
+        "air_high_hz": [
+          6000,
+          14000
+        ],
+        "formants_and_resonances_note": "Metal shell adds sharper ringing overtones and brighter snare wire sizzle up to 14 kHz."
+      },
+      "published_notes": "Published spectral reference; transient impact energy spans full audio bandwidth.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Percussion acoustics tables (Rossing, Science of Percussion Instruments)",
+        "RWC Musical Instrument Sound Database (Goto et al.)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "percussion_resonant",
+        "model_label": "Modeled Resonant Percussion / Mallet",
+        "family_kind": "percussion",
+        "description": "Fast stick/mallet impact transient (~3 ms) with rapid upper-harmonic decay, warm shell/bar body resonance (~150–350 Hz), and crisp attack snap (~3.0–5.0 kHz)."
+      }
+    },
+    {
+      "index": 70,
+      "id": "percussion_kick_drum__22_inch_ported_",
+      "name": "Kick Drum (22-inch Ported)",
+      "category": "Instrument",
+      "family": "Percussion",
+      "symbol": "percussion",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        40,
+        3500
+      ],
+      "published_fundamental_range_hz": [
+        40,
+        3500
+      ],
+      "published_fundamental_notes": null,
+      "published_practical_range_hz": [
+        35,
+        8000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          50,
+          110
+        ],
+        "presence_attack_hz": [
+          2000,
+          4500
+        ],
+        "air_high_hz": [
+          5000,
+          8000
+        ],
+        "formants_and_resonances_note": "Low thump sits in 50–110 Hz with hollowed low-mid boxiness (~300–500 Hz) and beater click in 2–4.5 kHz."
+      },
+      "published_notes": "Published spectral reference; transient impact energy spans full audio bandwidth.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Percussion acoustics tables (Rossing, Science of Percussion Instruments)",
+        "RWC Musical Instrument Sound Database (Goto et al.)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "percussion_resonant",
+        "model_label": "Modeled Resonant Percussion / Mallet",
+        "family_kind": "percussion",
+        "description": "Fast stick/mallet impact transient (~3 ms) with rapid upper-harmonic decay, warm shell/bar body resonance (~150–350 Hz), and crisp attack snap (~3.0–5.0 kHz)."
+      }
+    },
+    {
+      "index": 71,
+      "id": "percussion_kick_drum__20_inch_jazz_",
+      "name": "Kick Drum (20-inch Jazz)",
+      "category": "Instrument",
+      "family": "Percussion",
+      "symbol": "percussion",
+      "radiation": "omni",
+      "published_range_hz": [
+        50,
+        2800
+      ],
+      "published_fundamental_range_hz": [
+        50,
+        2800
+      ],
+      "published_fundamental_notes": null,
+      "published_practical_range_hz": [
+        45,
+        7000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          65,
+          140
+        ],
+        "presence_attack_hz": [
+          1500,
+          3500
+        ],
+        "air_high_hz": [
+          4000,
+          7000
+        ],
+        "formants_and_resonances_note": "Higher-tuned resonant front head produces open tonal boom (65–140 Hz) and warm felt beater attack."
+      },
+      "published_notes": "Published spectral reference; transient impact energy spans full audio bandwidth.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Percussion acoustics tables (Rossing, Science of Percussion Instruments)",
+        "RWC Musical Instrument Sound Database (Goto et al.)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "percussion_resonant",
+        "model_label": "Modeled Resonant Percussion / Mallet",
+        "family_kind": "percussion",
+        "description": "Fast stick/mallet impact transient (~3 ms) with rapid upper-harmonic decay, warm shell/bar body resonance (~150–350 Hz), and crisp attack snap (~3.0–5.0 kHz)."
+      }
+    },
+    {
+      "index": 72,
+      "id": "percussion_rack_tom__12_inch_",
+      "name": "Rack Tom (12-inch)",
+      "category": "Instrument",
+      "family": "Percussion",
+      "symbol": "percussion",
+      "radiation": "omni",
+      "published_range_hz": [
+        95,
+        2200
+      ],
+      "published_fundamental_range_hz": [
+        95,
+        2200
+      ],
+      "published_fundamental_notes": null,
+      "published_practical_range_hz": [
+        90,
+        9000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          100,
+          240
+        ],
+        "presence_attack_hz": [
+          1800,
+          4500
+        ],
+        "air_high_hz": [
+          5000,
+          9000
+        ],
+        "formants_and_resonances_note": "Clear drumhead fundamental around 100–240 Hz with stick attack in 1.8–4.5 kHz."
+      },
+      "published_notes": "Published spectral reference; transient impact energy spans full audio bandwidth.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Percussion acoustics tables (Rossing, Science of Percussion Instruments)",
+        "RWC Musical Instrument Sound Database (Goto et al.)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "percussion_resonant",
+        "model_label": "Modeled Resonant Percussion / Mallet",
+        "family_kind": "percussion",
+        "description": "Fast stick/mallet impact transient (~3 ms) with rapid upper-harmonic decay, warm shell/bar body resonance (~150–350 Hz), and crisp attack snap (~3.0–5.0 kHz)."
+      }
+    },
+    {
+      "index": 73,
+      "id": "percussion_floor_tom__16_inch_",
+      "name": "Floor Tom (16-inch)",
+      "category": "Instrument",
+      "family": "Percussion",
+      "symbol": "percussion",
+      "radiation": "omni",
+      "published_range_hz": [
+        65,
+        1800
+      ],
+      "published_fundamental_range_hz": [
+        65,
+        1800
+      ],
+      "published_fundamental_notes": null,
+      "published_practical_range_hz": [
+        60,
+        8000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          70,
+          160
+        ],
+        "presence_attack_hz": [
+          1500,
+          4000
+        ],
+        "air_high_hz": [
+          4500,
+          8000
+        ],
+        "formants_and_resonances_note": "Deep shell resonance (70–160 Hz) and wide sustain tail with stick definition above 1.5 kHz."
+      },
+      "published_notes": "Published spectral reference; transient impact energy spans full audio bandwidth.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Percussion acoustics tables (Rossing, Science of Percussion Instruments)",
+        "RWC Musical Instrument Sound Database (Goto et al.)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "percussion_resonant",
+        "model_label": "Modeled Resonant Percussion / Mallet",
+        "family_kind": "percussion",
+        "description": "Fast stick/mallet impact transient (~3 ms) with rapid upper-harmonic decay, warm shell/bar body resonance (~150–350 Hz), and crisp attack snap (~3.0–5.0 kHz)."
+      }
+    },
+    {
+      "index": 74,
+      "id": "percussion_hi_hat__closed___chick_",
+      "name": "Hi-Hat (Closed / Chick)",
+      "category": "Instrument",
+      "family": "Percussion",
+      "symbol": "percussion",
+      "radiation": "omni",
+      "published_range_hz": [
+        300,
+        16000
+      ],
+      "published_fundamental_range_hz": [
+        300,
+        16000
+      ],
+      "published_fundamental_notes": null,
+      "published_practical_range_hz": [
+        300,
+        16000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          300,
+          800
+        ],
+        "presence_attack_hz": [
+          3000,
+          7000
+        ],
+        "air_high_hz": [
+          8000,
+          16000
+        ],
+        "formants_and_resonances_note": "Dense inharmonic metallic shimmer concentrated from 3–16 kHz with crisp stick transient."
+      },
+      "published_notes": "Published spectral reference; transient impact energy spans full audio bandwidth.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Percussion acoustics tables (Rossing, Science of Percussion Instruments)",
+        "RWC Musical Instrument Sound Database (Goto et al.)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "percussion_resonant",
+        "model_label": "Modeled Resonant Percussion / Mallet",
+        "family_kind": "percussion",
+        "description": "Fast stick/mallet impact transient (~3 ms) with rapid upper-harmonic decay, warm shell/bar body resonance (~150–350 Hz), and crisp attack snap (~3.0–5.0 kHz)."
+      }
+    },
+    {
+      "index": 75,
+      "id": "percussion_ride_cymbal",
+      "name": "Ride Cymbal",
+      "category": "Instrument",
+      "family": "Percussion",
+      "symbol": "percussion",
+      "radiation": "omni",
+      "published_range_hz": [
+        220,
+        16000
+      ],
+      "published_fundamental_range_hz": [
+        220,
+        16000
+      ],
+      "published_fundamental_notes": null,
+      "published_practical_range_hz": [
+        220,
+        16000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          250,
+          700
+        ],
+        "presence_attack_hz": [
+          2500,
+          6500
+        ],
+        "air_high_hz": [
+          7500,
+          16000
+        ],
+        "formants_and_resonances_note": "Metallic wash across 250 Hz–16 kHz with focused bell ping and stick-tip articulation around 2.5–6.5 kHz."
+      },
+      "published_notes": "Published spectral reference; transient impact energy spans full audio bandwidth.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Percussion acoustics tables (Rossing, Science of Percussion Instruments)",
+        "RWC Musical Instrument Sound Database (Goto et al.)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "percussion_resonant",
+        "model_label": "Modeled Resonant Percussion / Mallet",
+        "family_kind": "percussion",
+        "description": "Fast stick/mallet impact transient (~3 ms) with rapid upper-harmonic decay, warm shell/bar body resonance (~150–350 Hz), and crisp attack snap (~3.0–5.0 kHz)."
+      }
+    },
+    {
+      "index": 76,
+      "id": "percussion_crash_cymbal",
+      "name": "Crash Cymbal",
+      "category": "Instrument",
+      "family": "Percussion",
+      "symbol": "percussion",
+      "radiation": "omni",
+      "published_range_hz": [
+        250,
+        16000
+      ],
+      "published_fundamental_range_hz": [
+        250,
+        16000
+      ],
+      "published_fundamental_notes": null,
+      "published_practical_range_hz": [
+        250,
+        16000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          300,
+          800
+        ],
+        "presence_attack_hz": [
+          2500,
+          7000
+        ],
+        "air_high_hz": [
+          8000,
+          16000
+        ],
+        "formants_and_resonances_note": "Broadband explosive inharmonic splash peaking in upper midrange and high shimmer (2.5–16 kHz)."
+      },
+      "published_notes": "Published spectral reference; transient impact energy spans full audio bandwidth.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Percussion acoustics tables (Rossing, Science of Percussion Instruments)",
+        "RWC Musical Instrument Sound Database (Goto et al.)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "percussion_resonant",
+        "model_label": "Modeled Resonant Percussion / Mallet",
+        "family_kind": "percussion",
+        "description": "Fast stick/mallet impact transient (~3 ms) with rapid upper-harmonic decay, warm shell/bar body resonance (~150–350 Hz), and crisp attack snap (~3.0–5.0 kHz)."
+      }
+    },
+    {
+      "index": 77,
+      "id": "percussion_overhead_drum_kit__full_",
+      "name": "Overhead Drum Kit (Full)",
+      "category": "Instrument",
+      "family": "Percussion",
+      "symbol": "percussion",
+      "radiation": "omni",
+      "published_range_hz": [
+        40,
+        16000
+      ],
+      "published_fundamental_range_hz": [
+        40,
+        16000
+      ],
+      "published_fundamental_notes": null,
+      "published_practical_range_hz": [
+        40,
+        16000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          60,
+          250
+        ],
+        "presence_attack_hz": [
+          1500,
+          5000
+        ],
+        "air_high_hz": [
+          6000,
+          16000
+        ],
+        "formants_and_resonances_note": "Full-spectrum acoustic drum ensemble spanning sub-kick thump to cymbal air."
+      },
+      "published_notes": "Published spectral reference; transient impact energy spans full audio bandwidth.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Percussion acoustics tables (Rossing, Science of Percussion Instruments)",
+        "RWC Musical Instrument Sound Database (Goto et al.)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "percussion_resonant",
+        "model_label": "Modeled Resonant Percussion / Mallet",
+        "family_kind": "percussion",
+        "description": "Fast stick/mallet impact transient (~3 ms) with rapid upper-harmonic decay, warm shell/bar body resonance (~150–350 Hz), and crisp attack snap (~3.0–5.0 kHz)."
+      }
+    },
+    {
+      "index": 78,
+      "id": "percussion_timpani",
+      "name": "Timpani",
+      "category": "Instrument",
+      "family": "Percussion",
+      "symbol": "percussion",
+      "radiation": "omni",
+      "published_range_hz": [
+        65,
+        392
+      ],
+      "published_fundamental_range_hz": [
+        65,
+        392
+      ],
+      "published_fundamental_notes": "C2–G4",
+      "published_practical_range_hz": [
+        65,
+        6000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          70,
+          220
+        ],
+        "presence_attack_hz": [
+          800,
+          2500
+        ],
+        "air_high_hz": [
+          3000,
+          6000
+        ],
+        "formants_and_resonances_note": "Tuned kettle membrane aligns overtones into perceived pitch (65–392 Hz) with warm felt mallet boom."
+      },
+      "published_notes": "Published spectral reference; transient impact energy spans full audio bandwidth.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Percussion acoustics tables (Rossing, Science of Percussion Instruments)",
+        "RWC Musical Instrument Sound Database (Goto et al.)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "percussion_resonant",
+        "model_label": "Modeled Resonant Percussion / Mallet",
+        "family_kind": "percussion",
+        "description": "Fast stick/mallet impact transient (~3 ms) with rapid upper-harmonic decay, warm shell/bar body resonance (~150–350 Hz), and crisp attack snap (~3.0–5.0 kHz)."
+      }
+    }
+  ],
+  "canonical_indices": [68,69,70,71,72,73,74,75,76,77,78]
+}

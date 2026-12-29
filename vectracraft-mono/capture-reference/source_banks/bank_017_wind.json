@@ -1,0 +1,556 @@
+{
+  "group": "wind",
+  "sources": [
+    {
+      "index": 34,
+      "id": "winds___woodwinds_concert_flute__c_",
+      "name": "Concert Flute (C)",
+      "category": "Instrument",
+      "family": "Winds — Woodwinds",
+      "symbol": "wind",
+      "radiation": "forward_wide",
+      "published_range_hz": [
+        262,
+        2093
+      ],
+      "published_fundamental_range_hz": [
+        262,
+        2093
+      ],
+      "published_fundamental_notes": "C4–C7",
+      "published_practical_range_hz": [
+        262,
+        12000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          260,
+          600
+        ],
+        "presence_attack_hz": [
+          2000,
+          4500
+        ],
+        "air_high_hz": [
+          6000,
+          12000
+        ],
+        "formants_and_resonances_note": "Fundamental-dominant open cylindrical tube; lower register has gentle 2nd/3rd harmonics while upper register approaches pure sinusoid plus embouchure breath air (3–10 kHz)."
+      },
+      "published_notes": "Published woodwind compass; embouchure breath and key clicks extend well above fundamental.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "woodwind_flute",
+        "model_label": "Modeled Open-Tube Woodwind (Flute / Recorder)",
+        "family_kind": "woodwind_flute",
+        "description": "Fundamental-dominant harmonic spectrum (steep harmonic rolloff above partial 4), smooth breath onset (~24 ms), airy upper presence (~3.5–6 kHz), and subtle cue-modulated embouchure breath noise."
+      }
+    },
+    {
+      "index": 35,
+      "id": "winds___woodwinds_piccolo",
+      "name": "Piccolo",
+      "category": "Instrument",
+      "family": "Winds — Woodwinds",
+      "symbol": "wind",
+      "radiation": "forward_wide",
+      "published_range_hz": [
+        587,
+        4186
+      ],
+      "published_fundamental_range_hz": [
+        587,
+        4186
+      ],
+      "published_fundamental_notes": "D5–C8",
+      "published_practical_range_hz": [
+        587,
+        14000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          600,
+          1200
+        ],
+        "presence_attack_hz": [
+          2500,
+          6000
+        ],
+        "air_high_hz": [
+          7000,
+          14000
+        ],
+        "formants_and_resonances_note": "Highest orchestral woodwind with piercing pure-tone fundamentals above 1 kHz and crisp breath/articulation air."
+      },
+      "published_notes": "Published woodwind compass; embouchure breath and key clicks extend well above fundamental.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "woodwind_flute",
+        "model_label": "Modeled Open-Tube Woodwind (Flute / Recorder)",
+        "family_kind": "woodwind_flute",
+        "description": "Fundamental-dominant harmonic spectrum (steep harmonic rolloff above partial 4), smooth breath onset (~24 ms), airy upper presence (~3.5–6 kHz), and subtle cue-modulated embouchure breath noise."
+      }
+    },
+    {
+      "index": 36,
+      "id": "winds___woodwinds_alto_flute",
+      "name": "Alto Flute",
+      "category": "Instrument",
+      "family": "Winds — Woodwinds",
+      "symbol": "wind",
+      "radiation": "forward_wide",
+      "published_range_hz": [
+        196,
+        1568
+      ],
+      "published_fundamental_range_hz": [
+        196,
+        1568
+      ],
+      "published_fundamental_notes": "G3–G6",
+      "published_practical_range_hz": [
+        196,
+        10000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          200,
+          500
+        ],
+        "presence_attack_hz": [
+          1500,
+          3800
+        ],
+        "air_high_hz": [
+          5000,
+          10000
+        ],
+        "formants_and_resonances_note": "Wider bore yields warm, breathy low-register fundamentals (200–500 Hz) with softer upper-harmonic energy."
+      },
+      "published_notes": "Published woodwind compass; embouchure breath and key clicks extend well above fundamental.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "woodwind_flute",
+        "model_label": "Modeled Open-Tube Woodwind (Flute / Recorder)",
+        "family_kind": "woodwind_flute",
+        "description": "Fundamental-dominant harmonic spectrum (steep harmonic rolloff above partial 4), smooth breath onset (~24 ms), airy upper presence (~3.5–6 kHz), and subtle cue-modulated embouchure breath noise."
+      }
+    },
+    {
+      "index": 37,
+      "id": "winds___woodwinds_bass_flute",
+      "name": "Bass Flute",
+      "category": "Instrument",
+      "family": "Winds — Woodwinds",
+      "symbol": "wind",
+      "radiation": "forward_wide",
+      "published_range_hz": [
+        131,
+        1047
+      ],
+      "published_fundamental_range_hz": [
+        131,
+        1047
+      ],
+      "published_fundamental_notes": "C3–C6",
+      "published_practical_range_hz": [
+        131,
+        9500
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          140,
+          400
+        ],
+        "presence_attack_hz": [
+          1200,
+          3200
+        ],
+        "air_high_hz": [
+          4500,
+          9500
+        ],
+        "formants_and_resonances_note": "Deep velvety low fundamentals (140–400 Hz) accompanied by prominent embouchure breath texture."
+      },
+      "published_notes": "Published woodwind compass; embouchure breath and key clicks extend well above fundamental.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "woodwind_flute",
+        "model_label": "Modeled Open-Tube Woodwind (Flute / Recorder)",
+        "family_kind": "woodwind_flute",
+        "description": "Fundamental-dominant harmonic spectrum (steep harmonic rolloff above partial 4), smooth breath onset (~24 ms), airy upper presence (~3.5–6 kHz), and subtle cue-modulated embouchure breath noise."
+      }
+    },
+    {
+      "index": 38,
+      "id": "winds___woodwinds_irish_tin_whistle",
+      "name": "Irish Tin Whistle",
+      "category": "Instrument",
+      "family": "Winds — Woodwinds",
+      "symbol": "wind",
+      "radiation": "forward_wide",
+      "published_range_hz": [
+        587,
+        2349
+      ],
+      "published_fundamental_range_hz": [
+        587,
+        2349
+      ],
+      "published_fundamental_notes": "D5–D7",
+      "published_practical_range_hz": [
+        587,
+        12000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          580,
+          1100
+        ],
+        "presence_attack_hz": [
+          2200,
+          5000
+        ],
+        "air_high_hz": [
+          6000,
+          12000
+        ],
+        "formants_and_resonances_note": "Fipple edge tone with clear bright fundamentals and airy chiff transient at note onset."
+      },
+      "published_notes": "Published woodwind compass; embouchure breath and key clicks extend well above fundamental.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "woodwind_flute",
+        "model_label": "Modeled Open-Tube Woodwind (Flute / Recorder)",
+        "family_kind": "woodwind_flute",
+        "description": "Fundamental-dominant harmonic spectrum (steep harmonic rolloff above partial 4), smooth breath onset (~24 ms), airy upper presence (~3.5–6 kHz), and subtle cue-modulated embouchure breath noise."
+      }
+    },
+    {
+      "index": 39,
+      "id": "winds___woodwinds_soprano_recorder",
+      "name": "Soprano Recorder",
+      "category": "Instrument",
+      "family": "Winds — Woodwinds",
+      "symbol": "wind",
+      "radiation": "forward_wide",
+      "published_range_hz": [
+        523,
+        2093
+      ],
+      "published_fundamental_range_hz": [
+        523,
+        2093
+      ],
+      "published_fundamental_notes": "C5–C7",
+      "published_practical_range_hz": [
+        523,
+        11000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          520,
+          1000
+        ],
+        "presence_attack_hz": [
+          2000,
+          4500
+        ],
+        "air_high_hz": [
+          5500,
+          11000
+        ],
+        "formants_and_resonances_note": "Pure fipple tone with restrained upper harmonics and gentle onset chiff."
+      },
+      "published_notes": "Published woodwind compass; embouchure breath and key clicks extend well above fundamental.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "woodwind_flute",
+        "model_label": "Modeled Open-Tube Woodwind (Flute / Recorder)",
+        "family_kind": "woodwind_flute",
+        "description": "Fundamental-dominant harmonic spectrum (steep harmonic rolloff above partial 4), smooth breath onset (~24 ms), airy upper presence (~3.5–6 kHz), and subtle cue-modulated embouchure breath noise."
+      }
+    },
+    {
+      "index": 40,
+      "id": "winds___woodwinds_alto_recorder",
+      "name": "Alto Recorder",
+      "category": "Instrument",
+      "family": "Winds — Woodwinds",
+      "symbol": "wind",
+      "radiation": "forward_wide",
+      "published_range_hz": [
+        349,
+        1568
+      ],
+      "published_fundamental_range_hz": [
+        349,
+        1568
+      ],
+      "published_fundamental_notes": "F4–G6",
+      "published_practical_range_hz": [
+        349,
+        10000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          350,
+          750
+        ],
+        "presence_attack_hz": [
+          1600,
+          4000
+        ],
+        "air_high_hz": [
+          5000,
+          10000
+        ],
+        "formants_and_resonances_note": "Warm wooden fipple fundamentals (350–750 Hz) with rounded low-order harmonics."
+      },
+      "published_notes": "Published woodwind compass; embouchure breath and key clicks extend well above fundamental.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "woodwind_flute",
+        "model_label": "Modeled Open-Tube Woodwind (Flute / Recorder)",
+        "family_kind": "woodwind_flute",
+        "description": "Fundamental-dominant harmonic spectrum (steep harmonic rolloff above partial 4), smooth breath onset (~24 ms), airy upper presence (~3.5–6 kHz), and subtle cue-modulated embouchure breath noise."
+      }
+    },
+    {
+      "index": 41,
+      "id": "winds___woodwinds_bansuri_bamboo_flute",
+      "name": "Bansuri Bamboo Flute",
+      "category": "Instrument",
+      "family": "Winds — Woodwinds",
+      "symbol": "wind",
+      "radiation": "forward_wide",
+      "published_range_hz": [
+        262,
+        1568
+      ],
+      "published_fundamental_range_hz": [
+        262,
+        1568
+      ],
+      "published_fundamental_notes": "C4–G6",
+      "published_practical_range_hz": [
+        262,
+        10000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          260,
+          650
+        ],
+        "presence_attack_hz": [
+          1500,
+          3800
+        ],
+        "air_high_hz": [
+          4500,
+          10000
+        ],
+        "formants_and_resonances_note": "Warm organic bamboo bore with expressive breath harmonics and smooth microtonal glide character."
+      },
+      "published_notes": "Published woodwind compass; embouchure breath and key clicks extend well above fundamental.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "woodwind_flute",
+        "model_label": "Modeled Open-Tube Woodwind (Flute / Recorder)",
+        "family_kind": "woodwind_flute",
+        "description": "Fundamental-dominant harmonic spectrum (steep harmonic rolloff above partial 4), smooth breath onset (~24 ms), airy upper presence (~3.5–6 kHz), and subtle cue-modulated embouchure breath noise."
+      }
+    },
+    {
+      "index": 42,
+      "id": "winds___woodwinds_shakuhachi",
+      "name": "Shakuhachi",
+      "category": "Instrument",
+      "family": "Winds — Woodwinds",
+      "symbol": "wind",
+      "radiation": "forward_wide",
+      "published_range_hz": [
+        294,
+        1760
+      ],
+      "published_fundamental_range_hz": [
+        294,
+        1760
+      ],
+      "published_fundamental_notes": "D4–A6",
+      "published_practical_range_hz": [
+        294,
+        12000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          290,
+          700
+        ],
+        "presence_attack_hz": [
+          1600,
+          4500
+        ],
+        "air_high_hz": [
+          5000,
+          12000
+        ],
+        "formants_and_resonances_note": "End-blown bamboo bore combining pure tonal fundamentals with wide, expressive breath-jet broadband noise."
+      },
+      "published_notes": "Published woodwind compass; embouchure breath and key clicks extend well above fundamental.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "woodwind_flute",
+        "model_label": "Modeled Open-Tube Woodwind (Flute / Recorder)",
+        "family_kind": "woodwind_flute",
+        "description": "Fundamental-dominant harmonic spectrum (steep harmonic rolloff above partial 4), smooth breath onset (~24 ms), airy upper presence (~3.5–6 kHz), and subtle cue-modulated embouchure breath noise."
+      }
+    },
+    {
+      "index": 43,
+      "id": "winds___woodwinds_pan_flute",
+      "name": "Pan Flute",
+      "category": "Instrument",
+      "family": "Winds — Woodwinds",
+      "symbol": "wind",
+      "radiation": "forward_wide",
+      "published_range_hz": [
+        294,
+        2093
+      ],
+      "published_fundamental_range_hz": [
+        294,
+        2093
+      ],
+      "published_fundamental_notes": "D4–C7",
+      "published_practical_range_hz": [
+        294,
+        12000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          290,
+          700
+        ],
+        "presence_attack_hz": [
+          1800,
+          4500
+        ],
+        "air_high_hz": [
+          5500,
+          12000
+        ],
+        "formants_and_resonances_note": "Closed-tube pipes favor odd harmonics at soft levels alongside characteristic airy attack transients."
+      },
+      "published_notes": "Published woodwind compass; embouchure breath and key clicks extend well above fundamental.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "woodwind_flute",
+        "model_label": "Modeled Open-Tube Woodwind (Flute / Recorder)",
+        "family_kind": "woodwind_flute",
+        "description": "Fundamental-dominant harmonic spectrum (steep harmonic rolloff above partial 4), smooth breath onset (~24 ms), airy upper presence (~3.5–6 kHz), and subtle cue-modulated embouchure breath noise."
+      }
+    }
+  ],
+  "canonical_indices": [34,35,36,37,38,39,40,41,42,43]
+}

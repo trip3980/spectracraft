@@ -1,0 +1,61 @@
+{
+  "ticket_seq": 443,
+  "nonce": "c1f90443d5e4f3a2",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vc-instruments/src/library_autodiscovery_spokes.rs",
+      "file_sha256": "6317e5b17e180253ec261d1622477b860f45325e809ec3899f0fe41df0d10e76",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn set_library_opt_in_decision(",
+        "pub fn ingest_opted_in_libraries_into_catalog("
+      ],
+      "audit_note": "Audited crates/vc-instruments/src/library_autodiscovery_spokes.rs block 1 opt-in approval and batch catalog ingestion, finding missing EncryptedDecentSamplerProduct guard in approve_all_pending_libraries and all-or-nothing batch abort in ingest_opted_in_libraries_into_catalog.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 430,
+          "breaking_input": "approve_all_pending_libraries(&mut ledger_with_pending_dsproduct) followed by ingest_opted_in_libraries_into_catalog(&mut ledger)",
+          "summary": "In approve_all_pending_libraries, pending ledger records are promoted to ApprovedAndIngested without excluding DiscoveredLibraryKind::EncryptedDecentSamplerProduct (unlike set_library_opt_in_decision line 413), and ingest_opted_in_libraries_into_catalog line 682 aborts the entire multi-library ingestion loop on the first single-record error instead of isolating failed records."
+        }
+      ]
+    },
+    {
+      "file": "crates/vc-instruments/src/non_destructive_batch_mirror.rs",
+      "file_sha256": "6e78849495aa0114c71b0807bc5c5b8f72a0e4d6a15a7d4fe1192fa0e8456202",
+      "block_index": 1,
+      "verified_anchors": [
+        "fn plan_deterministic_mirror_paths(",
+        "pub fn run_non_destructive_batch_mirror("
+      ],
+      "audit_note": "Audited crates/vc-instruments/src/non_destructive_batch_mirror.rs block 1 hybrid Dual-Codec container attachment and module size ceiling, finding destructive 16-bit mono/stereo re-quantization on AIFF and BW64 plus 1,400-line breach of the 1,200-line spoke ceiling.",
+      "findings": [
+        {
+          "tier": "TIER_2_STRUCTURAL",
+          "line": 603,
+          "breaking_input": "run_non_destructive_batch_mirror with AtomicHybridContainerAttach { copy_output_root: None } on 24-bit stereo AIFF or BW64",
+          "summary": "Module non_destructive_batch_mirror.rs spans 1,400 lines (exceeding the 1,200-line spoke ceiling), and attach_pocket_by_extension discards decoded_right on aiff/aif/aifc (collapsing stereo AIFF to mono) while re-encoding both AIFF (line 604) and BW64 (line 585) down to 16-bit integer PCM instead of preserving original 24-bit/32-bit container audio chunks."
+        }
+      ]
+    },
+    {
+      "file": "crates/vc-instruments/src/non_destructive_batch_mirror.rs",
+      "file_sha256": "6e78849495aa0114c71b0807bc5c5b8f72a0e4d6a15a7d4fe1192fa0e8456202",
+      "block_index": 2,
+      "verified_anchors": [
+        "let safe_sr = decoded.sample_rate.clamp(8_000, 384_000);",
+        "pub fn strip_hybrid_pockets_from_tree(target_root: &Path) -> Result<usize, String> {"
+      ],
+      "audit_note": "Audited crates/vc-instruments/src/non_destructive_batch_mirror.rs block 2 f64-to-f32 carrier conversion and .vcpack vault lookup predicate, finding un-flushed f32 subnormals on healed/carrier vectors and disjunctive OR matching when both path and CRC are supplied.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 869,
+          "breaking_input": "lookup_vector_in_consolidated_vcpack_vault(vault, Some(\"TrackB.wav\"), Some(crc_of_track_a)) and 1.0e-40 healed carrier samples",
+          "summary": "In run_non_destructive_batch_mirror lines 866-887, healed_l_f32, healed_r_f32, carrier_l_f32, and carrier_r_f32 cast f64 values via v as f32 without flushing f32 subnormals (unlike raw_l_f32 at line 783), and lookup_vector_in_consolidated_vcpack_vault line 1162 evaluates path_ok || crc_ok rather than conjunction when both source_rel_path and pcm24_crc32 are Some."
+        }
+      ]
+    }
+  ]
+}

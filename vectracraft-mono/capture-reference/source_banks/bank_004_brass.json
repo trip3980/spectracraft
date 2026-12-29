@@ -1,0 +1,556 @@
+{
+  "group": "brass",
+  "sources": [
+    {
+      "index": 54,
+      "id": "winds___brass_bb_trumpet",
+      "name": "Bb Trumpet",
+      "category": "Instrument",
+      "family": "Winds — Brass",
+      "symbol": "brass",
+      "radiation": "directional_bell",
+      "published_range_hz": [
+        165,
+        988
+      ],
+      "published_fundamental_range_hz": [
+        165,
+        988
+      ],
+      "published_fundamental_notes": "E3–B5",
+      "published_practical_range_hz": [
+        165,
+        11000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          200,
+          500
+        ],
+        "presence_attack_hz": [
+          1500,
+          4000
+        ],
+        "air_high_hz": [
+          5000,
+          11000
+        ],
+        "formants_and_resonances_note": "Lip-reed excitation produces rich upper harmonics that expand nonlinearly at loud dynamics, with brilliant directional bell presence (~1.5–4 kHz)."
+      },
+      "published_notes": "Published brass fundamental range; bell directivity narrows at upper harmonics.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "brass_bright_bell",
+        "model_label": "Modeled Bright Brass Bell (Trumpet / Trombone)",
+        "family_kind": "brass_bright",
+        "description": "Lip-reed brass harmonic structure with stronger mid-upper partials (h2–h9) that brighten dynamically with cue level, crisp tongued attack (~12 ms), and focused bell presence (~1.8–3.2 kHz)."
+      }
+    },
+    {
+      "index": 55,
+      "id": "winds___brass_c_trumpet",
+      "name": "C Trumpet",
+      "category": "Instrument",
+      "family": "Winds — Brass",
+      "symbol": "brass",
+      "radiation": "directional_bell",
+      "published_range_hz": [
+        185,
+        1047
+      ],
+      "published_fundamental_range_hz": [
+        185,
+        1047
+      ],
+      "published_fundamental_notes": "F#3–C6",
+      "published_practical_range_hz": [
+        185,
+        11500
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          220,
+          520
+        ],
+        "presence_attack_hz": [
+          1600,
+          4200
+        ],
+        "air_high_hz": [
+          5200,
+          11500
+        ],
+        "formants_and_resonances_note": "Slightly shorter orchestral trumpet bore delivering focused, bright upper-harmonic projection."
+      },
+      "published_notes": "Published brass fundamental range; bell directivity narrows at upper harmonics.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "brass_bright_bell",
+        "model_label": "Modeled Bright Brass Bell (Trumpet / Trombone)",
+        "family_kind": "brass_bright",
+        "description": "Lip-reed brass harmonic structure with stronger mid-upper partials (h2–h9) that brighten dynamically with cue level, crisp tongued attack (~12 ms), and focused bell presence (~1.8–3.2 kHz)."
+      }
+    },
+    {
+      "index": 56,
+      "id": "winds___brass_piccolo_trumpet",
+      "name": "Piccolo Trumpet",
+      "category": "Instrument",
+      "family": "Winds — Brass",
+      "symbol": "brass",
+      "radiation": "directional_bell",
+      "published_range_hz": [
+        294,
+        1568
+      ],
+      "published_fundamental_range_hz": [
+        294,
+        1568
+      ],
+      "published_fundamental_notes": "D4–G6",
+      "published_practical_range_hz": [
+        294,
+        13000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          320,
+          700
+        ],
+        "presence_attack_hz": [
+          2000,
+          5000
+        ],
+        "air_high_hz": [
+          6000,
+          13000
+        ],
+        "formants_and_resonances_note": "High baroque-register brass instrument with crystalline upper-harmonic clarity and tight directional bell beam."
+      },
+      "published_notes": "Published brass fundamental range; bell directivity narrows at upper harmonics.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "brass_bright_bell",
+        "model_label": "Modeled Bright Brass Bell (Trumpet / Trombone)",
+        "family_kind": "brass_bright",
+        "description": "Lip-reed brass harmonic structure with stronger mid-upper partials (h2–h9) that brighten dynamically with cue level, crisp tongued attack (~12 ms), and focused bell presence (~1.8–3.2 kHz)."
+      }
+    },
+    {
+      "index": 57,
+      "id": "winds___brass_cornet",
+      "name": "Cornet",
+      "category": "Instrument",
+      "family": "Winds — Brass",
+      "symbol": "brass",
+      "radiation": "directional_bell",
+      "published_range_hz": [
+        165,
+        988
+      ],
+      "published_fundamental_range_hz": [
+        165,
+        988
+      ],
+      "published_fundamental_notes": "E3–B5",
+      "published_practical_range_hz": [
+        165,
+        9500
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          200,
+          500
+        ],
+        "presence_attack_hz": [
+          1200,
+          3200
+        ],
+        "air_high_hz": [
+          4500,
+          9500
+        ],
+        "formants_and_resonances_note": "More conical tubing than trumpet softens high-frequency brass edge for warmer lyrical midrange."
+      },
+      "published_notes": "Published brass fundamental range; bell directivity narrows at upper harmonics.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "brass_warm_horn",
+        "model_label": "Modeled Warm Conical Brass (Horn / Euphonium / Tuba)",
+        "family_kind": "brass_warm",
+        "description": "Warm conical-bore brass harmonic rolloff, rounded low-mid fullness (~220–420 Hz), smoother bell brilliance (~1.1–2.0 kHz), and gentle upper rolloff above 4.5 kHz."
+      }
+    },
+    {
+      "index": 58,
+      "id": "winds___brass_flugelhorn",
+      "name": "Flugelhorn",
+      "category": "Instrument",
+      "family": "Winds — Brass",
+      "symbol": "brass",
+      "radiation": "directional_bell",
+      "published_range_hz": [
+        165,
+        932
+      ],
+      "published_fundamental_range_hz": [
+        165,
+        932
+      ],
+      "published_fundamental_notes": "E3–Bb5",
+      "published_practical_range_hz": [
+        165,
+        7500
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          180,
+          480
+        ],
+        "presence_attack_hz": [
+          900,
+          2500
+        ],
+        "air_high_hz": [
+          3500,
+          7500
+        ],
+        "formants_and_resonances_note": "Wide conical bore and deep mouthpiece emphasize mellow 180–480 Hz warmth with rolled-off upper brass bite."
+      },
+      "published_notes": "Published brass fundamental range; bell directivity narrows at upper harmonics.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "brass_warm_horn",
+        "model_label": "Modeled Warm Conical Brass (Horn / Euphonium / Tuba)",
+        "family_kind": "brass_warm",
+        "description": "Warm conical-bore brass harmonic rolloff, rounded low-mid fullness (~220–420 Hz), smoother bell brilliance (~1.1–2.0 kHz), and gentle upper rolloff above 4.5 kHz."
+      }
+    },
+    {
+      "index": 59,
+      "id": "winds___brass_french_horn",
+      "name": "French Horn",
+      "category": "Instrument",
+      "family": "Winds — Brass",
+      "symbol": "brass",
+      "radiation": "forward_cardioid",
+      "published_range_hz": [
+        62,
+        698
+      ],
+      "published_fundamental_range_hz": [
+        62,
+        698
+      ],
+      "published_fundamental_notes": "B1–F5",
+      "published_practical_range_hz": [
+        62,
+        7000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          150,
+          450
+        ],
+        "presence_attack_hz": [
+          800,
+          2200
+        ],
+        "air_high_hz": [
+          3200,
+          7000
+        ],
+        "formants_and_resonances_note": "Long conical tubing and hand-in-bell acoustics yield warm golden midrange resonance (~150–450 Hz) and rich brass bloom when pushed."
+      },
+      "published_notes": "Published brass fundamental range; bell directivity narrows at upper harmonics.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "brass_warm_horn",
+        "model_label": "Modeled Warm Conical Brass (Horn / Euphonium / Tuba)",
+        "family_kind": "brass_warm",
+        "description": "Warm conical-bore brass harmonic rolloff, rounded low-mid fullness (~220–420 Hz), smoother bell brilliance (~1.1–2.0 kHz), and gentle upper rolloff above 4.5 kHz."
+      }
+    },
+    {
+      "index": 60,
+      "id": "winds___brass_tenor_trombone",
+      "name": "Tenor Trombone",
+      "category": "Instrument",
+      "family": "Winds — Brass",
+      "symbol": "brass",
+      "radiation": "directional_bell",
+      "published_range_hz": [
+        82,
+        587
+      ],
+      "published_fundamental_range_hz": [
+        82,
+        587
+      ],
+      "published_fundamental_notes": "E2–D5",
+      "published_practical_range_hz": [
+        82,
+        9000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          120,
+          380
+        ],
+        "presence_attack_hz": [
+          1000,
+          3000
+        ],
+        "air_high_hz": [
+          4000,
+          9000
+        ],
+        "formants_and_resonances_note": "Cylindrical slide bore produces strong fundamental warmth (120–380 Hz) and brassy upper-harmonic edge (~1–3 kHz) at forte."
+      },
+      "published_notes": "Published brass fundamental range; bell directivity narrows at upper harmonics.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "brass_bright_bell",
+        "model_label": "Modeled Bright Brass Bell (Trumpet / Trombone)",
+        "family_kind": "brass_bright",
+        "description": "Lip-reed brass harmonic structure with stronger mid-upper partials (h2–h9) that brighten dynamically with cue level, crisp tongued attack (~12 ms), and focused bell presence (~1.8–3.2 kHz)."
+      }
+    },
+    {
+      "index": 61,
+      "id": "winds___brass_bass_trombone",
+      "name": "Bass Trombone",
+      "category": "Instrument",
+      "family": "Winds — Brass",
+      "symbol": "brass",
+      "radiation": "directional_bell",
+      "published_range_hz": [
+        58,
+        466
+      ],
+      "published_fundamental_range_hz": [
+        58,
+        466
+      ],
+      "published_fundamental_notes": "Bb1–Bb4",
+      "published_practical_range_hz": [
+        58,
+        7500
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          90,
+          300
+        ],
+        "presence_attack_hz": [
+          800,
+          2400
+        ],
+        "air_high_hz": [
+          3200,
+          7500
+        ],
+        "formants_and_resonances_note": "Larger bore and bell deepen pedal/low-register brass weight while preserving metallic brass presence."
+      },
+      "published_notes": "Published brass fundamental range; bell directivity narrows at upper harmonics.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "brass_bright_bell",
+        "model_label": "Modeled Bright Brass Bell (Trumpet / Trombone)",
+        "family_kind": "brass_bright",
+        "description": "Lip-reed brass harmonic structure with stronger mid-upper partials (h2–h9) that brighten dynamically with cue level, crisp tongued attack (~12 ms), and focused bell presence (~1.8–3.2 kHz)."
+      }
+    },
+    {
+      "index": 62,
+      "id": "winds___brass_alto_trombone",
+      "name": "Alto Trombone",
+      "category": "Instrument",
+      "family": "Winds — Brass",
+      "symbol": "brass",
+      "radiation": "directional_bell",
+      "published_range_hz": [
+        110,
+        698
+      ],
+      "published_fundamental_range_hz": [
+        110,
+        698
+      ],
+      "published_fundamental_notes": "A2–F5",
+      "published_practical_range_hz": [
+        110,
+        9500
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          150,
+          420
+        ],
+        "presence_attack_hz": [
+          1200,
+          3400
+        ],
+        "air_high_hz": [
+          4500,
+          9500
+        ],
+        "formants_and_resonances_note": "Brighter, lighter orchestral trombone register sitting between horn and tenor trombone."
+      },
+      "published_notes": "Published brass fundamental range; bell directivity narrows at upper harmonics.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "brass_bright_bell",
+        "model_label": "Modeled Bright Brass Bell (Trumpet / Trombone)",
+        "family_kind": "brass_bright",
+        "description": "Lip-reed brass harmonic structure with stronger mid-upper partials (h2–h9) that brighten dynamically with cue level, crisp tongued attack (~12 ms), and focused bell presence (~1.8–3.2 kHz)."
+      }
+    },
+    {
+      "index": 63,
+      "id": "winds___brass_euphonium",
+      "name": "Euphonium",
+      "category": "Instrument",
+      "family": "Winds — Brass",
+      "symbol": "brass",
+      "radiation": "directional_bell",
+      "published_range_hz": [
+        58,
+        466
+      ],
+      "published_fundamental_range_hz": [
+        58,
+        466
+      ],
+      "published_fundamental_notes": "Bb1–Bb4",
+      "published_practical_range_hz": [
+        58,
+        6000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          100,
+          320
+        ],
+        "presence_attack_hz": [
+          700,
+          1900
+        ],
+        "air_high_hz": [
+          2800,
+          6000
+        ],
+        "formants_and_resonances_note": "Wide conical bore gives dark, round low-brass lyricism with gentle upper harmonics."
+      },
+      "published_notes": "Published brass fundamental range; bell directivity narrows at upper harmonics.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "brass_warm_horn",
+        "model_label": "Modeled Warm Conical Brass (Horn / Euphonium / Tuba)",
+        "family_kind": "brass_warm",
+        "description": "Warm conical-bore brass harmonic rolloff, rounded low-mid fullness (~220–420 Hz), smoother bell brilliance (~1.1–2.0 kHz), and gentle upper rolloff above 4.5 kHz."
+      }
+    }
+  ],
+  "canonical_indices": [54,55,56,57,58,59,60,61,62,63]
+}

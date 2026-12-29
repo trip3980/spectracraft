@@ -1,0 +1,62 @@
+{
+  "ticket_seq": 451,
+  "nonce": "c1f90451a8b7c6d5",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vc-qa/src/vector_audit_metrics.rs",
+      "file_sha256": "bd44c27090bf71476f80a4c2bdd06994a3ce4355e6be4c0732c187b03215a7d2",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub(super) fn synthesize_decayed_guitar_phrase(fs: f64, f0_hz: f64, duration_s: f64) -> Vec<f64> {",
+        "pub(super) fn rms_db(sig: &[f64]) -> f64 {"
+      ],
+      "audit_note": "Audited crates/vc-qa/src/vector_audit_metrics.rs block 0 test-phrase synthesis and spectral energy helpers, finding unguarded Nyquist harmonic aliasing in synthesize_decayed_guitar_phrase and symmetric (n - 1) Hann window denominator in band_energy_db and single_freq_power.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 36,
+          "breaking_input": "synthesize_decayed_guitar_phrase(16_000.0, 440.0, 0.5) and band_energy_db(&sine_pcm, 400.0, 500.0, 48_000.0)",
+          "summary": "In synthesize_decayed_guitar_phrase lines 32-41, all 28 dispersive harmonics are summed without checking mf * disp * f_inst < 0.5 * fs (aliasing harmonics m >= 19 across Nyquist at 16 kHz / 440 Hz), while band_energy_db (line 97) and single_freq_power (line 143) use symmetric Hann denominator (n - 1) instead of periodic DFT denominator n."
+        }
+      ]
+    },
+    {
+      "file": "crates/vc-reperform/src/equal_depth_archival_splicer.rs",
+      "file_sha256": "f6b65b4f4035b86a66f7ddf8b8fd2b9291a83d392630591174ab54e7768ed85c",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn stream_full_mix_archival_spliced_master(",
+        "let max_riff_frames = ((u32::MAX - 44) / 6) as usize;",
+        "let sr = wav.sample_rate.clamp(8_000, 384_000);"
+      ],
+      "audit_note": "Audited crates/vc-reperform/src/equal_depth_archival_splicer.rs block 0 1024-point 4-band STFT crossover and RIFF WAV emitter, finding fixed 1024-point FFT resolution collapse at >= 44.1..384 kHz on SubBassDriver / 18 Hz subsonic bins and uncapped wav_bytes emission past wav_emit_frames.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 322,
+          "breaking_input": "stream_full_mix_archival_spliced_master(&wav_96khz_or_384khz_with_12hz_and_55hz_sub, true)",
+          "summary": "Fixed EQ_WIN_LEN = 1024 yields df = 46.88 Hz at 48 kHz and 375 Hz at 384 kHz, so is_sub = (k as f64) * df < 18.0 (line 322) matches only DC bin k = 0 for all sample rates >= 18.432 kHz and SubBassDriver (18-90 Hz) has zero AC bins at >= 96 kHz; additionally lines 411-423 push WAV bytes without stopping at wav_emit_frames."
+        }
+      ]
+    },
+    {
+      "file": "crates/vc-reperform/src/equal_depth_canvas.rs",
+      "file_sha256": "014242b50e20d5217daa3e042db3167a1718610ea235d7ad88ff33ce91cdd943",
+      "block_index": 2,
+      "verified_anchors": [
+        "pub fn apply_dynamic_velocity_blend(",
+        "mod equal_depth_archival_splicer;"
+      ],
+      "audit_note": "Audited crates/vc-reperform/src/equal_depth_canvas.rs block 2 peak-ceiling trim, receipt floor reporting, and dynamic velocity blend, finding untrimmed receipt floor powers after peak-ceiling attenuation, channel-0-only imposter bit detection against multichannel raw_peak, and unguarded f32 subnormal cast.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 1033,
+          "breaking_input": "rerecord_to_equal_depth_studio_canvas(&stereo_silent_left_active_right_or_trimmed_zone, EqualDepthConfig::default())",
+          "summary": "When peak-ceiling trim fires on lines 1026-1035, out_highband_floor_pow_max and fader_highband_floor_pow_max are not scaled by trim^2 (skewing receipt floor dBFS); line 531 evaluates detect_true_quantization_bits only on ac_channels[0] using multichannel raw_peak; and apply_dynamic_velocity_blend line 1100 casts f64 to f32 without subnormal flush."
+        }
+      ]
+    }
+  ]
+}

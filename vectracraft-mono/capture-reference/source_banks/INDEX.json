@@ -1,0 +1,30 @@
+{
+  "schema": "craft-rig.asset-bank-index.v1.1",
+  "source_json_rel": "vectracraft-mono/capture-reference/source-profiles-138.json",
+  "array_key": "sources",
+  "group_by_field": "symbol",
+  "total_entries": 138,
+  "max_cartridge_bytes": 24576,
+  "canonical_entries_sha256": "59714e70b8d01fa038bb1a0c5066c799344e209875eb4c191f413f598b4e220d",
+  "shards": [
+    {"file": "bank_000_amp.json", "group": "amp", "entries": 10, "bytes": 24194, "sha256": "8d4d7fca105b1c533a93746ecd8ae7ac90cb2789f68b446abcd6ec3ce021a8df"},
+    {"file": "bank_001_amp.json", "group": "amp", "entries": 2, "bytes": 4880, "sha256": "d1f504a00113a3409d88054799f6363c315ff558164357cf5399d7f9821212af"},
+    {"file": "bank_002_bowed.json", "group": "bowed", "entries": 10, "bytes": 24441, "sha256": "7e342adcf034585de0faa3a9d4426f97fe66ffb5608409f97a1a1160fee69678"},
+    {"file": "bank_003_bowed.json", "group": "bowed", "entries": 1, "bytes": 2500, "sha256": "8c5a01ff0854eced0414f576a2ef6a2897643b6b41152638872bd0a583499e75"},
+    {"file": "bank_004_brass.json", "group": "brass", "entries": 10, "bytes": 23603, "sha256": "561631be72f0d299036d44d9fdb339f57c1653ef3626c6f113e199c1bc3040d0"},
+    {"file": "bank_005_brass.json", "group": "brass", "entries": 4, "bytes": 9441, "sha256": "632555ca048dc10a11f50f203a50434a3d94d46719d2c42fc54d771de1361787"},
+    {"file": "bank_006_ensemble.json", "group": "ensemble", "entries": 7, "bytes": 16326, "sha256": "afbbf8fcddc19ea326251492dfcc481356ef84e1db120f3c301e26019a2ad366"},
+    {"file": "bank_007_guitar.json", "group": "guitar", "entries": 10, "bytes": 24143, "sha256": "fa79c9b22a4e46d1b19ade24142296f716e85f6a2f5bcf2f86b95b459d720ecb"},
+    {"file": "bank_008_guitar.json", "group": "guitar", "entries": 10, "bytes": 23932, "sha256": "9c0357ac5b39532ab982ff16f496d47cafa611e16909a9097484b2330d92be0a"},
+    {"file": "bank_009_keyboard.json", "group": "keyboard", "entries": 10, "bytes": 24111, "sha256": "5bcab147ad0cea5ddd8c44b292ab7c76b96e170fd56dc63b096969ef2ef42531"},
+    {"file": "bank_010_keyboard.json", "group": "keyboard", "entries": 3, "bytes": 7219, "sha256": "113527574ca1a8eeb787f6de0b092e35126edbf7dda24ca7591d0a865191c852"},
+    {"file": "bank_011_percussion.json", "group": "percussion", "entries": 11, "bytes": 24093, "sha256": "36785a92008c01155fd58e65606a1528ff6e552b305faea9149924802ca7c181"},
+    {"file": "bank_012_percussion.json", "group": "percussion", "entries": 11, "bytes": 23951, "sha256": "d30125b774c1d63b0f5b5bd4cd853ce4d926448a2364cddc10d20ac8a22ad5f2"},
+    {"file": "bank_013_percussion.json", "group": "percussion", "entries": 2, "bytes": 4439, "sha256": "42c1dac5c10cbcc990539fb777e58de4bd366b533510d6c8b3c1bc1c38a1c801"},
+    {"file": "bank_014_unknown.json", "group": "unknown", "entries": 1, "bytes": 2003, "sha256": "4383aa3d03fcd9f3ffd89b68c574cf76717e9b1cf60a84be7d7ea315c28c8913"},
+    {"file": "bank_015_voice.json", "group": "voice", "entries": 10, "bytes": 23334, "sha256": "162c2b44231682f3d22199dda6429d227f89f942ace19dd4ef3b163df263aa26"},
+    {"file": "bank_016_voice.json", "group": "voice", "entries": 6, "bytes": 14063, "sha256": "a757406e433af81a0af47ec74d4d86862d621778c17b61de0175b90f9057d842"},
+    {"file": "bank_017_wind.json", "group": "wind", "entries": 10, "bytes": 23885, "sha256": "f969036d5f3538f51b221fea5ed65f877520ece7d1178091e7ddf9e7677980ba"},
+    {"file": "bank_018_wind.json", "group": "wind", "entries": 10, "bytes": 23738, "sha256": "f792d2b2959c7988a63e135bbd06ac6e56778a2583e9d83868c002194530db3c"}
+  ]
+}

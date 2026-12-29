@@ -3,9 +3,10 @@
 //! CLI Subcommand Handlers for `CraftRig v1.0.0` Structural Shoring, X-Ray Blueprints, Four-Station
 //! Assignment Preview, and Single-Crate `--lib` Phone-Booth Verification.
 
+use crate::autopilot_gearbox::AutopilotModelLadder;
 use crate::autopilot_runner::{
-    collect_repo_rs_sources_lines_and_digests, run_single_crate_phone_booth_gate,
-    select_work_unit_for_station,
+    AutopilotShiftOptions, collect_repo_rs_sources_lines_and_digests,
+    run_single_crate_phone_booth_gate, select_work_unit_for_station,
 };
 use crate::code_token_lock::{StationRole, station_for_model_id};
 use crate::config_and_json::CraftRigRepoConfig;
@@ -14,6 +15,7 @@ use crate::structural_shoring::{
     write_shored_rooms_and_xray_blueprints,
 };
 use std::collections::BTreeSet;
+use std::env;
 use std::path::Path;
 use std::process::ExitCode;
 
@@ -131,4 +133,143 @@ pub fn try_dispatch_v10_station_subcommand(
         }
         _ => None,
     }
+}
+
+pub fn parse_autopilot_cli_options(args: &[String]) -> AutopilotShiftOptions {
+    let mut opts = AutopilotShiftOptions::default();
+    if let Ok(env_ladder) = env::var("CRAFT_RIG_MODEL_LADDER")
+        && !env_ladder.trim().is_empty()
+    {
+        opts.model_ladder_override = env_ladder;
+    }
+    if let Ok(env_usd) = env::var("CRAFT_RIG_DAILY_BUDGET_USD")
+        && let Ok(parsed) = env_usd.trim().parse::<f64>()
+    {
+        opts.daily_cap_usd_micros = ((parsed.clamp(0.25, 25.0)) * 1_000_000.0) as u64;
+    }
+    let mut i = 0_usize;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--dry-run" => opts.dry_run = true,
+            "--max-mins" if i + 1 < args.len() => {
+                if let Ok(m) = args[i + 1].parse::<u64>() {
+                    opts.max_shift_minutes = m.clamp(5, 90);
+                }
+                i += 1;
+            }
+            "--daily-budget-usd" if i + 1 < args.len() => {
+                if let Ok(usd) = args[i + 1].parse::<f64>() {
+                    opts.daily_cap_usd_micros = ((usd.clamp(0.25, 25.0)) * 1_000_000.0) as u64;
+                }
+                i += 1;
+            }
+            "--max-slices" if i + 1 < args.len() => {
+                if let Ok(s) = args[i + 1].parse::<usize>() {
+                    opts.max_slices = s.clamp(1, 16);
+                }
+                i += 1;
+            }
+            "--models" if i + 1 < args.len() => {
+                opts.model_ladder_override = args[i + 1].clone();
+                i += 1;
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    opts
+}
+
+pub(crate) fn ordered_station_models(
+    ladder: &AutopilotModelLadder,
+    cooled_down: &BTreeSet<String>,
+) -> Vec<String> {
+    let mut ordered = Vec::new();
+    // Station 4 (`Carbon`) leads architectural & monolith slices; Station 3 (`Neon`) builds
+    // outside-the-wall `tests/` suites; Station 2 (`Helium`) handles code-hash-locked docs;
+    // Station 1 (`Hydrogen`) refreshes zero-compile X-ray blueprints.
+    for candidate in [
+        &ladder.frontier_heavy,
+        &ladder.standard_cruise,
+        &ladder.overdrive_economy,
+    ] {
+        if !candidate.is_empty() && !cooled_down.contains(candidate) && !ordered.contains(candidate)
+        {
+            ordered.push(candidate.clone());
+        }
+    }
+    for extra in &ladder.discovered_catalog {
+        if !extra.is_empty() && !cooled_down.contains(extra) && !ordered.contains(extra) {
+            ordered.push(extra.clone());
+        }
+    }
+    ordered
+}
+
+pub fn try_dispatch_early_maintenance_cmd(
+    cmd: &str,
+    args: &[String],
+    repo_root: &Path,
+    gate_scratch_target: &Path,
+) -> Option<ExitCode> {
+    if cmd == "prune-caches" {
+        let purge_git = args.iter().any(|a| a == "--purge-git-db");
+        let fix_locks = args.iter().any(|a| a == "--fix-lockfiles");
+        let rep = crate::container_diet::prune_disposable_caches(
+            repo_root,
+            gate_scratch_target,
+            purge_git,
+            fix_locks,
+        );
+        let mem = crate::container_diet::read_linux_memory_and_cgroup_headroom();
+        println!(
+            "CRAFT-RIG v0.9 CACHE DIET COMPLETE: gate_target={} | registry_cache={} | git_db={} | orphan_pkg_lock={} | tmp_sysroot={} | stale_pkgconfig_shim={} | MemAvail={:.0}/{:.0} MiB (Shmem={:.0} MiB)",
+            rep.removed_gate_target,
+            rep.removed_registry_cache,
+            rep.removed_git_db,
+            rep.removed_orphan_package_lock,
+            rep.removed_tmp_sysroot,
+            rep.removed_stale_pkgconfig_shim,
+            mem.effective_avail_mib,
+            mem.total_mib,
+            mem.shmem_mib
+        );
+        return Some(ExitCode::SUCCESS);
+    }
+    if cmd == "migrate-brand" {
+        let plan_rel = args
+            .windows(2)
+            .find(|w| w[0] == "--plan")
+            .map(|w| w[1].as_str())
+            .unwrap_or("craft-rig/BRAND_MIGRATION.json");
+        let plan_path = repo_root.join(plan_rel);
+        let raw_plan = match std::fs::read_to_string(&plan_path) {
+            Ok(s) => s,
+            Err(e) => {
+                eprintln!("migrate-brand failed reading {}: {e}", plan_path.display());
+                return Some(ExitCode::from(1));
+            }
+        };
+        let plan = match crate::brand_migrator::BrandMigrationPlan::from_json_str(&raw_plan) {
+            Ok(p) => p,
+            Err(e) => {
+                eprintln!("migrate-brand JSON parse error: {e}");
+                return Some(ExitCode::from(1));
+            }
+        };
+        return match crate::brand_migrator::execute_brand_migration(repo_root, &plan_path, &plan) {
+            Ok(rec) => {
+                println!(
+                    "CRAFT-RIG v0.9 BRAND MIGRATION GREEN: moved={} | rewritten={} | residual={}",
+                    rec.moved_paths, rec.rewritten_files, rec.residual_legacy_hits
+                );
+                Some(ExitCode::SUCCESS)
+            }
+            Err(err) => {
+                eprintln!("CRAFT-RIG MIGRATE-BRAND FAILED: {err}");
+                Some(ExitCode::from(1))
+            }
+        };
+    }
+    None
 }

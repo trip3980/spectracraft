@@ -1,0 +1,61 @@
+{
+  "group": "bowed",
+  "sources": [
+    {
+      "index": 33,
+      "id": "strings___bowed_hurdy_gurdy",
+      "name": "Hurdy-Gurdy",
+      "category": "Instrument",
+      "family": "Strings — Bowed",
+      "symbol": "bowed",
+      "radiation": "omni",
+      "published_range_hz": [
+        131,
+        1047
+      ],
+      "published_fundamental_range_hz": [
+        131,
+        1047
+      ],
+      "published_fundamental_notes": "C3–C6",
+      "published_practical_range_hz": [
+        131,
+        9000
+      ],
+      "spectral_regions": {
+        "body_warmth_hz": [
+          150,
+          400
+        ],
+        "presence_attack_hz": [
+          1200,
+          3600
+        ],
+        "air_high_hz": [
+          4500,
+          9000
+        ],
+        "formants_and_resonances_note": "Continuous rosined-wheel excitation creates rich sawtooth-like drone harmonics and buzzing trompette bridge transients."
+      },
+      "published_notes": "Published bowed-string fundamental range; bow noise & body resonances span higher frequencies.",
+      "source_references": [
+        "Yona Marie Music Instrument Frequency Chart (yonamariemusic.com/instrument-frequency-chart)",
+        "Orchestral acoustics & range tables (Adler, The Study of Orchestration; Meyer, Acoustics and the Performance of Music; Rossing, The Science of Sound)",
+        "RWC Musical Instrument Sound Database (Goto et al.)",
+        "Single Note Database (audiolabs/SNDB)"
+      ],
+      "uncertainties": [
+        "Published frequency ranges and broad spectral regions are general reference guidelines; actual playing range, extended techniques, alternate tunings, and harmonic extension vary per performer and recording.",
+        "Exact narrow wood/cavity/bore/vocal-tract resonance peak frequencies vary significantly by individual physical instrument and are intentionally not invented here.",
+        "Published ranges are informational only and never clamp, discard, or transpose extracted performance cues."
+      ],
+      "regen_model": {
+        "model_id": "bowed_cello_low",
+        "model_label": "Modeled Bowed Low-String (Cello / Viola / Bass)",
+        "family_kind": "bowed_low",
+        "description": "Sustained bowed-string harmonic envelope with slower bow-bite attack ramp (~26 ms), rich lower-order harmonics, broad warm body resonance (~170 Hz), mellow box dip (~650 Hz), bow-bridge presence (~2.1 kHz), and subtle cue-modulated rosin-bow air."
+      }
+    }
+  ],
+  "canonical_indices": [33]
+}

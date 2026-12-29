@@ -264,6 +264,7 @@ pub enum DeadCodeClass {
     D1PhantomPublicOrphan,
     D2TestOnlyZombie,
     D3DeadShimMask,
+    D4ExhaustedIntakeCartridge,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

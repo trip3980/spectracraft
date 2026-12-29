@@ -1,0 +1,43 @@
+{
+  "ticket_seq": 435,
+  "nonce": "c1f90435a7b6c5d4",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vc-codec/src/sampler_bridge.rs",
+      "file_sha256": "5e243caa0bb0f1cf8ea438568e17aa5a3cb70b09ca8c1c149f95ed9fb9e9a849",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn read_pkzip_store(zip: &[u8]) -> Result<Vec<(String, Vec<u8>)>, &'static str> {",
+        "while pos + 4 <= zip.len() {"
+      ],
+      "audit_note": "Audited crates/vc-codec/src/sampler_bridge.rs block 0 PKZIP STORE reader and identified missing End-Of-Central-Directory validation on truncated or trailing-byte archives.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 128,
+          "breaking_input": "read_pkzip_store(&[0x50, 0x4B, 0x03]) // returns Ok(vec![]) on truncated 3-byte archive",
+          "summary": "In read_pkzip_store, the reader loop exits whenever pos + 4 > zip.len() or sig == 0x0201_4B50 without requiring a valid 22-byte End-Of-Central-Directory (0x0605_4B50) trailer, so empty or truncated <= 3-byte inputs and truncated central directories silently return Ok(files) instead of Err."
+        }
+      ]
+    },
+    {
+      "file": "crates/vc-codec/src/sampler_bridge.rs",
+      "file_sha256": "5e243caa0bb0f1cf8ea438568e17aa5a3cb70b09ca8c1c149f95ed9fb9e9a849",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn preflight_and_heal_dspreset_paths(",
+        "let orig_slice = healed_xml[val_start..val_end].to_owned();"
+      ],
+      "audit_note": "Audited crates/vc-codec/src/sampler_bridge.rs block 1 DecentSampler preflight path healer and identified missing XML entity unescaping and re-escaping on path attributes.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 707,
+          "breaking_input": "preflight_and_heal_dspreset_paths(\"<sample path=\\\"Samples/R&amp;B_Kick.wav\\\"/>\", &[String::from(\"Samples/R&B_Kick.wav\")])",
+          "summary": "In preflight_and_heal_dspreset_paths, XML attribute slices such as path=\"Samples/R&amp;B_Kick.wav\" (including XML emitted by emit_decent_sampler_5layer_groups_xml) are compared against archive_paths without unescaping XML entities (&amp;, &apos;, &quot;) and replaced without escape_xml_attr, rejecting valid sample paths containing ampersands or apostrophes with MissingReferencedAsset."
+        }
+      ]
+    }
+  ]
+}

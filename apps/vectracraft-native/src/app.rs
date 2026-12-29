@@ -20,6 +20,12 @@ pub use crate::audio_canvas::{
 pub use crate::bridge::{BridgeShutdownHandle, GpuiJobBridge, TileViewportRequest, UtilityOutcome};
 pub use crate::help_about::{HelpAboutTab, render_help_about_modal};
 pub use crate::inspector::{artcraft_slider_row, render_inspector};
+pub use crate::shell_help_cards_catalog::{
+    HAMBURGER_QUICK_SETTINGS_SPECS, help_cards_for_tab_index,
+};
+pub use crate::shell_menu_and_help_catalog::{
+    ShellCommandId, macos_leading_traffic_light_inset_px, menu_entries_for_index,
+};
 use crate::theme;
 pub use crate::theme::{StudioPalette, StudioThemeMode};
 pub use crate::transport::{LiveStemStreamBundle, TransportController};

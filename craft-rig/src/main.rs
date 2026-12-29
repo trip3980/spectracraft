@@ -26,10 +26,12 @@ use cli_gates_and_migration::{
     execute_finalize_egui_migration, execute_fmt_workspace, execute_full_compile_and_ci_gates,
     gate_scratch_target_dir, verify_and_record_crate_hardened,
 };
-use craft_rig::brand_migrator::{
-    BrandMigrationPlan, execute_brand_migration, reseal_workspace_hash_chains,
+use craft_rig::brand_migrator::reseal_workspace_hash_chains;
+use craft_rig::cli_v10_stations::{
+    try_dispatch_early_maintenance_cmd, try_dispatch_v10_station_subcommand,
 };
-use craft_rig::cli_v10_stations::try_dispatch_v10_station_subcommand;
+use craft_rig::cli_v11_cartridges::try_dispatch_v11_cartridge_subcommand;
+use craft_rig::cli_v12_intake_and_qol::try_dispatch_v12_intake_and_qol_subcommand;
 use craft_rig::config_and_json::{
     CraftRigRepoConfig, LiveBatonSnapshot, SEAL_TIER_FULL_NATIVE, VerificationGateReceipt,
     check_release_seal_freshness_with_policy, compute_per_crate_merkle_digests,
@@ -37,8 +39,7 @@ use craft_rig::config_and_json::{
     load_crate_hardening_ledger, load_verification_gate_receipt, set_baton_clean_baseline_verified,
 };
 use craft_rig::container_diet::{
-    detect_orphan_zero_dep_package_lock, prune_disposable_caches,
-    read_linux_memory_and_cgroup_headroom,
+    detect_orphan_zero_dep_package_lock, read_linux_memory_and_cgroup_headroom,
 };
 use craft_rig::cruncher_and_scheduler::{
     GreenWitnessInputs, PriorityStageInputs, RigStageSummary, SINGLE_STAGE_SANDBOX_TARGET_SECS,
@@ -148,61 +149,10 @@ fn main() -> ExitCode {
         || env::var("CRAFTRIG_REQUIRE_FULL_NATIVE").ok().as_deref() == Some("1");
     let repo_root = env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
 
-    if cmd == "prune-caches" {
-        let purge_git = args.iter().any(|a| a == "--purge-git-db");
-        let fix_locks = args.iter().any(|a| a == "--fix-lockfiles");
-        let rep =
-            prune_disposable_caches(&repo_root, &gate_scratch_target_dir(), purge_git, fix_locks);
-        let mem = read_linux_memory_and_cgroup_headroom();
-        println!(
-            "CRAFT-RIG v0.9 CACHE DIET COMPLETE: gate_target={} | registry_cache={} | git_db={} | orphan_pkg_lock={} | tmp_sysroot={} | stale_pkgconfig_shim={} | MemAvail={:.0}/{:.0} MiB (Shmem={:.0} MiB)",
-            rep.removed_gate_target,
-            rep.removed_registry_cache,
-            rep.removed_git_db,
-            rep.removed_orphan_package_lock,
-            rep.removed_tmp_sysroot,
-            rep.removed_stale_pkgconfig_shim,
-            mem.effective_avail_mib,
-            mem.total_mib,
-            mem.shmem_mib
-        );
-        return ExitCode::SUCCESS;
-    }
-
-    if cmd == "migrate-brand" {
-        let plan_rel = args
-            .windows(2)
-            .find(|w| w[0] == "--plan")
-            .map(|w| w[1].as_str())
-            .unwrap_or("craft-rig/BRAND_MIGRATION.json");
-        let plan_path = repo_root.join(plan_rel);
-        let raw_plan = match fs::read_to_string(&plan_path) {
-            Ok(s) => s,
-            Err(e) => {
-                eprintln!("migrate-brand failed reading {}: {e}", plan_path.display());
-                return ExitCode::from(1);
-            }
-        };
-        let plan = match BrandMigrationPlan::from_json_str(&raw_plan) {
-            Ok(p) => p,
-            Err(e) => {
-                eprintln!("migrate-brand JSON parse error: {e}");
-                return ExitCode::from(1);
-            }
-        };
-        match execute_brand_migration(&repo_root, &plan_path, &plan) {
-            Ok(rec) => {
-                println!(
-                    "CRAFT-RIG v0.9 BRAND MIGRATION GREEN: moved={} | rewritten={} | residual={}",
-                    rec.moved_paths, rec.rewritten_files, rec.residual_legacy_hits
-                );
-                return ExitCode::SUCCESS;
-            }
-            Err(err) => {
-                eprintln!("CRAFT-RIG MIGRATE-BRAND FAILED: {err}");
-                return ExitCode::from(1);
-            }
-        }
+    if let Some(code) =
+        try_dispatch_early_maintenance_cmd(cmd, &args, &repo_root, &gate_scratch_target_dir())
+    {
+        return code;
     }
 
     let cfg_path = repo_root.join("craft-rig.json");
@@ -219,6 +169,14 @@ fn main() -> ExitCode {
     };
 
     if let Some(code) = try_dispatch_v10_station_subcommand(cmd, &args[2..], &repo_root, &cfg) {
+        return code;
+    }
+    if let Some(code) = try_dispatch_v11_cartridge_subcommand(cmd, &args[2..], &repo_root, &cfg) {
+        return code;
+    }
+    if let Some(code) =
+        try_dispatch_v12_intake_and_qol_subcommand(cmd, &args[2..], &repo_root, &cfg)
+    {
         return code;
     }
 

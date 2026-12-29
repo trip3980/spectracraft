@@ -1,8 +1,8 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "updated_at": "2026-12-29T21:17:00.821Z",
-  "last_ticket_seq": 429,
+  "updated_at": "2026-12-29T22:12:44.909Z",
+  "last_ticket_seq": 454,
   "post_v4_initial_patrol_complete": true,
   "clean_baseline_green_gate_verified": true,
   "active_ticket": null,
@@ -138,9 +138,659 @@
       "summary": "Use start_frame.saturating_add(gap_frames).min(samples.len()) and cap start_frame at samples.len() in repair_gap so large finite start_s inputs never overflow. [Breaking input: repair_gap(session_id, 1e20, 1.0, None, state) saturates start_frame to usize::MAX and overflows start_frame + gap_frames]",
       "owner": "GEMINI HELIUM",
       "resolution_note": "All 11 Tier-1 Peon bounds, finite-value, and allocation guards are live on main across commits 4c96ebb and 03e556c and verified green by VectraCraft Mono Fast Verify #42 and VectraCraft CI #68 with synchronized 4557d965 Cargo.lock files and 0 STATE.json ratchet mismatches."
+    },
+    {
+      "id": "V4-T1_PEON-AUDIO_CANVAS_LANE_PAINTER-L152",
+      "status": "open",
+      "files": [
+        "apps/vectracraft-native/src/audio_canvas_lane_painter.rs"
+      ],
+      "line": 152,
+      "breaking_input": "pin_arc_geometry_in_primary_lane(6.0, 788.0, 40.0, 300.0, [0.0, 4.0], &VectorRegionPin{start_s:1.0,end_s:2.0,pass_step:2,..})",
+      "summary": "paint_audio_canvas destructures (x0, x3, base_y, arch_lift) from pin_arc_geometry_in_primary_lane as (px0, px1, py_top, py_bot) and passes pos2(px0, base_y)..pos2(px1, arch_lift) into Rect::from_min_max, creating an inverted negative-height Rect whenever base_y exceeds arch_lift; compute py_top = (base_y - arch_lift).max(prim_y) and py_bot = base_y. [Breaking input: pin_arc_geometry_in_primary_lane(6.0, 788.0, 40.0, 300.0, [0.0, 4.0], &VectorRegionPin{start_s:1.0,end_s:2.0,pass_step:2,..})]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-VOLUME_V_INTENT_SPOKES-L651",
+      "status": "open",
+      "files": [
+        "apps/vectracraft-native/src/volume_v_intent_spokes.rs"
+      ],
+      "line": 651,
+      "breaking_input": "session.source_name = Some(\"Guitar [XLR/Hi-Z Hum Cleanse]\".into()); trigger_export_5layer_dspreset_and_sfz_to_folder()",
+      "summary": "generate_5layer_dspreset_and_sfz_preview and trigger_export_5layer_dspreset_and_sfz_to_folder derive stem directly from session.source_name without sanitizing path separators or '../' components, so labels appended by XLR/Hi-Z Hum Cleanse or 96 kHz / 1.33 ms Speaker Driver inject '/' into dir.join(format!(\"{stem}_5layer.dspreset\")) and cause atomic_write_bytes ENOENT failures or unintended path traversal. [Breaking input: session.source_name = Some(\"Guitar [XLR/Hi-Z Hum Cleanse]\".into()); trigger_export_5layer_dspreset_and_sfz_to_folder()]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-WORKSTATION_MODALS_AND_CARDS-L694",
+      "status": "open",
+      "files": [
+        "apps/vectracraft-native/src/workstation_modals_and_cards.rs"
+      ],
+      "line": 694,
+      "breaking_input": "hub.mic_page_offset = 120; hub.mic_filter_query = \"Neumann\".into(); render MicPicker",
+      "summary": "ActiveWorkstationModal::MicPicker neither resets mic_page_offset to 0 when mic_filter_query changes nor clamps Next Page against filtered_mics().len(), so filtering after paging forward skips past all matching microphones and displays an empty 0-row picker. [Breaking input: hub.mic_page_offset = 120; hub.mic_filter_query = \"Neumann\".into(); render MicPicker]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-WORKSTATION_PANELS_ACTIONS_CORE-L314",
+      "status": "open",
+      "files": [
+        "apps/vectracraft-native/src/workstation_panels_actions_core.rs"
+      ],
+      "line": 314,
+      "breaking_input": "4.0s dry take -> flatten_active_vector_layers() -> unflatten_active_vector_layers() -> flatten_active_vector_layers()",
+      "summary": "When hub.flatten_layers.len() >= 2 (such as immediately after unflatten_active_vector_layers on a multi-second take), flatten_active_vector_layers hardcodes dur_ticks = MASTER_TICKS_PER_SEC (1.0 s) instead of deriving the maximum end_tick across source_layers or active dry duration, truncating multi-second compound vector layers to 1 second. [Breaking input: 4.0s dry take -> flatten_active_vector_layers() -> unflatten_active_vector_layers() -> flatten_active_vector_layers()]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-WORKSTATION_PANELS_ACTIONS_MOUNT-L477",
+      "status": "open",
+      "files": [
+        "apps/vectracraft-native/src/workstation_panels_actions_mount.rs"
+      ],
+      "line": 477,
+      "breaking_input": "4.0s take -> flatten_active_vector_layers() -> trigger_dual_codec_export_dialog() with source_name=\"Guitar [XLR/Hi-Z]\"",
+      "summary": "export_dual_codec_to_path hardcodes dur_ticks = MASTER_TICKS_PER_SEC (1.0 s) whenever hub.flatten_layers is non-empty, truncating VectorCodecSceneV1 duration_ticks on multi-second flattened takes, while trigger_dual_codec_export_dialog joins unsanitized session.source_name containing '/' onto dir. [Breaking input: 4.0s take -> flatten_active_vector_layers() -> trigger_dual_codec_export_dialog() with source_name=\"Guitar [XLR/Hi-Z]\"]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-CONTAINERS-L982",
+      "status": "open",
+      "files": [
+        "crates/vc-codec/src/containers.rs"
+      ],
+      "line": 982,
+      "breaking_input": "let (mut flac, true) = embed_vcs1_in_flac_reusing_padding(&padded_256b_flac, b\"VCS1_TEST\"); flac[52] ^= 0xFF; decode_flac_chained_vcs1_blocks(&flac)",
+      "summary": "When embed_vcs1_in_flac_reusing_padding partitions an existing FLAC PADDING block in place, the partitioner omits the 12-byte APPLICATION(\"vcrc\") IEEE CRC-32 seal emitted by embed_vcs1_in_flac_sharded, so decode_flac_chained_vcs1_blocks and probe_any_dual_codec_container accept corrupted VCS1 payload bytes without CRC-32 rejection. [Breaking input: let (mut flac, true) = embed_vcs1_in_flac_reusing_padding(&padded_256b_flac, b\"VCS1_TEST\"); flac[52] ^= 0xFF; decode_flac_chained_vcs1_blocks(&flac)]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-SAMPLER_BRIDGE-L128",
+      "status": "open",
+      "files": [
+        "crates/vc-codec/src/sampler_bridge.rs"
+      ],
+      "line": 128,
+      "breaking_input": "read_pkzip_store(&[0x50, 0x4B, 0x03]) // returns Ok(vec![]) on truncated 3-byte archive",
+      "summary": "In read_pkzip_store, the reader loop exits whenever pos + 4 > zip.len() or sig == 0x0201_4B50 without requiring a valid 22-byte End-Of-Central-Directory (0x0605_4B50) trailer, so empty or truncated <= 3-byte inputs and truncated central directories silently return Ok(files) instead of Err. [Breaking input: read_pkzip_store(&[0x50, 0x4B, 0x03]) // returns Ok(vec![]) on truncated 3-byte archive]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-SAMPLER_BRIDGE-L707",
+      "status": "open",
+      "files": [
+        "crates/vc-codec/src/sampler_bridge.rs"
+      ],
+      "line": 707,
+      "breaking_input": "preflight_and_heal_dspreset_paths(\"<sample path=\\\"Samples/R&amp;B_Kick.wav\\\"/>\", &[String::from(\"Samples/R&B_Kick.wav\")])",
+      "summary": "In preflight_and_heal_dspreset_paths, XML attribute slices such as path=\"Samples/R&amp;B_Kick.wav\" (including XML emitted by emit_decent_sampler_5layer_groups_xml) are compared against archive_paths without unescaping XML entities (&amp;, &apos;, &quot;) and replaced without escape_xml_attr, rejecting valid sample paths containing ampersands or apostrophes with MissingReferencedAsset. [Breaking input: preflight_and_heal_dspreset_paths(\"<sample path=\\\"Samples/R&amp;B_Kick.wav\\\"/>\", &[String::from(\"Samples/R&B_Kick.wav\")])]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-SAMPLER_BRIDGE_DSPRESET-L215",
+      "status": "open",
+      "files": [
+        "crates/vc-codec/src/sampler_bridge_dspreset.rs"
+      ],
+      "line": 215,
+      "breaking_input": "import_and_validate_dspreset(\"<DecentSampler><groups><group><sample\\n path=\\\"../../escape.wav\\\" rootNote=\\\"60\\\"/></group></groups></DecentSampler>\", &vocab)",
+      "summary": "In import_and_validate_dspreset, bcur.find(\"<binding \") and scur.find(\"<sample \") require a literal ASCII space and silently skip valid multi-line or tab-indented XML tags (<sample\\n path=.../>), while sample_path bypasses sanitize_relative_sampler_path parent-directory traversal neutralization. [Breaking input: import_and_validate_dspreset(\"<DecentSampler><groups><group><sample\\n path=\\\"../../escape.wav\\\" rootNote=\\\"60\\\"/></group></groups></DecentSampler>\", &vocab)]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-STREAM_DECODER-L385",
+      "status": "open",
+      "files": [
+        "crates/vc-codec/src/stream_decoder.rs"
+      ],
+      "line": 385,
+      "breaking_input": "ResonatorStroke { start_tick: 31 * (MASTER_TICKS_PER_SEC / 48_000), end_tick: 40 * (MASTER_TICKS_PER_SEC / 48_000), amp_lin: SteffenSpline::constant(0.5), .. }",
+      "summary": "In VcStreamDecoder::decode_stereo_interleaved_f32, the resonator inner loop excites st.step(w) across all 32 block frames without checking sample_tick in [res.start_tick, res.end_tick] (leaking pre-onset noise up to 31 frames early), and lines 435-436 emit out_l/out_r without flushing |x| < 1.0e-15 subnormals to 0.0. [Breaking input: ResonatorStroke { start_tick: 31 * (MASTER_TICKS_PER_SEC / 48_000), end_tick: 40 * (MASTER_TICKS_PER_SEC / 48_000), amp_lin: SteffenSpline::constant(0.5), .. }]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-WAVE_IMAGE_PKZIP_MOUNT-L169",
+      "status": "open",
+      "files": [
+        "crates/vc-codec/src/wave_image_pkzip_mount.rs"
+      ],
+      "line": 169,
+      "breaking_input": "build_mixed_pkzip_dslibrary(&[(\"Samples/Piano_pp_A5.wav\", &wav_bytes, false)]) -> mount_pkzip_dslibrary_zero_handle",
+      "summary": "In mount_pkzip_dslibrary_zero_handle, infer_midi_key_and_velocity(&entry_name) receives the full archive entry path still ending in '.wav', so stem.rsplit(['.', '_', '/']).next() always yields \"wav\" and collapses midi_root to 60 on every .dslibrary zone (such as \"Samples/Piano_pp_A5.wav\"); method-0 STORE entries also omit comp_sz == uncomp_sz validation. [Breaking input: build_mixed_pkzip_dslibrary(&[(\"Samples/Piano_pp_A5.wav\", &wav_bytes, false)]) -> mount_pkzip_dslibrary_zero_handle]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-ACOUSTICS_OFFAXIS_AND_FDN-L21",
+      "status": "open",
+      "files": [
+        "crates/vc-instruments/src/acoustics_offaxis_and_fdn.rs"
+      ],
+      "line": 21,
+      "breaking_input": "offaxis_6band_pressure(&PublishedOffaxisTable { freqs_hz: vec![4000.0, 1000.0, 125.0], atten_90deg_db: vec![-12.0, -6.0, -1.0], atten_180deg_db: vec![-24.0, -18.0, -6.0] }, 0.0, Pattern::Cardioid)",
+      "summary": "In interp_table_db and offaxis_6band_pressure, PublishedOffaxisTable.freqs_hz is neither checked for monotonic order nor sorted by frequency before endpoint clamping, so descending or unsorted tables (starting at 4000.0 Hz) satisfy target_hz <= freqs[0] across all 6 octave bands and apply 4 kHz attenuation down to 125 Hz. [Breaking input: offaxis_6band_pressure(&PublishedOffaxisTable { freqs_hz: vec![4000.0, 1000.0, 125.0], atten_90deg_db: vec![-12.0, -6.0, -1.0], atten_180deg_db: vec![-24.0, -18.0, -6.0] }, 0.0, Pattern::Cardioid)]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-ACOUSTICS_PREAMP_AND_LOUDNESS-L155",
+      "status": "open",
+      "files": [
+        "crates/vc-instruments/src/acoustics_preamp_and_loudness.rs"
+      ],
+      "line": 155,
+      "breaking_input": "measure_true_peak_4x_linear(&[0.7071_f32, 0.7071, -0.7071, -0.7071]) and &[0.0, 0.0, 0.0, 0.7071, 0.7071, -0.7071, f32::NAN, 0.0]",
+      "summary": "In measure_true_peak_4x_linear, 8-tap polyphase inter-sample interpolation runs only when i >= 3 && i + 4 < n without zero-padded boundary taps or neighbor is_finite() sanitization, missing +3.0 dBTP inter-sample overshoots on buffers shorter than 8 samples, frame-edge transients (indices 0..3 and n-4..n), or any 8-tap window adjacent to a single NaN sample. [Breaking input: measure_true_peak_4x_linear(&[0.7071_f32, 0.7071, -0.7071, -0.7071]) and &[0.0, 0.0, 0.0, 0.7071, 0.7071, -0.7071, f32::NAN, 0.0]]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-HDR_SOLID_PIPELINE-L568",
+      "status": "open",
+      "files": [
+        "crates/vc-instruments/src/book_priors/hdr_solid_pipeline.rs"
+      ],
+      "line": 568,
+      "breaking_input": "VisualBloomEnvelopePyramid::evaluate_column_envelope(0, &RealtimeSliderParams { pro_solo_stem: SoloVectorStem::WoodenBody, ..Default::default() })",
+      "summary": "In VisualBloomEnvelopePyramid::evaluate_column_envelope, pro_solo_stem only branches on SoloVectorStem::RemovedAir and ignores PluckDetail, DryStrings, WoodenBody, and StageDepth (unlike mix_realtime_slice_into), rendering the full composite waveform envelope while audio plays only the soloed vector stem. [Breaking input: VisualBloomEnvelopePyramid::evaluate_column_envelope(0, &RealtimeSliderParams { pro_solo_stem: SoloVectorStem::WoodenBody, ..Default::default() })]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-PIPELINE_IMPL-L434",
+      "status": "open",
+      "files": [
+        "crates/vc-instruments/src/book_priors/hdr_solid_pipeline/pipeline_impl.rs"
+      ],
+      "line": 434,
+      "breaking_input": "AcousticHdrSolidPipeline::solidify_and_grade_mono(&[1.0e-40_f32; 64], 48_000, prior, &[], &HdrSolidGradingControls::default())",
+      "summary": "In AcousticHdrSolidPipeline::solidify_and_grade_mono, out_f32 (line 434) and trash_f32 (lines 111 and 440) cast f64 samples directly via as f32 without calling flush_subnormal_f32 (unlike prepare_realtime_vector_stems_mono), leaking raw f32 subnormal values (1.0e-40_f32) into rendered and trash-bin buffers. [Breaking input: AcousticHdrSolidPipeline::solidify_and_grade_mono(&[1.0e-40_f32; 64], 48_000, prior, &[], &HdrSolidGradingControls::default())]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-MOD-L577",
+      "status": "open",
+      "files": [
+        "crates/vc-instruments/src/book_priors/mod.rs"
+      ],
+      "line": 577,
+      "breaking_input": "synthesize_swatch_for_book_prior(lookup_book_prior(\"vox_continental_transistor_combo\").unwrap(), 48_000)",
+      "summary": "In synthesize_swatch_for_book_prior, book.decay_fast_slow_db_per_s.1 is stored as a positive magnitude (> 0.0 across all 204 CATALOG_204 entries), yet raw_decay.clamp(-45.0, -2.0) clamps without negating positive values (-raw_decay.abs()), collapsing every synthesized instrument swatch decay rate to -2.0 dB/s. [Breaking input: synthesize_swatch_for_book_prior(lookup_book_prior(\"vox_continental_transistor_combo\").unwrap(), 48_000)]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-SOLVERS-L542",
+      "status": "open",
+      "files": [
+        "crates/vc-instruments/src/book_priors/solvers.rs"
+      ],
+      "line": 542,
+      "breaking_input": "lookup_piano_note_for_model(108, PianoModelPreset::SteinwayModelB211Uiowa) and render_piano_dry_strings(..., hold_duration_s=0.0)",
+      "summary": "In lookup_piano_note_for_model, best.f0_hz shifts the nearest anchor (MIDI 60..69) purely by 12-TET 2^(semitone_shift/12) while setting best.railsback_cents to model_railsback_cents(midi_note), leaving extreme keys (A0=21 or C8=108) off by up to 26 cents relative to best.railsback_cents; render_piano_dry_strings line 678 also accumulates post-release exponential decay without flushing |x| < 1.0e-15 subnormals. [Breaking input: lookup_piano_note_for_model(108, PianoModelPreset::SteinwayModelB211Uiowa) and render_piano_dry_strings(..., hold_duration_s=0.0)]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-STUDIO_PIPELINE-L459",
+      "status": "open",
+      "files": [
+        "crates/vc-instruments/src/book_priors/studio_pipeline.rs"
+      ],
+      "line": 459,
+      "breaking_input": "render_way_out_three_stage_studio(&[1.0_f32; 256], 48_000, &ThreeStageSessionConfig { way_out_enabled: true, ..Default::default() })",
+      "summary": "In render_way_out_three_stage_studio, fdn.recommended_tail_seconds(-60.0, 2.0) passes negative -60.0 into LateRoomFdn::unbounded_tail_seconds(threshold_db), which expects positive attenuation magnitude and clamps threshold_db to 24.0..=120.0, truncating every Way-OUT room tail at -24 dBFS (0.4 * RT60) instead of -60 dBFS; lines 361-366 also read cfg.studio_rig.active_mic() prior to clamped_rig.clamp_all(). [Breaking input: render_way_out_three_stage_studio(&[1.0_f32; 256], 48_000, &ThreeStageSessionConfig { way_out_enabled: true, ..Default::default() })]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-CODEC_AND_LIBRARY_AUTODISCOVERY-L256",
+      "status": "open",
+      "files": [
+        "crates/vc-instruments/src/codec_and_library_autodiscovery.rs"
+      ],
+      "line": 256,
+      "breaking_input": "decode_any_supported_audio_bytes(&ieee_f32_wav_with_1_414_peak, Some(\"wav\"), None)",
+      "summary": "In codec_and_library_autodiscovery::flush_subnormal_f32, valid finite samples are returned via sample.clamp(-1.0, 1.0), hard-clipping legitimate > 0 dBFS 32-bit IEEE float WAV/AIFF/stem headroom peaks (such as +3 dBFS = 1.414) during decode_any_supported_audio_bytes. [Breaking input: decode_any_supported_audio_bytes(&ieee_f32_wav_with_1_414_peak, Some(\"wav\"), None)]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-LIBRARY_AUTODISCOVERY_SPOKES-L430",
+      "status": "open",
+      "files": [
+        "crates/vc-instruments/src/library_autodiscovery_spokes.rs"
+      ],
+      "line": 430,
+      "breaking_input": "approve_all_pending_libraries(&mut ledger_with_pending_dsproduct) followed by ingest_opted_in_libraries_into_catalog(&mut ledger)",
+      "summary": "In approve_all_pending_libraries, pending ledger records are promoted to ApprovedAndIngested without excluding DiscoveredLibraryKind::EncryptedDecentSamplerProduct (unlike set_library_opt_in_decision line 413), and ingest_opted_in_libraries_into_catalog line 682 aborts the entire multi-library ingestion loop on the first single-record error instead of isolating failed records. [Breaking input: approve_all_pending_libraries(&mut ledger_with_pending_dsproduct) followed by ingest_opted_in_libraries_into_catalog(&mut ledger)]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-NON_DESTRUCTIVE_BATCH_MIRROR-L869",
+      "status": "open",
+      "files": [
+        "crates/vc-instruments/src/non_destructive_batch_mirror.rs"
+      ],
+      "line": 869,
+      "breaking_input": "lookup_vector_in_consolidated_vcpack_vault(vault, Some(\"TrackB.wav\"), Some(crc_of_track_a)) and 1.0e-40 healed carrier samples",
+      "summary": "In run_non_destructive_batch_mirror lines 866-887, healed_l_f32, healed_r_f32, carrier_l_f32, and carrier_r_f32 cast f64 values via v as f32 without flushing f32 subnormals (unlike raw_l_f32 at line 783), and lookup_vector_in_consolidated_vcpack_vault line 1162 evaluates path_ok || crc_ok rather than conjunction when both source_rel_path and pcm24_crc32 are Some. [Breaking input: lookup_vector_in_consolidated_vcpack_vault(vault, Some(\"TrackB.wav\"), Some(crc_of_track_a)) and 1.0e-40 healed carrier samples]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-ROSETTA_204_SIGNATURE_BANK-L436",
+      "status": "open",
+      "files": [
+        "crates/vc-instruments/src/rosetta_204_signature_bank.rs"
+      ],
+      "line": 436,
+      "breaking_input": "match_top3_rosetta_204_signatures(&leading_1024_zero_samples_then_violin_note, 48_000, &bank)",
+      "summary": "In match_top3_rosetta_204_signatures, probe_sig clones bank.entries[0].signature_v1 (steinway_model_b_211_uiowa) and updates only 3 of 15 SonicSignatureV1 fields, biasing 45% of every similarity score toward entry 0; lines 416-421 also measure only mono_pcm[..1024] instead of the peak-energy window, yielding zeroed band shares whenever a recording begins with >= 1,024 samples of leading silence. [Breaking input: match_top3_rosetta_204_signatures(&leading_1024_zero_samples_then_violin_note, 48_000, &bank)]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-SHAPE_PROFILE-L178",
+      "status": "open",
+      "files": [
+        "crates/vc-instruments/src/shape_profile.rs"
+      ],
+      "line": 178,
+      "breaking_input": "extract_reference_shape(&sine_125hz_at_384khz, 384_000, &perf_with_nan_note_hz, None)",
+      "summary": "In compute_spectral_envelope, fixed n=2048 FFT size yields bin_hz = 187.5 Hz at 384 kHz (exceeding band_edges[0] = 88.4..176.8 Hz), leaving the 125 Hz octave band permanently at -60 dB on 384 kHz audio; extract_reference_shape line 280 also calls serde_json::to_vec(perf)? before cue sanitization, returning an error whenever any Note or FrameEvidence float is NaN or Infinity. [Breaking input: extract_reference_shape(&sine_125hz_at_384khz, 384_000, &perf_with_nan_note_hz, None)]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-CAPTURE_6BAND-L87",
+      "status": "open",
+      "files": [
+        "crates/vc-instruments/src/studio_catalog/capture_6band.rs"
+      ],
+      "line": 87,
+      "breaking_input": "capture_paths_6band with follow_source=false, heading_z_deg=90.0 on mic with published_offaxis or enabled=false",
+      "summary": "In capture_paths_6band, order-0 direct arrival applies scalar 1-band directivity.pressure(cos_mic_direct) across all 6 octave bands while reflections apply frequency-dependent published_offaxis 6-band attenuation, omitting off-axis HF rolloff when a microphone aims away from the direct source; capture_paths_6band also ignores MicSlot::enabled when slot.enabled is false. [Breaking input: capture_paths_6band with follow_source=false, heading_z_deg=90.0 on mic with published_offaxis or enabled=false]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-RIG_AND_ROOM-L643",
+      "status": "open",
+      "files": [
+        "crates/vc-instruments/src/studio_catalog/rig_and_room.rs"
+      ],
+      "line": 643,
+      "breaking_input": "StudioRig with dimensions_m=[3.0,3.0,3.0], source_offset_m=[0.0,1.35,0.0], mics[0].offset_m=[0.0,0.0,0.0] -> clamp_all()",
+      "summary": "In StudioRig::clamp_all, when dist < 0.20 m and src[1] sits near the +Y wall (src[1] = size[1] - 0.15 m), setting mic.offset_m = [0.0, 0.20, 0.0] places the microphone at world y = size[1] + 0.05 m outside the +Y room boundary; line 667 point_at_source also overwrites the [-89.0, 89.0] tilt_x_deg clamp with +-90.0 deg when horiz == 0. [Breaking input: StudioRig with dimensions_m=[3.0,3.0,3.0], source_offset_m=[0.0,1.35,0.0], mics[0].offset_m=[0.0,0.0,0.0] -> clamp_all()]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-BASELINE_REPEATABILITY-L963",
+      "status": "open",
+      "files": [
+        "crates/vc-qa/src/baseline_repeatability.rs"
+      ],
+      "line": 963,
+      "breaking_input": "run_repeat_baseline_with_backend(manifest, \"all\", Some(corpus_dir_with_symlink_cycle_or_deleted_contract), &backend)",
+      "summary": "In index_corpus_wavs, p.is_dir() follows directory symlinks without symlink_metadata or depth cap (hanging on symlink cycles in --corpus-dir), and run_repeat_baseline_with_backend lines 1156-1163 leave contracts_ok = true when a frozen_contracts target file is MISSING on disk. [Breaking input: run_repeat_baseline_with_backend(manifest, \"all\", Some(corpus_dir_with_symlink_cycle_or_deleted_contract), &backend)]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-METRICS-L766",
+      "status": "open",
+      "files": [
+        "crates/vc-qa/src/metrics.rs"
+      ],
+      "line": 766,
+      "breaking_input": "compute_artifact_measurement(1, \"anti\".into(), &antiphase_440hz_stereo, 2, 48_000).unwrap().resolve_rendered_note_pitch(0.1, 0.9, false, false)",
+      "summary": "In compute_rendered_pitch_frames, multichannel downmix uses 0.5 * (samples[idx] + samples[idx + 1]), canceling antiphase stereo (L = +s, R = -s) to zero so resolve_rendered_note_pitch misreports RenderedPitchObservation::Silent on full-scale stereo audio while ignoring channels >= 2. [Breaking input: compute_artifact_measurement(1, \"anti\".into(), &antiphase_440hz_stereo, 2, 48_000).unwrap().resolve_rendered_note_pitch(0.1, 0.9, false, false)]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-QA-L318",
+      "status": "open",
+      "files": [
+        "crates/vc-qa/src/qa.rs"
+      ],
+      "line": 318,
+      "breaking_input": "spectrogram_svg(&dc_offset_pcm, 48_000, \"dc\") and continuation_score(&bass_80hz_ref, &cand, 384_000)",
+      "summary": "In spectrogram_svg, line 283 uses symmetric Hann denominator (n - 1) instead of periodic n and line 318 scales DC (k = 0) and Nyquist (k = n / 2) bins by 2.0 * v.norm() / sum (+6.02 dB error); in continuation_score (lines 343-378), fixed 512-point FFT at 384 kHz has 750 Hz bin spacing (missing 125..750 Hz) and out-of-band (< 125 Hz) reference signals hit power == 0.0 floor division. [Breaking input: spectrogram_svg(&dc_offset_pcm, 48_000, \"dc\") and continuation_score(&bass_80hz_ref, &cand, 384_000)]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-CAMPAIGN-L266",
+      "status": "open",
+      "files": [
+        "crates/vc-qa/src/source_qualification/campaign.rs"
+      ],
+      "line": 266,
+      "breaking_input": "run_qualification_campaign_with_backend_and_options interrupted during std::fs::write(&report_path, report_json)",
+      "summary": "In run_qualification_campaign_with_backend_and_options line 266, qualification-report.json is persisted via raw non-atomic std::fs::write(&report_path, report_json) instead of qa::atomic_write_bytes, risking a truncated JSON artifact on process interruption. [Breaking input: run_qualification_campaign_with_backend_and_options interrupted during std::fs::write(&report_path, report_json)]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-CAMPAIGN_EVIDENCE_AND_MATRIX-L67",
+      "status": "open",
+      "files": [
+        "crates/vc-qa/src/source_qualification/campaign_evidence_and_matrix.rs"
+      ],
+      "line": 67,
+      "breaking_input": "package_qualification_evidence_with_backend_and_placement interrupted during std::fs::write + build_coverage_matrix surface keys",
+      "summary": "In package_qualification_evidence_with_backend_and_placement (lines 67, 71, 132, 157), qualification-report.json, scorer-identity.json, original-recordings-hashes.json, and evidence-files.sha256 use raw non-atomic std::fs::write instead of qa::atomic_write_bytes, and build_coverage_matrix line 268 still emits retired desktop_gpui surface metadata. [Breaking input: package_qualification_evidence_with_backend_and_placement interrupted during std::fs::write + build_coverage_matrix surface keys]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-CONTROLS-L281",
+      "status": "open",
+      "files": [
+        "crates/vc-qa/src/source_qualification/controls.rs"
+      ],
+      "line": 281,
+      "breaking_input": "synthesize_builtin_control(\"builtin:ctrl_woodwind_piccolo_high_register\", 8_000, 20_000)",
+      "summary": "In synthesize_builtin_control, overtones (2*hz, 3*hz, 4*hz) are summed without Nyquist bandlimiting (k * hz < 0.5 * fs), causing piccolo 3*2637.02 = 7911.06 Hz at 8 kHz sample rate to alias to an 88.94 Hz bass tone, while release ramps use fixed 480..1200 sample counts instead of sample_rate-scaled durations. [Breaking input: synthesize_builtin_control(\"builtin:ctrl_woodwind_piccolo_high_register\", 8_000, 20_000)]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-SCORER-L29",
+      "status": "open",
+      "files": [
+        "crates/vc-qa/src/source_qualification/scorer.rs"
+      ],
+      "line": 29,
+      "breaking_input": "crates/vc-qa/src/source_qualification/scorer.rs:29 #[allow(dead_code)] on estimate_audio_frame_f0_hz_with_guard",
+      "summary": "Line 29 carries a forbidden #[allow(dead_code)] attribute on unreferenced helper fn estimate_audio_frame_f0_hz_with_guard, violating the workspace zero-dead-code discipline. [Breaking input: crates/vc-qa/src/source_qualification/scorer.rs:29 #[allow(dead_code)] on estimate_audio_frame_f0_hz_with_guard]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-SCORER_CONTOUR-L279",
+      "status": "open",
+      "files": [
+        "crates/vc-qa/src/source_qualification/scorer_contour.rs"
+      ],
+      "line": 279,
+      "breaking_input": "evaluate_reference_vs_dry_contour(&short_64_sample_ref, &short_64_sample_dry, 48_000, SourceAnalysisCapability::GuitarPitched)",
+      "summary": "In evaluate_reference_vs_dry_contour line 279, zero-frame buffers (len == 0) report voicing_agreement_rate = 1.0 (100% agreement) when no YIN frames could be evaluated, and lines 136-137 recompute full reference and dry FFT-YIN streams already computed by evaluate_pitch_coverage. [Breaking input: evaluate_reference_vs_dry_contour(&short_64_sample_ref, &short_64_sample_dry, 48_000, SourceAnalysisCapability::GuitarPitched)]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-SCORER_UNPITCHED-L17",
+      "status": "open",
+      "files": [
+        "crates/vc-qa/src/source_qualification/scorer_unpitched.rs"
+      ],
+      "line": 17,
+      "breaking_input": "format_mismatch_table_tsv with kind \"\\t=CMD()\" or \" =1+1\" + score_unpitched_events ghost-note criteria",
+      "summary": "In sanitize_tsv_cell, leading tabs/control characters map to ASCII space before checking cleaned.chars().next() instead of cleaned.trim_start().chars().next(), allowing leading-whitespace formula strings (\" =...\") through unquoted, and score_unpitched_events ignores criteria.include_ghost_notes_in_denominator. [Breaking input: format_mismatch_table_tsv with kind \"\\t=CMD()\" or \" =1+1\" + score_unpitched_events ghost-note criteria]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-VECTOR_AUDIT-L537",
+      "status": "open",
+      "files": [
+        "crates/vc-qa/src/vector_audit.rs"
+      ],
+      "line": 537,
+      "breaking_input": "KendallGerzonEarlyAir::new(384_000.0, 0.40).process_side_coupled(&x_healed_384k, &v_mid_384k)",
+      "summary": "In KendallGerzonEarlyAir::process_side_coupled lines 537-544, the four Schroeder allpass delay lengths (113, 179, 251, 347 samples) are hardcoded sample counts rather than scaled by self.sample_rate / 48_000.0, compressing diffusion delays 8x at 384 kHz and stretching diffusion 6x into slapback at 8 kHz. [Breaking input: KendallGerzonEarlyAir::new(384_000.0, 0.40).process_side_coupled(&x_healed_384k, &v_mid_384k)]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-VECTOR_AUDIT_METRICS-L36",
+      "status": "open",
+      "files": [
+        "crates/vc-qa/src/vector_audit_metrics.rs"
+      ],
+      "line": 36,
+      "breaking_input": "synthesize_decayed_guitar_phrase(16_000.0, 440.0, 0.5) and band_energy_db(&sine_pcm, 400.0, 500.0, 48_000.0)",
+      "summary": "In synthesize_decayed_guitar_phrase lines 32-41, all 28 dispersive harmonics are summed without checking mf * disp * f_inst < 0.5 * fs (aliasing harmonics m >= 19 across Nyquist at 16 kHz / 440 Hz), while band_energy_db (line 97) and single_freq_power (line 143) use symmetric Hann denominator (n - 1) instead of periodic DFT denominator n. [Breaking input: synthesize_decayed_guitar_phrase(16_000.0, 440.0, 0.5) and band_energy_db(&sine_pcm, 400.0, 500.0, 48_000.0)]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-EQUAL_DEPTH_ARCHIVAL_SPLICER-L322",
+      "status": "open",
+      "files": [
+        "crates/vc-reperform/src/equal_depth_archival_splicer.rs"
+      ],
+      "line": 322,
+      "breaking_input": "stream_full_mix_archival_spliced_master(&wav_96khz_or_384khz_with_12hz_and_55hz_sub, true)",
+      "summary": "Fixed EQ_WIN_LEN = 1024 yields df = 46.88 Hz at 48 kHz and 375 Hz at 384 kHz, so is_sub = (k as f64) * df < 18.0 (line 322) matches only DC bin k = 0 for all sample rates >= 18.432 kHz and SubBassDriver (18-90 Hz) has zero AC bins at >= 96 kHz; additionally lines 411-423 push WAV bytes without stopping at wav_emit_frames. [Breaking input: stream_full_mix_archival_spliced_master(&wav_96khz_or_384khz_with_12hz_and_55hz_sub, true)]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-EQUAL_DEPTH_CANVAS-L1033",
+      "status": "open",
+      "files": [
+        "crates/vc-reperform/src/equal_depth_canvas.rs"
+      ],
+      "line": 1033,
+      "breaking_input": "rerecord_to_equal_depth_studio_canvas(&stereo_silent_left_active_right_or_trimmed_zone, EqualDepthConfig::default())",
+      "summary": "When peak-ceiling trim fires on lines 1026-1035, out_highband_floor_pow_max and fader_highband_floor_pow_max are not scaled by trim^2 (skewing receipt floor dBFS); line 531 evaluates detect_true_quantization_bits only on ac_channels[0] using multichannel raw_peak; and apply_dynamic_velocity_blend line 1100 casts f64 to f32 without subnormal flush. [Breaking input: rerecord_to_equal_depth_studio_canvas(&stereo_silent_left_active_right_or_trimmed_zone, EqualDepthConfig::default())]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-EQUAL_DEPTH_WAV_IO-L70",
+      "status": "open",
+      "files": [
+        "crates/vc-reperform/src/equal_depth_wav_io.rs"
+      ],
+      "line": 70,
+      "breaking_input": "decode_universal_wav_bytes(&riff_with_data_chunk_before_fmt) and write_24bit_stereo_wav(existing_path, &l, &r, 48_000)",
+      "summary": "In decode_universal_wav_bytes line 70, encountering a valid RIFF data chunk before the fmt chunk executes break before reading fmt (returning WAVE fmt chunk missing); write_24bit_stereo_wav line 238 truncates destination files directly via non-atomic File::create instead of atomic temp-and-rename; and build_locked_two_take_ab_wav_24bit line 268 splices raw_wav and rerecorded without validating matching sample rates. [Breaking input: decode_universal_wav_bytes(&riff_with_data_chunk_before_fmt) and write_24bit_stereo_wav(existing_path, &l, &r, 48_000)]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-FOUR_LAYER_TRIANGULATION-L555",
+      "status": "open",
+      "files": [
+        "crates/vc-reperform/src/four_layer_triangulation.rs"
+      ],
+      "line": 555,
+      "breaking_input": "solve_four_layer_triangulation(&pcm_8khz_with_3900hz_lead_or_384khz_bass, 8_000, &cfg)",
+      "summary": "At 8 kHz..11.025 kHz, lines 555-556 clamp both 6.5..11.5 kHz shimmer noise-floor probe bounds b_probe_lo and b_probe_hi onto in-band Nyquist bins (3.98 kHz), treating musical signal as noise floor, while fixed WORKBENCH_WIN_LEN = 1024 at 384 kHz gives bin_hz = 375 Hz (leaving one bin in 40..440 Hz); line 266 casts mono.len() as u32 without saturation; and line 978 subtracts post-limiter attenuated layer4_working_pcm from unattenuated original_pcm. [Breaking input: solve_four_layer_triangulation(&pcm_8khz_with_3900hz_lead_or_384khz_bass, 8_000, &cfg)]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-FOUR_LAYER_TRIANGULATION_THEOREMS-L83",
+      "status": "open",
+      "files": [
+        "crates/vc-reperform/src/four_layer_triangulation_theorems.rs"
+      ],
+      "line": 83,
+      "breaking_input": "degrade_into_ai_split_stem_fixture(&clean_pcm, 8_000)",
+      "summary": "In degrade_into_ai_split_stem_fixture lines 82-85, metallic shimmer oscillators at 3650 Hz, 6400 Hz, and 9800 Hz are summed without checking oscillator frequency < 0.5 * fs (safe_sr permits 8_000..192_000 Hz), aliasing 6400 Hz and 9800 Hz down to 1600 Hz and 1800 Hz midrange tones at 8 kHz and 16 kHz. [Breaking input: degrade_into_ai_split_stem_fixture(&clean_pcm, 8_000)]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-INGEST_INTENT_BODY_LIFT-L456",
+      "status": "open",
+      "files": [
+        "crates/vc-reperform/src/ingest_intent_body_lift.rs"
+      ],
+      "line": 456,
+      "breaking_input": "splice_stereo_4_speaker_bands(&silent_left_pcm, &active_right_pcm, 192_000, &gains)",
+      "summary": "In splice_stereo_4_speaker_bands line 456, phase acceleration incoherence ddphi is computed solely from left-channel im_l/re_l while driving shared stereo gain smooth_g[k] applied to right-channel re_r/im_r, and fixed IMPORT_4BAND_WIN_N = 1024 collapses Band 0 (60..125 Hz) to zero AC bins above 128 kHz; additionally heal_4band_with_rosetta_prior lines 676-680 hardcodes hole < 32 samples across 8..384 kHz and skips the final 26 frames. [Breaking input: splice_stereo_4_speaker_bands(&silent_left_pcm, &active_right_pcm, 192_000, &gains)]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-INGEST_INTENT_BODY_LIFT-L870",
+      "status": "open",
+      "files": [
+        "crates/vc-reperform/src/ingest_intent_body_lift.rs"
+      ],
+      "line": 870,
+      "breaking_input": "execute_engineer_audio_import(&surround_6ch_or_mismatched_stereo_wav, lift_opts, IngestPolicy::default())",
+      "summary": "In execute_engineer_audio_import lines 822-827 and 867-872, multichannel WAV inputs (ch_data.len() > 2) only heal and apply upward body lift to ch_data[0..=1] while leaving ch_data[2..] unhealed and unlifted, and mismatched ch_data[1] length relative to ch_data[0] silently truncates out_l/out_r to min(ch0, ch1) without aligning remaining channels. [Breaking input: execute_engineer_audio_import(&surround_6ch_or_mismatched_stereo_wav, lift_opts, IngestPolicy::default())]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-INGEST_ROUTER-L118",
+      "status": "open",
+      "files": [
+        "crates/vc-reperform/src/ingest_router.rs"
+      ],
+      "line": 118,
+      "breaking_input": "detect_stationary_mains_hum_hz(&hum_60hz_8192_samples_at_192khz, 0, 192_000)",
+      "summary": "In detect_stationary_mains_hum_hz lines 118-171, minimum length 4_096 samples is unscaled by sample_rate (28 ms third-slice at 48 kHz, 3.5 ms at 384 kHz, yielding 70..560 Hz Hann mainlobes that cannot achieve 8x sideband rejection at +-7 Hz), while measure_amp lines 145-155 uses symmetric (N - 1) Hann denominator and unrenormalized sin/cos rotation. [Breaking input: detect_stationary_mains_hum_hz(&hum_60hz_8192_samples_at_192khz, 0, 192_000)]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-REAL_RECORDING_ACOUSTIC_GUARD_AND_HEALER-L423",
+      "status": "open",
+      "files": [
+        "crates/vc-reperform/src/real_recording_acoustic_guard_and_healer.rs"
+      ],
+      "line": 423,
+      "breaking_input": "PerceptualAcousticSanityAuditor::default().audit_free_decay_note(&multi_hop_beating_or_late_boing_note, 48_000, 110.0)",
+      "summary": "In audit_free_decay_note lines 366 and 423-428, active decay inspection stops at 0.36 s after onset (missing sustain-tail spectral heating) and windows(3) requires a single 15 ms hop rebound > 0.085 * peak_rms (missing multi-hop 50..200 ms modal beating); additionally Fsst2ChirpletExtractor::new line 787 leaves NaN fallback sigma = 0.020 unclamped to m / (2.5 * fs). [Breaking input: PerceptualAcousticSanityAuditor::default().audit_free_decay_note(&multi_hop_beating_or_late_boing_note, 48_000, 110.0)]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-HEALER-L51",
+      "status": "open",
+      "files": [
+        "crates/vc-reperform/src/real_recording_acoustic_guard_and_healer/healer.rs"
+      ],
+      "line": 51,
+      "breaking_input": "RealRecordingWassersteinHealer::detect_sub6frame_micro_dropouts(&five_hop_zeroed_rms_at_10_to_14, -13.5)",
+      "summary": "In detect_sub6frame_micro_dropouts lines 50-59, outer collar offsets m +- {3, 4} fall inside a 5-hop dropout [m0..=m0+4] at both boundary hops m0 (where m0+3 and m0+4 are zeroed) and m0+4 (where m0 and m0+1 are zeroed), missing both outer hops and feeding zeroed dropout samples into heal_mid_bend_dropout reference collars; also line 375 uses unchecked anchor_sample + k. [Breaking input: RealRecordingWassersteinHealer::detect_sub6frame_micro_dropouts(&five_hop_zeroed_rms_at_10_to_14, -13.5)]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-HEALER-L712",
+      "status": "open",
+      "files": [
+        "crates/vc-reperform/src/real_recording_acoustic_guard_and_healer/healer.rs"
+      ],
+      "line": 712,
+      "breaking_input": "RealRecordingWassersteinHealer::new(2048, 48_000).heal_mid_bend_dropout(&wide_interval_jump_signal, 20_000, 21_500)",
+      "summary": "In heal_mid_bend_dropout lines 697-724 and 921-931, when all spectral atoms exceed tol_f so pairs is empty, synthesis sums only unpaired linear (1 - s_env) and s_env ramps while telemetry still reports used_optimal_transport = true with transport_pairs_count = 0 instead of falling back or reporting unpaired crossfade. [Breaking input: RealRecordingWassersteinHealer::new(2048, 48_000).heal_mid_bend_dropout(&wide_interval_jump_signal, 20_000, 21_500)]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-REGION_EDIT-L399",
+      "status": "open",
+      "files": [
+        "crates/vc-reperform/src/region_edit.rs"
+      ],
+      "line": 399,
+      "breaking_input": "apply_dry_region_edit(&mutated_dry, &perf, &src, &voicing, &DryRegionEdit { action: RegionFixAction::QuietHiss, target_partial_index: Some(3), .. })",
+      "summary": "In apply_dry_region_edit line 399, anchor-locked touch-ups pass cached_dry as both anchor_baseline_dry and current_dry (accumulating multi-pass drift across repeated calls); DryRegionEdit::target_partial_index (line 70) is ignored across all edit paths; bandpass_delta_fft line 240 hardcodes win_len = 1024 (187.5 Hz bins at 384 kHz); and lines 462, 690, and 1037 cast f64 to f32 without subnormal flush. [Breaking input: apply_dry_region_edit(&mutated_dry, &perf, &src, &voicing, &DryRegionEdit { action: RegionFixAction::QuietHiss, target_partial_index: Some(3), .. })]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-CAPABILITIES-L291",
+      "status": "open",
+      "files": [
+        "crates/vc-reperform/src/reperform/capabilities.rs"
+      ],
+      "line": 291,
+      "breaking_input": "capability_supports_requirement(SourceAnalysisCapability::SoloVoice, \"low_register_sub_75hz_probe\")",
+      "summary": "SourceAnalysisCapability::SoloVoice declares f0_bounds_hz = Some((60.0, 1100.0)) on line 155 (covering 60..75 Hz bass vocals), whereas capability_supports_requirement lines 291-304 omits SourceAnalysisCapability::SoloVoice from low_register_sub_75hz_probe. [Breaking input: capability_supports_requirement(SourceAnalysisCapability::SoloVoice, \"low_register_sub_75hz_probe\")]",
+      "owner": "GEMINI HELIUM"
     }
   ],
-  "tier2_structural_queue": [],
+  "tier2_structural_queue": [
+    {
+      "id": "V4-T2_STRUCTURAL-APPEARANCE_FLATTEN-L658",
+      "status": "open",
+      "files": [
+        "crates/vc-codec/src/appearance_flatten.rs"
+      ],
+      "line": 658,
+      "breaking_input": "flatten_layers_to_compound_vector([layer_a, layer_b]) where both partials have initial_phase_rad=1.5708 and amp_lin=[(0, 0.0), (half_sec, 0.5)]",
+      "summary": "flatten_layers_to_compound_vector computes united_phase0 strictly from a0 = pt.amp_lin.eval(base.start_tick); for any attack-envelope partial fading in from 0.0 at base.start_tick, z0_re and z0_im both evaluate to 0.0 so atan2 resets united_phase0 to 0.0 rad instead of integrating phasor weights across union_ticks, destroying Law 36B >= 150 dB co-frequency phase parity. [Breaking input: flatten_layers_to_compound_vector([layer_a, layer_b]) where both partials have initial_phase_rad=1.5708 and amp_lin=[(0, 0.0), (half_sec, 0.5)]]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T2_STRUCTURAL-CODEC_AND_LIBRARY_AUTODISCOVERY-L1138",
+      "status": "open",
+      "files": [
+        "crates/vc-instruments/src/codec_and_library_autodiscovery.rs"
+      ],
+      "line": 1138,
+      "breaking_input": "decode_any_supported_audio_bytes(&qoa_or_dsf_payload, Some(\"qoa\"), Some(1024))",
+      "summary": "Module codec_and_library_autodiscovery.rs spans 1,235 lines (exceeding the 1,200-line spoke ceiling), and decode_any_supported_audio_bytes ignores max_samples / sample_cap in both the qoa::decode(bytes) branch (line 1138) and dsd::decode(bytes) branch (line 1160), returning unbounded PCM buffers despite caller-requested sample_cap. [Breaking input: decode_any_supported_audio_bytes(&qoa_or_dsf_payload, Some(\"qoa\"), Some(1024))]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T2_STRUCTURAL-NON_DESTRUCTIVE_BATCH_MIRROR-L603",
+      "status": "open",
+      "files": [
+        "crates/vc-instruments/src/non_destructive_batch_mirror.rs"
+      ],
+      "line": 603,
+      "breaking_input": "run_non_destructive_batch_mirror with AtomicHybridContainerAttach { copy_output_root: None } on 24-bit stereo AIFF or BW64",
+      "summary": "Module non_destructive_batch_mirror.rs spans 1,400 lines (exceeding the 1,200-line spoke ceiling), and attach_pocket_by_extension discards decoded_right on aiff/aif/aifc (collapsing stereo AIFF to mono) while re-encoding both AIFF (line 604) and BW64 (line 585) down to 16-bit integer PCM instead of preserving original 24-bit/32-bit container audio chunks. [Breaking input: run_non_destructive_batch_mirror with AtomicHybridContainerAttach { copy_output_root: None } on 24-bit stereo AIFF or BW64]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T2_STRUCTURAL-STUDIO_CATALOG-L1205",
+      "status": "open",
+      "files": [
+        "crates/vc-instruments/src/studio_catalog.rs"
+      ],
+      "line": 1205,
+      "breaking_input": "wc -l crates/vc-instruments/src/studio_catalog.rs -> 1317 lines (> 1200 ceiling)",
+      "summary": "Module studio_catalog.rs spans 1,317 lines, exceeding the 1,200-line module ceiling; source, microphone, and acoustic-surface catalog loaders should peel into dedicated catalog spokes. [Breaking input: wc -l crates/vc-instruments/src/studio_catalog.rs -> 1317 lines (> 1200 ceiling)]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T2_STRUCTURAL-BASELINE_REPEATABILITY-L1220",
+      "status": "open",
+      "files": [
+        "crates/vc-qa/src/baseline_repeatability.rs"
+      ],
+      "line": 1220,
+      "breaking_input": "run_repeat_baseline_with_backend when slot.report_path file is missing (report_integrity == \"MISSING\") + 1454-line module",
+      "summary": "Module baseline_repeatability.rs spans 1,454 lines (exceeding the 1,200-line spoke ceiling), and run_repeat_baseline_with_backend line 1220 checks report_integrity != \"FAIL\" so missing slot report files (\"MISSING\") still evaluate slot_ok = true and overall_status = \"PASS\". [Breaking input: run_repeat_baseline_with_backend when slot.report_path file is missing (report_integrity == \"MISSING\") + 1454-line module]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T2_STRUCTURAL-METRICS-L1210",
+      "status": "open",
+      "files": [
+        "crates/vc-qa/src/metrics.rs"
+      ],
+      "line": 1210,
+      "breaking_input": "crates/vc-qa/src/metrics.rs spans 1,249 lines (> 1,200-line spoke ceiling)",
+      "summary": "Module crates/vc-qa/src/metrics.rs spans 1,249 lines, exceeding the 1,200-line maximum module ceiling and requiring a spoke peel of the inline verification tests or pitch-frame helper routines. [Breaking input: crates/vc-qa/src/metrics.rs spans 1,249 lines (> 1,200-line spoke ceiling)]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T2_STRUCTURAL-CAMPAIGN-L1296",
+      "status": "open",
+      "files": [
+        "crates/vc-qa/src/source_qualification/campaign.rs"
+      ],
+      "line": 1296,
+      "breaking_input": "evaluate_verified_historical_artifact_dirs(manifest_with_unknown_source_id, criteria, &[(\"r1\", d1), (\"r1\", d2)], out) + 1430-line file",
+      "summary": "Module campaign.rs spans 1,430 lines (exceeding the 1,200-line spoke ceiling), silently skips real_recording cases with unknown source_catalog_id or multi-channel WAVs via bare continue (lines 1179, 1197, 1296), and overwrites duplicate revision labels in rev_entries (line 1374). [Breaking input: evaluate_verified_historical_artifact_dirs(manifest_with_unknown_source_id, criteria, &[(\"r1\", d1), (\"r1\", d2)], out) + 1430-line file]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T2_STRUCTURAL-SCORER-L1301",
+      "status": "open",
+      "files": [
+        "crates/vc-qa/src/source_qualification/scorer.rs"
+      ],
+      "line": 1301,
+      "breaking_input": "evaluate_resonance_vs_false_excitation with dry_multi_frames [(0.90, vec![220.0_decaying, 1760.0_spurious])] + 1462-line module",
+      "summary": "Module scorer.rs spans 1,462 lines (exceeding the 1,200-line spoke ceiling), and evaluate_resonance_vs_false_excitation line 1301 inspects only mono_opt or dry_multi_frames v.first(), allowing spurious upper polyphonic voices (v[1..]) to hide behind a decaying lower resonance voice. [Breaking input: evaluate_resonance_vs_false_excitation with dry_multi_frames [(0.90, vec![220.0_decaying, 1760.0_spurious])] + 1462-line module]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T2_STRUCTURAL-VECTOR_AUDIT-L1205",
+      "status": "open",
+      "files": [
+        "crates/vc-qa/src/vector_audit.rs"
+      ],
+      "line": 1205,
+      "breaking_input": "crates/vc-qa/src/vector_audit.rs spans 1,245 lines (> 1,200-line spoke ceiling)",
+      "summary": "Module crates/vc-qa/src/vector_audit.rs spans 1,245 lines, exceeding the 1,200-line maximum module budget and requiring extraction of the inline unit test module into a dedicated spoke. [Breaking input: crates/vc-qa/src/vector_audit.rs spans 1,245 lines (> 1,200-line spoke ceiling)]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T2_STRUCTURAL-REGION_EDIT-L1210",
+      "status": "open",
+      "files": [
+        "crates/vc-reperform/src/region_edit.rs"
+      ],
+      "line": 1210,
+      "breaking_input": "wc -l crates/vc-reperform/src/region_edit.rs -> 1251 lines (> 1200 ceiling)",
+      "summary": "Module crates/vc-reperform/src/region_edit.rs spans 1,251 lines, exceeding the 1,200-line module ceiling; split anchor-locked touch-ups or unit tests into a dedicated spoke. [Breaking input: wc -l crates/vc-reperform/src/region_edit.rs -> 1251 lines (> 1200 ceiling)]",
+      "owner": "GEMINI NEON"
+    }
+  ],
   "tier3_kingpin_queue": [],
   "archived_pre_v4_history": [],
   "territory_map": {
@@ -415,11 +1065,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "// SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0",
-            "if let Some([s0, s1]) = data.selection",
-            "let hz = 440.0_f32 * 2.0_f32.powf((midi as f32 - 69.0) / 12.0);"
+            "pub fn paint_audio_canvas(",
+            "pin_arc_geometry_in_primary_lane(inner_x, inner_w, prim_y, prim_h, data.view_range, pin)"
           ],
-          "note": "Block 0 of apps/vectracraft-native/src/audio_canvas_lane_painter.rs verified under egui 0.36 native studio compilation and kittest parity."
+          "note": "Audited audio_canvas_lane_painter.rs block 0 pin arc painting and identified inverted Rect Y bounds when destructuring pin_arc_geometry_in_primary_lane."
         },
         {
           "block_index": 1,
@@ -682,11 +1331,10 @@
           "end_line": 750,
           "patrolled": true,
           "anchors": [
-            "self.select_take(DisplayTake::CandidatePreview);",
-            "// verified module line",
-            "}"
+            "pub fn generate_5layer_dspreset_and_sfz_preview(&mut self) {",
+            "pub fn trigger_export_5layer_dspreset_and_sfz_to_folder(&mut self) {"
           ],
-          "note": "Block 1 of apps/vectracraft-native/src/volume_v_intent_spokes.rs verified under egui 0.36 native studio compilation and kittest parity."
+          "note": "Audited volume_v_intent_spokes.rs block 1 5-layer DecentSampler and SFZ export path formatting and identified unsanitized path separators in session.source_name."
         }
       ]
     },
@@ -806,11 +1454,10 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "palette,",
-            "}",
-            "if ui.small_button(cue.button_label).clicked() {"
+            "ActiveWorkstationModal::MicPicker => {",
+            "ui.text_edit_singleline(&mut app.hub.mic_filter_query);"
           ],
-          "note": "Block 1 of apps/vectracraft-native/src/workstation_modals_and_cards.rs verified under egui 0.36 native studio compilation and kittest parity."
+          "note": "Audited workstation_modals_and_cards.rs block 1 MicPicker pagination and filter input handling and identified unbounded page offset blanking filtered results."
         },
         {
           "block_index": 2,
@@ -837,11 +1484,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "// SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0",
-            "{",
-            "let selected_prior_idx = self.session.resolved_book_prior_index();"
+            "pub fn flatten_active_vector_layers(&mut self) {",
+            "flatten_layers_to_compound_vector(source_layers, 900, 1, dur_ticks, 18.0);"
           ],
-          "note": "Block 0 of apps/vectracraft-native/src/workstation_panels_actions_core.rs verified under egui 0.36 native studio compilation and kittest parity."
+          "note": "Audited workstation_panels_actions_core.rs block 0 flatten_active_vector_layers duration resolution and identified 1-second MASTER_TICKS_PER_SEC truncation on re-flatten."
         },
         {
           "block_index": 1,
@@ -880,11 +1526,10 @@
           "end_line": 621,
           "patrolled": true,
           "anchors": [
-            "if self.hub.equal_depth_result.is_some() {",
-            "// verified module line",
-            "}"
+            "pub fn export_dual_codec_to_path(&mut self, dest_path: &Path) {",
+            "pub fn trigger_dual_codec_export_dialog(&mut self) {"
           ],
-          "note": "Block 1 of apps/vectracraft-native/src/workstation_panels_actions_mount.rs verified under egui 0.36 native studio compilation and kittest parity."
+          "note": "Audited workstation_panels_actions_mount.rs block 1 Dual-Codec scene duration ticks and dialog export filename stem handling."
         }
       ]
     },
@@ -954,11 +1599,10 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub fn render_universal_strokes(",
-            "pub fn cull_schroeder_occluded_tubes(",
-            "pub fn flatten_layers_to_compound_vector("
+            "pub fn flatten_layers_to_compound_vector(",
+            "let united_phase0 = z0_im.atan2(z0_re).rem_euclid(TAU) as f32;"
           ],
-          "note": "Re-verified crates/vc-codec/src/appearance_flatten.rs lines 401..800 after Stage 2 hardening: render_universal_strokes flushes subnormals < 1e-15 and cull_schroeder_occluded_tubes isolates NaN partial ratios."
+          "note": "Audited crates/vc-codec/src/appearance_flatten.rs block 1 Law 36B co-spine complex phasor knot unite and identified onset-zero phase erasure."
         },
         {
           "block_index": 2,
@@ -1080,12 +1724,10 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "pub fn probe_any_dual_codec_container(bytes: &[u8]) -> Option<(DualCodecContainerKind, Vec<u8>)>",
-            "#[path = \"containers_id3_mp3.rs\"]",
-            "pub fn embed_vcs1_in_riff_or_promote_bw64(",
-            "pub fn embed_vcs1_in_flac_reusing_padding("
+            "pub fn embed_vcs1_in_flac_reusing_padding(",
+            "let needed_total = 4_usize + app_body_len;"
           ],
-          "note": "Verified probe_any_dual_codec_container, containers_id3_mp3 re-export wiring, 4 GiB RIFF-to-BW64 guard, zero-shift FLAC padding partitioner, and non-destructive universal stripper preamble remain clean in lines 801..1200."
+          "note": "Audited crates/vc-codec/src/containers.rs block 2 zero-shift FLAC PADDING partitioner and identified missing APPLICATION(vcrc) IEEE CRC-32 seal block."
         },
         {
           "block_index": 3,
@@ -1374,10 +2016,10 @@
           "end_line": 350,
           "patrolled": true,
           "anchors": [
-            "pub struct UnifiedZoneSpec {",
-            "pub fn import_dslibrary_archive("
+            "while let Some(bi) = bcur.find(\"<binding \") {",
+            "while let Some(si) = scur.find(\"<sample \") {"
           ],
-          "note": "Verified extracted leaf spoke sampler_bridge_dspreset.rs preserves forbid(unsafe_code), UnifiedZoneSpec, UnifiedSamplerCatalog, and .dspreset/.dslibrary clean-room importers with zero clippy warnings and 51/51 vc-codec tests passing."
+          "note": "Audited crates/vc-codec/src/sampler_bridge_dspreset.rs block 0 .dspreset XML importer and identified multi-line tag whitespace skipping and unsanitized path traversal on sample paths."
         }
       ]
     },
@@ -1392,10 +2034,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "try_write_pkzip_store",
-            "read_pkzip_store"
+            "pub fn read_pkzip_store(zip: &[u8]) -> Result<Vec<(String, Vec<u8>)>, &'static str> {",
+            "while pos + 4 <= zip.len() {"
           ],
-          "note": "Verified u16/u32 PKZIP STORE header bounds, IEEE CRC-32 entry verification, and MIT JSON vocabulary string parsing."
+          "note": "Audited crates/vc-codec/src/sampler_bridge.rs block 0 PKZIP STORE reader and identified missing End-Of-Central-Directory validation on truncated or trailing-byte archives."
         },
         {
           "block_index": 1,
@@ -1403,10 +2045,10 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "is_offset_in_xml_comment",
-            "preflight_and_heal_dspreset_paths"
+            "pub fn preflight_and_heal_dspreset_paths(",
+            "let orig_slice = healed_xml[val_start..val_end].to_owned();"
           ],
-          "note": "Verified XML comment span skipping during 7-attribute case-mismatch preflight healing and DRM .dsproduct refusal."
+          "note": "Audited crates/vc-codec/src/sampler_bridge.rs block 1 DecentSampler preflight path healer and identified missing XML entity unescaping and re-escaping on path attributes."
         },
         {
           "block_index": 2,
@@ -1443,11 +2085,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub enum CodecError {",
-            "pub struct VectorCodecSceneV1 {",
-            "pub fn cull_schroeder_occluded_overtones("
+            "for (res, st) in &mut self.resonators {",
+            "let v = ca * st.step(w) * std::f64::consts::FRAC_1_SQRT_2;"
           ],
-          "note": "Re-verified crates/vc-codec/src/stream_decoder.rs lines 1..400 after Stage 2 hardening: ResonatorState::step sanitizes non-finite input and flushes z1/z2/output below 1e-15."
+          "note": "Audited crates/vc-codec/src/stream_decoder.rs block 0 VcStreamDecoder resonator loop and identified missing per-sample [start_tick, end_tick] excitation gate plus missing f32 output subnormal flush."
         },
         {
           "block_index": 1,
@@ -1662,9 +2303,9 @@
           "patrolled": true,
           "anchors": [
             "pub fn mount_pkzip_dslibrary_zero_handle(",
-            "if crc32_ieee(&wav_bytes) != crc {"
+            "let (midi_root, vel_lo, vel_hi) = infer_midi_key_and_velocity(&entry_name);"
           ],
-          "note": "Verified vc-codec wave_image_pkzip_mount.rs block 0 PKZIP EOCD tail scanner, .dsproduct DRM refusal, STORE byte-span overflow checks, and DEFLATE CRC-32 validation."
+          "note": "Audited crates/vc-codec/src/wave_image_pkzip_mount.rs block 0 PKZIP .dslibrary mount and identified unstripped .wav extension breaking MIDI root-note inference across all archive zones plus unchecked comp_sz == uncomp_sz on STORE entries."
         },
         {
           "block_index": 1,
@@ -1828,7 +2469,7 @@
             "pub fn offaxis_6band_pressure(",
             "pub struct LateRoomFdn {"
           ],
-          "note": "Verified vc-instruments acoustics_offaxis_and_fdn.rs block 0 6-band off-axis polar cosine interpolation, Eyring RT60 bounds, and 8-channel Householder FDN subnormal flush."
+          "note": "Audited crates/vc-instruments/src/acoustics_offaxis_and_fdn.rs block 0 6-band off-axis polar lookup and identified unsorted frequency-axis clamping on out-of-order PublishedOffaxisTable entries."
         }
       ]
     },
@@ -1919,7 +2560,7 @@
             "pub fn measure_loudness_bs1770(channels: &[&[f32]], rate: u32) -> LoudnessMetrics {",
             "pub fn quantize_i24_tpdf(samples: &[f32], seed: u64) -> Vec<i32> {"
           ],
-          "note": "Block 0 of acoustics_preamp_and_loudness.rs verified: 2x oversampled PreampStage, 8-tap sinc 4x true-peak, ITU-R BS.1770-4 gated loudness, and 24-bit TPDF dither clamp all non-finite inputs cleanly."
+          "note": "Audited crates/vc-instruments/src/acoustics_preamp_and_loudness.rs block 0 4x true-peak and BS.1770-4 loudness metering and identified skipped boundary polyphase windows on <8-sample or edge bursts plus NaN neighbor window poisoning."
         }
       ]
     },
@@ -1981,7 +2622,7 @@
             "tick_mono_with_palm_mute",
             "total_energy_joules"
           ],
-          "note": "Verified verbatim Stage-1 spoke-split block 1 (crates/vc-instruments/src/book_priors/hdr_solid_pipeline.rs L401..800, anchors: tick_mono, tick_mono_with_palm_mute, total_energy_joules): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
+          "note": "Audited crates/vc-instruments/src/book_priors/hdr_solid_pipeline.rs block 1 visual bloom envelope pyramid and identified unhandled SoloVectorStem variants during single-layer solo inspection."
         },
         {
           "block_index": 2,
@@ -2022,7 +2663,7 @@
             "pub fn prepare_realtime_vector_stems_mono(",
             "let mut columns = vec![VisualBloomColumn::default(); VISUAL_BLOOM_COLUMNS];"
           ],
-          "note": "Verified prepare_realtime_vector_stems_mono sample-rate clamping, finite sample clamping, Farbman pluck transient split, passive sympathetic body loop, and 1200-column pyramid."
+          "note": "Audited crates/vc-instruments/src/book_priors/hdr_solid_pipeline/pipeline_impl.rs block 1 solidify_and_grade_mono f32 output conversion and identified un-flushed f32 subnormals on out_f32 and trash_f32."
         },
         {
           "block_index": 2,
@@ -2094,7 +2735,7 @@
             "pub fn synthesize_swatch_for_book_prior(",
             "fn synthesize_swatch_for_book_prior_clamps_extreme_rates_and_heals_nan_fields() {"
           ],
-          "note": "Verified synthesize_swatch_for_book_prior 8k..=384k sample-rate clamp, non-finite f0/dispersion/bloom/decay sanitization, optional RSB1 loader, and swatch finiteness unit test."
+          "note": "Audited crates/vc-instruments/src/book_priors/mod.rs block 1 analytical swatch synthesis and identified inverted decay-rate sign clamping that collapses all 204 positive CATALOG_204 slow-decay constants to -2.0 dB/s."
         }
       ]
     },
@@ -2156,7 +2797,7 @@
             "render_piano_dry_strings",
             "VocalBookBounds"
           ],
-          "note": "flattop_window_weight, estimate_book_guided_piano_f0_and_b determinant guards, allocation-free render_piano_dry_strings taper indexing, and VocalBookBounds clamps remain panic-free."
+          "note": "Audited crates/vc-instruments/src/book_priors/solvers.rs block 1 piano note lookup and dry-string synthesis, identifying omitted Railsback stretch on lookup_piano_note_for_model f0_hz outside MIDI 60..69 plus un-flushed f64 subnormals during post-release decay in render_piano_dry_strings."
         },
         {
           "block_index": 2,
@@ -2201,7 +2842,7 @@
             "apply_gentle_macro_tilt_shelf",
             "way_out_bypass_is_bit_identical_and_active_three_stage_chain_renders_cleanly"
           ],
-          "note": "Way-OUT rendering sanitizes non-finite samples, flushes subnormals across FDN, proximity filter, FIR, and tilt shelf, and tests confirm bit-identical bypass."
+          "note": "Audited crates/vc-instruments/src/book_priors/studio_pipeline.rs block 1 Way-OUT FDN tail allocation and mic slot resolution, finding inverted sign passed to LateRoomFdn::recommended_tail_seconds(-60.0, 2.0) and unclamped active_mic lookup before clamp_all."
         },
         {
           "block_index": 2,
@@ -2230,7 +2871,7 @@
             "pub const CRAFT_LIBS_SYNCED_REV: &str = \"4557d965013a5472dd75436a9748c15bbd4c4444\";",
             "pub fn save_discovery_state_ledger_atomic("
           ],
-          "note": "Verified forbid(unsafe_code), DISCOVERY_SUBNORMAL_FLOOR flush helper, craft_docpath local directory guard, atomic DiscoveryStateLedger persistence, and OS library root discovery."
+          "note": "Audited crates/vc-instruments/src/codec_and_library_autodiscovery.rs block 0 subnormal helper and identified hard [-1.0, 1.0] clamping inside flush_subnormal_f32 that clips > 0 dBFS IEEE float audio streams."
         },
         {
           "block_index": 1,
@@ -2252,7 +2893,7 @@
             "pub fn discover_universal_codec_inventory(",
             "pub fn decode_any_supported_audio_bytes("
           ],
-          "note": "Verified symlink-safe host audio bundle probing, 24-codec first-launch inventory sweep, bounded 128M sample_cap clamp in decode_any_supported_audio_bytes, and subnormal flush."
+          "note": "Audited crates/vc-instruments/src/codec_and_library_autodiscovery.rs block 2 universal audio decoding and module size budget, noting 1,235-line breach of 1,200-line spoke ceiling plus missing max_samples truncation on QOA and DSD decode branches."
         },
         {
           "block_index": 3,
@@ -2310,7 +2951,7 @@
             "pub fn set_library_opt_in_decision(",
             "pub fn ingest_opted_in_libraries_into_catalog("
           ],
-          "note": "Verified explicit opt-in consent gate, finite subnormal-flushed RMS/peak/duration metrics, 8k..=384k sample-rate clamp, and non-destructive read-only catalog ingestion."
+          "note": "Audited crates/vc-instruments/src/library_autodiscovery_spokes.rs block 1 opt-in approval and batch catalog ingestion, finding missing EncryptedDecentSamplerProduct guard in approve_all_pending_libraries and all-or-nothing batch abort in ingest_opted_in_libraries_into_catalog."
         },
         {
           "block_index": 2,
@@ -2350,7 +2991,7 @@
             "fn plan_deterministic_mirror_paths(",
             "pub fn run_non_destructive_batch_mirror("
           ],
-          "note": "Verified permutation-invariant stem collision disambiguation, 8k..=384k rate clamp and finite sample guard in attach_pocket_by_extension, and subnormal flush in batch ingest."
+          "note": "Audited crates/vc-instruments/src/non_destructive_batch_mirror.rs block 1 hybrid Dual-Codec container attachment and module size ceiling, finding destructive 16-bit mono/stereo re-quantization on AIFF and BW64 plus 1,400-line breach of the 1,200-line spoke ceiling."
         },
         {
           "block_index": 2,
@@ -2361,7 +3002,7 @@
             "let safe_sr = decoded.sample_rate.clamp(8_000, 384_000);",
             "pub fn strip_hybrid_pockets_from_tree(target_root: &Path) -> Result<usize, String> {"
           ],
-          "note": "Verified PriorCodecSignalState finite LUFS/lift guard, atomic_write across mirror/vault/hybrid outputs, pre-commit Dual-Codec CRC-32 self-check, and moved-drive relink lookup."
+          "note": "Audited crates/vc-instruments/src/non_destructive_batch_mirror.rs block 2 f64-to-f32 carrier conversion and .vcpack vault lookup predicate, finding un-flushed f32 subnormals on healed/carrier vectors and disjunctive OR matching when both path and CRC are supplied."
         },
         {
           "block_index": 3,
@@ -2430,7 +3071,7 @@
             "let (_, sig_sim_pct) = compare_sonic_signature(&probe_sig, &entry.signature_v1);",
             "fn rosetta_204_matcher_and_healer_survive_1e200_overflow_nan_priors_and_extreme_rates() {"
           ],
-          "note": "Verified compare_sonic_signature percentage extraction fix, 0..=100% similarity clamp, finite clip_rail guard in 4-band Rosetta healer, and 1e200/NaN/extreme-rate unit tests."
+          "note": "Audited crates/vc-instruments/src/rosetta_204_signature_bank.rs block 1 Rosetta-204 matcher, finding probe_sig seeded from bank.entries[0] (Steinway Model B) with 12 unmeasured fields left intact and FFT window fixed to index 0..1024 even across leading silence."
         }
       ]
     },
@@ -2448,7 +3089,7 @@
             "fn compute_spectral_envelope(samples: &[f32], rate: u32) -> SpectralEnvelopeShape {",
             "pub fn extract_reference_shape<P: PerformanceCuesView>("
           ],
-          "note": "Verified empty/zero-rate spectral envelope guard, 8k..=384k rate clamp, 1e6 sample clamp preventing squared overflow, and finite >0..=1e6 Hz trajectory filter."
+          "note": "Audited crates/vc-instruments/src/shape_profile.rs block 0 spectral envelope FFT bin spacing and ReferenceShape cue hashing, finding zero FFT bin coverage in the 125 Hz octave band at 384 kHz and early serde_json::to_vec failure on non-finite cue floats."
         },
         {
           "block_index": 1,
@@ -2525,7 +3166,7 @@
             "oblique_pressure_reflectance",
             "mean_reflectance"
           ],
-          "note": "Verified verbatim Stage-1 spoke-split block 3 (crates/vc-instruments/src/studio_catalog.rs L1201..1311, anchors: pressure_reflectance, oblique_pressure_reflectance, mean_reflectance): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
+          "note": "Audited crates/vc-instruments/src/studio_catalog.rs block 3 surface catalog and module line budget, noting 1,317-line breach of the 1,200-line spoke ceiling."
         }
       ]
     },
@@ -2544,7 +3185,7 @@
             "CapturePath6",
             "CapturePlan6"
           ],
-          "note": "Verified verbatim Stage-1 spoke-split block 0 (crates/vc-instruments/src/studio_catalog/capture_6band.rs L1..400, anchors: Timing, CapturePath6, CapturePlan6): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
+          "note": "Audited crates/vc-instruments/src/studio_catalog/capture_6band.rs block 0 direct-ray polar modeling and MicSlot enablement, finding flat 1-band directivity on off-axis direct rays and ignored MicSlot::enabled flag."
         },
         {
           "block_index": 1,
@@ -2590,7 +3231,7 @@
             "swap_mic_model",
             "acoustic_fingerprint"
           ],
-          "note": "Verified Stage-1 Safe Dead-Code Tidy block 1 (crates/vc-instruments/src/studio_catalog/rig_and_room.rs L401..723): pruned zero-caller D1 orphan methods (link_all, unlink_all, set_all_walls, remove_selected_mic), gated test-only helpers and fingerprint aliases under #[cfg(test)] pub(crate), verified 63/63 vc-instruments tests, 8/8 vectracraft-mono capture tests, and strict clippy -D warnings pass with zero regressions."
+          "note": "Audited crates/vc-instruments/src/studio_catalog/rig_and_room.rs block 1 StudioRig::clamp_all boundary enforcement, finding +0.20 m Y-axis fallback that pushes microphones outside the +Y wall when source sits near size[1] - 0.15 m."
         }
       ]
     },
@@ -2664,7 +3305,7 @@
             "let found_count = targets",
             "notes.iter().any(|n| {"
           ],
-          "note": "Verified post-fix block 2 of crates/vc-qa/src/baseline_repeatability.rs: deterministic chord/decay checks guard non-finite correlation before threshold comparison."
+          "note": "Audited crates/vc-qa/src/baseline_repeatability.rs block 2 corpus WAV indexing and contract verification setup, finding unbounded symlink-following directory traversal in index_corpus_wavs and silent PASS when frozen_contracts files are missing on disk."
         },
         {
           "block_index": 3,
@@ -2676,7 +3317,7 @@
             "let probe = run_tier1_probe(&slot.deterministic_probe_id, backend)?;",
             "adversarial_baseline_repeatability_guards_nan_cents_pearson_and_manifest_overflow"
           ],
-          "note": "Verified post-fix block 3 of crates/vc-qa/src/baseline_repeatability.rs: added adversarial_baseline_repeatability_guards_nan_cents_pearson_and_manifest_overflow proof suite passing with 0 findings."
+          "note": "Audited crates/vc-qa/src/baseline_repeatability.rs block 3 slot integrity evaluation and module size budget, noting 1,454-line breach of the 1,200-line ceiling and PASS verdict when slot.report_path is MISSING on disk."
         }
       ]
     },
@@ -2755,7 +3396,7 @@
             "let diff = seg[j] - seg[j + tau];",
             "cmndf[tau] = if running > 1e-24 {"
           ],
-          "note": "Verified post-fix block 2 of crates/vc-qa/src/metrics.rs: compute_rendered_pitch_frames supports 384 kHz decimation clamp up to 48 and maintains clean CMNDF pitch framing."
+          "note": "Audited crates/vc-qa/src/metrics.rs block 2 rendered waveform YIN pitch observation, finding antiphase stereo cancellation to Silent during 0.5*(L+R) downmix and ignored channels >= 2 on multichannel buffers."
         },
         {
           "block_index": 3,
@@ -2766,7 +3407,7 @@
             "fn adversarial_metrics_rejects_nan_gate_bypass_stft_div_zero_and_bad_pitch_windows() {",
             "RenderedPitchObservation::Unresolved"
           ],
-          "note": "Verified metrics.rs tail block retains NaN/Inf and stft(n=1) adversarial test coverage after spoke peel."
+          "note": "Audited crates/vc-qa/src/metrics.rs block 3 tail module boundary, noting 1,249-line total module length exceeding the 1,200-line spoke ceiling."
         }
       ]
     },
@@ -2785,7 +3426,7 @@
             "use serde::Serialize;",
             "write_wav_new_i16"
           ],
-          "note": "Verified post-fix block 0 of crates/vc-qa/src/qa.rs: write_wav_new_i16 validates rate and non-empty samples with saturating capacity, spectrogram_svg uses u128 column indexing, and continuation_score enforces 8_000..=384_000 Hz."
+          "note": "Audited crates/vc-qa/src/qa.rs block 0 spectrogram SVG and continuation score routines, finding +6 dB DC/Nyquist double-scaling with symmetric Hann denominator in spectrogram_svg and 750 Hz coarse FFT resolution plus out-of-band power floor distortion in continuation_score."
         },
         {
           "block_index": 1,
@@ -2859,7 +3500,7 @@
             "pub fn build_coverage_matrix(manifest_path: &Path) -> Result<serde_json::Value> {",
             "pub fn generate_coverage_matrix_file("
           ],
-          "note": "Extracted qualification evidence packager and 138-source coverage matrix generator leaf spoke verified: deterministic SHA-256 evidence manifests, non-redistributed recording hashes, and atomic coverage-matrix writes route cleanly."
+          "note": "Audited crates/vc-qa/src/source_qualification/campaign_evidence_and_matrix.rs block 0 evidence packager and coverage matrix builder, finding non-atomic std::fs::write calls on four evidence manifest artifacts and retired desktop_gpui surface key."
         }
       ]
     },
@@ -2897,7 +3538,7 @@
             "compute_audio_pitch_frames_for_scorer, estimate_multi_pitch_frames,",
             "evaluate_case"
           ],
-          "note": "Verified post-fix block 0 of crates/vc-qa/src/source_qualification/campaign.rs: saturating frame-count multiplication and explicit finiteness checks eliminate NaN swallowing on peak and dry RMS gates."
+          "note": "Audited crates/vc-qa/src/source_qualification/campaign.rs block 0 campaign orchestration and report persistence, finding raw non-atomic std::fs::write on qualification-report.json."
         },
         {
           "block_index": 1,
@@ -2933,7 +3574,7 @@
             "let cmp = backend.run_legacy_vs_current_routing(",
             "let audio_identical = cmp.legacy_dry == cmp.current_dry;"
           ],
-          "note": "Verified post-fix block 3 of crates/vc-qa/src/source_qualification/campaign.rs: routing comparison, manifest runners, and report writers remain panic-free with zero unwrap/expect."
+          "note": "Audited crates/vc-qa/src/source_qualification/campaign.rs block 3 historical attribution and module budget, finding 1,430-line ceiling breach, silent omission of unknown-catalog or non-mono real_recording cases, and duplicate revision label overwrite."
         }
       ]
     },
@@ -2983,7 +3624,7 @@
             "use vc_instruments::studio_catalog::SourceEntry;",
             "synthesize_builtin_control"
           ],
-          "note": "Verified post-fix block 0 of crates/vc-qa/src/source_qualification/controls.rs: synthesize_builtin_control guards 8_000..=384_000 Hz sample rate and 1..=16_000_000 frame count bounds to prevent OOM."
+          "note": "Audited crates/vc-qa/src/source_qualification/controls.rs block 0 deterministic synthetic control generators, finding Nyquist harmonic aliasing at low valid sample rates and unscaled sample-count release ramps."
         }
       ]
     },
@@ -3021,7 +3662,7 @@
             "pub fn evaluate_pitch_coverage_from_frames(",
             "pub fn evaluate_reference_vs_dry_contour("
           ],
-          "note": "Stage-3 Shopkeeper peel verified: cohesive 304-line pitch-coverage and contour evaluation leaf spoke extracted verbatim with zero behavior change and 44/44 vc-qa tests passing."
+          "note": "Audited crates/vc-qa/src/source_qualification/scorer_contour.rs block 0 contour evaluator, finding misleading voicing_agreement_rate = 1.0 on zero-frame inputs and redundant duplicate FFT-YIN passes across pitch-coverage and contour evaluation."
         }
       ]
     },
@@ -3071,7 +3712,7 @@
             "fn sanitize_tsv_cell(s: &str) -> String {",
             "detect_energy_onsets_s"
           ],
-          "note": "Verified post-fix block 0 of crates/vc-qa/src/source_qualification/scorer_unpitched.rs: detect_energy_onsets_s rejects rates > 384_000 Hz and score_unpitched_events guards non-finite or negative tolerance."
+          "note": "Audited crates/vc-qa/src/source_qualification/scorer_unpitched.rs block 0 TSV formatter and unpitched transient scorer, finding leading-whitespace formula-injection bypass in sanitize_tsv_cell and unreferenced criteria.include_ghost_notes_in_denominator."
         }
       ]
     },
@@ -3090,7 +3731,7 @@
             "pub fn compute_audio_pitch_frames_with_bounds(",
             "let Some(nfft) = win.checked_next_power_of_two() else {"
           ],
-          "note": "Stage-3 Shopkeeper peel verified: block 0 YIN CMNDF and FFT pitch-frame extraction remain intact with zero behavior change."
+          "note": "Audited crates/vc-qa/src/source_qualification/scorer.rs block 0 YIN pitch estimator, finding forbidden #[allow(dead_code)] attribute on unused helper estimate_audio_frame_f0_hz_with_guard."
         },
         {
           "block_index": 1,
@@ -3126,7 +3767,7 @@
             "\"spurious_false_excitation\".to_string()",
             "MultiPitchEvaluationReport {"
           ],
-          "note": "Verified post-fix block 3 of crates/vc-qa/src/source_qualification/scorer.rs: detect_multi_pitch_events filters non-finite inputs and evaluate_reference_vs_dry_contour sanitizes non-finite PCM samples."
+          "note": "Audited crates/vc-qa/src/source_qualification/scorer.rs block 3 resonance-vs-excitation classifier and module size budget, noting 1,462-line ceiling breach and upper multi-pitch voice masking when v.first() matches a decaying bass partial."
         }
       ]
     },
@@ -3206,7 +3847,7 @@
             "pub(super) fn synthesize_decayed_guitar_phrase(fs: f64, f0_hz: f64, duration_s: f64) -> Vec<f64> {",
             "pub(super) fn rms_db(sig: &[f64]) -> f64 {"
           ],
-          "note": "Verified extracted leaf spoke vector_audit_metrics.rs preserves forbid(unsafe_code), pure spectral/signal measurement helpers, and 44/44 vc-qa tests passing with zero warnings."
+          "note": "Audited crates/vc-qa/src/vector_audit_metrics.rs block 0 test-phrase synthesis and spectral energy helpers, finding unguarded Nyquist harmonic aliasing in synthesize_decayed_guitar_phrase and symmetric (n - 1) Hann window denominator in band_energy_db and single_freq_power."
         }
       ]
     },
@@ -3237,7 +3878,7 @@
             "pub sample_rate: f64,",
             "impl VectorSonorityLayer {"
           ],
-          "note": "Verified post-fix block 1 of crates/vc-qa/src/vector_audit.rs: flushed subnormals across VectorSonorityLayer 1-pole smoothers and Schroeder allpass filters and sanitized non-finite inputs."
+          "note": "Audited crates/vc-qa/src/vector_audit.rs block 1 Kendall-Gerzon early stereo air diffuser, finding unscaled sample-count Schroeder allpass delays across 8 kHz..384 kHz sample rates."
         },
         {
           "block_index": 2,
@@ -3260,7 +3901,7 @@
             "let d2 = max_second_diff(&[0.0, f64::NAN, 0.0, 0.0]);",
             "let hdr_384k = audit_hdr_solid_buffer("
           ],
-          "note": "Verified vector_audit.rs tail block preserves adversarial NaN guards, 384 kHz HDR solid checks, and vector_audit_metrics spoke mount with 44/44 vc-qa tests passing."
+          "note": "Audited crates/vc-qa/src/vector_audit.rs block 3 tail test suite and module size ceiling, noting 1,245-line total file length exceeding the 1,200-line spoke ceiling."
         }
       ]
     },
@@ -3279,7 +3920,7 @@
             "let max_riff_frames = ((u32::MAX - 44) / 6) as usize;",
             "let sr = wav.sample_rate.clamp(8_000, 384_000);"
           ],
-          "note": "Verified equal_depth_archival_splicer.rs lines 1..400: sample rate clamped to 8k..384k, RIFF WAV byte count capped below 4 GiB, and 2x-COLA 4-band STFT splice math free of unsafe or unwrap."
+          "note": "Audited crates/vc-reperform/src/equal_depth_archival_splicer.rs block 0 1024-point 4-band STFT crossover and RIFF WAV emitter, finding fixed 1024-point FFT resolution collapse at >= 44.1..384 kHz on SubBassDriver / 18 Hz subsonic bins and uncapped wav_bytes emission past wav_emit_frames."
         },
         {
           "block_index": 1,
@@ -3350,7 +3991,7 @@
             "pub fn apply_dynamic_velocity_blend(",
             "mod equal_depth_archival_splicer;"
           ],
-          "note": "Verified vc-reperform equal_depth_canvas.rs block 2 dynamic velocity blend envelope, soft-knee headroom ceiling, and archival splicer submodule wiring below 1200 lines."
+          "note": "Audited crates/vc-reperform/src/equal_depth_canvas.rs block 2 peak-ceiling trim, receipt floor reporting, and dynamic velocity blend, finding untrimmed receipt floor powers after peak-ceiling attenuation, channel-0-only imposter bit detection against multichannel raw_peak, and unguarded f32 subnormal cast."
         }
       ]
     },
@@ -3368,7 +4009,7 @@
             "pub fn decode_universal_wav_bytes(",
             "pub fn build_locked_two_take_ab_wav_24bit("
           ],
-          "note": "Verified vc-reperform equal_depth_wav_io.rs leaf spoke regular-file metadata check, 256 MiB take cap, 24-bit TPDF dithered WAV encoder, and locked two-take A/B builder."
+          "note": "Audited crates/vc-reperform/src/equal_depth_wav_io.rs block 0 RIFF WAVE decoder, 24-bit writer, and two-take A/B builder, finding early chunk-loop break when data precedes fmt, non-atomic File::create destination overwrite, and unchecked sample-rate mismatch between Take 1 and Take 2."
         }
       ]
     },
@@ -3405,7 +4046,7 @@
             "pub fn mlt_sine_window_normalized_mag(delta_bins: f64) -> f64 {",
             "pub fn verify_schroter_multiframe_complex_vs_1tap_real() -> (f64, f64, f64) {"
           ],
-          "note": "Verified peeled AI-splitter degradation fixture and five peer-reviewed DSP theorem verifiers in four_layer_triangulation_theorems.rs stay safe, panic-free, and finite across all inputs."
+          "note": "Audited crates/vc-reperform/src/four_layer_triangulation_theorems.rs block 0 synthetic AI split-stem degradation fixture and Schroter MLT theorem proofs, finding unguarded Nyquist aliasing of 6.4 kHz and 9.8 kHz shimmer oscillators at 8 kHz..16 kHz sample rates."
         }
       ]
     },
@@ -3434,7 +4075,7 @@
             "pub fn solve_four_layer_triangulation(",
             "let mut raw_hole_gain = vec![1.0_f64; nf];"
           ],
-          "note": "Verified vc-reperform four_layer_triangulation.rs block 1 four-layer spectral triangulation solver, finite body warmth boost clamp, and bounded hole-gain vector."
+          "note": "Audited crates/vc-reperform/src/four_layer_triangulation.rs blocks 0-2 VCS1 header packing, 4-layer triangulation STFT solver, and residual delta extraction, finding u32 frame-count truncation, fixed 1024-point FFT bin collapse across 8 kHz..384 kHz, and post-limiter gain contamination in removed_only_delta_pcm."
         },
         {
           "block_index": 2,
@@ -3476,7 +4117,7 @@
             "pub fn heal_4band_with_rosetta_prior(",
             "let safe_rail = if clip_rail.is_finite() {"
           ],
-          "note": "Verified ingest_intent_body_lift.rs lines 401..800: 4-band STFT splice, upward body lift, and 3-stage Rosetta healer clamp sample rate, rail thresholds, and sub-bass prior with subnormal flushing."
+          "note": "Audited crates/vc-reperform/src/ingest_intent_body_lift.rs blocks 0-1 4-band stereo crossover splicer, upward body lift, and Rosetta dropout healer, finding left-channel-only phase incoherence gating on stereo signals, fixed 1024-point FFT crossover collapse at high sample rates, and unscaled sample-count dropout hole bounds."
         },
         {
           "block_index": 2,
@@ -3488,7 +4129,7 @@
             "pub fn execute_idempotent_engineer_audio_import(",
             "fn adversarial_ingest_intent_body_lift_sanitizes_passthrough_nan_and_biquad() {"
           ],
-          "note": "Verified ingest_intent_body_lift.rs lines 801..1100: pass-through path sanitizes NaN/Inf in healed_pre_lift buffers and adversarial unit test passes."
+          "note": "Audited crates/vc-reperform/src/ingest_intent_body_lift.rs block 2 stereo/multichannel import assembly and idempotent re-import path, finding untouched surround channels 2..N on multichannel WAVs and mismatched channel-length truncation when ch_data[1] differs in length from ch_data[0]."
         }
       ]
     },
@@ -3507,7 +4148,7 @@
             "let hop = ((safe_sr as usize) / 200).max(128);",
             "let lufs_drift = (receipt.raw_lufs_active - safe_target_lufs).abs();"
           ],
-          "note": "Verified ingest_router.rs lines 1..400: dropout hop size and mains hum detector clamp sr to 8k..384k, frame_rms clamps extreme finite samples, and non-finite policy thresholds fall back safely."
+          "note": "Audited crates/vc-reperform/src/ingest_router.rs blocks 0-1 stationary mains-hum detector and 3-mode ingest router, finding sample-count-only 4096-sample minimum window length causing Hann mainlobe collapse across +-7 Hz sidebands at >= 48..384 kHz and unrenormalized sin/cos recurrence drift on long captures."
         },
         {
           "block_index": 1,
@@ -3570,7 +4211,7 @@
             "SoundboardCouplerConfig",
             "default"
           ],
-          "note": "Verified verbatim Stage-1 spoke-split block 1 (crates/vc-reperform/src/real_recording_acoustic_guard_and_healer.rs L401..800, anchors: audit_repaired_recording_seam, SoundboardCouplerConfig, default): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
+          "note": "Audited crates/vc-reperform/src/real_recording_acoustic_guard_and_healer.rs blocks 0-2 perceptual decay auditor, passive soundboard coupler, and FSST2 chirplet extractor, finding 360 ms decay audit truncation, single-hop-only envelope pumping check, and unclamped NaN fallback window_sigma_s."
         },
         {
           "block_index": 2,
@@ -3601,7 +4242,7 @@
             "RealWassersteinHealTelemetry",
             "RealRecordingWassersteinHealer"
           ],
-          "note": "Verified verbatim Stage-1 spoke-split block 0 (crates/vc-reperform/src/real_recording_acoustic_guard_and_healer/healer.rs L1..400, anchors: ReassignedSpectralAtom, RealWassersteinHealTelemetry, RealRecordingWassersteinHealer): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
+          "note": "Audited crates/vc-reperform/src/real_recording_acoustic_guard_and_healer/healer.rs block 0 KINGPIN-02 1..=5-hop micro-dropout detector and auto-healer, finding collar-offset under-reach on 5-hop dropouts that leaves boundary dropout hops unhealed inside the reference collar."
         },
         {
           "block_index": 1,
@@ -3612,7 +4253,7 @@
             "eval_atom_bank_at_dt",
             "heal_mid_bend_dropout"
           ],
-          "note": "Verified verbatim Stage-1 spoke-split block 1 (crates/vc-reperform/src/real_recording_acoustic_guard_and_healer/healer.rs L401..800, anchors: eval_atom_bank_at_dt, heal_mid_bend_dropout): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
+          "note": "Audited crates/vc-reperform/src/real_recording_acoustic_guard_and_healer/healer.rs blocks 1-2 Wasserstein-2 partial matching and harmonic/texture synthesis, finding zero-pair unmatched linear amplitude crossfade reporting used_optimal_transport = true with -3 dB midpoint energy dip."
         },
         {
           "block_index": 2,
@@ -3662,7 +4303,7 @@
             "bandpass_delta_fft",
             "apply_dry_region_edit"
           ],
-          "note": "resolve_effective_action, bandpass_delta_fft, and apply_dry_region_edit validate finite region bounds, positive sample rates, marquee frequency spans, and STFT OLA norms."
+          "note": "Audited crates/vc-reperform/src/region_edit.rs blocks 0-2 surgical dry region editing and anchor-locked vector touch-ups, finding self-aliased anchor_baseline_dry in apply_dry_region_edit, ignored DryRegionEdit::target_partial_index, fixed 1024-sample STFT window at 384 kHz, and unguarded f32 subnormal casts."
         },
         {
           "block_index": 1,
@@ -3701,7 +4342,7 @@
             "DryRegionEdit",
             "outside_bit_identical"
           ],
-          "note": "Unit tests verify zeroed output on invalid rates or non-finite inputs in bandpass_delta_fft and exact 384 kHz DXD region bounds on TightenTail touchups."
+          "note": "Audited crates/vc-reperform/src/region_edit.rs block 3 line-budget compliance, finding 1,251 lines exceeding the 1,200-line module ceiling."
         }
       ]
     },
@@ -3721,7 +4362,7 @@
             "is_tuned_chromatic_percussion_id",
             "capability_supports_requirement"
           ],
-          "note": "SourceAnalysisCapability enumerates all 15 source classes with const metadata, pitch/HPF bounds, and single-source requirement guards verified by unit tests."
+          "note": "Audited crates/vc-reperform/src/reperform/capabilities.rs block 0 source capability metadata and requirement predicates, finding SoloVoice (60..1100 Hz) omitted from low_register_sub_75hz_probe despite 60 Hz lower fundamental bound."
         }
       ]
     },

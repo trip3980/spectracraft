@@ -1,0 +1,43 @@
+{
+  "ticket_seq": 444,
+  "nonce": "c1f90444e6f5a4b3",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vc-instruments/src/rosetta_204_signature_bank.rs",
+      "file_sha256": "847df020b1a351d77f0b7548073df4446dc52d79ddb7e60355bbaded8de5621f",
+      "block_index": 1,
+      "verified_anchors": [
+        "let (_, sig_sim_pct) = compare_sonic_signature(&probe_sig, &entry.signature_v1);",
+        "fn rosetta_204_matcher_and_healer_survive_1e200_overflow_nan_priors_and_extreme_rates() {"
+      ],
+      "audit_note": "Audited crates/vc-instruments/src/rosetta_204_signature_bank.rs block 1 Rosetta-204 matcher, finding probe_sig seeded from bank.entries[0] (Steinway Model B) with 12 unmeasured fields left intact and FFT window fixed to index 0..1024 even across leading silence.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 436,
+          "breaking_input": "match_top3_rosetta_204_signatures(&leading_1024_zero_samples_then_violin_note, 48_000, &bank)",
+          "summary": "In match_top3_rosetta_204_signatures, probe_sig clones bank.entries[0].signature_v1 (steinway_model_b_211_uiowa) and updates only 3 of 15 SonicSignatureV1 fields, biasing 45% of every similarity score toward entry 0; lines 416-421 also measure only mono_pcm[..1024] instead of the peak-energy window, yielding zeroed band shares whenever a recording begins with >= 1,024 samples of leading silence."
+        }
+      ]
+    },
+    {
+      "file": "crates/vc-instruments/src/shape_profile.rs",
+      "file_sha256": "feb1ab313310975d200cf27b8d804142f292d2e93a32d25d088e6ed76dae0160",
+      "block_index": 0,
+      "verified_anchors": [
+        "fn compute_spectral_envelope(samples: &[f32], rate: u32) -> SpectralEnvelopeShape {",
+        "pub fn extract_reference_shape<P: PerformanceCuesView>("
+      ],
+      "audit_note": "Audited crates/vc-instruments/src/shape_profile.rs block 0 spectral envelope FFT bin spacing and ReferenceShape cue hashing, finding zero FFT bin coverage in the 125 Hz octave band at 384 kHz and early serde_json::to_vec failure on non-finite cue floats.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 178,
+          "breaking_input": "extract_reference_shape(&sine_125hz_at_384khz, 384_000, &perf_with_nan_note_hz, None)",
+          "summary": "In compute_spectral_envelope, fixed n=2048 FFT size yields bin_hz = 187.5 Hz at 384 kHz (exceeding band_edges[0] = 88.4..176.8 Hz), leaving the 125 Hz octave band permanently at -60 dB on 384 kHz audio; extract_reference_shape line 280 also calls serde_json::to_vec(perf)? before cue sanitization, returning an error whenever any Note or FrameEvidence float is NaN or Infinity."
+        }
+      ]
+    }
+  ]
+}
