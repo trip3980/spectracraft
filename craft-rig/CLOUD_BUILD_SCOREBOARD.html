@@ -81,8 +81,8 @@
       gap: 12px;
       padding: 14px 18px;
       border-radius: 8px;
-      background: #78350f;
-      border: 1px solid #f59e0b;
+      background: #065f46;
+      border: 1px solid #10b981;
       margin-bottom: 18px;
     }
     .seal-title { font-weight: 700; font-size: 15px; }
@@ -158,12 +158,12 @@
 
     <section class="thermo-box" aria-label="Master Progress to 100 Percent Clean">
       <div class="thermo-head">
-        <span><strong>Master Progress to 100% Zero-Debt Clean:</strong> 83.7% (310 / 370 verified units)</span>
+        <span><strong>Master Progress to 100% Zero-Debt Clean:</strong> 84.0% (311 / 370 verified units)</span>
         <span><strong>Est. 1-Hour (&lt;4 GiB) Shifts Remaining:</strong> <code>9 shift(s)</code></span>
       </div>
-      <div class="thermo-track"><div class="thermo-fill" style="width:83.7%"></div></div>
+      <div class="thermo-track"><div class="thermo-fill" style="width:84.0%"></div></div>
       <div class="thermo-sub">
-        Remaining Backlog: <code>60</code> total items (<code>52</code> files &gt;1200L, <code>6</code> twin-drift pairs, <code>0</code> open tickets) &bull;
+        Remaining Backlog: <code>59</code> total items (<code>52</code> files &gt;1200L, <code>6</code> twin-drift pairs, <code>0</code> open tickets) &bull;
         Historical <code>docs/patrol_checkpoints/</code> receipts reconciled: <code>243 sealed</code> &bull;
         Next Continuous Assignment: <code>Phase 3: Synchronize 6 out-of-sync twin pair(s) (starting with `crates/vc-reperform/src/real_recording_acoustic_guard_and_healer.rs`)</code>
       </div>
@@ -171,11 +171,11 @@
 
     <section class="seal-banner">
       <div>
-        <div class="seal-title">PENDING FULL SEAL &bull; Tier: <code>SANDBOX_HEADLESS_AND_CONTRACT_SEAL</code></div>
-        <div class="seal-sub">workspace seal Merkle 952a3561509d differs from last verified compile seal 948fe79fbd16</div>
+        <div class="seal-title">SEAL VERIFIED AT HEAD (100% NATIVE COMPILED) &bull; Tier: <code>SANDBOX_HEADLESS_AND_CONTRACT_SEAL</code></div>
+        <div class="seal-sub">All 10 workspace verification steps (including native egui 0.36 &amp; egui_kittest) sealed cleanly at current workspace Merkle.</div>
       </div>
       <div>
-        <code>seal=952a3561509dde02</code> &bull; <code>tree=43f7dd00fb8e6ff9</code>
+        <code>seal=948fe79fbd1646e8</code> &bull; <code>tree=43f7dd00fb8e6ff9</code>
       </div>
     </section>
 
@@ -193,18 +193,18 @@
       <div class="card">
         <div class="card-label">Discipline &amp; UI Contracts</div>
         <div class="card-val" style="color:#34d399">0 / 0</div>
-        <div class="card-sub">Doorknobs wired: 51/51 &bull; Steps sealed: 7</div>
+        <div class="card-sub">Doorknobs wired: 51/51 &bull; Steps sealed: 10</div>
       </div>
       <div class="card">
         <div class="card-label">Rust Source &amp; Sandbox RAM</div>
         <div class="card-val">309 files</div>
-        <div class="card-sub">214589 lines &bull; RAM 3039/4096 MiB (Shmem 697 MiB)</div>
+        <div class="card-sub">214589 lines &bull; RAM 2372/4096 MiB (Shmem 1352 MiB)</div>
       </div>
     </section>
 
     <section class="rec-banner" aria-label="Recommended Next Stage">
-      <div class="rec-title">&#9733; Recommended Next Stage: <code>[Slot 1]</code> &mdash; Complete Full Native Compile, Test &amp; Scoreboard Seal</div>
-      <div class="rec-why"><strong>Why:</strong> Workspace Merkle changed (workspace seal Merkle 952a3561509d differs from last verified compile seal 948fe79fbd16); run `craft-rig verify-green` so the release receipt matches HEAD.</div>
+      <div class="rec-title">&#9733; Recommended Next Stage: <code>[Slot 3]</code> &mdash; Continuous 1-Hour Peel Starting on `vectracraft-mono/src/app_session.rs` (1495L -&gt; &lt;= 1210L; 52 &gt;1200L remaining)</div>
+      <div class="rec-why"><strong>Why:</strong> All 17/17 crates are hardened at HEAD; burn down the remaining 52 `&gt;1,200L` file(s) continuously across 1-hour shifts starting with `vectracraft-mono/src/app_session.rs` (`1495L`).</div>
     </section>
 
     <section class="upkeep-strip">
@@ -242,7 +242,7 @@
     </table>
 
     <div class="footer-meta">
-      Discipline Cartridge: <code>storytold-pure-rust-artcraft</code> &bull; Headless Clutch: <code>src-tauri/Cargo.toml</code> &bull; Sandbox Deferred Native Link: <code>apps/vectracraft-native/Cargo.toml</code>
+      Discipline Cartridge: <code>storytold-pure-rust-artcraft</code> &bull; Headless Clutch: <code>src-tauri/Cargo.toml</code> &bull; Sandbox Deferred Native Link: <code>none (full native)</code>
     </div>
   </main>
 </body>

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
 //! Atomic export preflight, preset/project save-load, and engine snapshot spoke.
 use super::*;
+use crate::digest;
 
 impl AppSession {
     // ---------- Atomic export & honest preset persistence ----------

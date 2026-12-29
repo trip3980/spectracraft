@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
 //! Source loading, undo/redo snapshots, studio rig controls, and realtime vector pin spoke.
 use super::*;
+use crate::digest;
 
 impl AppSession {
     /// Allocate a completion guard for an asynchronous source WAV load so older imports

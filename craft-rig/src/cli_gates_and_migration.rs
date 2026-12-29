@@ -63,8 +63,13 @@ pub fn run_streaming_subprocess_gate(
     }
 
     if let Some(tdir) = target_dir {
+        let jobs = if mem_before.effective_avail_mib >= 2400.0 {
+            "2"
+        } else {
+            "1"
+        };
         cmd.env("CARGO_INCREMENTAL", "0")
-            .env("CARGO_BUILD_JOBS", "1")
+            .env("CARGO_BUILD_JOBS", jobs)
             .env("CARGO_NET_GIT_FETCH_WITH_CLI", "true")
             .env("CARGO_PROFILE_DEV_DEBUG", "0")
             .env("CARGO_PROFILE_TEST_DEBUG", "0")
@@ -92,6 +97,117 @@ pub fn run_streaming_subprocess_gate(
     );
     let _ = io::stdout().flush();
     Ok(())
+}
+
+fn find_newest_test_executable(debug_dir: &Path, bin_prefix: &str) -> Option<PathBuf> {
+    fn walk_dir(dir: &Path, bin_prefix: &str, best: &mut Option<(std::time::SystemTime, PathBuf)>) {
+        let Ok(entries) = fs::read_dir(dir) else {
+            return;
+        };
+        for entry in entries.flatten() {
+            let p = entry.path();
+            let name = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
+            if p.is_dir() {
+                if matches!(name, ".fingerprint" | "incremental") {
+                    continue;
+                }
+                walk_dir(&p, bin_prefix, best);
+            } else if name.starts_with(bin_prefix) && p.extension().is_none() && p.is_file() {
+                let mtime = p
+                    .metadata()
+                    .and_then(|m| m.modified())
+                    .unwrap_or(std::time::UNIX_EPOCH);
+                if best.as_ref().is_none_or(|(prev, _)| mtime > *prev) {
+                    *best = Some((mtime, p));
+                }
+            }
+        }
+    }
+    let mut best = None;
+    if debug_dir.is_dir() {
+        walk_dir(debug_dir, bin_prefix, &mut best);
+    }
+    best.map(|(_, p)| p)
+}
+
+fn run_native_gui_test_reclaiming_target_ram(
+    repo_root: &Path,
+    manifest_rel: &str,
+    test_label: &str,
+    test_args: &[String],
+    gate_target: &Path,
+) -> Result<(), String> {
+    let mem = read_linux_memory_and_cgroup_headroom();
+    if mem.total_mib >= 6144.0 {
+        return run_streaming_subprocess_gate(
+            repo_root,
+            test_label,
+            "cargo",
+            test_args,
+            Some(gate_target),
+        );
+    }
+
+    let split_idx = test_args
+        .iter()
+        .position(|a| a == "--")
+        .unwrap_or(test_args.len());
+    let mut no_run_args = test_args[..split_idx].to_vec();
+    no_run_args.push("--no-run".to_string());
+    let runner_args: Vec<String> = if split_idx + 1 < test_args.len() {
+        test_args[split_idx + 1..].to_vec()
+    } else {
+        vec!["--test-threads=1".to_string()]
+    };
+
+    run_streaming_subprocess_gate(
+        repo_root,
+        &format!("{test_label} [compile --no-run]"),
+        "cargo",
+        &no_run_args,
+        Some(gate_target),
+    )?;
+
+    let pkg_dir_name = Path::new(manifest_rel)
+        .parent()
+        .and_then(|p| p.file_name())
+        .and_then(|n| n.to_str())
+        .unwrap_or("vectracraft_native")
+        .replace('-', "_");
+    let bin_prefix = format!("{pkg_dir_name}-");
+    let Some(built_bin) = find_newest_test_executable(&gate_target.join("debug"), &bin_prefix)
+    else {
+        return run_streaming_subprocess_gate(
+            repo_root,
+            test_label,
+            "cargo",
+            test_args,
+            Some(gate_target),
+        );
+    };
+
+    let staged_bin = env::temp_dir().join("craftrig-native-test-bin");
+    let _ = fs::remove_file(&staged_bin);
+    fs::copy(&built_bin, &staged_bin)
+        .map_err(|e| format!("{test_label}: failed staging test runner: {e}"))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = fs::set_permissions(&staged_bin, fs::Permissions::from_mode(0o755));
+    }
+
+    let _ = prune_disposable_caches(repo_root, gate_target, false, false);
+    let _ = prune_registry_tarballs_only();
+    let staged_str = staged_bin.to_string_lossy().into_owned();
+    let run_res = run_streaming_subprocess_gate(
+        repo_root,
+        &format!("{test_label} [exec reclaimed]"),
+        &staged_str,
+        &runner_args,
+        None,
+    );
+    let _ = fs::remove_file(&staged_bin);
+    run_res
 }
 
 pub fn run_direct_rustfmt_on_manifest_sources(
@@ -351,7 +467,29 @@ pub fn execute_full_compile_and_ci_gates(
                 )?;
 
                 let invocations = build_clippy_invocations_for_manifest(repo_root, manifest_rel);
+                let gui_test_opt =
+                    build_native_gui_test_invocation_for_manifest(repo_root, manifest_rel);
+                let use_sub_checkpoints = invocations.len() > 1 || gui_test_opt.is_some();
                 for (label, clippy_args) in &invocations {
+                    let sub_step = format!("sub:{manifest_rel}:{label}");
+                    if use_sub_checkpoints
+                        && reusable.contains(&sub_step)
+                        && opts.only_step_filter.is_none()
+                    {
+                        println!(
+                            "  [SKIP-CHECKPOINTED] {sub_step} already verified at current workspace Merkle"
+                        );
+                        continue;
+                    }
+                    if use_sub_checkpoints
+                        && should_yield_time_slice(opts, &suite_started, steps_run_this_call)
+                    {
+                        save_verification_gate_receipt(opts.receipt_path, &rec)?;
+                        return Ok(GateExecutionOutcome::TimeSliceCheckpointed {
+                            receipt: rec,
+                            elapsed_secs: suite_started.elapsed().as_secs(),
+                        });
+                    }
                     if let Err(err) = run_streaming_subprocess_gate(
                         repo_root,
                         label,
@@ -362,20 +500,44 @@ pub fn execute_full_compile_and_ci_gates(
                         let _ = prune_disposable_caches(repo_root, &gate_target, false, false);
                         return Err(err);
                     }
+                    if use_sub_checkpoints {
+                        steps_run_this_call += 1;
+                        record_step_checkpoint(opts.receipt_path, &mut rec, &sub_step)?;
+                    }
                 }
 
-                if let Some((test_label, test_args)) =
-                    build_native_gui_test_invocation_for_manifest(repo_root, manifest_rel)
-                    && let Err(err) = run_streaming_subprocess_gate(
-                        repo_root,
-                        &test_label,
-                        "cargo",
-                        &test_args,
-                        Some(&gate_target),
-                    )
-                {
-                    let _ = prune_disposable_caches(repo_root, &gate_target, false, false);
-                    return Err(err);
+                if let Some((test_label, test_args)) = gui_test_opt {
+                    let test_sub_step = format!("sub:{manifest_rel}:{test_label}");
+                    let already_ran_tests = use_sub_checkpoints
+                        && reusable.contains(&test_sub_step)
+                        && opts.only_step_filter.is_none();
+                    if already_ran_tests {
+                        println!(
+                            "  [SKIP-CHECKPOINTED] {test_sub_step} already verified at current workspace Merkle"
+                        );
+                    } else {
+                        if should_yield_time_slice(opts, &suite_started, steps_run_this_call) {
+                            save_verification_gate_receipt(opts.receipt_path, &rec)?;
+                            return Ok(GateExecutionOutcome::TimeSliceCheckpointed {
+                                receipt: rec,
+                                elapsed_secs: suite_started.elapsed().as_secs(),
+                            });
+                        }
+                        if let Err(err) = run_native_gui_test_reclaiming_target_ram(
+                            repo_root,
+                            manifest_rel,
+                            &test_label,
+                            &test_args,
+                            &gate_target,
+                        ) {
+                            let _ = prune_disposable_caches(repo_root, &gate_target, false, false);
+                            return Err(err);
+                        }
+                        if use_sub_checkpoints {
+                            steps_run_this_call += 1;
+                            record_step_checkpoint(opts.receipt_path, &mut rec, &test_sub_step)?;
+                        }
+                    }
                 }
 
                 if is_heavy_git_ui_manifest(repo_root, manifest_rel) {
