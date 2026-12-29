@@ -1,0 +1,20 @@
+{
+  "ticket_seq": 398,
+  "nonce": "1d34fb3f4346d061",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "vectracraft-mono/tests/acoustic_fundamental_stage9_11_regressions.rs",
+      "file_sha256": "d6dcc3b5291cc12a8b6887acba3988ea310d62d49aca6e94fd9eca07a60c39de",
+      "block_index": 0,
+      "verified_anchors": [
+        "fn stage9_11_plucked_acoustic_guitar_decay_envelope_and_two_string_fifth_dyad()",
+        "fn stage9_11_quiet_pp_low_brass_46hz_sustain_no_subcycle_rms_fragmentation()",
+        "fn stage9_11_low_struck_piano_c2_missing_h1_onset_and_major_triad_no_half_root_ghost()",
+        "fn stage9_11_soprano_open_vowel_formant_h2_over_h1_disambiguation_and_breath_trim()"
+      ],
+      "audit_note": "Verified newly peeled 383-line Stage 9.11 leaf spoke contains all four CSB-STR-04, CSB-BRS-01, CSB-KEY-01, and CSB-VOC-01 regressions verbatim with self-contained helpers, zero sideways imports, and passing cargo test and clippy checks.",
+      "findings": []
+    }
+  ]
+}

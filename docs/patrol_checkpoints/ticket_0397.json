@@ -1,0 +1,54 @@
+{
+  "ticket_seq": 397,
+  "nonce": "1f1d08cd04c2841b",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "vectracraft-mono/tests/acoustic_fundamental_regressions.rs",
+      "file_sha256": "19f51f4ae1d584e45586883bdae4a427cd526c67dcf1228a113b50935913f3f1",
+      "block_index": 0,
+      "verified_anchors": [
+        "fn catalog_source(id: &str) -> studio_catalog::SourceEntry",
+        "fn a0_voicing() -> VoicingControls",
+        "fn stage9_1_weak_h1_strong_h2_reed_single_note_identifies_true_fundamental()"
+      ],
+      "audit_note": "Verified helper functions catalog_source, a0_voicing, note_median_hz, cents_error and Stage 9.1 acoustic regression tests remain intact with unchanged A0 invariants after peeling Stage 9.11 into a separate test binary.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/tests/acoustic_fundamental_regressions.rs",
+      "file_sha256": "19f51f4ae1d584e45586883bdae4a427cd526c67dcf1228a113b50935913f3f1",
+      "block_index": 1,
+      "verified_anchors": [
+        "fn stage9_4_completely_missing_h1_consecutive_harmonics_recovers_true_f0()",
+        "fn stage9_4_expressive_vibrato_preserved_without_flattening_in_a0()",
+        "fn stage9_7_aperiodic_breath_turbulence_does_not_flip_flute_down_an_octave()"
+      ],
+      "audit_note": "Verified Stage 9.4 missing-fundamental, dominant-H3, cylindrical reed, legato, vibrato, pitch-bend, passive-vs-repluck, and Stage 9.7 breath-turbulence tests remain bit-identical and pass under cargo test.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/tests/acoustic_fundamental_regressions.rs",
+      "file_sha256": "19f51f4ae1d584e45586883bdae4a427cd526c67dcf1228a113b50935913f3f1",
+      "block_index": 2,
+      "verified_anchors": [
+        "fn stage9_7_struck_piano_decay_does_not_swell_in_late_tail()",
+        "fn stage9_8_sustained_fourth_double_stop_with_beating_preserves_both_voices()",
+        "fn stage9_9_low_bowed_string_gradual_attack_and_quiet_sustain_track_without_split_or_reattack()"
+      ],
+      "audit_note": "Verified Stage 9.7 formant-low3, struck-piano decay, triad beat-null, Stage 9.8 fourth double-stop, and Stage 9.9 fifth double-stop plus quiet bowed-string regressions remain untouched and green.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/tests/acoustic_fundamental_regressions.rs",
+      "file_sha256": "19f51f4ae1d584e45586883bdae4a427cd526c67dcf1228a113b50935913f3f1",
+      "block_index": 3,
+      "verified_anchors": [
+        "fn stage9_10_low_cello_upper_harmonic_attack_and_suboctave_blip_recover_true_onset()",
+        "fn stage9_10_high_violin_e6_two_frame_suboctave_grain_does_not_dip_octave()"
+      ],
+      "audit_note": "Verified Stage 9.10 low cello upper-harmonic onset recovery and high violin E6 two-frame suboctave grain tests conclude the trimmed 1316-line hub cleanly after peeling Stage 9.11.",
+      "findings": []
+    }
+  ]
+}

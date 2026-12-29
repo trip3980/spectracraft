@@ -1,8 +1,8 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "updated_at": "2026-12-29T00:05:17.000Z",
-  "last_ticket_seq": 396,
+  "updated_at": "2026-12-29T00:47:24.219Z",
+  "last_ticket_seq": 398,
   "post_v4_initial_patrol_complete": true,
   "clean_baseline_green_gate_verified": true,
   "active_ticket": null,
@@ -10046,8 +10046,8 @@
     },
     "vectracraft-mono/tests/acoustic_fundamental_regressions.rs": {
       "role": "test_or_example",
-      "lines": 1649,
-      "sha256": "ad572dff34257eda9dac4b300c3abb2a031b280b7d9e320a48b53d0b9bb0e735",
+      "lines": 1316,
+      "sha256": "19f51f4ae1d584e45586883bdae4a427cd526c67dcf1228a113b50935913f3f1",
       "blocks": [
         {
           "block_index": 0,
@@ -10055,10 +10055,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "fn stage9_1_weak_h1_strong_h2_reed_single_note_identifies_true_fundamental() {",
-            "fn stage9_1_bowed_perfect_fourth_double_stop_retains_both_fundamentals_without_octave_jump() {"
+            "fn catalog_source(id: &str) -> studio_catalog::SourceEntry",
+            "fn a0_voicing() -> VoicingControls",
+            "fn stage9_1_weak_h1_strong_h2_reed_single_note_identifies_true_fundamental()"
           ],
-          "note": "Acoustic fundamental regression tests for weak-H1 reed notes, low C2 piano, 4:5:6 major triads, quiet low brass over room noise, bowed double-stops, and pure 440 Hz sines are well-structured and clean."
+          "note": "Verified helper functions catalog_source, a0_voicing, note_median_hz, cents_error and Stage 9.1 acoustic regression tests remain intact with unchanged A0 invariants after peeling Stage 9.11 into a separate test binary."
         },
         {
           "block_index": 1,
@@ -10066,10 +10067,11 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "fn stage9_4_completely_missing_h1_consecutive_harmonics_recovers_true_f0() {",
-            "fn stage9_4_expressive_vibrato_preserved_without_flattening_in_a0() {"
+            "fn stage9_4_completely_missing_h1_consecutive_harmonics_recovers_true_f0()",
+            "fn stage9_4_expressive_vibrato_preserved_without_flattening_in_a0()",
+            "fn stage9_7_aperiodic_breath_turbulence_does_not_flip_flute_down_an_octave()"
           ],
-          "note": "Regression tests covering missing-H1 recovery, dominant H3 formant, odd-harmonic reeds, octave leaps, legato fifths, vibrato contour preservation, continuous glides, passive decay vs re-pluck, and breath turbulence are clean."
+          "note": "Verified Stage 9.4 missing-fundamental, dominant-H3, cylindrical reed, legato, vibrato, pitch-bend, passive-vs-repluck, and Stage 9.7 breath-turbulence tests remain bit-identical and pass under cargo test."
         },
         {
           "block_index": 2,
@@ -10077,32 +10079,42 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "fn stage9_7_struck_piano_decay_does_not_swell_in_late_tail() {",
-            "fn stage9_9_low_bowed_string_gradual_attack_and_quiet_sustain_track_without_split_or_reattack() {"
+            "fn stage9_7_struck_piano_decay_does_not_swell_in_late_tail()",
+            "fn stage9_8_sustained_fourth_double_stop_with_beating_preserves_both_voices()",
+            "fn stage9_9_low_bowed_string_gradual_attack_and_quiet_sustain_track_without_split_or_reattack()"
           ],
-          "note": "Regression tests for formant-dominated fundamentals, struck piano monotonic decay, triad stream stability, bowed fourth and fifth double-stops, and low bowed string onset/sustain tracking are clean."
+          "note": "Verified Stage 9.7 formant-low3, struck-piano decay, triad beat-null, Stage 9.8 fourth double-stop, and Stage 9.9 fifth double-stop plus quiet bowed-string regressions remain untouched and green."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1600,
+          "end_line": 1316,
           "patrolled": true,
           "anchors": [
-            "fn stage9_10_low_cello_upper_harmonic_attack_and_suboctave_blip_recover_true_onset() {",
-            "fn stage9_11_plucked_acoustic_guitar_decay_envelope_and_two_string_fifth_dyad() {"
+            "fn stage9_10_low_cello_upper_harmonic_attack_and_suboctave_blip_recover_true_onset()",
+            "fn stage9_10_high_violin_e6_two_frame_suboctave_grain_does_not_dip_octave()"
           ],
-          "note": "Regression tests for cello C2 onset backtracking, high violin E6 two-frame suboctave grain immunity, plucked acoustic guitar decay/dyads, quiet low brass sustain, and piano C2/triad subharmonic rejection are clean."
-        },
+          "note": "Verified Stage 9.10 low cello upper-harmonic onset recovery and high violin E6 two-frame suboctave grain tests conclude the trimmed 1316-line hub cleanly after peeling Stage 9.11."
+        }
+      ]
+    },
+    "vectracraft-mono/tests/acoustic_fundamental_stage9_11_regressions.rs": {
+      "role": "test_or_example",
+      "lines": 383,
+      "sha256": "d6dcc3b5291cc12a8b6887acba3988ea310d62d49aca6e94fd9eca07a60c39de",
+      "blocks": [
         {
-          "block_index": 4,
-          "start_line": 1601,
-          "end_line": 1649,
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 383,
           "patrolled": true,
           "anchors": [
-            "let vm = voice_model::analyze_solo_voice(&samples, rate).unwrap();",
-            "tail_voiced_count, 0,"
+            "fn stage9_11_plucked_acoustic_guitar_decay_envelope_and_two_string_fifth_dyad()",
+            "fn stage9_11_quiet_pp_low_brass_46hz_sustain_no_subcycle_rms_fragmentation()",
+            "fn stage9_11_low_struck_piano_c2_missing_h1_onset_and_major_triad_no_half_root_ghost()",
+            "fn stage9_11_soprano_open_vowel_formant_h2_over_h1_disambiguation_and_breath_trim()"
           ],
-          "note": "Soprano open-vowel H2 formant disambiguation and isolated 50 ms breath micro-burst demotion regression test passes cleanly."
+          "note": "Verified newly peeled 383-line Stage 9.11 leaf spoke contains all four CSB-STR-04, CSB-BRS-01, CSB-KEY-01, and CSB-VOC-01 regressions verbatim with self-contained helpers, zero sideways imports, and passing cargo test and clippy checks."
         }
       ]
     },

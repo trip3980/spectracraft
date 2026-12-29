@@ -125,7 +125,8 @@
     "vectracraft-mono/src/pipeline.rs": 1445,
     "vectracraft-mono/src/plugin_host.rs": 1460,
     "vectracraft-mono/src/reperform/pitched_analyzer.rs": 1450,
-    "vectracraft-mono/src/session_ledger.rs": 1475
+    "vectracraft-mono/src/session_ledger.rs": 1475,
+    "vectracraft-mono/tests/acoustic_fundamental_regressions.rs": 1340
   },
   "enforced_doorknobs": [
     "load_settings(",
