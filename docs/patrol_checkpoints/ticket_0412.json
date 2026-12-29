@@ -1,0 +1,18 @@
+{
+  "ticket_seq": 412,
+  "nonce": "74ca02ac6bc1509a",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "vectracraft-mono/src/reperform/patches_note_summaries.rs",
+      "file_sha256": "431f8e2f785b8e92c065b24eb70fcf00dd0f87ececa6ab24bfd847f3184dfc1c",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn summarize_notes_with_context(",
+        "let chord_member_indices = self.overlapping_chord_notes(index);"
+      ],
+      "audit_note": "Verified extracted spoke patches_note_summaries.rs preserves non-destructive voicing/instruction overlays, finite clamps, and zero unwrap/expect.",
+      "findings": []
+    }
+  ]
+}

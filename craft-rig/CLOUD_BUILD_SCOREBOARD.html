@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>vectracraft-vx — CraftRig v0.8 Cloud Build Scoreboard</title>
+  <title>vectracraft-vx — CraftRig v0.9 Cloud Build Scoreboard</title>
   <style>
     :root {
       color-scheme: dark;
@@ -37,7 +37,7 @@
     }
     h1 { margin: 12px 0 6px; font-size: 26px; letter-spacing: -0.01em; }
     .honest-note {
-      margin: 12px 0 22px;
+      margin: 12px 0 18px;
       padding: 12px 16px;
       background: #172554;
       border-left: 4px solid var(--accent);
@@ -45,6 +45,34 @@
       color: #e2e8f0;
       font-size: 14px;
     }
+    .thermo-box {
+      background: #0f172a;
+      border: 1px solid #38bdf8;
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+    }
+    .thermo-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+    .thermo-track {
+      width: 100%;
+      height: 12px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+    .thermo-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #0284c7, #10b981);
+    }
+    .thermo-sub { font-size: 12.5px; color: #cbd5e1; }
     .seal-banner {
       display: flex;
       flex-wrap: wrap;
@@ -53,8 +81,8 @@
       gap: 12px;
       padding: 14px 18px;
       border-radius: 8px;
-      background: #065f46;
-      border: 1px solid #10b981;
+      background: #78350f;
+      border: 1px solid #f59e0b;
       margin-bottom: 18px;
     }
     .seal-title { font-weight: 700; font-size: 15px; }
@@ -72,16 +100,8 @@
       padding: 13px 16px;
       margin-bottom: 14px;
     }
-    .rec-title {
-      font-size: 14px;
-      font-weight: 700;
-      color: #f0f9ff;
-    }
-    .rec-why {
-      margin-top: 4px;
-      font-size: 13px;
-      color: #bae6fd;
-    }
+    .rec-title { font-size: 14px; font-weight: 700; color: #f0f9ff; }
+    .rec-why { margin-top: 4px; font-size: 13px; color: #bae6fd; }
     .upkeep-strip {
       background: #0f172a;
       border: 1px solid #334155;
@@ -125,28 +145,37 @@
       font-weight: 700;
       letter-spacing: 0.04em;
     }
-    .footer-meta {
-      margin-top: 18px;
-      font-size: 12px;
-      color: var(--muted);
-    }
+    .footer-meta { margin-top: 18px; font-size: 12px; color: var(--muted); }
   </style>
 </head>
 <body>
   <main class="wrap">
-    <span class="eyebrow">CLOUD BUILD SCOREBOARD &bull; READ-ONLY RUST TELEMETRY</span>
-    <h1>vectracraft-vx &mdash; CraftRig v0.8 Build, Clipboard &amp; Shopkeeper Monitor</h1>
+    <span class="eyebrow">CLOUD BUILD SCOREBOARD &bull; CONTINUOUS 1-HOUR (&lt;4 GiB) MACHINE TELEMETRY</span>
+    <h1>vectracraft-vx &mdash; CraftRig v0.9 Convergence &amp; Hourly Progress Monitor</h1>
     <div class="honest-note">
-      <strong>Sandbox Telemetry Notice:</strong> This static read-only scoreboard displays live verification metrics from your pure-Rust crates inside headless cloud containers. This page does <strong>not</strong> emulate or replace the shipping <strong>VectraCraft</strong> native GPU desktop program (<code>apps/vectracraft-gpui</code> + <code>crates/vc-*</code>), which compiles natively on macOS, Windows, Linux, and 16 GiB GitHub Actions runners.
+      <strong>Sandbox Telemetry Notice:</strong> This static read-only scoreboard displays live verification metrics from your pure-Rust crates and native <code>egui 0.36</code> ArtCraft/Luxury desktop studio (<code>apps/vectracraft-native</code> + <code>crates/vc-*</code> + <code>crates/vx-*</code>), compiled and headless-click-tested via <code>egui_kittest</code> under a <code>&lt; 4 GiB</code> RAM budget. This HTML page does <strong>not</strong> emulate or replace the shipping native desktop binary.
     </div>
+
+    <section class="thermo-box" aria-label="Master Progress to 100 Percent Clean">
+      <div class="thermo-head">
+        <span><strong>Master Progress to 100% Zero-Debt Clean:</strong> 83.7% (310 / 370 verified units)</span>
+        <span><strong>Est. 1-Hour (&lt;4 GiB) Shifts Remaining:</strong> <code>9 shift(s)</code></span>
+      </div>
+      <div class="thermo-track"><div class="thermo-fill" style="width:83.7%"></div></div>
+      <div class="thermo-sub">
+        Remaining Backlog: <code>60</code> total items (<code>52</code> files &gt;1200L, <code>6</code> twin-drift pairs, <code>0</code> open tickets) &bull;
+        Historical <code>docs/patrol_checkpoints/</code> receipts reconciled: <code>243 sealed</code> &bull;
+        Next Continuous Assignment: <code>Phase 3: Synchronize 6 out-of-sync twin pair(s) (starting with `crates/vc-reperform/src/real_recording_acoustic_guard_and_healer.rs`)</code>
+      </div>
+    </section>
 
     <section class="seal-banner">
       <div>
-        <div class="seal-title">SEAL VERIFIED AT HEAD &bull; Tier: <code>SANDBOX_HEADLESS_AND_CONTRACT_SEAL</code></div>
-        <div class="seal-sub">All 7 workspace verification steps sealed cleanly at current workspace Merkle.</div>
+        <div class="seal-title">PENDING FULL SEAL &bull; Tier: <code>SANDBOX_HEADLESS_AND_CONTRACT_SEAL</code></div>
+        <div class="seal-sub">workspace seal Merkle 952a3561509d differs from last verified compile seal 948fe79fbd16</div>
       </div>
       <div>
-        <code>seal=e483223dc656dd80</code> &bull; <code>tree=56baf437ad268439</code>
+        <code>seal=952a3561509dde02</code> &bull; <code>tree=43f7dd00fb8e6ff9</code>
       </div>
     </section>
 
@@ -169,18 +198,18 @@
       <div class="card">
         <div class="card-label">Rust Source &amp; Sandbox RAM</div>
         <div class="card-val">309 files</div>
-        <div class="card-sub">222561 lines &bull; RAM 2481/4096 MiB (Shmem 1250 MiB)</div>
+        <div class="card-sub">214589 lines &bull; RAM 3039/4096 MiB (Shmem 697 MiB)</div>
       </div>
     </section>
 
     <section class="rec-banner" aria-label="Recommended Next Stage">
-      <div class="rec-title">&#9733; Recommended Next Stage: <code>[Slot 3]</code> &mdash; Peel One `200..=400L` Leaf Spoke From `crates/vc-qa/src/metrics.rs` (1553L -&gt; &lt;= 1268L)</div>
-      <div class="rec-why"><strong>Why:</strong> All 17/17 crates are hardened at HEAD; peel one leaf spoke off `crates/vc-qa/src/metrics.rs` (1553L) to keep every hub comfortably below soft warnings.</div>
+      <div class="rec-title">&#9733; Recommended Next Stage: <code>[Slot 1]</code> &mdash; Complete Full Native Compile, Test &amp; Scoreboard Seal</div>
+      <div class="rec-why"><strong>Why:</strong> Workspace Merkle changed (workspace seal Merkle 952a3561509d differs from last verified compile seal 948fe79fbd16); run `craft-rig verify-green` so the release receipt matches HEAD.</div>
     </section>
 
     <section class="upkeep-strip">
       <strong>Clipboard Walk [Slot 2]:</strong> <code>ON-DEMAND READY</code> (scope=<code>ALL</code>, logged=0) &nbsp;&bull;&nbsp;
-      <strong>Shopkeeper One-Aisle Shift [Slot 3]:</strong> <code>1-spoke peel on crates/vc-qa/src/metrics.rs (1553L -&gt; &lt;= 1268L) | Easy&lt;=0 | Tidy&lt;=0</code>
+      <strong>Shopkeeper One-Aisle Shift [Slot 3]:</strong> <code>1-spoke peel on vectracraft-mono/src/app_session.rs (1495L -&gt; &lt;= 1210L) | &gt;1200L_backlog=52 | Easy&lt;=0 | Tidy&lt;=0</code>
     </section>
 
     <table>
@@ -192,8 +221,8 @@
         </tr>
       </thead>
       <tbody>
-<tr><td><code>crates/vc-qa</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>4a69c008dfe6440e</code></td></tr>
-<tr><td><code>crates/vc-reperform</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>2cf3f0fe2474abfd</code></td></tr>
+<tr><td><code>crates/vc-qa</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>7bae4b5e5756c2d9</code></td></tr>
+<tr><td><code>crates/vc-reperform</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>3726e1d1b6a3296e</code></td></tr>
 <tr><td><code>crates/vc-codec</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>cedbaed5f46218e5</code></td></tr>
 <tr><td><code>crates/vc-core</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>ad85e496d6dff075</code></td></tr>
 <tr><td><code>crates/vc-instruments</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>8fef74743b9ca471</code></td></tr>
@@ -205,15 +234,15 @@
 <tr><td><code>crates/vx-recorder</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>d34150085f61fb1e</code></td></tr>
 <tr><td><code>crates/vx-universal-capture</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>8014690ca5c319bd</code></td></tr>
 <tr><td><code>crates/vx-universal-driver</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>3a1ea9011bc8a9ff</code></td></tr>
-<tr><td><code>vectracraft-mono</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>c6cc1e5b3783628e</code></td></tr>
-<tr><td><code>apps/vectracraft-gpui</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>f8b7f12ea5f41ebc</code></td></tr>
+<tr><td><code>vectracraft-mono</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>9d48956a6f91b3d2</code></td></tr>
+<tr><td><code>apps/vectracraft-native</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>d99797600018666e</code></td></tr>
 <tr><td><code>src-tauri</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>222c36acea178e90</code></td></tr>
-<tr><td><code>research/vectracraft-causal-lab</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>36c9ee0c2f898ab0</code></td></tr>
+<tr><td><code>research/vectracraft-causal-lab</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>5d0c51e31b4328b9</code></td></tr>
       </tbody>
     </table>
 
     <div class="footer-meta">
-      Discipline Cartridge: <code>storytold-pure-rust-artcraft</code> &bull; Headless Clutch: <code>src-tauri/Cargo.toml</code> &bull; Sandbox Deferred Native Link: <code>apps/vectracraft-gpui/Cargo.toml</code>
+      Discipline Cartridge: <code>storytold-pure-rust-artcraft</code> &bull; Headless Clutch: <code>src-tauri/Cargo.toml</code> &bull; Sandbox Deferred Native Link: <code>apps/vectracraft-native/Cargo.toml</code>
     </div>
   </main>
 </body>

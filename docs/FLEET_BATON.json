@@ -1,8 +1,8 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "updated_at": "2026-12-29T02:44:33.355Z",
-  "last_ticket_seq": 408,
+  "updated_at": "2026-12-29T04:44:10.799Z",
+  "last_ticket_seq": 412,
   "post_v4_initial_patrol_complete": true,
   "clean_baseline_green_gate_verified": true,
   "active_ticket": null,
@@ -2681,10 +2681,28 @@
         }
       ]
     },
+    "crates/vc-qa/src/metrics_artifact_measure.rs": {
+      "role": "production_module",
+      "lines": 321,
+      "sha256": "1138456bed50f9e7b6742b3c79dda1fc42db4bfe90cceccdc669704fd5412618",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 321,
+          "patrolled": true,
+          "anchors": [
+            "pub(super) fn compute_ebur128_loudness(",
+            "pub fn compute_artifact_measurement("
+          ],
+          "note": "Verified extracted spoke metrics_artifact_measure.rs preserves forbid(unsafe_code), finite-value guards, and EBU R128 loudness computation."
+        }
+      ]
+    },
     "crates/vc-qa/src/metrics.rs": {
       "role": "production_module",
-      "lines": 1553,
-      "sha256": "568347a452ab52cda35d24a3bc04f4c8475f651d81b64ba160856037813df104",
+      "lines": 1248,
+      "sha256": "7dcc98416e0cd6d87d8b17dc00f1efc107449cc537e09be16923f3fe2eaf0a2b",
       "blocks": [
         {
           "block_index": 0,
@@ -2725,14 +2743,13 @@
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1553,
+          "end_line": 1248,
           "patrolled": true,
           "anchors": [
-            "let loudness = compute_ebur128_loudness(samples, channels, sample_rate, duration_s, is_silent);",
-            "let pitch_frames = compute_rendered_pitch_frames(samples, channels, sample_rate, is_silent);",
-            "adversarial_metrics_rejects_nan_gate_bypass_stft_div_zero_and_bad_pitch_windows"
+            "fn adversarial_metrics_rejects_nan_gate_bypass_stft_div_zero_and_bad_pitch_windows() {",
+            "RenderedPitchObservation::Unresolved"
           ],
-          "note": "Verified post-fix block 3 of crates/vc-qa/src/metrics.rs: resolve_rendered_note_pitch rejects non-finite windows and non-positive/non-finite f0_hz; adversarial proof test passes."
+          "note": "Verified metrics.rs tail block retains NaN/Inf and stft(n=1) adversarial test coverage after spoke peel."
         }
       ]
     },
@@ -3849,10 +3866,28 @@
         }
       ]
     },
+    "crates/vc-reperform/src/rosetta_swatches_signature.rs": {
+      "role": "production_module",
+      "lines": 393,
+      "sha256": "32481476f1b676c35cda41ad63dd9b3349a927c7608a44d849fde186cba67e0f",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 393,
+          "patrolled": true,
+          "anchors": [
+            "pub fn extract_sonic_signature(clip: &Vcs1VectorClip, mono: &[f64]) -> SonicSignatureV1 {",
+            "pub fn detect_octave_shift_semitones(observed_f0_hz: f64, metadata_midi: u8) -> Option<i8> {"
+          ],
+          "note": "Verified extracted spoke rosetta_swatches_signature.rs preserves Laws 39 & 41 signature extraction, finite guards, and octave-shift detection."
+        }
+      ]
+    },
     "crates/vc-reperform/src/rosetta_swatches.rs": {
       "role": "production_module",
-      "lines": 1535,
-      "sha256": "43d075a9921971eb932f5107ae0aeb922898bca77930bff62c9d685078ad7476",
+      "lines": 1157,
+      "sha256": "7f6261adb5bf1c28955ebc7d438a10ff73ba42ed3623d5e03d0bb069657280c1",
       "blocks": [
         {
           "block_index": 0,
@@ -3860,11 +3895,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub fn pack_swatch_spectrum_to_ridges(",
-            "let m = re.hypot(im);",
-            "if !m.is_finite() {"
+            "pub fn fft_radix2(buf: &mut [(f64, f64)], inverse: bool) {",
+            "pub fn pack_swatch_spectrum_to_ridges("
           ],
-          "note": "Verified rosetta_swatches.rs lines 1..400: pack_swatch_spectrum_to_ridges uses overflow-safe hypot and skips non-finite bins."
+          "note": "Verified rosetta_swatches.rs block 0 preserves radix-2 FFT, finite clamps, and Gabor ridge packing cleanly."
         },
         {
           "block_index": 1,
@@ -3872,35 +3906,21 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "let fs = f64::from(sr.clamp(8_000, 384_000));",
-            "if fl_r.is_finite() && fl_r > 0.0 {",
-            "&& self.frames.len() <= u16::MAX as usize"
+            "pub fn blind_discover_f0_hz(sig: &[f64], sr: u32) -> f64 {",
+            "pub fn encode_vcs1_with_optional_room_floor("
           ],
-          "note": "Verified rosetta_swatches.rs lines 401..800: sample rate clamped to 8k..384k, floor/ridge values finite-guarded, and frame count bounded against u16 overflow."
+          "note": "Verified rosetta_swatches.rs block 1 preserves blind f0 discovery, pre-onset bark floor estimation, and VCS1 frame encoding."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1200,
+          "end_line": 1157,
           "patrolled": true,
           "anchors": [
-            "if bytes.len().saturating_sub(pos) < 10 {",
-            "if bytes.len().saturating_sub(pos) < bin_cnt.saturating_mul(4) {",
-            "let raw_f0 = f64::from(clip.mean_f0_hz);"
+            "pub fn synthesize_wave(&self, include_air: bool) -> Vec<f64> {",
+            "mod rosetta_swatches_signature;"
           ],
-          "note": "Verified rosetta_swatches.rs lines 801..1200: binary decoder uses saturating_sub/saturating_mul bounds checks and guards clip.mean_f0_hz cleanly."
-        },
-        {
-          "block_index": 3,
-          "start_line": 1201,
-          "end_line": 1535,
-          "patrolled": true,
-          "anchors": [
-            "let crest_factor_db = 20.0 * (peak_abs.min(1.0e6) / global_rms).log10();",
-            "let finite_or = |v: f64, fallback: f64| if v.is_finite() { v } else { fallback };",
-            "let att_a = finite_or(a.attack_rise_ms, 1.5).max(1.0);"
-          ],
-          "note": "Verified rosetta_swatches.rs lines 1201..1535: crest_factor_db caps peak_abs and signature comparison sanitizes all fields via finite_or before ratios/logs."
+          "note": "Verified rosetta_swatches.rs block 2 enforces VCS1 wire bounds and mounts both peeled child spokes cleanly."
         }
       ]
     },
@@ -5745,10 +5765,28 @@
         }
       ]
     },
+    "research/vectracraft-causal-lab/src/four_layer_triangulation_theorems.rs": {
+      "role": "production_module",
+      "lines": 340,
+      "sha256": "b118e80fad2fff563e82c272776adbc13d7c9a759c91595687064cc91154b2ab",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 340,
+          "patrolled": true,
+          "anchors": [
+            "pub fn degrade_into_ai_split_stem_fixture(clean: &[f64], sr: u32) -> Vec<f64> {",
+            "pub fn verify_schroter_multiframe_complex_vs_1tap_real() -> (f64, f64, f64) {"
+          ],
+          "note": "Verified extracted theorem spoke four_layer_triangulation_theorems.rs preserves Laws 39, 43, and 44 psychoacoustic theorem verifiers."
+        }
+      ]
+    },
     "research/vectracraft-causal-lab/src/four_layer_triangulation.rs": {
       "role": "production_module",
-      "lines": 1528,
-      "sha256": "ab34aeb89c8cb431e658c9c42bf8f404f408e640753e23ee658d502b33422378",
+      "lines": 1207,
+      "sha256": "58de6aa2b79d3d895b2afda133ea0b85022d6ba437c4f0e3c2d6c90d90eb2528",
       "blocks": [
         {
           "block_index": 0,
@@ -5756,11 +5794,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub layer1_to_layer2_corr: f64,",
-            "let fs = f64::from(safe_sr);",
-            "fn percentile_sorted(slice: &[f64], q01: f64) -> f64 {"
+            "pub fn encode_vcs1_sub_haas_master(",
+            "pub fn find_bounded_sine_mainlobes(mag_row: &[f64]) -> Vec<(Vec<usize>, usize)> {"
           ],
-          "note": "Stage-4 verified sample-rate clamping in FourLayerTriangulationConfig, pack_sub_haas_polyphonic_frame, measure_band_energy, and percentile_sorted finite guard in four_layer_triangulation block 0."
+          "note": "Verified four_layer_triangulation.rs block 0 retains Sub-Haas encoding and Law 43 bounded sine-mainlobe partitioning."
         },
         {
           "block_index": 1,
@@ -5768,11 +5805,10 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "let clean_strength = if config.donor_strength.is_finite() {",
-            "p_ind += clean_pwr_hist[bwd_fi][cb];",
-            "let w_thr = if fpk < 750.0 { 0.24 } else { 0.52 };"
+            "let body_warmth_boost = if raw_boost.is_finite() {",
+            "let mut solved_specs = boosted_specs.clone();"
           ],
-          "note": "Stage-4 verified non-finite donor_tonal_bark_share and body_warmth_boost sanitization in four_layer_triangulation block 1."
+          "note": "Verified four_layer_triangulation.rs block 1 preserves soundboard body curve, upper-Bark shimmer thermometer, and Law 43 dropout boost."
         },
         {
           "block_index": 2,
@@ -5780,23 +5816,21 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "let pol_re = acc_bins[idx_b].0 * inv_w;",
-            "layer2_tonal_spine_fidelity,",
-            "for (b, slot) in row.iter_mut().enumerate() {"
+            "pub fn solve_four_layer_triangulation_auto(",
+            "mod four_layer_triangulation_theorems;"
           ],
-          "note": "Stage-4 verified finite layer4 synthesis and telemetry metrics in four_layer_triangulation block 2."
+          "note": "Verified four_layer_triangulation.rs block 2 mounts extracted theorem spoke and retains all four triangulation target assertions."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1528,
+          "end_line": 1207,
           "patrolled": true,
           "anchors": [
-            ".map(|(&z, &wi)| (z * wi).powi(2))",
-            "use crate::rosetta_swatches::{",
-            "solve_four_layer_triangulation(&damaged_stem, Some(&baseline_v6), &swatch, None, &cfg);"
+            "solve_four_layer_triangulation_auto(&damaged_stem, sr, &swatch, (2.56, 2.70), 1.50);",
+            "GuardrailStatus::AutoBackedOffToProtectVibe"
           ],
-          "note": "Stage-4 verified triangulation test suite and clean convergence in four_layer_triangulation block 3."
+          "note": "Verified four_layer_triangulation.rs tail block verifies donor-strength guardrail backoff."
         }
       ]
     },
@@ -8848,8 +8882,8 @@
     },
     "vectracraft-mono/src/reperform/patches_and_interpretation.rs": {
       "role": "production_module",
-      "lines": 1505,
-      "sha256": "81d4baed68ab2efe577953c5b1aba532fda70386878018f5518c6b0ef41c2efa",
+      "lines": 1174,
+      "sha256": "2281aa384b908f17501c9022cd512bd4ba623df437e549e72f6b4610e61dc864",
       "blocks": [
         {
           "block_index": 0,
@@ -8878,26 +8912,31 @@
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1200,
+          "end_line": 1174,
           "patrolled": true,
           "anchors": [
-            "compute_contextual_pitch_shifts_cents",
-            "apply_contextual_pitch_shifts_in_place",
-            "summarize_notes"
+            "pub fn compute_contextual_pitch_shifts_cents(",
+            "pub fn validate_source_free_packet(&self) -> Result<()> {"
           ],
-          "note": "Verified verbatim Stage-1 spoke-split block 2 (vectracraft-mono/src/reperform/patches_and_interpretation.rs L801..1200, anchors: compute_contextual_pitch_shifts_cents, apply_contextual_pitch_shifts_in_place, summarize_notes): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
-        },
+          "note": "Verified patches_and_interpretation.rs block 2 enforces Profile B note consistency bounds and strict source-free packet validation."
+        }
+      ]
+    },
+    "vectracraft-mono/src/reperform/patches_note_summaries.rs": {
+      "role": "production_module",
+      "lines": 341,
+      "sha256": "431f8e2f785b8e92c065b24eb70fcf00dd0f87ececa6ab24bfd847f3184dfc1c",
+      "blocks": [
         {
-          "block_index": 3,
-          "start_line": 1201,
-          "end_line": 1505,
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 341,
           "patrolled": true,
           "anchors": [
-            "transition_evidence",
-            "evidence_sha256",
-            "validate_source_free_packet"
+            "pub fn summarize_notes_with_context(",
+            "let chord_member_indices = self.overlapping_chord_notes(index);"
           ],
-          "note": "Verified verbatim Stage-1 spoke-split block 3 (vectracraft-mono/src/reperform/patches_and_interpretation.rs L1201..1505, anchors: transition_evidence, evidence_sha256, validate_source_free_packet): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
+          "note": "Verified extracted spoke patches_note_summaries.rs preserves non-destructive voicing/instruction overlays, finite clamps, and zero unwrap/expect."
         }
       ]
     },

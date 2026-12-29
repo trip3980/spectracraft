@@ -1,0 +1,118 @@
+name: CraftRig Autopilot
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_shift_minutes:
+        description: "Maximum crunch shift duration in minutes (5..60)"
+        required: false
+        default: "45"
+      daily_budget_usd:
+        description: "Hard daily USD spending cap across all runs today"
+        required: false
+        default: "2.50"
+      max_slices:
+        description: "Maximum verified tickets or spoke peels per shift"
+        required: false
+        default: "4"
+      model_ladder:
+        description: "Gemini 4 trio gearbox (Hydrogen -> Neon -> Carbon; zero Flash)"
+        required: false
+        default: "gemini-4-hydrogen,gemini-4-neon,gemini-4-carbon"
+  schedule:
+    - cron: "17 * * * *"
+
+concurrency:
+  group: craftrig-unattended-autopilot
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  autopilot-shift:
+    name: CraftRig v0.9 Unattended Gearbox Shift
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install ALSA development headers for native desktop audio gates
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev
+
+      - name: Install Rust 1.100.0 toolchain
+        uses: dtolnay/rust-toolchain@1.100.0
+        with:
+          components: rustfmt, clippy
+
+      - name: Setup Node.js 22 for contract verifiers
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Restore Cargo build cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Prepare autopilot branch synced with default branch
+        run: |
+          git config user.name "craft-rig-autopilot[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          DEFAULT_BRANCH="${GITHUB_BASE_REF:-${GITHUB_REF_NAME:-main}}"
+          AUTOPILOT_BRANCH="autopilot/craftrig-nightly"
+          if git ls-remote --exit-code --heads origin "$AUTOPILOT_BRANCH" >/dev/null 2>&1; then
+            git fetch origin "$AUTOPILOT_BRANCH"
+            git checkout -B "$AUTOPILOT_BRANCH" "origin/$AUTOPILOT_BRANCH"
+            git merge --no-edit "origin/$DEFAULT_BRANCH" || git reset --hard "origin/$DEFAULT_BRANCH"
+          else
+            git checkout -B "$AUTOPILOT_BRANCH"
+          fi
+
+      - name: Run CraftRig v0.9 Gemini 4 trio autopilot shift
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CARGO_BUILD_JOBS: "2"
+          CARGO_PROFILE_DEV_DEBUG: "0"
+          CARGO_PROFILE_TEST_DEBUG: "0"
+        run: |
+          MAX_MINS="${{ inputs.max_shift_minutes || '45' }}"
+          DAILY_USD="${{ inputs.daily_budget_usd || '2.50' }}"
+          MAX_SLICES="${{ inputs.max_slices || '4' }}"
+          LADDER="${{ inputs.model_ladder || 'gemini-4-hydrogen,gemini-4-neon,gemini-4-carbon' }}"
+          cargo run --manifest-path craft-rig/Cargo.toml -- autopilot-shift \
+            --max-mins "$MAX_MINS" \
+            --daily-budget-usd "$DAILY_USD" \
+            --max-slices "$MAX_SLICES" \
+            --models "$LADDER"
+
+      - name: Commit verified green progress and refresh Pull Request dashboard
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Zero verified source changes produced during this shift; nothing to push."
+            exit 0
+          fi
+          SUMMARY_LINE="CraftRig Autopilot: verified green shift ($(date -u +%Y-%m-%dT%H:%MZ))"
+          git commit -m "$SUMMARY_LINE"
+          git push -u origin autopilot/craftrig-nightly
+          BODY_FILE="craft-rig/SESSION_REPORT.md"
+          if [ ! -f "$BODY_FILE" ]; then
+            echo "CraftRig Autopilot verified shift completed." > /tmp/autopilot_pr_body.md
+            BODY_FILE="/tmp/autopilot_pr_body.md"
+          fi
+          EXISTING_PR="$(gh pr list --head autopilot/craftrig-nightly --state open --json number --jq '.[0].number' || true)"
+          if [ -n "$EXISTING_PR" ] && [ "$EXISTING_PR" != "null" ]; then
+            gh pr edit "$EXISTING_PR" --body-file "$BODY_FILE"
+          else
+            gh pr create \
+              --head autopilot/craftrig-nightly \
+              --title "CraftRig Autopilot — Unattended Verified Progress" \
+              --body-file "$BODY_FILE"
+          fi

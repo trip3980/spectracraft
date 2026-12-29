@@ -214,6 +214,20 @@ fn main() -> ExitCode {
         CraftRigRepoConfig::default()
     };
 
+    if cmd == "autopilot-shift" {
+        return match craft_rig::autopilot_runner::run_cli_autopilot_shift(
+            &repo_root,
+            &cfg,
+            &args[2..],
+        ) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("autopilot-shift error: {e}");
+                ExitCode::from(1)
+            }
+        };
+    }
+
     if cmd == "finalize-egui-migration" {
         match execute_finalize_egui_migration(&repo_root, &cfg) {
             Ok((baton_cnt, ratchets, oracle_sha)) => {

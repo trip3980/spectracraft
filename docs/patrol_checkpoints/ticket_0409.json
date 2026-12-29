@@ -1,0 +1,51 @@
+{
+  "ticket_seq": 409,
+  "nonce": "26f0a13434f2ed42",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vc-qa/src/metrics_artifact_measure.rs",
+      "file_sha256": "1138456bed50f9e7b6742b3c79dda1fc42db4bfe90cceccdc669704fd5412618",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub(super) fn compute_ebur128_loudness(",
+        "pub fn compute_artifact_measurement("
+      ],
+      "audit_note": "Verified extracted spoke metrics_artifact_measure.rs preserves forbid(unsafe_code), finite-value guards, and EBU R128 loudness computation.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-qa/src/metrics.rs",
+      "file_sha256": "7dcc98416e0cd6d87d8b17dc00f1efc107449cc537e09be16923f3fe2eaf0a2b",
+      "block_index": 3,
+      "verified_anchors": [
+        "fn adversarial_metrics_rejects_nan_gate_bypass_stft_div_zero_and_bad_pitch_windows() {",
+        "RenderedPitchObservation::Unresolved"
+      ],
+      "audit_note": "Verified metrics.rs tail block retains NaN/Inf and stft(n=1) adversarial test coverage after spoke peel.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-reperform/src/rosetta_swatches_signature.rs",
+      "file_sha256": "32481476f1b676c35cda41ad63dd9b3349a927c7608a44d849fde186cba67e0f",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn extract_sonic_signature(clip: &Vcs1VectorClip, mono: &[f64]) -> SonicSignatureV1 {",
+        "pub fn detect_octave_shift_semitones(observed_f0_hz: f64, metadata_midi: u8) -> Option<i8> {"
+      ],
+      "audit_note": "Verified extracted spoke rosetta_swatches_signature.rs preserves Laws 39 & 41 signature extraction, finite guards, and octave-shift detection.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-reperform/src/rosetta_swatches.rs",
+      "file_sha256": "7f6261adb5bf1c28955ebc7d438a10ff73ba42ed3623d5e03d0bb069657280c1",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn fft_radix2(buf: &mut [(f64, f64)], inverse: bool) {",
+        "pub fn pack_swatch_spectrum_to_ridges("
+      ],
+      "audit_note": "Verified rosetta_swatches.rs block 0 preserves radix-2 FFT, finite clamps, and Gabor ridge packing cleanly.",
+      "findings": []
+    }
+  ]
+}

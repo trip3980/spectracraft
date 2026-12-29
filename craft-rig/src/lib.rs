@@ -3,6 +3,8 @@
 //! Master Completion Thermometer, Mandatory Hourly Session Reporter, Locked-Oracle False-Green
 //! Referee, Rotating Multi-File Shopkeeper Planner, & Native `egui 0.36` GUI Gate.
 
+pub mod autopilot_gearbox;
+pub mod autopilot_runner;
 pub mod brand_migrator;
 pub mod config_and_json;
 pub mod container_diet;

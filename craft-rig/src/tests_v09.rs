@@ -295,3 +295,164 @@ fn v09_oracle_lock_catches_tampering_and_shopkeeper_rotates_untracked_files_trut
 
     let _ = fs::remove_dir_all(&tmp);
 }
+
+#[test]
+fn v09_autopilot_gearbox_locks_strictly_to_hydrogen_neon_carbon_and_shifts_on_429() {
+    use crate::autopilot_gearbox::{
+        ApiCallOutcome, choose_model_for_attempt, classify_http_status_and_body,
+        parse_and_rank_models_catalog, parse_override_model_ladder,
+    };
+    use std::collections::BTreeSet;
+
+    // Even when the API catalog lists Flash, Flash-Lite, Helium, or TTS models, strictly
+    // gemini-4-hydrogen, gemini-4-neon, and gemini-4-carbon are admitted.
+    let sample_catalog = r#"{
+      "models": [
+        { "name": "models/gemini-3.5-flash-lite", "supportedGenerationMethods": ["generateContent"] },
+        { "name": "models/gemini-3.8-flash", "supportedGenerationMethods": ["generateContent"] },
+        { "name": "models/gemini-helium", "supportedGenerationMethods": ["generateContent"] },
+        { "name": "models/gemini-4-carbon", "supportedGenerationMethods": ["generateContent"] },
+        { "name": "models/gemini-4-hydrogen", "supportedGenerationMethods": ["generateContent"] },
+        { "name": "models/gemini-4-neon", "supportedGenerationMethods": ["generateContent"] }
+      ]
+    }"#;
+    let ladder = parse_and_rank_models_catalog(sample_catalog);
+    assert_eq!(ladder.overdrive_economy, "gemini-4-hydrogen");
+    assert_eq!(ladder.standard_cruise, "gemini-4-neon");
+    assert_eq!(ladder.frontier_heavy, "gemini-4-carbon");
+    assert_eq!(ladder.discovered_catalog.len(), 3);
+    assert!(
+        !ladder
+            .discovered_catalog
+            .iter()
+            .any(|m| m.contains("flash") || m.contains("helium"))
+    );
+
+    // Override parser also strips any accidental flash entry.
+    let ov = parse_override_model_ladder(
+        "gemini-3.8-flash,gemini-4-hydrogen,gemini-4-neon,gemini-4-carbon",
+    )
+    .unwrap();
+    assert_eq!(ov.overdrive_economy, "gemini-4-hydrogen");
+    assert_eq!(ov.standard_cruise, "gemini-4-neon");
+    assert_eq!(ov.frontier_heavy, "gemini-4-carbon");
+
+    let mut cooldowns = BTreeSet::new();
+    // Attempt 1 -> Hydrogen, Attempt 2 -> Neon, Attempt 3 -> Carbon.
+    assert_eq!(
+        choose_model_for_attempt(1, &ladder, &cooldowns).as_deref(),
+        Some("gemini-4-hydrogen")
+    );
+    assert_eq!(
+        choose_model_for_attempt(2, &ladder, &cooldowns).as_deref(),
+        Some("gemini-4-neon")
+    );
+    assert_eq!(
+        choose_model_for_attempt(3, &ladder, &cooldowns).as_deref(),
+        Some("gemini-4-carbon")
+    );
+
+    // When Hydrogen runs out of quota (HTTP 429), Attempt 1 shifts immediately to Neon.
+    cooldowns.insert("gemini-4-hydrogen".to_string());
+    assert_eq!(
+        choose_model_for_attempt(1, &ladder, &cooldowns).as_deref(),
+        Some("gemini-4-neon")
+    );
+    // When Neon also runs out of quota, Attempt 1 shifts immediately to Carbon.
+    cooldowns.insert("gemini-4-neon".to_string());
+    assert_eq!(
+        choose_model_for_attempt(1, &ladder, &cooldowns).as_deref(),
+        Some("gemini-4-carbon")
+    );
+
+    let quota_outcome = classify_http_status_and_body(
+        "gemini-4-hydrogen",
+        429,
+        r#"{"error":{"status":"RESOURCE_EXHAUSTED"}}"#,
+    );
+    assert!(matches!(
+        quota_outcome,
+        ApiCallOutcome::QuotaOrRateLimited { .. }
+    ));
+}
+
+#[test]
+fn v09_autopilot_budget_cap_path_sandbox_and_atomic_rollback_hold() {
+    use crate::autopilot_gearbox::{
+        ApiTokenUsage, AutopilotBudgetLedger, AutopilotModelLadder, extract_fenced_rust_files,
+        is_permitted_autopilot_write_path, utc_ymd_from_unix_secs,
+    };
+    use crate::autopilot_runner::AtomicSliceRollbackGuard;
+
+    assert_eq!(utc_ymd_from_unix_secs(1_798_502_400), "2026-12-29");
+
+    // Path sandbox permits target file and same-directory sibling .rs, blocks workflow/oracle/parent escapes.
+    let target = "crates/vc-core/src/big_module.rs";
+    assert!(is_permitted_autopilot_write_path(
+        target,
+        "crates/vc-core/src/big_module.rs"
+    ));
+    assert!(is_permitted_autopilot_write_path(
+        target,
+        "crates/vc-core/src/big_module_spoke.rs"
+    ));
+    assert!(!is_permitted_autopilot_write_path(
+        target,
+        ".github/workflows/craftrig-autopilot.yml"
+    ));
+    assert!(!is_permitted_autopilot_write_path(
+        target,
+        "craft-rig/ORACLE_LOCK.json"
+    ));
+    assert!(!is_permitted_autopilot_write_path(
+        target,
+        "crates/vc-codec/src/lib.rs"
+    ));
+    assert!(!is_permitted_autopilot_write_path(
+        target,
+        "crates/vc-core/src/../Cargo.toml"
+    ));
+
+    // Daily budget ledger enforces cap and rolls over cleanly on a new UTC date.
+    let tmp = std::env::temp_dir().join(format!("craftrig_ap_test_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp);
+    std::fs::create_dir_all(tmp.join("crates/vc-core/src")).unwrap();
+    let ladder = AutopilotModelLadder::default();
+    let mut ledger = AutopilotBudgetLedger::load_or_rollover(&tmp, "2026-12-28", 5_000); // $0.005 cap
+    assert!(ledger.has_budget_remaining());
+    ledger.record_call_spend(
+        &ladder.standard_cruise,
+        ApiTokenUsage {
+            prompt_tokens: 10_000,
+            output_tokens: 2_000,
+            thought_tokens: 0,
+        },
+        &ladder,
+    );
+    ledger.save(&tmp).unwrap();
+    assert!(!ledger.has_budget_remaining());
+    let rolled = AutopilotBudgetLedger::load_or_rollover(&tmp, "2026-12-29", 5_000);
+    assert_eq!(rolled.spent_usd_micros_today, 0);
+    assert!(rolled.has_budget_remaining());
+
+    // Fenced Rust extractor + AtomicSliceRollbackGuard restores exact bytes on drop/rollback.
+    let orig_file = tmp.join(target);
+    std::fs::write(&orig_file, b"pub fn original() -> u32 { 7 }\n").unwrap();
+    let reply = "=== FILE: crates/vc-core/src/big_module.rs ===\n```rust\npub fn broken() {}\n```\n=== FILE: crates/vc-core/src/big_module_spoke.rs ===\n```rust\npub fn spoke() {}\n```\n";
+    let blocks = extract_fenced_rust_files(reply);
+    assert_eq!(blocks.len(), 2);
+    {
+        let mut guard = AtomicSliceRollbackGuard::new(&tmp);
+        for (rel, body) in &blocks {
+            guard.stage_file_write(rel, body.as_bytes()).unwrap();
+        }
+        assert!(tmp.join("crates/vc-core/src/big_module_spoke.rs").exists());
+        // Drop without commit triggers automatic rollback.
+    }
+    assert_eq!(
+        std::fs::read_to_string(&orig_file).unwrap(),
+        "pub fn original() -> u32 { 7 }\n"
+    );
+    assert!(!tmp.join("crates/vc-core/src/big_module_spoke.rs").exists());
+    let _ = std::fs::remove_dir_all(&tmp);
+}
