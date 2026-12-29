@@ -174,7 +174,7 @@ fn run_native_gui_test_reclaiming_target_ram(
         .parent()
         .and_then(|p| p.file_name())
         .and_then(|n| n.to_str())
-        .unwrap_or("vectracraft_native")
+        .unwrap_or("native_app")
         .replace('-', "_");
     let bin_prefix = format!("{pkg_dir_name}-");
     let Some(built_bin) = find_newest_test_executable(&gate_target.join("debug"), &bin_prefix)
@@ -620,13 +620,28 @@ pub fn execute_full_compile_and_ci_gates(
         record_step_checkpoint(opts.receipt_path, &mut rec, &step_id)?;
     }
 
-    if repo_root.join("vectracraft-mono/Cargo.toml").exists() {
-        let ffi_step = "ffi:vectracraft-mono";
+    for ffi_manifest_rel in &cfg.plugin_ffi_manifests {
+        let ffi_full = repo_root.join(ffi_manifest_rel);
+        if !ffi_full.exists() {
+            continue;
+        }
+        let ffi_pkg = fs::read_to_string(&ffi_full)
+            .ok()
+            .and_then(|raw| craft_rig::config_and_json::extract_cargo_toml_package_name(&raw))
+            .unwrap_or_else(|| {
+                ffi_manifest_rel
+                    .trim_end_matches("/Cargo.toml")
+                    .rsplit('/')
+                    .next()
+                    .unwrap_or("ffi-crate")
+                    .to_string()
+            });
+        let ffi_step = format!("ffi:{ffi_pkg}");
         let run_ffi = opts
             .only_step_filter
             .is_none_or(|filt| ffi_step.contains(filt));
         if run_ffi {
-            if reusable.contains(ffi_step) && opts.only_step_filter.is_none() {
+            if reusable.contains(&ffi_step) && opts.only_step_filter.is_none() {
                 println!(
                     "  [SKIP-CHECKPOINTED] {ffi_step} already verified at current workspace Merkle"
                 );
@@ -642,15 +657,16 @@ pub fn execute_full_compile_and_ci_gates(
                     "check".to_string(),
                     "--locked".to_string(),
                     "-p".to_string(),
-                    "vectracraft-mono".to_string(),
+                    ffi_pkg.clone(),
                     "--lib".to_string(),
                     "--no-default-features".to_string(),
                     "--features".to_string(),
                     "plugin-ffi".to_string(),
                 ];
+                let ffi_label = format!("plugin-ffi isolation ({ffi_pkg})");
                 if let Err(err) = run_streaming_subprocess_gate(
                     repo_root,
-                    "plugin-ffi isolation (vectracraft-mono)",
+                    &ffi_label,
                     "cargo",
                     &ffi_args,
                     Some(&gate_target),
@@ -659,7 +675,7 @@ pub fn execute_full_compile_and_ci_gates(
                     return Err(err);
                 }
                 steps_run_this_call += 1;
-                record_step_checkpoint(opts.receipt_path, &mut rec, ffi_step)?;
+                record_step_checkpoint(opts.receipt_path, &mut rec, &ffi_step)?;
             }
         }
     }
@@ -707,19 +723,24 @@ pub fn execute_full_compile_and_ci_gates(
                             None,
                         )?;
                     }
-                    if repo_root.join("vectracraft-mono/deny.toml").exists() {
-                        run_streaming_subprocess_gate(
-                            repo_root,
-                            "cargo-deny (vectracraft-mono/deny.toml)",
-                            "cargo",
-                            &[
-                                "deny".to_string(),
-                                "--manifest-path".to_string(),
-                                "vectracraft-mono/Cargo.toml".to_string(),
-                                "check".to_string(),
-                            ],
-                            None,
-                        )?;
+                    for (sec_manifest, sec_deny) in &cfg.secondary_deny_configs {
+                        if repo_root.join(sec_deny).exists()
+                            && repo_root.join(sec_manifest).exists()
+                        {
+                            let label = format!("cargo-deny ({sec_deny})");
+                            run_streaming_subprocess_gate(
+                                repo_root,
+                                &label,
+                                "cargo",
+                                &[
+                                    "deny".to_string(),
+                                    "--manifest-path".to_string(),
+                                    sec_manifest.clone(),
+                                    "check".to_string(),
+                                ],
+                                None,
+                            )?;
+                        }
                     }
                     cargo_deny_verified = true;
                     rec.cargo_deny_verified = true;
@@ -964,39 +985,40 @@ fn build_territory_entry_json(rel_path: &str, raw_source: &str) -> String {
     )
 }
 
-/// Atomically finalizes the `apps/vectracraft-gpui` -> `apps/vectracraft-native` (`egui 0.36`)
-/// desktop migration:
-/// 1. Removes retired `apps/vectracraft-gpui` directory if still present on disk.
-/// 2. Updates `docs/FLEET_BATON.json` `territory_map` (removing `apps/vectracraft-gpui/*` entries
-///    and inserting/refreshing patrolled `apps/vectracraft-native/src/*.rs` entries at live SHA-256).
-/// 3. Updates `STATE.json` `seam_09` file paths (`apps/vectracraft-gpui/src/` -> `apps/vectracraft-native/src/`)
-///    and reseals `SOURCE-SHA256.json`, `baseline-repeatability-v1.json`, and `STATE.json` ratchet hashes.
-/// 4. Writes `craft-rig/ORACLE_LOCK.json` and updates `craft-rig/CRATE_HARDENING_LEDGER.json` for `apps/vectracraft-native`.
+/// Atomically finalizes a declarative legacy-UI -> native `egui 0.36` desktop directory migration
+/// configured via `legacy_ui_migration_pair` and `ui_src_dir` in `craft-rig.json`.
 pub fn execute_finalize_egui_migration(
     repo_root: &Path,
     cfg: &CraftRigRepoConfig,
 ) -> Result<(usize, usize, String), String> {
-    let old_gpui = repo_root.join("apps/vectracraft-gpui");
+    let default_new_ui = cfg.ui_src_dir.trim_end_matches("/src").to_string();
+    let (old_ui_rel, new_ui_rel) = cfg
+        .legacy_ui_migration_pair
+        .clone()
+        .unwrap_or_else(|| ("apps/legacy-gpui".to_string(), default_new_ui));
+
+    let old_gpui = repo_root.join(&old_ui_rel);
     if old_gpui.exists() {
         fs::remove_dir_all(&old_gpui)
-            .map_err(|e| format!("failed removing retired apps/vectracraft-gpui: {e}"))?;
+            .map_err(|e| format!("failed removing retired {old_ui_rel}: {e}"))?;
     }
 
-    let native_src = repo_root.join("apps/vectracraft-native/src");
+    let native_src = repo_root.join(format!("{new_ui_rel}/src"));
     let mut native_files: BTreeMap<String, String> = BTreeMap::new();
     if native_src.is_dir() {
         collect_native_rs_recursive(repo_root, &native_src, &mut native_files)?;
     }
     if native_files.is_empty() {
-        return Err("apps/vectracraft-native/src contains zero .rs files".to_string());
+        return Err(format!("{new_ui_rel}/src contains zero .rs files"));
     }
 
     let baton_path = repo_root.join("docs/FLEET_BATON.json");
     let mut stamped_baton_count = 0_usize;
+    let old_prefix = format!("\"{old_ui_rel}/");
+    let new_prefix = format!("\"{new_ui_rel}/");
     if baton_path.is_file() {
         let mut baton = fs::read_to_string(&baton_path).map_err(|e| e.to_string())?;
-        // Remove retired `apps/vectracraft-gpui/...` territory entries and stale `apps/vectracraft-native/...` entries before inserting fresh ones.
-        for prefix in ["\"apps/vectracraft-gpui/", "\"apps/vectracraft-native/"] {
+        for prefix in [old_prefix.as_str(), new_prefix.as_str()] {
             while let Some(tmap_idx) = baton.find("\"territory_map\"") {
                 let Some(rel_k) = baton[tmap_idx..].find(prefix) else {
                     break;
@@ -1041,7 +1063,7 @@ pub fn execute_finalize_egui_migration(
             }
         }
 
-        // Insert fresh `apps/vectracraft-native/src/*.rs` territory entries right after `"territory_map": {`.
+        // Insert fresh native UI `src/*.rs` territory entries right after `"territory_map": {`.
         if let Some(tmap_idx) = baton.find("\"territory_map\"")
             && let Some(open_rel) = baton[tmap_idx..].find('{')
         {
@@ -1063,50 +1085,34 @@ pub fn execute_finalize_egui_migration(
         fs::write(&baton_path, baton.as_bytes()).map_err(|e| e.to_string())?;
     }
 
-    // Update `STATE.json` seam_09 paths (`apps/vectracraft-gpui/src/` -> `apps/vectracraft-native/src/` and standalone item).
-    let state_path = repo_root.join("STATE.json");
+    let state_path = repo_root.join(&cfg.state_ratchet_rel);
     if state_path.is_file() {
         let state_raw = fs::read_to_string(&state_path).map_err(|e| e.to_string())?;
         let updated_state = state_raw
             .replace(
-                "\"apps/vectracraft-gpui/src/audio_canvas.rs\"",
-                "\"apps/vectracraft-native/src/audio_canvas.rs\"",
+                &format!("\"{old_ui_rel}/src/"),
+                &format!("\"{new_ui_rel}/src/"),
             )
-            .replace(
-                "\"apps/vectracraft-gpui/src/audio_canvas_lane_painter.rs\"",
-                "\"apps/vectracraft-native/src/audio_canvas_lane_painter.rs\"",
-            )
-            .replace(
-                "\"apps/vectracraft-gpui/src/transport.rs\"",
-                "\"apps/vectracraft-native/src/transport.rs\"",
-            )
-            .replace(
-                "\"apps/vectracraft-gpui/src/bridge.rs\"",
-                "\"apps/vectracraft-native/src/bridge.rs\"",
-            )
-            .replace(
-                "\"apps/vectracraft-gpui/src/help_about.rs\"",
-                "\"apps/vectracraft-native/src/help_about.rs\"",
-            )
-            .replace(
-                "      \"apps/vectracraft-gpui\",",
-                "      \"apps/vectracraft-native\",",
-            );
+            .replace(&format!("\"{old_ui_rel}\""), &format!("\"{new_ui_rel}\""));
         fs::write(&state_path, updated_state.as_bytes()).map_err(|e| e.to_string())?;
     }
 
-    // Prune retired `apps/vectracraft-gpui` key from `CRATE_HARDENING_LEDGER.json`.
     let ledger_path = repo_root.join("craft-rig/CRATE_HARDENING_LEDGER.json");
     let mut ledger = load_crate_hardening_ledger(&ledger_path);
-    ledger.remove("apps/vectracraft-gpui");
+    ledger.remove(&old_ui_rel);
     save_crate_hardening_ledger(&ledger_path, &ledger)?;
 
-    let (_, updated_ratchets) = reseal_workspace_hash_chains(
-        repo_root,
-        "vectracraft-mono",
-        "vectracraft-mono/source-qualification/baseline-repeatability-v1.json",
-        "STATE.json",
-    )?;
+    let updated_ratchets = if !cfg.source_manifest_crate_dir.is_empty() {
+        let (_, r) = reseal_workspace_hash_chains(
+            repo_root,
+            &cfg.source_manifest_crate_dir,
+            &cfg.repeatability_baseline_rel,
+            &cfg.state_ratchet_rel,
+        )?;
+        r
+    } else {
+        0
+    };
     let locked_oracle = write_oracle_lock_file(repo_root, &cfg.oracle_anchor_files)?;
     Ok((stamped_baton_count, updated_ratchets, locked_oracle))
 }

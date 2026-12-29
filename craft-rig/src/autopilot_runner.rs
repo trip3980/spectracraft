@@ -1,20 +1,30 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
 #![forbid(unsafe_code)]
-//! Unattended Slice Dispatcher, Atomic Rollback Guard & Compiler/Verifier Gate Loop (`v0.9`).
+//! Project-Agnostic Four-Station Slice Dispatcher, Single-Crate `--lib` Phone-Booth Gate,
+//! One-Strike Shopkeeper Bailout, and Atomic Rollback Guard (`v1.0.0`).
 
 use crate::autopilot_gearbox::{
-    ApiCallOutcome, AutopilotBudgetLedger, DEFAULT_DAILY_BUDGET_USD_MICROS,
+    ApiCallOutcome, AutopilotBudgetLedger, AutopilotModelLadder, DEFAULT_DAILY_BUDGET_USD_MICROS,
     DEFAULT_MAX_SHIFT_MINUTES, DEFAULT_MAX_SLICES_PER_SHIFT, MAX_ATTEMPTS_PER_SLICE,
-    call_gemini_generate_content, choose_model_for_attempt, discover_or_resolve_model_ladder,
-    extract_fenced_rust_files, is_permitted_autopilot_write_path, now_unix_secs,
-    utc_ymd_from_unix_secs,
+    call_gemini_generate_content, discover_or_resolve_model_ladder, extract_fenced_rust_files,
+    now_unix_secs, utc_ymd_from_unix_secs,
 };
-use crate::brand_migrator::reseal_workspace_hash_chains;
+use crate::code_token_lock::{StationRole, station_for_model_id, verify_station_write_cage};
 use crate::config_and_json::{CraftRigRepoConfig, extract_json_string, inspect_live_fleet_baton};
-use crate::container_diet::{host_has_native_alsa_dev, manifest_has_optional_os_audio_clutch};
-use crate::master_completion_ledger::load_recently_peeled_rotation;
+use crate::master_completion_ledger::{
+    load_recently_peeled_rotation, scan_twin_divergences_for_pairs,
+};
+pub use crate::phone_booth_gate::run_single_crate_phone_booth_gate;
+use crate::phone_booth_gate::{
+    StressTestGateOutcome, reseal_if_configured, verify_station3_stress_test_file,
+};
 use crate::sha256::sha256_hex;
 use crate::shopkeeper_and_clipboard::{
-    SingleChunkPeelAssignment, plan_shopkeeper_upkeep_shift_v09,
+    SingleChunkPeelAssignment, plan_shopkeeper_upkeep_shift_v10,
+};
+use crate::structural_shoring::{
+    StructuralShoringReport, analyze_workspace_structural_shoring,
+    write_shored_rooms_and_xray_blueprints,
 };
 use std::collections::{BTreeMap, BTreeSet};
 use std::env;
@@ -24,15 +34,79 @@ use std::process::Command;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AutopilotWorkUnit {
+    Station1XRayShoringRefresh {
+        certified_sound_count: usize,
+        red_monoliths_count: usize,
+    },
+    Station2CagedDocAndClarity {
+        target_file: String,
+        pronoun_lines: Vec<usize>,
+        undocumented_count: usize,
+    },
+    Station3OutsideWallStressTest {
+        crate_dir: String,
+        sample_source_file: String,
+        stress_test_path: String,
+        sample_signatures: Vec<String>,
+    },
     BatonTicket {
         card_id: String,
         target_file: String,
         summary: String,
     },
+    TwinMirrorSync {
+        left_file: String,
+        right_file: String,
+        first_diff_line: usize,
+    },
     ShopkeeperSpokePeel {
         peel: SingleChunkPeelAssignment,
         tracked_in_budgets: bool,
+        outside_in_blueprint: String,
     },
+}
+
+impl AutopilotWorkUnit {
+    /// Enforces the One-Strike Bailout law:
+    /// - Monolith peels (`ShopkeeperSpokePeel`), Station 2 doc passes, and Station 3 stress tests
+    ///   have `max_attempts == 1` (`1` failure = immediate byte-exact rollback and queue rotation).
+    /// - Scoped `FLEET_BATON` defect tickets and twin-mirror syncs under Station 4 (`Carbon`)
+    ///   allow up to `2` attempts.
+    pub fn max_attempts_allowed(&self) -> usize {
+        match self {
+            Self::Station1XRayShoringRefresh { .. } => 1,
+            Self::Station2CagedDocAndClarity { .. } => 1,
+            Self::Station3OutsideWallStressTest { .. } => 1,
+            Self::ShopkeeperSpokePeel { .. } => 1,
+            Self::BatonTicket { .. } | Self::TwinMirrorSync { .. } => MAX_ATTEMPTS_PER_SLICE.min(2),
+        }
+    }
+
+    pub fn required_station(&self) -> StationRole {
+        match self {
+            Self::Station1XRayShoringRefresh { .. } => StationRole::Station1XRayScout,
+            Self::Station2CagedDocAndClarity { .. } => StationRole::Station2CagedDocClerk,
+            Self::Station3OutsideWallStressTest { .. } => {
+                StationRole::Station3OutsideWallStressTester
+            }
+            Self::BatonTicket { .. }
+            | Self::TwinMirrorSync { .. }
+            | Self::ShopkeeperSpokePeel { .. } => StationRole::Station4MasterArchitectSurgeon,
+        }
+    }
+
+    pub fn primary_target_path(&self) -> String {
+        match self {
+            Self::Station1XRayShoringRefresh { .. } => "craft-rig/SHORED_ROOMS.json".to_string(),
+            Self::Station2CagedDocAndClarity { target_file, .. } => target_file.clone(),
+            Self::Station3OutsideWallStressTest {
+                sample_source_file, ..
+            } => sample_source_file.clone(),
+            Self::BatonTicket { target_file, .. } => target_file.clone(),
+            Self::TwinMirrorSync { left_file, .. } => left_file.clone(),
+            Self::ShopkeeperSpokePeel { peel, .. } => peel.target_file.clone(),
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -189,24 +263,38 @@ fn find_first_open_baton_ticket(
     None
 }
 
-fn collect_repo_rs_lines_and_digests(
+pub(crate) type FileDigestAndLinesMap = BTreeMap<String, (String, usize)>;
+
+pub(crate) fn collect_repo_rs_sources_lines_and_digests(
     repo_root: &Path,
     scan_roots: &[String],
-) -> (BTreeMap<String, usize>, BTreeMap<String, (String, usize)>) {
+) -> (
+    BTreeMap<String, String>,
+    BTreeMap<String, usize>,
+    FileDigestAndLinesMap,
+) {
+    let mut raw_map = BTreeMap::new();
     let mut lines_map = BTreeMap::new();
     let mut digest_map = BTreeMap::new();
     for sr in scan_roots {
         let base = repo_root.join(sr);
         if base.exists() {
-            walk_rs_dir(repo_root, &base, &mut lines_map, &mut digest_map);
+            walk_rs_dir(
+                repo_root,
+                &base,
+                &mut raw_map,
+                &mut lines_map,
+                &mut digest_map,
+            );
         }
     }
-    (lines_map, digest_map)
+    (raw_map, lines_map, digest_map)
 }
 
 fn walk_rs_dir(
     repo_root: &Path,
     dir: &Path,
+    raw_map: &mut BTreeMap<String, String>,
     lines_map: &mut BTreeMap<String, usize>,
     digest_map: &mut BTreeMap<String, (String, usize)>,
 ) {
@@ -221,7 +309,7 @@ fn walk_rs_dir(
             if matches!(name, "target" | ".git" | "node_modules") {
                 continue;
             }
-            walk_rs_dir(repo_root, &p, lines_map, digest_map);
+            walk_rs_dir(repo_root, &p, raw_map, lines_map, digest_map);
         } else if p.extension().and_then(|e| e.to_str()) == Some("rs")
             && let Ok(raw) = fs::read_to_string(&p)
             && let Ok(rel_p) = p.strip_prefix(repo_root)
@@ -229,99 +317,305 @@ fn walk_rs_dir(
             let rel = rel_p.to_string_lossy().replace('\\', "/");
             let lc = raw.lines().count();
             let sha = sha256_hex(raw.as_bytes());
+            raw_map.insert(rel.clone(), raw);
             lines_map.insert(rel.clone(), lc);
             digest_map.insert(rel, (sha, lc));
         }
     }
 }
 
+/// Selects the next physically caged work unit specifically tailored to `station`:
+/// - Station 4 (`Carbon`): Open `FLEET_BATON` tickets -> `.rs` Twin-Mirror sync -> Red-Tagged
+///   `TrueStatefulMonolith` outside-in peel.
+/// - Station 3 (`Neon`): Outside-the-wall `<crate_dir>/tests/craftrig_stress_<slug>.rs` suites only.
+/// - Station 2 (`Helium`): Zero-ROM-mutation `///` docstrings & comment noun clarity only.
+/// - Station 1 (`Hydrogen`): Read-only `SHORED_ROOMS.json` & `XRAY_BLUEPRINTS.json` refresh only.
+pub fn select_work_unit_for_station(
+    repo_root: &Path,
+    cfg: &CraftRigRepoConfig,
+    station: StationRole,
+    completed_station_paths: &BTreeSet<String>,
+) -> Option<(AutopilotWorkUnit, StructuralShoringReport)> {
+    let (raw_map, lines_map, digest_map) =
+        collect_repo_rs_sources_lines_and_digests(repo_root, &cfg.scan_roots);
+    let shoring = analyze_workspace_structural_shoring(
+        &raw_map,
+        &cfg.twin_mirror_pairs,
+        cfg.soft_warn_lines,
+        cfg.forbid_neuter_pronouns_in_comments,
+    );
+
+    match station {
+        StationRole::Station1XRayScout => {
+            if completed_station_paths.contains("craft-rig/SHORED_ROOMS.json") {
+                return None;
+            }
+            Some((
+                AutopilotWorkUnit::Station1XRayShoringRefresh {
+                    certified_sound_count: shoring.certified_over_ceiling_files.len(),
+                    red_monoliths_count: shoring.red_tagged_stateful_monoliths.len(),
+                },
+                shoring,
+            ))
+        }
+        StationRole::Station2CagedDocClerk => {
+            for doc_t in &shoring.station2_doc_targets {
+                if completed_station_paths.contains(&doc_t.rel_path) {
+                    continue;
+                }
+                return Some((
+                    AutopilotWorkUnit::Station2CagedDocAndClarity {
+                        target_file: doc_t.rel_path.clone(),
+                        pronoun_lines: doc_t.pronoun_comment_lines.clone(),
+                        undocumented_count: doc_t.undocumented_pub_items,
+                    },
+                    shoring,
+                ));
+            }
+            None
+        }
+        StationRole::Station3OutsideWallStressTester => {
+            for st_t in &shoring.station3_stress_targets {
+                let slug = st_t
+                    .crate_dir
+                    .rsplit('/')
+                    .next()
+                    .unwrap_or("crate")
+                    .replace('-', "_");
+                let stress_rel = format!("{}/tests/craftrig_stress_{slug}.rs", st_t.crate_dir);
+                if completed_station_paths.contains(&stress_rel)
+                    || repo_root.join(&stress_rel).exists()
+                {
+                    continue;
+                }
+                return Some((
+                    AutopilotWorkUnit::Station3OutsideWallStressTest {
+                        crate_dir: st_t.crate_dir.clone(),
+                        sample_source_file: st_t.sample_source_file.clone(),
+                        stress_test_path: stress_rel,
+                        sample_signatures: st_t.sample_signatures.clone(),
+                    },
+                    shoring,
+                ));
+            }
+            None
+        }
+        StationRole::Station4MasterArchitectSurgeon => {
+            let baton_raw =
+                fs::read_to_string(repo_root.join("docs/FLEET_BATON.json")).unwrap_or_default();
+            if let Some(ticket) = find_first_open_baton_ticket(&baton_raw, &lines_map)
+                && !completed_station_paths.contains(&ticket.primary_target_path())
+            {
+                return Some((ticket, shoring));
+            }
+
+            let (_, twin_drifts) =
+                scan_twin_divergences_for_pairs(repo_root, &cfg.twin_mirror_pairs);
+            for drift in &twin_drifts {
+                if drift.left_path.ends_with(".rs")
+                    && drift.right_path.ends_with(".rs")
+                    && !completed_station_paths.contains(&drift.left_path)
+                {
+                    let first_diff = shoring
+                        .twin_diff_blueprints
+                        .iter()
+                        .find(|b| b.left_path == drift.left_path)
+                        .map_or(1, |b| b.first_diff_line_1based);
+                    return Some((
+                        AutopilotWorkUnit::TwinMirrorSync {
+                            left_file: drift.left_path.clone(),
+                            right_file: drift.right_path.clone(),
+                            first_diff_line: first_diff,
+                        },
+                        shoring,
+                    ));
+                }
+            }
+
+            let baton_snap = inspect_live_fleet_baton(&baton_raw, &digest_map);
+            let mut gf_backlog: Vec<(String, usize, usize)> = Vec::new();
+            for (rel_p, budget) in &cfg.grandfathered_line_budgets {
+                if let Some(&lc) = lines_map.get(rel_p)
+                    && lc > cfg.soft_warn_lines
+                {
+                    gf_backlog.push((rel_p.clone(), lc, *budget));
+                }
+            }
+            gf_backlog.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+            let mut recently_peeled = load_recently_peeled_rotation(repo_root);
+            for done_p in completed_station_paths {
+                if !recently_peeled.contains(done_p) {
+                    recently_peeled.push(done_p.clone());
+                }
+            }
+            let open_hard = baton_snap.next_hard_card.as_ref().map_or(0, |(_, c)| *c);
+            let plan = plan_shopkeeper_upkeep_shift_v10(
+                &gf_backlog,
+                &lines_map,
+                cfg.soft_warn_lines,
+                baton_snap.open_easy,
+                baton_snap.open_medium,
+                open_hard,
+                0,
+                &recently_peeled,
+                Some(&shoring),
+            );
+            plan.single_chunk_peel.map(|peel| {
+                let tracked_in_budgets = cfg
+                    .grandfathered_line_budgets
+                    .contains_key(&peel.target_file);
+                let blueprint = shoring
+                    .red_tagged_stateful_monoliths
+                    .iter()
+                    .find(|m| m.rel_path == peel.target_file)
+                    .map(|m| m.outside_in_blueprint_hint.clone())
+                    .unwrap_or_else(|| {
+                        "Peel bottom #[cfg(test)] block or pure stateless leaf helpers first."
+                            .to_string()
+                    });
+                (
+                    AutopilotWorkUnit::ShopkeeperSpokePeel {
+                        peel,
+                        tracked_in_budgets,
+                        outside_in_blueprint: blueprint,
+                    },
+                    shoring,
+                )
+            })
+        }
+    }
+}
+
+/// Default work-unit previewer (defaults to Station 4 `MasterArchitectSurgeon` priority order).
 pub fn select_next_autopilot_work_unit(
     repo_root: &Path,
     cfg: &CraftRigRepoConfig,
 ) -> Option<AutopilotWorkUnit> {
-    let (lines_map, digest_map) = collect_repo_rs_lines_and_digests(repo_root, &cfg.scan_roots);
-    let baton_raw = fs::read_to_string(repo_root.join("docs/FLEET_BATON.json")).unwrap_or_default();
-    if let Some(ticket) = find_first_open_baton_ticket(&baton_raw, &lines_map) {
-        return Some(ticket);
-    }
-    let baton_snap = inspect_live_fleet_baton(&baton_raw, &digest_map);
-    let mut gf_backlog: Vec<(String, usize, usize)> = Vec::new();
-    for (rel_p, budget) in &cfg.grandfathered_line_budgets {
-        if let Some(&lc) = lines_map.get(rel_p)
-            && lc > cfg.soft_warn_lines
-        {
-            gf_backlog.push((rel_p.clone(), lc, *budget));
-        }
-    }
-    gf_backlog.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
-    let recently_peeled = load_recently_peeled_rotation(repo_root);
-    let open_hard = baton_snap.next_hard_card.as_ref().map_or(0, |(_, c)| *c);
-    let plan = plan_shopkeeper_upkeep_shift_v09(
-        &gf_backlog,
-        &lines_map,
-        cfg.soft_warn_lines,
-        baton_snap.open_easy,
-        baton_snap.open_medium,
-        open_hard,
-        0,
-        &recently_peeled,
+    select_work_unit_for_station(
+        repo_root,
+        cfg,
+        StationRole::Station4MasterArchitectSurgeon,
+        &BTreeSet::new(),
+    )
+    .map(|(u, _)| u)
+}
+
+fn append_exposed_bug_ticket_for_carbon(
+    repo_root: &Path,
+    target_source_file: &str,
+    diagnostic: &str,
+) {
+    let baton_path = repo_root.join("docs/FLEET_BATON.json");
+    let Ok(raw) = fs::read_to_string(&baton_path) else {
+        return;
+    };
+    let Some(q_pos) = raw.find("\"tier1_peon_queue\"") else {
+        return;
+    };
+    let Some(open_rel) = raw[q_pos..].find('[') else {
+        return;
+    };
+    let insert_at = q_pos + open_rel + 1;
+    let rest_trimmed = raw[insert_at..].trim_start();
+    let comma = if rest_trimmed.starts_with(']') {
+        ""
+    } else {
+        ","
+    };
+    let snippet: String = diagnostic
+        .lines()
+        .filter(|l| !l.trim().is_empty())
+        .take(4)
+        .collect::<Vec<_>>()
+        .join(" | ")
+        .replace('\\', "\\\\")
+        .replace('"', "'");
+    let card_id = format!("STRESS-{}", now_unix_secs() % 100_000);
+    let card_json = format!(
+        "\n    {{\"id\": \"{card_id}\", \"status\": \"open\", \"file\": \"{target_source_file}\", \"summary\": \"Station 3 stress test exposed runtime edge-case failure: {snippet}\"}}{comma}"
     );
-    plan.single_chunk_peel.map(|peel| {
-        let tracked_in_budgets = cfg
-            .grandfathered_line_budgets
-            .contains_key(&peel.target_file);
-        AutopilotWorkUnit::ShopkeeperSpokePeel {
-            peel,
-            tracked_in_budgets,
-        }
-    })
+    let mut updated = raw;
+    updated.insert_str(insert_at, &card_json);
+    let _ = fs::write(baton_path, updated.as_bytes());
 }
 
 fn build_slice_prompt(
     unit: &AutopilotWorkUnit,
     target_source: &str,
+    secondary_source: Option<&str>,
     prior_compiler_error: Option<&str>,
-    soft_warn_lines: usize,
+    cfg: &CraftRigRepoConfig,
 ) -> String {
     let mut p = String::with_capacity(target_source.len() + 4096);
-    p.push_str("You are an automated pure-Rust refactoring worker operating under strict compiler and test gates.\n");
+    p.push_str("You are an automated pure-Rust worker operating inside a physical station cage under strict compiler gates.\n");
     p.push_str("MANDATORY RULES:\n");
-    p.push_str("1. Keep `#![forbid(unsafe_code)]` (or zero `unsafe` blocks), zero production `.unwrap()` or `.expect()`, and zero `#[allow(dead_code)]`.\n");
-    p.push_str("2. Preserve every public struct, enum, trait, function signature, and existing test assertion.\n");
-    p.push_str("3. Emit COMPLETE, UNABRIDGED file contents only (never `...` or omitted lines) using this exact header format for each modified or newly extracted sibling `.rs` file:\n");
+    p.push_str("1. Keep `#![forbid(unsafe_code)]`, zero production `.unwrap()` or `.expect()`, and zero `#[allow(dead_code)]`.\n");
+    if cfg.forbid_neuter_pronouns_in_comments {
+        p.push_str("2. Name explicit nouns in every comment and docstring (never write neuter pronouns).\n");
+    }
+    p.push_str("3. Emit COMPLETE, UNABRIDGED file contents only (never `...` or omitted lines) using this exact header:\n");
     p.push_str("=== FILE: relative/path/to/file.rs ===\n```rust\n<full file source>\n```\n\n");
 
     match unit {
+        AutopilotWorkUnit::Station1XRayShoringRefresh { .. } => {}
+        AutopilotWorkUnit::Station2CagedDocAndClarity {
+            target_file,
+            pronoun_lines,
+            undocumented_count,
+        } => {
+            p.push_str(&format!(
+                "STATION 2 (`CagedDocClerk` — ZERO EXECUTABLE CODE MUTATION ALLOWED) on `{target_file}`:\nAdd concise `///` documentation for undocumented public items ({undocumented_count} found) and replace any ambiguous comment pronouns on lines {pronoun_lines:?} with explicit nouns.\nCRITICAL: An automated lexer hash lock rejects the output if even a single compiled Rust code token, signature, number, or string literal changes!\n\nCURRENT `{target_file}`:\n```rust\n{target_source}\n```\n"
+            ));
+        }
+        AutopilotWorkUnit::Station3OutsideWallStressTest {
+            crate_dir,
+            sample_source_file,
+            stress_test_path,
+            sample_signatures,
+        } => {
+            p.push_str(&format!(
+                "STATION 3 (`OutsideWallStressTester` — `tests/` ONLY, ZERO `src/` EDITS) for `{crate_dir}`:\nEmit strictly ONE standalone integration test file at `{stress_test_path}` (`<= 180` lines, `#![forbid(unsafe_code)]`) exercising public functions (`{sample_signatures:?}`) with finite, zero-length, boundary, `NaN`, and `Infinity` inputs to verify panic-free behavior.\n\nREFERENCE SOURCE `{sample_source_file}`:\n```rust\n{target_source}\n```\n"
+            ));
+        }
         AutopilotWorkUnit::BatonTicket {
             card_id,
             target_file,
             summary,
         } => {
             p.push_str(&format!(
-                "TASK (FLEET_BATON Ticket `{card_id}` on `{target_file}`):\n{summary}\nKeep `{target_file}` clean and below `{soft_warn_lines}` lines if already below ceiling.\n\n"
-            ));
-            p.push_str(&format!(
-                "CURRENT `{target_file}` ({} lines):\n```rust\n{target_source}\n```\n",
-                target_source.lines().count()
+                "STATION 4 (`MasterArchitectSurgeon`) Ticket `{card_id}` on `{target_file}`:\n{summary}\nKeep `{target_file}` clean and below `{}` lines if already below ceiling.\n\nCURRENT `{target_file}`:\n```rust\n{target_source}\n```\n",
+                cfg.soft_warn_lines
             ));
         }
-        AutopilotWorkUnit::ShopkeeperSpokePeel { peel, .. } => {
+        AutopilotWorkUnit::TwinMirrorSync {
+            left_file,
+            right_file,
+            first_diff_line,
+        } => {
             p.push_str(&format!(
-                "TASK (1-Spoke Shopkeeper Peel on `{}` — currently {} lines):\nExtract one cohesive `{}..={}`-line helper submodule into a new sibling `.rs` file in the exact same directory so `{}` drops to `<= {}` lines while keeping 100% identical behavior and passing all tests.\n\n",
+                "STATION 4 (`MasterArchitectSurgeon`) Twin-Mirror Parity Sync (`{left_file}` <-> `{right_file}`, first diff at line {first_diff_line}):\nReconcile both files so all hardened numeric/safety guards and public symbols match cleanly across both twins. Emit both `{left_file}` and `{right_file}`.\n\nLEFT `{left_file}`:\n```rust\n{target_source}\n```\n\nRIGHT `{right_file}`:\n```rust\n{}\n```\n",
+                secondary_source.unwrap_or("")
+            ));
+        }
+        AutopilotWorkUnit::ShopkeeperSpokePeel {
+            peel,
+            outside_in_blueprint,
+            ..
+        } => {
+            p.push_str(&format!(
+                "STATION 4 (`MasterArchitectSurgeon` — OUTSIDE-IN EXCAVATION, ONE-STRIKE BAILOUT) on `{}` ({} lines):\nX-RAY BLUEPRINT: {}\nExtract one cohesive `{}..={}`-line outer-rim submodule into a sibling `.rs` file in the exact same directory so `{}` drops to `<= {}` lines with 100% identical behavior.\n\nCURRENT `{}`:\n```rust\n{target_source}\n```\n",
                 peel.target_file,
                 peel.current_lines,
+                outside_in_blueprint,
                 peel.peel_lines_min,
                 peel.peel_lines_max,
                 peel.target_file,
-                peel.recommended_new_budget_ceiling
-            ));
-            p.push_str(&format!(
-                "CURRENT `{}` ({} lines):\n```rust\n{target_source}\n```\n",
-                peel.target_file,
-                target_source.lines().count()
+                peel.recommended_new_budget_ceiling,
+                peel.target_file
             ));
         }
     }
+
     if let Some(err_diag) = prior_compiler_error {
         p.push_str("\nPREVIOUS ATTEMPT FAILED VERIFICATION — FIX THIS EXACT COMPILER / VERIFIER ERROR:\n```\n");
         let tail_start = err_diag.len().saturating_sub(3500);
@@ -329,16 +623,6 @@ fn build_slice_prompt(
         p.push_str("\n```\n");
     }
     p
-}
-
-fn owning_manifest_for_target(target_file: &str) -> &'static str {
-    if target_file.starts_with("apps/vectracraft-native/") {
-        "apps/vectracraft-native/Cargo.toml"
-    } else if target_file.starts_with("research/vectracraft-causal-lab/") {
-        "research/vectracraft-causal-lab/Cargo.toml"
-    } else {
-        "Cargo.toml"
-    }
 }
 
 fn verify_candidate_slice(
@@ -357,89 +641,10 @@ fn verify_candidate_slice(
             ));
         }
     }
-    let target_file = match unit {
-        AutopilotWorkUnit::BatonTicket { target_file, .. } => target_file.as_str(),
-        AutopilotWorkUnit::ShopkeeperSpokePeel { peel, .. } => peel.target_file.as_str(),
-    };
-    let manifest_rel = owning_manifest_for_target(target_file);
-    let needs_alsa_clutch = !host_has_native_alsa_dev()
-        && manifest_has_optional_os_audio_clutch(repo_root, manifest_rel);
-
-    let fmt_out = Command::new("cargo")
-        .current_dir(repo_root)
-        .args(["fmt", "--manifest-path", manifest_rel, "--all"])
-        .output()
-        .map_err(|e| e.to_string())?;
-    if !fmt_out.status.success() {
-        return Err(format!(
-            "cargo fmt failed:\n{}",
-            String::from_utf8_lossy(&fmt_out.stderr)
-        ));
-    }
-
-    let mut clippy_args: Vec<&str> = vec!["clippy", "--manifest-path", manifest_rel];
-    if needs_alsa_clutch {
-        clippy_args.push("--no-default-features");
-    }
-    clippy_args.extend(["--all-targets", "--", "-D", "warnings"]);
-    let clippy_out = Command::new("cargo")
-        .current_dir(repo_root)
-        .env("CARGO_BUILD_JOBS", "1")
-        .env("CARGO_PROFILE_DEV_DEBUG", "0")
-        .env("CARGO_PROFILE_TEST_DEBUG", "0")
-        .args(&clippy_args)
-        .output()
-        .map_err(|e| e.to_string())?;
-    if !clippy_out.status.success() {
-        return Err(format!(
-            "cargo clippy failed:\n{}",
-            String::from_utf8_lossy(&clippy_out.stderr)
-        ));
-    }
-
-    let mut test_args: Vec<&str> = vec!["test", "--manifest-path", manifest_rel];
-    if needs_alsa_clutch {
-        test_args.push("--no-default-features");
-    }
-    test_args.extend(["--", "--test-threads=1"]);
-    let test_out = Command::new("cargo")
-        .current_dir(repo_root)
-        .env("CARGO_BUILD_JOBS", "1")
-        .env("CARGO_PROFILE_DEV_DEBUG", "0")
-        .env("CARGO_PROFILE_TEST_DEBUG", "0")
-        .args(&test_args)
-        .output()
-        .map_err(|e| e.to_string())?;
-    if !test_out.status.success() {
-        return Err(format!(
-            "cargo test failed:\n{}\n{}",
-            String::from_utf8_lossy(&test_out.stdout),
-            String::from_utf8_lossy(&test_out.stderr)
-        ));
-    }
-
-    let _ = reseal_workspace_hash_chains(
-        repo_root,
-        "vectracraft-mono",
-        "vectracraft-mono/source-qualification/baseline-repeatability-v1.json",
-        "STATE.json",
-    );
-
-    for verifier in &cfg.required_node_verifiers {
-        if repo_root.join(verifier).is_file() {
-            let v_out = Command::new("node")
-                .current_dir(repo_root)
-                .arg(verifier)
-                .output()
-                .map_err(|e| e.to_string())?;
-            if !v_out.status.success() {
-                return Err(format!(
-                    "Node verifier `{verifier}` failed:\n{}\n{}",
-                    String::from_utf8_lossy(&v_out.stdout),
-                    String::from_utf8_lossy(&v_out.stderr)
-                ));
-            }
-        }
+    let primary = unit.primary_target_path();
+    run_single_crate_phone_booth_gate(repo_root, cfg, &primary)?;
+    if let AutopilotWorkUnit::TwinMirrorSync { right_file, .. } = unit {
+        run_single_crate_phone_booth_gate(repo_root, cfg, right_file)?;
     }
     Ok(())
 }
@@ -455,11 +660,17 @@ fn mark_baton_card_closed(repo_root: &Path, card_id: &str) {
     };
     let window_end = (pos + 600).min(raw.len());
     let slice = &raw[pos..window_end];
-    for open_tok in ["\"OPEN\"", "\"PENDING\"", "\"IN_PROGRESS\"", "\"ASSIGNED\""] {
+    for open_tok in [
+        "\"OPEN\"",
+        "\"open\"",
+        "\"PENDING\"",
+        "\"IN_PROGRESS\"",
+        "\"ASSIGNED\"",
+    ] {
         if let Some(s_rel) = slice.find(open_tok) {
             let mut updated = raw.clone();
             let abs = pos + s_rel;
-            updated.replace_range(abs..abs + open_tok.len(), "\"CLOSED_VERIFIED\"");
+            updated.replace_range(abs..abs + open_tok.len(), "\"fixed\"");
             let _ = fs::write(&baton_path, updated.as_bytes());
             return;
         }
@@ -520,6 +731,32 @@ pub fn parse_autopilot_cli_options(args: &[String]) -> AutopilotShiftOptions {
     opts
 }
 
+fn ordered_station_models(
+    ladder: &AutopilotModelLadder,
+    cooled_down: &BTreeSet<String>,
+) -> Vec<String> {
+    let mut ordered = Vec::new();
+    // Station 4 (`Carbon`) leads architectural & monolith slices; Station 3 (`Neon`) builds
+    // outside-the-wall `tests/` suites; Station 2 (`Helium`) handles code-hash-locked docs;
+    // Station 1 (`Hydrogen`) refreshes zero-compile X-ray blueprints.
+    for candidate in [
+        &ladder.frontier_heavy,
+        &ladder.standard_cruise,
+        &ladder.overdrive_economy,
+    ] {
+        if !candidate.is_empty() && !cooled_down.contains(candidate) && !ordered.contains(candidate)
+        {
+            ordered.push(candidate.clone());
+        }
+    }
+    for extra in &ladder.discovered_catalog {
+        if !extra.is_empty() && !cooled_down.contains(extra) && !ordered.contains(extra) {
+            ordered.push(extra.clone());
+        }
+    }
+    ordered
+}
+
 pub fn run_cli_autopilot_shift(
     repo_root: &Path,
     cfg: &CraftRigRepoConfig,
@@ -532,14 +769,48 @@ pub fn run_cli_autopilot_shift(
     let mut budget =
         AutopilotBudgetLedger::load_or_rollover(repo_root, &today_ymd, opts.daily_cap_usd_micros);
 
+    // Always refresh deterministic Station-1 Shoring & X-Ray Blueprints up front (< 150 ms).
+    let (raw_init, _, _) = collect_repo_rs_sources_lines_and_digests(repo_root, &cfg.scan_roots);
+    let init_shoring = analyze_workspace_structural_shoring(
+        &raw_init,
+        &cfg.twin_mirror_pairs,
+        cfg.soft_warn_lines,
+        cfg.forbid_neuter_pronouns_in_comments,
+    );
+    let _ = write_shored_rooms_and_xray_blueprints(repo_root, &init_shoring);
+
     if opts.dry_run {
-        let next_unit = select_next_autopilot_work_unit(repo_root, cfg);
+        let s4 = select_work_unit_for_station(
+            repo_root,
+            cfg,
+            StationRole::Station4MasterArchitectSurgeon,
+            &BTreeSet::new(),
+        )
+        .map(|(u, _)| u);
+        let s3 = select_work_unit_for_station(
+            repo_root,
+            cfg,
+            StationRole::Station3OutsideWallStressTester,
+            &BTreeSet::new(),
+        )
+        .map(|(u, _)| u);
+        let s2 = select_work_unit_for_station(
+            repo_root,
+            cfg,
+            StationRole::Station2CagedDocClerk,
+            &BTreeSet::new(),
+        )
+        .map(|(u, _)| u);
         println!(
-            "CRAFT-RIG v0.9 AUTOPILOT DRY-RUN READY: utc_date={} | spent_today=${:.4}/${:.2} | next_unit={:?}",
+            "CRAFT-RIG v1.0 FOUR-STATION AUTOPILOT DRY-RUN READY: utc_date={} | spent_today=${:.4}/${:.2} | certified_sound_over_1200L={} | red_stateful_monoliths={} | station4_carbon={:?} | station3_neon={:?} | station2_helium={:?}",
             budget.utc_date_ymd,
             budget.spent_usd_micros_today as f64 / 1_000_000.0,
             budget.daily_cap_usd_micros as f64 / 1_000_000.0,
-            next_unit
+            init_shoring.certified_over_ceiling_files.len(),
+            init_shoring.red_tagged_stateful_monoliths.len(),
+            s4,
+            s3,
+            s2
         );
         return Ok(());
     }
@@ -553,7 +824,7 @@ pub fn run_cli_autopilot_shift(
 
     if !budget.has_budget_remaining() {
         println!(
-            "CRAFT-RIG v0.9 AUTOPILOT PARKED: daily budget cap reached (${:.2}/${:.2} on {}); resuming on next UTC day.",
+            "CRAFT-RIG v1.0 AUTOPILOT PARKED: daily budget cap reached (${:.2}/${:.2} on {}); resuming on next UTC day.",
             budget.spent_usd_micros_today as f64 / 1_000_000.0,
             budget.daily_cap_usd_micros as f64 / 1_000_000.0,
             budget.utc_date_ymd
@@ -563,7 +834,7 @@ pub fn run_cli_autopilot_shift(
 
     let ladder = discover_or_resolve_model_ladder(&api_key, &opts.model_ladder_override);
     println!(
-        "CRAFT-RIG v0.9 AUTOPILOT GEARBOX ONLINE: overdrive=`{}` | cruise=`{}` | heavy=`{}` | daily_cap=${:.2}",
+        "CRAFT-RIG v1.0 FOUR-STATION FACTORY ONLINE: station1=`{}` | station3=`{}` | station4=`{}` | daily_cap=${:.2}",
         ladder.overdrive_economy,
         ladder.standard_cruise,
         ladder.frontier_heavy,
@@ -571,76 +842,113 @@ pub fn run_cli_autopilot_shift(
     );
 
     let mut cooled_down_models: BTreeSet<String> = BTreeSet::new();
+    let mut attempted_targets_this_shift: BTreeSet<String> = BTreeSet::new();
     let mut sealed_this_shift = 0_usize;
 
     for slice_idx in 0..opts.max_slices {
         if now_unix_secs().saturating_sub(started_epoch) + 300 >= max_wall_secs {
             println!(
-                "CRAFT-RIG v0.9 AUTOPILOT SHIFT WINDOW COMPLETE (saving final 5m for session report)."
+                "CRAFT-RIG v1.0 AUTOPILOT SHIFT WINDOW COMPLETE (saving final 5m for session report)."
             );
             break;
         }
         if !budget.has_budget_remaining() {
             println!(
-                "CRAFT-RIG v0.9 AUTOPILOT DAILY BUDGET CEILING REACHED — parking shift cleanly."
+                "CRAFT-RIG v1.0 AUTOPILOT DAILY BUDGET CEILING REACHED — parking shift cleanly."
             );
             break;
         }
-        let Some(unit) = select_next_autopilot_work_unit(repo_root, cfg) else {
+
+        let available_models = ordered_station_models(&ladder, &cooled_down_models);
+        let mut picked: Option<(String, StationRole, AutopilotWorkUnit)> = None;
+        for m in available_models {
+            let st = station_for_model_id(&m);
+            if let Some((unit, _)) =
+                select_work_unit_for_station(repo_root, cfg, st, &attempted_targets_this_shift)
+            {
+                picked = Some((m, st, unit));
+                break;
+            }
+        }
+
+        let Some((active_model, station, unit)) = picked else {
             println!(
-                "CRAFT-RIG v0.9 AUTOPILOT CONVERGED: 0 open tickets and 0 >1,200L peels remaining!"
+                "CRAFT-RIG v1.0 AUTOPILOT SHIFT COMPLETE: zero remaining eligible station tasks for active models."
             );
             break;
         };
-        let target_file = match &unit {
-            AutopilotWorkUnit::BatonTicket { target_file, .. } => target_file.clone(),
-            AutopilotWorkUnit::ShopkeeperSpokePeel { peel, .. } => peel.target_file.clone(),
+
+        // Station 1 (`XRayScout`) executes deterministically with 0 `.rs` writes & 0 Cargo builds.
+        if let AutopilotWorkUnit::Station1XRayShoringRefresh {
+            certified_sound_count,
+            red_monoliths_count,
+        } = &unit
+        {
+            attempted_targets_this_shift.insert("craft-rig/SHORED_ROOMS.json".to_string());
+            sealed_this_shift += 1;
+            println!(
+                "  [STATION 1 X-RAY SCOUT] Refreshed `SHORED_ROOMS.json` & `XRAY_BLUEPRINTS.json` (certified_sound={certified_sound_count}, red_monoliths={red_monoliths_count}, 0 `.rs` edits)."
+            );
+            continue;
+        }
+
+        let target_file = unit.primary_target_path();
+        let track_key = match &unit {
+            AutopilotWorkUnit::Station3OutsideWallStressTest {
+                stress_test_path, ..
+            } => stress_test_path.clone(),
+            _ => target_file.clone(),
         };
+        attempted_targets_this_shift.insert(track_key);
+
         let Ok(target_source) = fs::read_to_string(repo_root.join(&target_file)) else {
-            break;
+            continue;
+        };
+        let secondary_source = match &unit {
+            AutopilotWorkUnit::TwinMirrorSync { right_file, .. } => {
+                fs::read_to_string(repo_root.join(right_file)).ok()
+            }
+            _ => None,
+        };
+        let allowed_twin = match &unit {
+            AutopilotWorkUnit::TwinMirrorSync { right_file, .. } => Some(right_file.as_str()),
+            _ => None,
         };
 
+        let max_attempts = unit.max_attempts_allowed();
         println!(
-            "  [SLICE {}/{}] Starting automated crunch on `{target_file}` ...",
+            "  [SLICE {}/{}] {} (`{active_model}`, max_attempts={max_attempts}) -> `{target_file}`",
             slice_idx + 1,
-            opts.max_slices
+            opts.max_slices,
+            station.canonical_label()
         );
+
         let mut guard = AtomicSliceRollbackGuard::new(repo_root);
         let mut last_error: Option<String> = None;
         let mut slice_green = false;
         let mut attempt = 1_usize;
 
-        while attempt <= MAX_ATTEMPTS_PER_SLICE {
+        while attempt <= max_attempts {
             if !budget.has_budget_remaining() {
                 break;
             }
-            let Some(active_model) =
-                choose_model_for_attempt(attempt, &ladder, &cooled_down_models)
-            else {
-                println!(
-                    "  [GEARBOX] Every model tier is currently cooling down; parking shift cleanly."
-                );
-                break;
-            };
             guard.rollback_now();
             let prompt = build_slice_prompt(
                 &unit,
                 &target_source,
+                secondary_source.as_deref(),
                 last_error.as_deref(),
-                cfg.soft_warn_lines,
-            );
-            println!(
-                "    -> Attempt {attempt}/{MAX_ATTEMPTS_PER_SLICE} using gear `{active_model}`"
+                cfg,
             );
             match call_gemini_generate_content(&api_key, &active_model, &prompt) {
                 ApiCallOutcome::QuotaOrRateLimited {
                     model_used, detail, ..
                 } => {
                     println!(
-                        "    -> [GEARSHIFT] `{model_used}` hit quota/rate cap ({detail}); shifting sideways."
+                        "    -> [STATION QUOTA] `{model_used}` hit rate/quota cap ({detail}); cooling down station."
                     );
                     cooled_down_models.insert(model_used);
-                    continue;
+                    break;
                 }
                 ApiCallOutcome::HardError {
                     model_used, detail, ..
@@ -656,26 +964,21 @@ pub fn run_cli_autopilot_shift(
                     budget.record_call_spend(&model_used, usage, &ladder);
                     let _ = budget.save(repo_root);
                     let extracted = extract_fenced_rust_files(&text);
-                    if extracted.is_empty()
-                        || extracted.len() > 2
-                        || !extracted.iter().any(|(p, _)| p == &target_file)
-                    {
-                        last_error = Some(
-                            "Response must emit 1..=2 complete `=== FILE: ... ===` Rust blocks including the target file.".to_string(),
-                        );
+
+                    if let Err(cage_err) = verify_station_write_cage(
+                        station,
+                        &target_file,
+                        Some(target_source.as_str()),
+                        &extracted,
+                        cfg.forbid_neuter_pronouns_in_comments,
+                        allowed_twin,
+                    ) {
+                        println!("    -> [CAGE REJECTED] {cage_err}");
+                        last_error = Some(cage_err);
                         attempt += 1;
                         continue;
                     }
-                    if let Some((bad_path, _)) = extracted
-                        .iter()
-                        .find(|(p, _)| !is_permitted_autopilot_write_path(&target_file, p))
-                    {
-                        last_error = Some(format!(
-                            "Disallowed write path `{bad_path}` outside target directory."
-                        ));
-                        attempt += 1;
-                        continue;
-                    }
+
                     let mut write_ok = true;
                     for (rel_p, code) in &extracted {
                         if let Err(e) = guard.stage_file_write(rel_p, code.as_bytes()) {
@@ -688,15 +991,55 @@ pub fn run_cli_autopilot_shift(
                         attempt += 1;
                         continue;
                     }
-                    match verify_candidate_slice(repo_root, cfg, &unit) {
-                        Ok(()) => {
-                            slice_green = true;
-                            break;
+
+                    if let AutopilotWorkUnit::Station3OutsideWallStressTest {
+                        sample_source_file,
+                        stress_test_path,
+                        ..
+                    } = &unit
+                    {
+                        match verify_station3_stress_test_file(
+                            repo_root,
+                            cfg,
+                            sample_source_file,
+                            stress_test_path,
+                        ) {
+                            StressTestGateOutcome::CompiledAndPassed => {
+                                slice_green = true;
+                                break;
+                            }
+                            StressTestGateOutcome::CompileRejected(_diag) => {
+                                println!(
+                                    "    -> [STATION 3 ONE-STRIKE DELETE] Stress test failed to compile; deleting cleanly."
+                                );
+                                break;
+                            }
+                            StressTestGateOutcome::CompiledButExposedBug(diag) => {
+                                guard.rollback_now();
+                                append_exposed_bug_ticket_for_carbon(
+                                    repo_root,
+                                    sample_source_file,
+                                    &diag,
+                                );
+                                println!(
+                                    "    -> [STATION 3 DEFECT LOGGED] Compiling test exposed runtime bug on `{sample_source_file}`; filed ticket for Carbon!"
+                                );
+                                break;
+                            }
                         }
-                        Err(diag) => {
-                            println!("    -> [GATE REJECTED] Escalating diagnostic to next gear.");
-                            last_error = Some(diag);
-                            attempt += 1;
+                    } else {
+                        match verify_candidate_slice(repo_root, cfg, &unit) {
+                            Ok(()) => {
+                                slice_green = true;
+                                break;
+                            }
+                            Err(diag) => {
+                                println!(
+                                    "    -> [PHONE-BOOTH GATE REJECTED] Attempt {attempt}/{max_attempts} failed."
+                                );
+                                last_error = Some(diag);
+                                attempt += 1;
+                            }
                         }
                     }
                 }
@@ -715,6 +1058,7 @@ pub fn run_cli_autopilot_shift(
                         &["ratchet-budget", "--file", &peel.target_file],
                     );
                 }
+                _ => {}
             }
             budget.slices_sealed_today = budget.slices_sealed_today.saturating_add(1);
             let _ = budget.save(repo_root);
@@ -722,23 +1066,23 @@ pub fn run_cli_autopilot_shift(
             println!("  [SLICE GREEN] `{target_file}` verified & sealed!");
         } else {
             guard.rollback_now();
-            let _ = reseal_workspace_hash_chains(
-                repo_root,
-                "vectracraft-mono",
-                "vectracraft-mono/source-qualification/baseline-repeatability-v1.json",
-                "STATE.json",
-            );
-            invoke_self_subcommand(repo_root, &["ratchet-budget", "--file", &target_file]);
-            println!(
-                "  [SLICE ROLLED BACK] `{target_file}` restored byte-for-byte after failed attempts; rotated queue."
-            );
+            reseal_if_configured(repo_root, cfg);
+            if matches!(unit, AutopilotWorkUnit::ShopkeeperSpokePeel { .. }) {
+                invoke_self_subcommand(repo_root, &["ratchet-budget", "--file", &target_file]);
+                println!(
+                    "  [ONE-STRIKE BAILOUT] `{target_file}` restored byte-for-byte on first failure; deferred in rotation queue."
+                );
+            } else {
+                println!("  [SLICE ROLLED BACK] `{target_file}` restored byte-for-byte.");
+            }
         }
     }
 
+    invoke_self_subcommand(repo_root, &["sync-shoring"]);
     invoke_self_subcommand(repo_root, &["session-report"]);
     invoke_self_subcommand(repo_root, &["sync-scoreboard"]);
     println!(
-        "CRAFT-RIG v0.9 AUTOPILOT SHIFT FINISHED: sealed_slices={sealed_this_shift} | spent_today=${:.4}/${:.2}",
+        "CRAFT-RIG v1.0 FOUR-STATION SHIFT FINISHED: sealed_slices={sealed_this_shift} | spent_today=${:.4}/${:.2}",
         budget.spent_usd_micros_today as f64 / 1_000_000.0,
         budget.daily_cap_usd_micros as f64 / 1_000_000.0
     );

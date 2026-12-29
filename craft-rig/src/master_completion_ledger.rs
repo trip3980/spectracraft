@@ -1,9 +1,12 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
 #![forbid(unsafe_code)]
-//! Master Completion Ledger, 227-Receipt Reconciler, Locked-Oracle Verifier, Continuous 1-Hour
-//! (`< 4 GiB` RAM) Next-Bite Selector, and Mandatory Hourly `SESSION_REPORT.md` Writer (`v0.9`).
+//! Project-Agnostic Master Completion Ledger, 227-Receipt Reconciler, Locked-Oracle Verifier,
+//! Structural-Shoring Debt Filter, Continuous 1-Hour (`< 4 GiB` RAM) Next-Bite Selector, and
+//! Mandatory Hourly `SESSION_REPORT.md` Writer (`v1.0.0`).
 
 use crate::config_and_json::{extract_json_string, extract_json_string_array};
 use crate::sha256::sha256_hex;
+use crate::structural_shoring::StructuralShoringReport;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
@@ -15,48 +18,11 @@ pub const EXIT_CODE_PARTIAL_SLICE_INCOMPLETE: u8 = 75;
 /// Soft warning ceiling (`3,584 MiB` used out of `4,096 MiB` session budget) where caches are swept.
 pub const STRICT_FOUR_GIB_BUDGET_MIB: usize = 4096;
 
-/// Canonical twin-file mirror pairs audited across Track A (`crates/vc-reperform`) and Track B
-/// (`research/vectracraft-causal-lab`) plus root/docs LLM indexes.
-pub const CANONICAL_TWIN_PAIRS: [(&str, &str); 10] = [
+/// Default project-agnostic LLM documentation mirror pairs used when `twin_mirror_pairs` is empty.
+pub const DEFAULT_AGNOSTIC_DOC_TWIN_PAIRS: [(&str, &str); 2] = [
     ("llms.txt", "docs/llms.txt"),
     ("llms-full.txt", "docs/llms-full.txt"),
-    (
-        "crates/vc-reperform/src/scvec_v2_engine.rs",
-        "research/vectracraft-causal-lab/src/scvec_v2_engine.rs",
-    ),
-    (
-        "crates/vc-reperform/src/rosetta_v2_contract.rs",
-        "research/vectracraft-causal-lab/src/rosetta_v2_contract.rs",
-    ),
-    (
-        "crates/vc-reperform/src/real_recording_acoustic_guard_and_healer.rs",
-        "research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs",
-    ),
-    (
-        "crates/vc-reperform/src/rosetta_swatches.rs",
-        "research/vectracraft-causal-lab/src/rosetta_swatches.rs",
-    ),
-    (
-        "crates/vc-reperform/src/four_layer_triangulation.rs",
-        "research/vectracraft-causal-lab/src/four_layer_triangulation.rs",
-    ),
-    (
-        "crates/vc-reperform/src/equal_depth_canvas.rs",
-        "research/vectracraft-causal-lab/src/equal_depth_canvas.rs",
-    ),
-    (
-        "crates/vc-reperform/src/soft_track_rerecorder.rs",
-        "research/vectracraft-causal-lab/src/soft_track_rerecorder.rs",
-    ),
-    (
-        "crates/vc-reperform/src/ingest_router.rs",
-        "research/vectracraft-causal-lab/src/ingest_router.rs",
-    ),
 ];
-
-/// Known superseded static asset paths replaced by `Law 70` compile-time `include_str!` Living Kits.
-pub const KNOWN_SUPERSEDED_ORPHAN_ASSETS: [&str; 1] =
-    ["assets/vx_voice_foundation_oem_kit_v3_2/src/vx_voice_oem.rs"];
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OversizedFileDebtItem {
@@ -123,7 +89,7 @@ impl ContinuousPhaseAssignment {
                 format!("Run full native compile & test seal ({dirty_reason})")
             }
             Self::ZeroDebtComplete => {
-                "100.0% ZERO-DEBT CONVERGED (all files <=1200L, 0 drift, 0 tickets, full native seal)"
+                "100.0% ZERO-DEBT CONVERGED (0 stateful monoliths, 0 drift, 0 tickets, full native seal)"
                     .to_string()
             }
         }
@@ -141,6 +107,7 @@ pub struct MasterCompletionReport {
     pub hardened_done: usize,
     pub hardened_total: usize,
     pub clean_files_at_or_below_soft_warn: usize,
+    pub certified_shored_over_ceiling_count: usize,
     pub oversized_files: Vec<OversizedFileDebtItem>,
     pub synced_twin_pairs_count: usize,
     pub twin_divergences: Vec<TwinDivergenceItem>,
@@ -182,13 +149,14 @@ impl MasterCompletionReport {
 
     pub fn prompt_progress_header(&self) -> String {
         format!(
-            "[MASTER PROGRESS: {} {} ({}/{} units) | REMAINING DEBT: {} items (oversized>1200L={}, twin_drift={}, open_tickets={}, unhardened_crates={}) | EST. 1-HOUR (<4 GiB) SHIFTS TO 100% CLEAN: {} | ARCHIVED PATROL RECEIPTS: {} sealed]",
+            "[MASTER PROGRESS: {} {} ({}/{} units) | REMAINING DEBT: {} items (stateful_monoliths={}, certified_shored={}, twin_drift={}, open_tickets={}, unhardened_crates={}) | EST. 1-HOUR (<4 GiB) SHIFTS TO 100% CLEAN: {} | ARCHIVED PATROL RECEIPTS: {} sealed]",
             self.ascii_progress_bar(20),
             self.completion_percent_display(),
             self.completed_work_units,
             self.total_work_units,
             self.remaining_action_items_total,
             self.oversized_files.len(),
+            self.certified_shored_over_ceiling_count,
             self.twin_divergences.len(),
             self.active_open_tickets,
             self.hardened_total.saturating_sub(self.hardened_done),
@@ -251,8 +219,8 @@ pub fn count_closed_baton_tickets(repo_root: &Path) -> usize {
         + raw.matches("\"status\":\"closed\"").count()
 }
 
-/// Scans `craft-rig/src` line counts so the build rig holds every craft-rig source file to the exact
-/// same `<= 1,200`-line standard enforced across the rest of the workspace.
+/// Scans `craft-rig/src` line counts so the build rig holds every `craft-rig` source file to the
+/// exact same `<= 1,200`-line standard enforced across the rest of the workspace.
 pub fn collect_craft_rig_self_line_counts(repo_root: &Path) -> BTreeMap<String, usize> {
     let mut out = BTreeMap::new();
     let dir = repo_root.join("craft-rig/src");
@@ -275,11 +243,25 @@ pub fn collect_craft_rig_self_line_counts(repo_root: &Path) -> BTreeMap<String, 
     out
 }
 
-/// Audits all `10` canonical twin-file mirror pairs for SHA-256 divergence.
-pub fn scan_twin_divergences(repo_root: &Path) -> (usize, Vec<TwinDivergenceItem>) {
+/// Project-agnostic twin-file mirror divergence scanner reading configured `twin_pairs` from
+/// `craft-rig.json` (or `DEFAULT_AGNOSTIC_DOC_TWIN_PAIRS` when `twin_pairs` is empty).
+pub fn scan_twin_divergences_for_pairs(
+    repo_root: &Path,
+    twin_pairs: &[(String, String)],
+) -> (usize, Vec<TwinDivergenceItem>) {
+    let fallback: Vec<(String, String)> = DEFAULT_AGNOSTIC_DOC_TWIN_PAIRS
+        .iter()
+        .map(|(l, r)| ((*l).to_string(), (*r).to_string()))
+        .collect();
+    let active_pairs = if twin_pairs.is_empty() {
+        fallback.as_slice()
+    } else {
+        twin_pairs
+    };
+
     let mut synced = 0_usize;
     let mut drifted = Vec::new();
-    for (left_rel, right_rel) in CANONICAL_TWIN_PAIRS {
+    for (left_rel, right_rel) in active_pairs {
         let left_full = repo_root.join(left_rel);
         let right_full = repo_root.join(right_rel);
         if let (Ok(left_raw), Ok(right_raw)) = (
@@ -300,15 +282,20 @@ pub fn scan_twin_divergences(repo_root: &Path) -> (usize, Vec<TwinDivergenceItem
                 synced += 1;
             } else {
                 drifted.push(TwinDivergenceItem {
-                    left_path: left_rel.to_string(),
+                    left_path: left_rel.clone(),
                     left_lines: left_raw.lines().count(),
-                    right_path: right_rel.to_string(),
+                    right_path: right_rel.clone(),
                     right_lines: right_raw.lines().count(),
                 });
             }
         }
     }
     (synced, drifted)
+}
+
+/// Backward-compatible entry point delegating to `scan_twin_divergences_for_pairs`.
+pub fn scan_twin_divergences(repo_root: &Path) -> (usize, Vec<TwinDivergenceItem>) {
+    scan_twin_divergences_for_pairs(repo_root, &[])
 }
 
 pub struct MasterLedgerInputs<'a> {
@@ -328,8 +315,23 @@ pub struct MasterLedgerInputs<'a> {
     pub recently_peeled_files: &'a [String],
 }
 
-/// Builds the complete `MasterCompletionReport` and selects the next continuous 1-hour shift phase.
+/// Backward-compatible `v0.9` entry point (without structural shoring filter).
 pub fn compute_master_completion_report(inp: &MasterLedgerInputs<'_>) -> MasterCompletionReport {
+    compute_master_completion_report_v10(inp, &[], &[], None)
+}
+
+/// `v1.0.0` Structural-Shoring-aware Master Completion Calculator:
+/// - Retires `ZeroLoadTestSuite`, `ProductionCleanWithBottomTests`, and
+///   `CertifiedStatelessOrBorderlineSound` files from monolith excavation debt so lighter models
+///   never touch structurally harmless test suites or pure-math catalogs.
+/// - Isolates strictly `TrueStatefulMonolith` files (`prod_lines > soft_warn + 120` and
+///   `&mut self > 0`) for Station 4 (`gemini-4-carbon`) outside-in excavation.
+pub fn compute_master_completion_report_v10(
+    inp: &MasterLedgerInputs<'_>,
+    twin_pairs: &[(String, String)],
+    configured_orphan_assets: &[String],
+    shoring: Option<&StructuralShoringReport>,
+) -> MasterCompletionReport {
     let archived_patrol_receipt_count = count_archived_patrol_receipts(inp.repo_root);
     let closed_baton_ticket_count = count_closed_baton_tickets(inp.repo_root);
 
@@ -339,10 +341,14 @@ pub fn compute_master_completion_report(inp: &MasterLedgerInputs<'_>) -> MasterC
     }
 
     let mut clean_files = 0_usize;
+    let mut certified_shored_over_ceiling_count = 0_usize;
     let mut oversized_files = Vec::new();
     for (rel_path, &line_count) in &combined_counts {
         if line_count <= inp.soft_warn_lines {
             clean_files += 1;
+        } else if shoring.is_some_and(|s| s.is_file_certified_sound(rel_path)) {
+            clean_files += 1;
+            certified_shored_over_ceiling_count += 1;
         } else {
             let tracked = inp.grandfathered_budgets.contains_key(rel_path);
             oversized_files.push(OversizedFileDebtItem {
@@ -359,12 +365,13 @@ pub fn compute_master_completion_report(inp: &MasterLedgerInputs<'_>) -> MasterC
             .then_with(|| a.rel_path.cmp(&b.rel_path))
     });
 
-    let (synced_twin_pairs_count, twin_divergences) = scan_twin_divergences(inp.repo_root);
+    let (synced_twin_pairs_count, twin_divergences) =
+        scan_twin_divergences_for_pairs(inp.repo_root, twin_pairs);
 
     let mut orphan_duplicate_assets = Vec::new();
-    for rel in KNOWN_SUPERSEDED_ORPHAN_ASSETS {
+    for rel in configured_orphan_assets {
         if inp.repo_root.join(rel).is_file() {
-            orphan_duplicate_assets.push(rel.to_string());
+            orphan_duplicate_assets.push(rel.clone());
         }
     }
 
@@ -397,9 +404,6 @@ pub fn compute_master_completion_report(inp: &MasterLedgerInputs<'_>) -> MasterC
         raw_tenths.min(999)
     };
 
-    // Estimate 1-hour (< 4 GiB RAM) continuous shifts remaining:
-    // ~8m per crate hardening, ~7m per oversized file peel, ~5m per twin sync, ~4m per ticket/violation,
-    // ~6m final compile & test seal, divided across 48 productive work minutes per 1-hour shift.
     let estimated_work_minutes = inp.discipline_and_ui_violations * 5
         + inp.active_open_tickets * 5
         + inp.unread_400l_rooms * 2
@@ -433,6 +437,7 @@ pub fn compute_master_completion_report(inp: &MasterLedgerInputs<'_>) -> MasterC
         hardened_done: inp.hardened_done,
         hardened_total: inp.hardened_total,
         clean_files_at_or_below_soft_warn: clean_files,
+        certified_shored_over_ceiling_count,
         oversized_files,
         synced_twin_pairs_count,
         twin_divergences,
@@ -489,7 +494,7 @@ fn select_next_continuous_phase(
         let slice: Vec<TwinDivergenceItem> = twin_divergences.iter().take(3).cloned().collect();
         return ContinuousPhaseAssignment::Phase3TwinCrateParitySync {
             summary: format!(
-                "Phase 3: Synchronize {} out-of-sync twin pair(s) (starting with `{}`)",
+                "Phase 3 (Station 4 Carbon-Only): Synchronize {} out-of-sync twin pair(s) (starting with `{}`)",
                 twin_divergences.len(),
                 slice[0].left_path
             ),
@@ -508,7 +513,7 @@ fn select_next_continuous_phase(
         }
         return ContinuousPhaseAssignment::Phase5MultiSpokeMonolithBurnDown {
             summary: format!(
-                "Phase 5: Peel 250..450L leaf spokes across up to {} oversized file(s) (`{}` at {}L; {} >1200L remaining)",
+                "Phase 5 (Station 4 Carbon-Only Outside-In): Excavate {} stateful monolith(s) (`{}` at {}L; {} Red-Tagged remaining, One-Strike Bailout active)",
                 batch.len(),
                 batch[0].rel_path,
                 batch[0].line_count,
@@ -640,8 +645,10 @@ pub fn write_master_ledger_and_hourly_session_report(
         })
         .collect();
 
+    let total_twin_pairs = rep.synced_twin_pairs_count + rep.twin_divergences.len();
+
     let ledger_json = format!(
-        "{{\n  \"schema_version\": 1,\n  \"completion_percent_tenths\": {},\n  \"completion_display\": \"{}\",\n  \"completed_work_units\": {},\n  \"total_work_units\": {},\n  \"remaining_action_items_total\": {},\n  \"estimated_one_hour_shifts_remaining\": {},\n  \"archived_historical_patrol_receipts\": {},\n  \"closed_baton_tickets\": {},\n  \"active_open_tickets\": {},\n  \"oversized_files_over_1200_count\": {},\n  \"twin_divergence_pairs_count\": {},\n  \"orphan_duplicate_assets_count\": {},\n  \"hardened_crates_done\": {},\n  \"hardened_crates_total\": {},\n  \"seal_verified_full_native\": {},\n  \"next_continuous_phase\": \"{}\",\n  \"recently_peeled_files\": [{}],\n  \"top_oversized_files\": [\n{}\n  ],\n  \"twin_divergences\": [\n{}\n  ]\n}}\n",
+        "{{\n  \"schema_version\": 2,\n  \"completion_percent_tenths\": {},\n  \"completion_display\": \"{}\",\n  \"completed_work_units\": {},\n  \"total_work_units\": {},\n  \"remaining_action_items_total\": {},\n  \"estimated_one_hour_shifts_remaining\": {},\n  \"archived_historical_patrol_receipts\": {},\n  \"closed_baton_tickets\": {},\n  \"active_open_tickets\": {},\n  \"certified_shored_over_ceiling_count\": {},\n  \"oversized_files_over_1200_count\": {},\n  \"twin_divergence_pairs_count\": {},\n  \"orphan_duplicate_assets_count\": {},\n  \"hardened_crates_done\": {},\n  \"hardened_crates_total\": {},\n  \"seal_verified_full_native\": {},\n  \"next_continuous_phase\": \"{}\",\n  \"recently_peeled_files\": [{}],\n  \"top_oversized_files\": [\n{}\n  ],\n  \"twin_divergences\": [\n{}\n  ]\n}}\n",
         rep.completion_percent_tenths,
         rep.completion_percent_display(),
         rep.completed_work_units,
@@ -651,6 +658,7 @@ pub fn write_master_ledger_and_hourly_session_report(
         rep.archived_patrol_receipt_count,
         rep.closed_baton_ticket_count,
         rep.active_open_tickets,
+        rep.certified_shored_over_ceiling_count,
         rep.oversized_files.len(),
         rep.twin_divergences.len(),
         rep.orphan_duplicate_assets.len(),
@@ -679,8 +687,8 @@ pub fn write_master_ledger_and_hourly_session_report(
     };
 
     let mut md = String::with_capacity(4096);
-    md.push_str("# CraftRig v0.9 Hourly Shift & Master Completion Report\n\n");
-    md.push_str("- **Primary Objective**: Reach 100.0% Zero-Debt Convergence across all Rust engines and the native `egui 0.36` ArtCraft/Luxury studio under `< 4 GiB` RAM.\n");
+    md.push_str("# CraftRig v1.0 Four-Station Factory & Master Completion Report\n\n");
+    md.push_str("- **Primary Objective**: Reach 100.0% Zero-Debt Convergence across all Rust crates and native `egui 0.36` desktop targets under `< 4 GiB` RAM.\n");
     md.push_str(&format!(
         "- **Master Progress**: `{}` **{}** (`{}` / `{}` verified work units complete)\n",
         rep.ascii_progress_bar(24),
@@ -710,13 +718,12 @@ pub fn write_master_ledger_and_hourly_session_report(
         rep.hardened_done, rep.hardened_total
     ));
     md.push_str(&format!(
-        "- **Rust Source Files `<= 1,200` Lines**: `{}` clean files\n",
-        rep.clean_files_at_or_below_soft_warn
+        "- **Structurally Sound Rust Files**: `{}` verified files (including `{}` certified test/stateless/shored modules in `craft-rig/SHORED_ROOMS.json`)\n",
+        rep.clean_files_at_or_below_soft_warn, rep.certified_shored_over_ceiling_count
     ));
     md.push_str(&format!(
         "- **Synchronized Twin-File Mirrors**: `{}` / `{}` pairs byte-aligned\n",
-        rep.synced_twin_pairs_count,
-        CANONICAL_TWIN_PAIRS.len()
+        rep.synced_twin_pairs_count, total_twin_pairs
     ));
     md.push_str(&format!(
         "- **Ticket & Patrol Accounting**: `{}` closed `FLEET_BATON.json` tickets + `{}` archived historical patrol receipts in `docs/patrol_checkpoints/` (reconciled & sealed; `{}` active open tickets)\n\n",
@@ -733,7 +740,7 @@ pub fn write_master_ledger_and_hourly_session_report(
         rep.discipline_and_ui_violations, rep.unread_400l_rooms, rep.dead_code_candidates
     ));
     md.push_str(&format!(
-        "- **Out-of-Sync Twin Mirrors**: `{}` pair(s)\n",
+        "- **Out-of-Sync Twin Mirrors (Station 4 Carbon-Only)**: `{}` pair(s)\n",
         rep.twin_divergences.len()
     ));
     for d in &rep.twin_divergences {
@@ -743,14 +750,14 @@ pub fn write_master_ledger_and_hourly_session_report(
         ));
     }
     md.push_str(&format!(
-        "- **Oversized `.rs` Files (`> 1,200` Lines)**: `{}` file(s) remaining\n",
+        "- **Red-Tagged True Stateful Monoliths (Station 4 Carbon-Only)**: `{}` file(s) remaining\n",
         rep.oversized_files.len()
     ));
     for o in rep.oversized_files.iter().take(10) {
         let tag = if o.is_tracked_in_grandfathered_budgets {
             "tracked budget"
         } else {
-            "untracked -> peel to <=1200L"
+            "untracked -> peel outside-in"
         };
         md.push_str(&format!(
             "  - `{}`: `{}L` (`{tag}`)\n",

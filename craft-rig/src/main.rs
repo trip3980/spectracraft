@@ -29,6 +29,7 @@ use cli_gates_and_migration::{
 use craft_rig::brand_migrator::{
     BrandMigrationPlan, execute_brand_migration, reseal_workspace_hash_chains,
 };
+use craft_rig::cli_v10_stations::try_dispatch_v10_station_subcommand;
 use craft_rig::config_and_json::{
     CraftRigRepoConfig, LiveBatonSnapshot, SEAL_TIER_FULL_NATIVE, VerificationGateReceipt,
     check_release_seal_freshness_with_policy, compute_per_crate_merkle_digests,
@@ -53,14 +54,17 @@ use craft_rig::lexer_and_tidy::{
 };
 use craft_rig::master_completion_ledger::{
     EXIT_CODE_PARTIAL_SLICE_INCOMPLETE, MasterLedgerInputs, compute_live_oracle_sha256,
-    compute_master_completion_report, load_recently_peeled_rotation, read_locked_oracle_sha256,
+    compute_master_completion_report_v10, load_recently_peeled_rotation, read_locked_oracle_sha256,
     write_master_ledger_and_hourly_session_report, write_oracle_lock_file,
 };
 use craft_rig::sandbox_scoreboard::sync_sandbox_cloud_scoreboard_v09;
 use craft_rig::sha256::{merkle_tree_hex, sha256_hex};
 use craft_rig::shopkeeper_and_clipboard::{
     DEFAULT_CLIPBOARD_ROOMS_PER_BITE, advance_or_peek_clipboard_walk, load_clipboard_walk_state,
-    plan_shopkeeper_upkeep_shift_v09, save_clipboard_walk_state, start_fresh_clipboard_walk,
+    plan_shopkeeper_upkeep_shift_v10, save_clipboard_walk_state, start_fresh_clipboard_walk,
+};
+use craft_rig::structural_shoring::{
+    analyze_workspace_structural_shoring, write_shored_rooms_and_xray_blueprints,
 };
 use craft_rig::ui_contract_referee::audit_ui_contracts_with_test_blocks;
 use std::collections::{BTreeMap, BTreeSet};
@@ -214,6 +218,10 @@ fn main() -> ExitCode {
         CraftRigRepoConfig::default()
     };
 
+    if let Some(code) = try_dispatch_v10_station_subcommand(cmd, &args[2..], &repo_root, &cfg) {
+        return code;
+    }
+
     if cmd == "autopilot-shift" {
         return match craft_rig::autopilot_runner::run_cli_autopilot_shift(
             &repo_root,
@@ -232,7 +240,7 @@ fn main() -> ExitCode {
         match execute_finalize_egui_migration(&repo_root, &cfg) {
             Ok((baton_cnt, ratchets, oracle_sha)) => {
                 println!(
-                    "CRAFT-RIG v0.9 EGUI 0.36 MIGRATION FINALIZED: retired apps/vectracraft-gpui | stamped_native_baton_files={baton_cnt} | state_ratchets={ratchets} | locked_oracle={}",
+                    "CRAFT-RIG v1.0 EGUI 0.36 MIGRATION FINALIZED: stamped_native_baton_files={baton_cnt} | state_ratchets={ratchets} | locked_oracle={}",
                     &oracle_sha[..16]
                 );
                 return ExitCode::SUCCESS;
@@ -262,10 +270,18 @@ fn main() -> ExitCode {
             .windows(2)
             .find(|w| w[0] == "--mono-dir")
             .map(|w| w[1].as_str())
-            .unwrap_or("vectracraft-mono");
-        let baseline_rel =
-            format!("{mono_dir}/source-qualification/baseline-repeatability-v1.json");
-        match reseal_workspace_hash_chains(&repo_root, mono_dir, &baseline_rel, "STATE.json") {
+            .unwrap_or(cfg.source_manifest_crate_dir.as_str());
+        let baseline_rel = if !cfg.repeatability_baseline_rel.is_empty() {
+            cfg.repeatability_baseline_rel.clone()
+        } else {
+            format!("{mono_dir}/source-qualification/baseline-repeatability-v1.json")
+        };
+        match reseal_workspace_hash_chains(
+            &repo_root,
+            mono_dir,
+            &baseline_rel,
+            &cfg.state_ratchet_rel,
+        ) {
             Ok((sm_cnt, st_cnt)) => {
                 let oracle_sha = write_oracle_lock_file(&repo_root, &cfg.oracle_anchor_files)
                     .unwrap_or_default();
@@ -548,7 +564,15 @@ fn main() -> ExitCode {
     let open_hard_count = baton_snap.next_hard_card.as_ref().map_or(0, |(_, n)| *n);
     let open_total = baton_snap.open_easy + baton_snap.open_medium + open_hard_count;
 
-    let shopkeeper_plan = plan_shopkeeper_upkeep_shift_v09(
+    let shoring_rep = analyze_workspace_structural_shoring(
+        &raw_only,
+        &cfg.twin_mirror_pairs,
+        cfg.soft_warn_lines,
+        cfg.forbid_neuter_pronouns_in_comments,
+    );
+    let _ = write_shored_rooms_and_xray_blueprints(&repo_root, &shoring_rep);
+
+    let shopkeeper_plan = plan_shopkeeper_upkeep_shift_v10(
         &spoke_rep.grandfathered_split_backlog,
         &line_counts_only,
         cfg.soft_warn_lines,
@@ -557,6 +581,7 @@ fn main() -> ExitCode {
         open_hard_count,
         dead_candidates.len(),
         &recently_peeled,
+        Some(&shoring_rep),
     );
 
     if cmd == "shopkeeper-plan" {
@@ -624,23 +649,28 @@ fn main() -> ExitCode {
     let total_discipline_and_contract_violations =
         discipline_rep.total_violations() + ui_contract_rep.violations.len();
 
-    let master_rep = compute_master_completion_report(&MasterLedgerInputs {
-        repo_root: &repo_root,
-        workspace_line_counts: &line_counts_only,
-        soft_warn_lines: cfg.soft_warn_lines,
-        grandfathered_budgets: &cfg.grandfathered_line_budgets,
-        active_open_tickets: open_total,
-        unread_400l_rooms: baton_snap.unread_400_line_rooms,
-        discipline_and_ui_violations: total_discipline_and_contract_violations
-            + hard_web_violations,
-        dead_code_candidates: dead_candidates.len(),
-        hardened_done,
-        hardened_total,
-        next_unhardened_crate: next_unhardened_crate.as_deref(),
-        unverified_seal_reason: unverified_seal_reason.as_deref(),
-        deferred_gui_count,
-        recently_peeled_files: &recently_peeled,
-    });
+    let master_rep = compute_master_completion_report_v10(
+        &MasterLedgerInputs {
+            repo_root: &repo_root,
+            workspace_line_counts: &line_counts_only,
+            soft_warn_lines: cfg.soft_warn_lines,
+            grandfathered_budgets: &cfg.grandfathered_line_budgets,
+            active_open_tickets: open_total,
+            unread_400l_rooms: baton_snap.unread_400_line_rooms,
+            discipline_and_ui_violations: total_discipline_and_contract_violations
+                + hard_web_violations,
+            dead_code_candidates: dead_candidates.len(),
+            hardened_done,
+            hardened_total,
+            next_unhardened_crate: next_unhardened_crate.as_deref(),
+            unverified_seal_reason: unverified_seal_reason.as_deref(),
+            deferred_gui_count,
+            recently_peeled_files: &recently_peeled,
+        },
+        &cfg.twin_mirror_pairs,
+        &cfg.superseded_orphan_assets,
+        Some(&shoring_rep),
+    );
 
     let _ = write_master_ledger_and_hourly_session_report(
         &repo_root,
@@ -968,27 +998,32 @@ fn main() -> ExitCode {
             let post_deferred_gui = sealed_rec_opt
                 .as_ref()
                 .map_or(0, |r| r.deferred_native_gui_manifests.len());
-            let post_master = compute_master_completion_report(&MasterLedgerInputs {
-                repo_root: &repo_root,
-                workspace_line_counts: &line_counts_only,
-                soft_warn_lines: cfg.soft_warn_lines,
-                grandfathered_budgets: &cfg.grandfathered_line_budgets,
-                active_open_tickets: open_total,
-                unread_400l_rooms: baton_snap.unread_400_line_rooms,
-                discipline_and_ui_violations: total_discipline_and_contract_violations
-                    + hard_web_violations,
-                dead_code_candidates: dead_candidates.len(),
-                hardened_done,
-                hardened_total,
-                next_unhardened_crate: next_unhardened_crate.as_deref(),
-                unverified_seal_reason: if only_step_filter.is_some() {
-                    unverified_seal_reason.as_deref()
-                } else {
-                    None
+            let post_master = compute_master_completion_report_v10(
+                &MasterLedgerInputs {
+                    repo_root: &repo_root,
+                    workspace_line_counts: &line_counts_only,
+                    soft_warn_lines: cfg.soft_warn_lines,
+                    grandfathered_budgets: &cfg.grandfathered_line_budgets,
+                    active_open_tickets: open_total,
+                    unread_400l_rooms: baton_snap.unread_400_line_rooms,
+                    discipline_and_ui_violations: total_discipline_and_contract_violations
+                        + hard_web_violations,
+                    dead_code_candidates: dead_candidates.len(),
+                    hardened_done,
+                    hardened_total,
+                    next_unhardened_crate: next_unhardened_crate.as_deref(),
+                    unverified_seal_reason: if only_step_filter.is_some() {
+                        unverified_seal_reason.as_deref()
+                    } else {
+                        None
+                    },
+                    deferred_gui_count: post_deferred_gui,
+                    recently_peeled_files: &recently_peeled,
                 },
-                deferred_gui_count: post_deferred_gui,
-                recently_peeled_files: &recently_peeled,
-            });
+                &cfg.twin_mirror_pairs,
+                &cfg.superseded_orphan_assets,
+                Some(&shoring_rep),
+            );
 
             let post_snap = build_live_scoreboard_snapshot(
                 &cfg,

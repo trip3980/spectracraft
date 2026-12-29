@@ -6,12 +6,12 @@
 //! 1. `GpuiStatefulDivReturnMismatch`: functions declared as `-> gpui::Div` or `-> Div` whose
 //!    returned tail expression (or returned local variable) applies top-level `.id(...)`
 //!    (`Stateful<Div>`) without wrapping inside an outer `div().child(...)` or `.into_any_element()`.
-//! 2. `BrokenCrossCrateSymbolImport`: top-level or nested `use vc_<crate>::...` / `use vectracraft_mono::...`
+//! 2. `BrokenCrossCrateSymbolImport`: top-level or nested `use <first_party_crate>::...`
 //!    imports (across both production code and `#[cfg(test)]` / `*_tests.rs` modules!) whose root
 //!    symbol does not exist in that first-party crate.
 //! 3. `RetiredOrUnknownStructFieldAccess`: retired member tokens (`.reconstructed_left`,
 //!    `.reconstructed_right`) or `<var>.<field>` projections on variables explicitly typed as
-//!    `vc_<crate>::<StructName>` where `<field>` is absent from that `pub struct` definition.
+//!    `<first_party_crate>::<StructName>` where `<field>` is absent from that `pub struct` definition.
 //! 4. `GpuiTestHarnessContractViolation`: `#[cfg(test)]` / `*_tests.rs` modules inside GPUI that
 //!    use `TestAppContext` / `VisualTestContext` with `.new(` without importing `gpui::AppContext`,
 //!    or import non-trait symbols from first-party crates that remain completely unused in the file.
@@ -66,8 +66,16 @@ fn crate_ident_from_rel_path(rel_path: &str) -> Option<String> {
             return Some(dir_name.replace('-', "_"));
         }
     }
-    if rel_path.starts_with("vectracraft-mono/") {
-        return Some("vectracraft_mono".to_string());
+    let parts: Vec<&str> = rel_path.split('/').collect();
+    if parts.len() >= 3
+        && parts[1] == "src"
+        && !parts[0].is_empty()
+        && !matches!(
+            parts[0],
+            "apps" | "src-tauri" | "craft-rig" | "research" | "tests" | "benches"
+        )
+    {
+        return Some(parts[0].replace('-', "_"));
     }
     None
 }

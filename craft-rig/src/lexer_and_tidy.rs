@@ -385,7 +385,7 @@ fn matches_tidy_verified_keep(decl_path: &str, sym: &str, keep_rules: &[String])
 /// Workspace-wide cross-file token reachability scan (v0.2):
 ///   - Automatically protects `extern "C"` / `#[no_mangle]` FFI exports,
 ///   - Treats `tests/`, `examples/`, `src/bin/`, and `main.rs` files as live external roots,
-///   - Honors `tidy_verified_keep` (`"SymbolName"`, `"prefix:ffi_"`, or `"path:crates/vc-qa/"`)
+///   - Honors `tidy_verified_keep` (`"SymbolName"`, `"prefix:ffi_"`, or `"path:crates/qa-suite/"`)
 ///     so reviewed public library surfaces clear `SafeDeadCodeTidy` cleanly down to 0!
 pub fn scan_workspace_dead_code_candidates(
     scanned_files: &BTreeMap<String, ScannedRustSource>,

@@ -1,14 +1,17 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
 #![forbid(unsafe_code)]
-//! Model-Agnostic On-Demand Clipboard Walk & Multi-File Rotating Shopkeeper Planner (`v0.9`).
+//! Model-Agnostic On-Demand Clipboard Walk & Structural-Shoring-Aware Shopkeeper Planner (`v1.0.0`).
 //!
-//! Upgrades `v0.8` by distinguishing tracked `grandfathered_line_budgets` entries from untracked
-//! `> 1,200`-line source/test files (preventing impossible JSON-key instructions on integration
-//! test files) and rotating past recently peeled files across continuous 1-hour shifts.
+//! Upgrades `v0.9` by filtering out `ZeroLoadTestSuite`, `ProductionCleanWithBottomTests`, and
+//! `CertifiedStatelessOrBorderlineSound` files whenever a `StructuralShoringReport` is provided,
+//! reserving Shopkeeper peels strictly for `TrueStatefulMonolith` files under Station 4
+//! (`gemini-4-carbon`) with outside-in excavation blueprints and One-Strike Bailout rotation.
 
 use crate::config_and_json::{
     extract_json_bool, extract_json_string, extract_json_string_array, extract_json_usize,
 };
 use crate::sha256::sha256_hex;
+use crate::structural_shoring::StructuralShoringReport;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
@@ -292,7 +295,7 @@ impl ShopkeeperShiftPlan {
     pub fn short_scoreboard_summary(&self) -> String {
         match &self.single_chunk_peel {
             Some(peel) => format!(
-                "1-spoke peel on {} ({}L -> <= {}L) | >1200L_backlog={} | Easy<={} | Tidy<={}",
+                "Station 4 Carbon-Only outside-in peel on {} ({}L -> <= {}L, One-Strike Bailout) | stateful_backlog={} | Easy<={} | Tidy<={}",
                 peel.target_file,
                 peel.current_lines,
                 peel.recommended_new_budget_ceiling,
@@ -301,7 +304,7 @@ impl ShopkeeperShiftPlan {
                 self.dead_helpers_this_shift_cap
             ),
             None => format!(
-                "0 monolith peels pending | Easy<={} | Tidy<={}",
+                "0 stateful monolith peels pending | Easy<={} | Tidy<={}",
                 self.easy_cards_this_shift_cap, self.dead_helpers_this_shift_cap
             ),
         }
@@ -330,8 +333,7 @@ pub fn plan_shopkeeper_upkeep_shift(
     )
 }
 
-/// `v0.9` rotation-aware Shopkeeper planner counting ALL `> soft_warn_lines` files in the
-/// total backlog and rotating past `recently_peeled_files` so shifts never stall on a single file.
+/// Backward-compatible `v0.9` entry point (without structural shoring filter).
 #[allow(clippy::too_many_arguments)]
 pub fn plan_shopkeeper_upkeep_shift_v09(
     grandfathered_backlog: &[(String, usize, usize)],
@@ -343,30 +345,71 @@ pub fn plan_shopkeeper_upkeep_shift_v09(
     dead_candidates_count: usize,
     recently_peeled_files: &[String],
 ) -> ShopkeeperShiftPlan {
+    plan_shopkeeper_upkeep_shift_v10(
+        grandfathered_backlog,
+        all_line_counts,
+        soft_warn_lines,
+        open_easy,
+        open_medium,
+        open_hard,
+        dead_candidates_count,
+        recently_peeled_files,
+        None,
+    )
+}
+
+/// `v1.0.0` Structural-Shoring-aware Shopkeeper planner: when `shoring` is supplied, skips all
+/// certified test/stateless/borderline files and targets strictly Red-Tagged `TrueStatefulMonolith`
+/// files for Station 4 (`gemini-4-carbon`) outside-in excavation.
+#[allow(clippy::too_many_arguments)]
+pub fn plan_shopkeeper_upkeep_shift_v10(
+    grandfathered_backlog: &[(String, usize, usize)],
+    all_line_counts: &BTreeMap<String, usize>,
+    soft_warn_lines: usize,
+    open_easy: usize,
+    open_medium: usize,
+    open_hard: usize,
+    dead_candidates_count: usize,
+    recently_peeled_files: &[String],
+    shoring: Option<&StructuralShoringReport>,
+) -> ShopkeeperShiftPlan {
     let floor = soft_warn_lines.max(CLIPBOARD_ROOM_LINES);
-    let total_over_soft_warn = all_line_counts
+
+    let filtered_gf: Vec<(String, usize, usize)> = grandfathered_backlog
+        .iter()
+        .filter(|(p, _, _)| !shoring.is_some_and(|s| s.is_file_certified_sound(p)))
+        .cloned()
+        .collect();
+
+    let filtered_counts: BTreeMap<String, usize> = all_line_counts
+        .iter()
+        .filter(|(p, _)| !shoring.is_some_and(|s| s.is_file_certified_sound(p)))
+        .map(|(p, l)| (p.clone(), *l))
+        .collect();
+
+    let total_over_soft_warn = filtered_counts
         .values()
         .filter(|&&lines| lines > floor)
         .count()
-        .max(grandfathered_backlog.len());
+        .max(filtered_gf.len());
 
-    let chosen_monolith: Option<(String, usize, usize)> = if !grandfathered_backlog.is_empty() {
-        grandfathered_backlog
+    let chosen_monolith: Option<(String, usize, usize)> = if !filtered_gf.is_empty() {
+        filtered_gf
             .iter()
             .filter(|(p, _, _)| !recently_peeled_files.contains(p))
             .max_by(|a, b| a.1.cmp(&b.1).then_with(|| b.0.cmp(&a.0)))
             .or_else(|| {
-                grandfathered_backlog
+                filtered_gf
                     .iter()
                     .max_by(|a, b| a.1.cmp(&b.1).then_with(|| b.0.cmp(&a.0)))
             })
             .cloned()
     } else {
-        let pick_unpeeled = all_line_counts
+        let pick_unpeeled = filtered_counts
             .iter()
             .filter(|(path, lines)| **lines > floor && !recently_peeled_files.contains(*path))
             .max_by(|a, b| a.1.cmp(b.1).then_with(|| b.0.cmp(a.0)));
-        let fallback_any = all_line_counts
+        let fallback_any = filtered_counts
             .iter()
             .filter(|(_, lines)| **lines > floor)
             .max_by(|a, b| a.1.cmp(b.1).then_with(|| b.0.cmp(a.0)));
@@ -400,7 +443,7 @@ pub fn plan_shopkeeper_upkeep_shift_v09(
     ShopkeeperShiftPlan {
         max_files_to_split_this_shift: SHOPKEEPER_MAX_FILES_PER_SHIFT,
         single_chunk_peel,
-        total_monoliths_in_backlog: grandfathered_backlog.len().max(total_over_soft_warn),
+        total_monoliths_in_backlog: filtered_gf.len().max(total_over_soft_warn),
         easy_cards_available: open_easy,
         easy_cards_this_shift_cap: open_easy.min(SHOPKEEPER_MAX_EASY_CARDS_PER_SHIFT),
         dead_helpers_available: dead_candidates_count,

@@ -369,9 +369,9 @@ pub fn render_cloud_build_scoreboard_html_v09(
 <body>
   <main class="wrap">
     <span class="eyebrow">CLOUD BUILD SCOREBOARD &bull; CONTINUOUS 1-HOUR (&lt;4 GiB) MACHINE TELEMETRY</span>
-    <h1>{project} &mdash; CraftRig v0.9 Convergence &amp; Hourly Progress Monitor</h1>
+    <h1>{project} &mdash; CraftRig v1.0 Convergence &amp; Four-Station Factory Monitor</h1>
     <div class="honest-note">
-      <strong>Sandbox Telemetry Notice:</strong> This static read-only scoreboard displays live verification metrics from your pure-Rust crates and native <code>egui 0.36</code> ArtCraft/Luxury desktop studio (<code>apps/vectracraft-native</code> + <code>crates/vc-*</code> + <code>crates/vx-*</code>), compiled and headless-click-tested via <code>egui_kittest</code> under a <code>&lt; 4 GiB</code> RAM budget. This HTML page does <strong>not</strong> emulate or replace the shipping native desktop binary.
+      <strong>Sandbox Telemetry Notice:</strong> This static read-only scoreboard displays live verification metrics from <code>{project}</code> pure-Rust crates and native <code>egui 0.36</code> desktop targets, compiled and headless-click-tested via <code>egui_kittest</code> under a <code>&lt; 4 GiB</code> RAM budget. This HTML page does <strong>not</strong> emulate or replace the shipping native desktop binary.
     </div>
 
     {thermo}

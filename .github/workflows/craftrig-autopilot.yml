@@ -12,11 +12,11 @@ on:
         required: false
         default: "2.50"
       max_slices:
-        description: "Maximum verified tickets or spoke peels per shift"
+        description: "Maximum verified station slices per shift"
         required: false
         default: "4"
       model_ladder:
-        description: "Gemini 4 trio gearbox (Hydrogen -> Neon -> Carbon; zero Flash)"
+        description: "Four-Station Gemini 4 gearbox (Hydrogen Scout -> Neon Stress -> Carbon Architect; zero Flash)"
         required: false
         default: "gemini-4-hydrogen,gemini-4-neon,gemini-4-carbon"
   schedule:
@@ -32,7 +32,7 @@ permissions:
 
 jobs:
   autopilot-shift:
-    name: CraftRig v0.9 Unattended Gearbox Shift
+    name: CraftRig v1.0 Four-Station Factory Shift
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -73,7 +73,11 @@ jobs:
             git checkout -B "$AUTOPILOT_BRANCH"
           fi
 
-      - name: Run CraftRig v0.9 Gemini 4 trio autopilot shift
+      - name: Refresh Structural Shoring and X-Ray Blueprints
+        run: |
+          cargo run --manifest-path craft-rig/Cargo.toml -- sync-shoring
+
+      - name: Run CraftRig v1.0 Four-Station Factory shift
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           CARGO_BUILD_JOBS: "2"
@@ -99,12 +103,12 @@ jobs:
             echo "Zero verified source changes produced during this shift; nothing to push."
             exit 0
           fi
-          SUMMARY_LINE="CraftRig Autopilot: verified green shift ($(date -u +%Y-%m-%dT%H:%MZ))"
+          SUMMARY_LINE="CraftRig v1.0 Autopilot: verified green shift ($(date -u +%Y-%m-%dT%H:%MZ))"
           git commit -m "$SUMMARY_LINE"
           git push -u origin autopilot/craftrig-nightly
           BODY_FILE="craft-rig/SESSION_REPORT.md"
           if [ ! -f "$BODY_FILE" ]; then
-            echo "CraftRig Autopilot verified shift completed." > /tmp/autopilot_pr_body.md
+            echo "CraftRig v1.0 Autopilot verified shift completed." > /tmp/autopilot_pr_body.md
             BODY_FILE="/tmp/autopilot_pr_body.md"
           fi
           EXISTING_PR="$(gh pr list --head autopilot/craftrig-nightly --state open --json number --jq '.[0].number' || true)"
@@ -113,6 +117,6 @@ jobs:
           else
             gh pr create \
               --head autopilot/craftrig-nightly \
-              --title "CraftRig Autopilot — Unattended Verified Progress" \
+              --title "CraftRig v1.0 Autopilot — Four-Station Verified Progress" \
               --body-file "$BODY_FILE"
           fi

@@ -1,11 +1,11 @@
 [package]
 name = "craft-rig"
-version = "0.9.0"
+version = "1.0.0"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT OR Apache-2.0"
 publish = false
-description = "Universal epistemic convergence engine, continuous 1-hour (< 4 GiB RAM) multi-phase cruncher, master completion thermometer, hourly session reporter, locked-oracle false-green referee, and native egui 0.36 GUI gate (v0.9)."
+description = "Project-agnostic Four-Station Model Factory, Structural Shoring & Doorway Lock Engine, Zero-ROM-Mutation Code Hash Lock, Single-Crate Phone-Booth Gate, and Native egui 0.36 Referee (v1.0.0)."
 
 [workspace]
 resolver = "2"

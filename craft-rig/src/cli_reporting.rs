@@ -65,16 +65,21 @@ pub(crate) fn build_combined_seal_merkle(
     let mut combined = rs_digests.clone();
     let mut extra_ancillary: Vec<String> = vec![
         "Cargo.lock".to_string(),
-        "apps/vectracraft-native/Cargo.lock".to_string(),
-        "src-tauri/Cargo.lock".to_string(),
-        "research/vectracraft-causal-lab/Cargo.lock".to_string(),
         "deny.toml".to_string(),
-        "vectracraft-mono/deny.toml".to_string(),
         ".cargo/config.toml".to_string(),
         "package.json".to_string(),
         "package-lock.json".to_string(),
     ];
-    extra_ancillary.extend(cfg.required_compile_manifests.iter().cloned());
+    for manifest_rel in &cfg.required_compile_manifests {
+        extra_ancillary.push(manifest_rel.clone());
+        if let Some(prefix) = manifest_rel.strip_suffix("Cargo.toml") {
+            extra_ancillary.push(format!("{prefix}Cargo.lock"));
+        }
+    }
+    for (manifest_rel, deny_rel) in &cfg.secondary_deny_configs {
+        extra_ancillary.push(manifest_rel.clone());
+        extra_ancillary.push(deny_rel.clone());
+    }
     extra_ancillary.extend(cfg.required_node_verifiers.iter().cloned());
 
     for rel in extra_ancillary {

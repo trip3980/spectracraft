@@ -1,7 +1,9 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
 #![forbid(unsafe_code)]
 //! Zero-dependency declarative `craft-rig.json`, `craft-rig/INGEST_QUEUE.json`,
 //! `docs/FLEET_BATON.json`, two-tier incremental `craft-rig/VERIFICATION_GATE_RECEIPT.json` (`v3`),
-//! and `craft-rig/CRATE_HARDENING_LEDGER.json` reader/writer in pure `std` Rust (`v0.6`).
+//! `craft-rig/CRATE_HARDENING_LEDGER.json`, and dynamic ancestor `Cargo.toml` package resolution
+//! in pure `std` Rust (`v1.0.0`).
 
 use crate::discipline_compiler::DisciplineCartridge;
 use crate::sha256::merkle_tree_hex;
@@ -17,6 +19,22 @@ pub fn default_retired_ui_member_tokens() -> Vec<String> {
         ".reconstructed_left".to_string(),
         ".reconstructed_right".to_string(),
     ]
+}
+
+fn parse_arrow_pairs(raw: &str, key: &str) -> Vec<(String, String)> {
+    extract_json_string_array(raw, key)
+        .into_iter()
+        .filter_map(|item| {
+            let (lhs, rhs) = item.split_once("->")?;
+            let l = lhs.trim().to_string();
+            let r = rhs.trim().to_string();
+            if l.is_empty() || r.is_empty() {
+                None
+            } else {
+                Some((l, r))
+            }
+        })
+        .collect()
 }
 
 #[derive(Clone, Debug)]
@@ -37,6 +55,15 @@ pub struct CraftRigRepoConfig {
     pub required_node_verifiers: Vec<String>,
     pub hardening_target_crates: Vec<String>,
     pub require_cargo_deny: bool,
+    pub forbid_neuter_pronouns_in_comments: bool,
+    pub source_manifest_crate_dir: String,
+    pub repeatability_baseline_rel: String,
+    pub state_ratchet_rel: String,
+    pub plugin_ffi_manifests: Vec<String>,
+    pub secondary_deny_configs: Vec<(String, String)>,
+    pub legacy_ui_migration_pair: Option<(String, String)>,
+    pub superseded_orphan_assets: Vec<String>,
+    pub twin_mirror_pairs: Vec<(String, String)>,
     pub discipline_cartridge: DisciplineCartridge,
 }
 
@@ -59,6 +86,15 @@ impl Default for CraftRigRepoConfig {
             required_node_verifiers: Vec::new(),
             hardening_target_crates: Vec::new(),
             require_cargo_deny: false,
+            forbid_neuter_pronouns_in_comments: false,
+            source_manifest_crate_dir: String::new(),
+            repeatability_baseline_rel: String::new(),
+            state_ratchet_rel: "STATE.json".to_string(),
+            plugin_ffi_manifests: Vec::new(),
+            secondary_deny_configs: Vec::new(),
+            legacy_ui_migration_pair: None,
+            superseded_orphan_assets: Vec::new(),
+            twin_mirror_pairs: Vec::new(),
             discipline_cartridge: DisciplineCartridge::default(),
         }
     }
@@ -72,14 +108,14 @@ impl CraftRigRepoConfig {
     }
 
     pub fn parse_json_str(raw: &str) -> Self {
-        let layer_pairs: Vec<(String, String)> =
-            extract_json_string_array(raw, "forbidden_layer_imports")
-                .into_iter()
-                .filter_map(|item| {
-                    let (lhs, rhs) = item.split_once("->")?;
-                    Some((lhs.trim().to_string(), rhs.trim().to_string()))
-                })
-                .collect();
+        let layer_pairs = parse_arrow_pairs(raw, "forbidden_layer_imports");
+        let twin_mirror_pairs = parse_arrow_pairs(raw, "twin_mirror_pairs");
+        let secondary_deny_configs = parse_arrow_pairs(raw, "secondary_deny_configs");
+        let legacy_ui_migration_pair = extract_json_string(raw, "legacy_ui_migration_pair")
+            .and_then(|s| {
+                let (old_d, new_d) = s.split_once("->")?;
+                Some((old_d.trim().to_string(), new_d.trim().to_string()))
+            });
 
         let cartridge = DisciplineCartridge {
             profile_id: extract_json_string(raw, "discipline_profile_id")
@@ -129,9 +165,111 @@ impl CraftRigRepoConfig {
             required_node_verifiers: extract_json_string_array(raw, "required_node_verifiers"),
             hardening_target_crates: hardening_crates,
             require_cargo_deny: extract_json_bool(raw, "require_cargo_deny").unwrap_or(false),
+            forbid_neuter_pronouns_in_comments: extract_json_bool(
+                raw,
+                "forbid_neuter_pronouns_in_comments",
+            )
+            .unwrap_or(false),
+            source_manifest_crate_dir: extract_json_string(raw, "source_manifest_crate_dir")
+                .unwrap_or_default(),
+            repeatability_baseline_rel: extract_json_string(raw, "repeatability_baseline_rel")
+                .unwrap_or_default(),
+            state_ratchet_rel: extract_json_string(raw, "state_ratchet_rel")
+                .unwrap_or_else(|| "STATE.json".to_string()),
+            plugin_ffi_manifests: extract_json_string_array(raw, "plugin_ffi_manifests"),
+            secondary_deny_configs,
+            legacy_ui_migration_pair,
+            superseded_orphan_assets: extract_json_string_array(raw, "superseded_orphan_assets"),
+            twin_mirror_pairs,
             discipline_cartridge: cartridge,
         }
     }
+}
+
+/// Extracts `[package] name = "..."` from a `Cargo.toml` body without external TOML crates.
+pub fn extract_cargo_toml_package_name(cargo_toml_raw: &str) -> Option<String> {
+    let mut in_package = false;
+    for line in cargo_toml_raw.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with('[') {
+            in_package = trimmed == "[package]";
+            continue;
+        }
+        if in_package && let Some(rest) = trimmed.strip_prefix("name") {
+            let rest = rest.trim_start();
+            if let Some(after_eq) = rest.strip_prefix('=') {
+                let val = after_eq.trim();
+                if let Some(stripped) = val.strip_prefix('"')
+                    && let Some(end_q) = stripped.find('"')
+                {
+                    let pkg = stripped[..end_q].trim();
+                    if !pkg.is_empty() {
+                        return Some(pkg.to_string());
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
+/// Dynamically resolves `(owning_compile_manifest_rel, Some(package_name))` for any `.rs` file in
+/// any Cargo project by walking ancestor directories up to `repo_root`.
+/// Used by Single-Crate `--lib` Phone-Booth verification so checks compile only the single edited
+/// crate instead of grinding across unrelated workspace members.
+pub fn resolve_owning_manifest_and_package_for_file(
+    repo_root: &Path,
+    target_rel_file: &str,
+    cfg: &CraftRigRepoConfig,
+) -> (String, Option<String>) {
+    let norm = target_rel_file.trim().replace('\\', "/");
+    let mut cursor_opt = Path::new(&norm).parent();
+    let mut nearest_pkg_manifest: Option<(String, Option<String>, bool)> = None;
+
+    while let Some(dir_rel) = cursor_opt {
+        let candidate_rel = if dir_rel.as_os_str().is_empty() {
+            "Cargo.toml".to_string()
+        } else {
+            format!(
+                "{}/Cargo.toml",
+                dir_rel.to_string_lossy().replace('\\', "/")
+            )
+        };
+        let full = repo_root.join(&candidate_rel);
+        if let Ok(raw) = fs::read_to_string(&full) {
+            let pkg_name = extract_cargo_toml_package_name(&raw);
+            let has_workspace = raw.lines().any(|l| l.trim() == "[workspace]");
+            if nearest_pkg_manifest.is_none() && pkg_name.is_some() {
+                nearest_pkg_manifest = Some((candidate_rel.clone(), pkg_name, has_workspace));
+            }
+            if cfg.required_compile_manifests.contains(&candidate_rel) || has_workspace {
+                let resolved_pkg = nearest_pkg_manifest
+                    .as_ref()
+                    .and_then(|(_, p, _)| p.clone())
+                    .or_else(|| extract_cargo_toml_package_name(&raw));
+                return (candidate_rel, resolved_pkg);
+            }
+        }
+        if dir_rel.as_os_str().is_empty() {
+            break;
+        }
+        cursor_opt = dir_rel.parent();
+    }
+
+    if let Some((manifest_rel, pkg, _)) = nearest_pkg_manifest {
+        return (manifest_rel, pkg);
+    }
+
+    // Fallback prefix match against `cfg.required_compile_manifests` when running on virtual trees.
+    for m in &cfg.required_compile_manifests {
+        if m != "Cargo.toml"
+            && let Some(dir) = m.strip_suffix("/Cargo.toml")
+            && norm.starts_with(&format!("{dir}/"))
+        {
+            return (m.clone(), None);
+        }
+    }
+    ("Cargo.toml".to_string(), None)
 }
 
 /// Inspects `craft-rig/INGEST_QUEUE.json` for any `"pending"` or `"in_progress"` bite.
@@ -412,7 +550,7 @@ pub fn check_release_seal_freshness(
 }
 
 /// Policy-parameterized seal check: when `require_full_native == true` (`16 GiB` GitHub Actions CI),
-/// rejects receipts that deferred native `gpui` or `tauri-native` compilation inside a `4 GiB` sandbox.
+/// rejects receipts that deferred native GUI compilation inside a `4 GiB` sandbox.
 pub fn check_release_seal_freshness_with_policy(
     receipt: Option<&VerificationGateReceipt>,
     live_seal_merkle: &str,
