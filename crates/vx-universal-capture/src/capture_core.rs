@@ -212,8 +212,14 @@ impl VxUniversalCaptureState {
     #[inline]
     pub fn tick_stereo(&mut self, left_io: &mut f32, right_io: &mut f32) {
         let mono_mode = self.config.mono_capsule_mode != 0;
-        let raw_l = *left_io;
-        let raw_r = if mono_mode { raw_l } else { *right_io };
+        let raw_l = if left_io.is_finite() { *left_io } else { 0.0 };
+        let raw_r = if mono_mode {
+            raw_l
+        } else if right_io.is_finite() {
+            *right_io
+        } else {
+            0.0
+        };
 
         let apply_declip = self.config.enable_hermite_declip != 0;
         let (mut dl, fired_l) = self.declip_l.tick(raw_l, apply_declip);
@@ -283,14 +289,18 @@ impl VxUniversalCaptureState {
         }
 
         if self.config.headroom_mode == (VxCaptureOutputHeadroomMode::FixedPoint24BitSafe as u32) {
-            let safe_ceil = self.config.output_safe_ceiling.clamp(0.85, 1.00);
+            let safe_ceil = if self.config.output_safe_ceiling.is_finite() {
+                self.config.output_safe_ceiling.clamp(0.85, 1.00)
+            } else {
+                0.975
+            };
             let demand = self
                 .hop_peak_cur
                 .max(self.hop_peak_prev1)
                 .max(self.hop_peak_prev2)
                 .max(out_l.abs())
                 .max(out_r.abs());
-            let target_g = if demand > safe_ceil {
+            let target_g = if demand.is_finite() && demand > safe_ceil {
                 (safe_ceil / demand).clamp(0.55, 1.0)
             } else {
                 1.0
@@ -302,8 +312,18 @@ impl VxUniversalCaptureState {
             } else {
                 self.ceiling_gain_smooth = 1.0;
             }
-            out_l = (out_l * self.ceiling_gain_smooth).clamp(-safe_ceil, safe_ceil);
-            out_r = (out_r * self.ceiling_gain_smooth).clamp(-safe_ceil, safe_ceil);
+            let scaled_l = out_l * self.ceiling_gain_smooth;
+            let scaled_r = out_r * self.ceiling_gain_smooth;
+            out_l = if scaled_l.is_finite() {
+                scaled_l.clamp(-safe_ceil, safe_ceil)
+            } else {
+                0.0
+            };
+            out_r = if scaled_r.is_finite() {
+                scaled_r.clamp(-safe_ceil, safe_ceil)
+            } else {
+                0.0
+            };
         }
 
         *left_io = out_l;

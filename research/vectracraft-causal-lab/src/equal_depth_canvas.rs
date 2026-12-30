@@ -518,7 +518,13 @@ pub fn rerecord_to_equal_depth_studio_canvas(
         max_dc_lsbs = max_dc_lsbs.max(dc.abs() * lsb_scale);
         let ac: Vec<f64> = raw
             .iter()
-            .map(|&v| if v.is_finite() { v - dc } else { 0.0 })
+            .map(|&v| {
+                if v.is_finite() {
+                    (v - dc).clamp(-1.0e6, 1.0e6)
+                } else {
+                    0.0
+                }
+            })
             .collect();
         for &v in &ac {
             raw_peak = raw_peak.max(v.abs());

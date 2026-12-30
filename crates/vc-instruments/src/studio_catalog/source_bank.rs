@@ -318,10 +318,7 @@ pub const DEFAULT_UNSPECIFIED_SOURCE_ID: &str = "unknown_unknown___unspecified_s
 /// Return the catalog index of the neutral `Unknown / Unspecified Source` entry (defaults to `0`).
 /// Never guesses or defaults to a prototype instrument family such as guitar.
 pub fn default_unspecified_source_index(sources: &[SourceEntry]) -> usize {
-    sources
-        .iter()
-        .position(|s| s.id == DEFAULT_UNSPECIFIED_SOURCE_ID)
-        .unwrap_or(0)
+    find_source_by_id(sources, DEFAULT_UNSPECIFIED_SOURCE_ID).map_or(0, |(idx, _)| idx)
 }
 
 /// Locate a source entry and matching catalog index by canonical `id`.
@@ -347,17 +344,6 @@ pub fn get_validated_source(
             sources.len()
         )
     })
-}
-
-/// Return distinct [`SourceCategory`] values present in `sources` in canonical catalog order.
-pub fn catalog_categories(sources: &[SourceEntry]) -> Vec<SourceCategory> {
-    let mut out = Vec::with_capacity(SourceCategory::ALL.len());
-    for cat in SourceCategory::ALL {
-        if sources.iter().any(|s| s.category == cat) {
-            out.push(cat);
-        }
-    }
-    out
 }
 
 /// Return distinct `family` names within `category` in first-appearance catalog order.

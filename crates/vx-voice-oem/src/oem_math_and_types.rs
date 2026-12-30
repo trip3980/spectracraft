@@ -251,9 +251,20 @@ pub struct VxBiquad {
 
 impl VxBiquad {
     pub fn highpass(fs: f32, fc: f32, q: f32) -> Self {
-        let w0 = 2.0 * PI * (fc.clamp(20.0, fs * 0.45)) / fs;
+        let safe_fs = if fs.is_finite() {
+            fs.clamp(8_000.0, 384_000.0)
+        } else {
+            48_000.0
+        };
+        let safe_fc = if fc.is_finite() {
+            fc.clamp(20.0, safe_fs * 0.45)
+        } else {
+            100.0
+        };
+        let safe_q = if q.is_finite() { q.max(0.1) } else { 0.707 };
+        let w0 = 2.0 * PI * safe_fc / safe_fs;
         let cos_w0 = vx_cos_f32(w0);
-        let alpha = vx_sin_f32(w0) / (2.0 * q.max(0.1));
+        let alpha = vx_sin_f32(w0) / (2.0 * safe_q);
         let inv_a0 = 1.0 / (1.0 + alpha);
         Self {
             b0: ((1.0 + cos_w0) * 0.5) * inv_a0,
@@ -267,9 +278,20 @@ impl VxBiquad {
     }
 
     pub fn lowpass(fs: f32, fc: f32, q: f32) -> Self {
-        let w0 = 2.0 * PI * (fc.clamp(35.0, fs * 0.48)) / fs;
+        let safe_fs = if fs.is_finite() {
+            fs.clamp(8_000.0, 384_000.0)
+        } else {
+            48_000.0
+        };
+        let safe_fc = if fc.is_finite() {
+            fc.clamp(35.0, safe_fs * 0.48)
+        } else {
+            2_000.0
+        };
+        let safe_q = if q.is_finite() { q.max(0.1) } else { 0.707 };
+        let w0 = 2.0 * PI * safe_fc / safe_fs;
         let cos_w0 = vx_cos_f32(w0);
-        let alpha = vx_sin_f32(w0) / (2.0 * q.max(0.1));
+        let alpha = vx_sin_f32(w0) / (2.0 * safe_q);
         let inv_a0 = 1.0 / (1.0 + alpha);
         Self {
             b0: ((1.0 - cos_w0) * 0.5) * inv_a0,
@@ -284,10 +306,15 @@ impl VxBiquad {
 
     #[inline]
     pub fn tick(&mut self, x: f32) -> f32 {
+        let safe_x = if x.is_finite() { x } else { 0.0 };
         let anti_denormal = 1.0e-24_f32;
-        let y = self.b0 * x + self.z1;
-        self.z1 = self.b1 * x - self.a1 * y + self.z2 + anti_denormal;
-        self.z2 = self.b2 * x - self.a2 * y - anti_denormal;
-        y
+        let y = self.b0 * safe_x + self.z1;
+        self.z1 = self.b1 * safe_x - self.a1 * y + self.z2 + anti_denormal;
+        self.z2 = self.b2 * safe_x - self.a2 * y - anti_denormal;
+        if y.is_finite() {
+            y
+        } else {
+            0.0
+        }
     }
 }

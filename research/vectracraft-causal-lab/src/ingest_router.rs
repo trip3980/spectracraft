@@ -121,11 +121,18 @@ pub fn detect_stationary_mains_hum_hz(
     }
     let global_rms = (active
         .iter()
-        .map(|&v| if v.is_finite() { v * v } else { 0.0 })
+        .map(|&v| {
+            if v.is_finite() {
+                let c = v.clamp(-1.0e6, 1.0e6);
+                c * c
+            } else {
+                0.0
+            }
+        })
         .sum::<f64>()
         / (active.len() as f64))
         .sqrt();
-    if global_rms < 1.0e-6 {
+    if !global_rms.is_finite() || global_rms < 1.0e-6 {
         return None;
     }
 
@@ -151,7 +158,11 @@ pub fn detect_stationary_mains_hum_hz(
         let denom = seg.len().max(1) as f64;
         for (i, &val) in seg.iter().enumerate() {
             let w = 0.5 * (1.0 - (TAU * (i as f64) / denom).cos());
-            let x = if val.is_finite() { val * w } else { 0.0 };
+            let x = if val.is_finite() {
+                val.clamp(-1.0e6, 1.0e6) * w
+            } else {
+                0.0
+            };
             re += x * c;
             im -= x * s;
             let nc = c * cs - s * ss;
@@ -173,17 +184,23 @@ pub fn detect_stationary_mains_hum_hz(
             continue;
         }
         let early_amp = measure_amp(early_slice, cand_hz);
-        if early_amp < 0.12 * global_rms {
+        if !early_amp.is_finite() || early_amp < 0.12 * global_rms {
             continue;
         }
         let side_lo = measure_amp(early_slice, cand_hz - 7.0);
         let side_hi = measure_amp(early_slice, cand_hz + 7.0);
-        if early_amp < 8.0 * side_lo.max(side_hi).max(1.0e-9) {
+        if !side_lo.is_finite()
+            || !side_hi.is_finite()
+            || early_amp < 8.0 * side_lo.max(side_hi).max(1.0e-9)
+        {
             continue;
         }
         let late_amp = measure_amp(late_slice, cand_hz);
+        if !late_amp.is_finite() {
+            continue;
+        }
         let decay_rate_per_sec = (late_amp.max(1.0e-9) / early_amp.max(1.0e-9)).ln() / elapsed_sec;
-        if decay_rate_per_sec <= -0.10 {
+        if !decay_rate_per_sec.is_finite() || decay_rate_per_sec <= -0.10 {
             continue; // Natural decaying acoustic note — NOT stationary mains hum!
         }
 

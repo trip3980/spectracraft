@@ -488,9 +488,28 @@ pub fn anti_mud_upward_masking_ceiling(
 
 /// Law 16: Compute corridor target level in dB.
 pub fn corridor_target_level_db(expected_db: f64, mask_floor_db: f64, ceiling_db: f64) -> f64 {
-    let floor_target = mask_floor_db + LAW16_AUDIBILITY_FLOOR_OFFSET_DB;
-    let target = expected_db.max(floor_target);
-    target.min(ceiling_db)
+    let safe_expected = if expected_db.is_finite() {
+        expected_db
+    } else {
+        -120.0
+    };
+    let safe_floor = if mask_floor_db.is_finite() {
+        mask_floor_db
+    } else {
+        -120.0
+    };
+    let floor_target = safe_floor + LAW16_AUDIBILITY_FLOOR_OFFSET_DB;
+    let target = safe_expected.max(floor_target);
+    let out = if ceiling_db.is_finite() {
+        target.min(ceiling_db)
+    } else {
+        target
+    };
+    if out.is_finite() {
+        out
+    } else {
+        -120.0
+    }
 }
 
 /// Law 16: Forward-masking delayed timbral bloom envelope.
@@ -537,6 +556,7 @@ pub fn bark_masking_threshold_db(
             .get(z)
             .copied()
             .filter(|v| v.is_finite() && *v > 0.0)
+            .map(|v| v.min(1.0e120))
             .unwrap_or(1.0e-18);
         *slot = 10.0 * p.max(1.0e-18).log10() + spl_off;
     }
@@ -549,20 +569,37 @@ pub fn bark_masking_threshold_db(
                 .get(z_j)
                 .copied()
                 .filter(|v| v.is_finite() && *v > 0.0)
+                .map(|v| v.min(1.0e120))
                 .unwrap_or(0.0);
-            raw_sim += p_j * schroeder_spreading_factor_spl(z_i, z_j, spl_j);
+            let contrib = p_j * schroeder_spreading_factor_spl(z_i, z_j, spl_j);
+            if contrib.is_finite() {
+                raw_sim += contrib;
+            }
         }
-        let e_sim = 0.25 * raw_sim;
+        let e_sim = if raw_sim.is_finite() && raw_sim >= 0.0 {
+            (0.25 * raw_sim).min(1.0e120)
+        } else {
+            1.0e120
+        };
         let prev = if prev_fwd_power_lin[z_i].is_finite() && prev_fwd_power_lin[z_i] > 0.0 {
-            prev_fwd_power_lin[z_i]
+            prev_fwd_power_lin[z_i].min(1.0e120)
         } else {
             0.0
         };
-        let f_z = e_sim.max(decay * prev);
-        prev_fwd_power_lin[z_i] = f_z;
+        let f_z = e_sim.max(decay * prev).min(1.0e120);
+        prev_fwd_power_lin[z_i] = if f_z.is_finite() && f_z >= 1.0e-15 {
+            f_z
+        } else {
+            0.0
+        };
         let ath_db = terhardt_ath_spl(BARK_CENTERS_HZ[z_i]) - spl_off;
         let mask_db = 10.0 * (e_sim + 0.32 * f_z + 1.0e-18).max(1.0e-18).log10();
-        out_db[z_i] = ath_db.max(mask_db);
+        let combined = ath_db.max(mask_db);
+        out_db[z_i] = if combined.is_finite() {
+            combined
+        } else {
+            ath_db
+        };
     }
     out_db
 }
@@ -594,14 +631,26 @@ pub fn submasking_coherent_heterodyne_stat(
         if !(y.is_finite() && a.is_finite() && ph.is_finite() && sig.is_finite()) {
             continue;
         }
-        let a_pos = a.max(0.0);
+        let y_c = y.clamp(-1.0e6, 1.0e6);
+        let a_pos = a.clamp(0.0, 1.0e6);
+        let sig_c = sig.clamp(-1.0e6, 1.0e6);
         let (s, c) = ph.sin_cos();
-        re += a_pos * y * c;
-        im -= a_pos * y * s;
-        denom_sq += a_pos * a_pos * sig * sig;
+        re += a_pos * y_c * c;
+        im -= a_pos * y_c * s;
+        denom_sq += a_pos * a_pos * sig_c * sig_c;
     }
-    let num = (re * re + im * im).sqrt();
-    num / (denom_sq + 1.0e-18).sqrt()
+    let num = re.hypot(im);
+    let denom = (denom_sq + 1.0e-18).sqrt();
+    if num.is_finite() && denom.is_finite() && denom > 0.0 {
+        let stat = num / denom;
+        if stat.is_finite() {
+            stat
+        } else {
+            0.0
+        }
+    } else {
+        0.0
+    }
 }
 
 /// Law 17: Whole-note phase-locked heterodyne integration to extract carrier phase.

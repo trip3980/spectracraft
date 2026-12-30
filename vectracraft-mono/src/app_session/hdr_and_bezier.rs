@@ -153,7 +153,8 @@ impl AppSession {
             return;
         }
         let cur = self.resolved_book_prior_index();
-        let next = (cur as isize + delta).rem_euclid(total as isize) as usize;
+        let span = total as isize;
+        let next = ((cur as isize) + delta.rem_euclid(span)).rem_euclid(span) as usize;
         if self.book_prior_override_idx == Some(next) {
             return;
         }
@@ -172,9 +173,9 @@ impl AppSession {
             .iter()
             .position(|&f| f == cur_fam)
             .unwrap_or(0);
-        let next_fam_pos = (fam_pos as isize + delta)
-            .rem_euclid(Self::BOOK_PRIOR_FAMILIES.len() as isize)
-            as usize;
+        let fam_len = Self::BOOK_PRIOR_FAMILIES.len() as isize;
+        let next_fam_pos =
+            ((fam_pos as isize) + delta.rem_euclid(fam_len)).rem_euclid(fam_len) as usize;
         let target_fam = Self::BOOK_PRIOR_FAMILIES[next_fam_pos];
         if let Some(idx) = crate::book_priors::CATALOG_204
             .iter()

@@ -1,22 +1,22 @@
 {
   "schema_version": 1,
   "hardened_crate_merkles": {
-    "apps/vectracraft-native": "ac490664d3b45c3dcbc1618dff5462f5d5385f38ec5e7912c364a5d42eb7691e",
-    "crates/vc-codec": "aa499061fbfac03a974c33dcda2751c47072a5784d25c0d9331c8f72173d07c3",
+    "apps/vectracraft-native": "7c8f7d062e78009f7147a1cd4731b08640c8886ce523480109ac585acbea4a36",
+    "crates/vc-codec": "29b34b2fe66c3b095c0a0c1fd4c21299c93fcb63a7f9cdc679261136b207db88",
     "crates/vc-core": "ad85e496d6dff075eae8cc9a19ec48a752dc839a8d2118de08109f80fbf8f242",
-    "crates/vc-instruments": "bda26b72a080955b5d3d424f1099cd6731ae6cc8273e49347fa23efa41bc9e7b",
-    "crates/vc-qa": "9d690b00a16edd8eb8dd7eb34859f7332558421f10e46376067cfb1838b2a511",
-    "crates/vc-reperform": "f44f8ea06f7b21bf0b8520b08e436eba8525669141b76922c954f8e21d575670",
-    "crates/vx-recorder": "d34150085f61fb1e76073b4a8e0a7a0112feb69f004c78feb8e21f8c08e7b8eb",
-    "crates/vx-stage-player": "c7c2a0cc430f7508ae6183fe1ccf8f382c0818d045fad336c97a7e8823f9500b",
-    "crates/vx-stage-sync": "36c4188fedbc1df7655dec5c2cd95a87f6c7b13a818e5509456afce056faa846",
+    "crates/vc-instruments": "5cff0b3a6068eac41c29c6e4d9828d59e3e9591319a13c624369125116bda59b",
+    "crates/vc-qa": "f4c6e352191914801d93b1f41208ad4111d70af8820f0182f5cc6822a483dafa",
+    "crates/vc-reperform": "f86e0428c525c278338e5f6161a7bdd9a8fd10ee5f9951bbad05dbac9614c641",
+    "crates/vx-recorder": "0c33d3d442453050e0f0ea9ea552498d579ac6033f54d725f8da1fb17419b2a3",
+    "crates/vx-stage-player": "a15d7bbc40d37b979d3c29b1c06a7d3b80a07a8793429f217e799ff577678a37",
+    "crates/vx-stage-sync": "eac1c47802b3922a5e8391537d6ea75984d4c13e5e3795119f50a49b780926ae",
     "crates/vx-system-spine": "a5ef5b797cdf8c40371cf9271260685464f02e83083086a59a1df4db0e2b6dff",
-    "crates/vx-universal-capture": "8014690ca5c319bdd1dd94a966f2177e58203296c278d56f63272f2c24a0838c",
-    "crates/vx-universal-driver": "3a1ea9011bc8a9ff31121663ab2100445247f08a4ea08ef804c9bedb019057fd",
-    "crates/vx-voice-oem": "4e16e0794e21571cb0c312dbe99bc5dba505f7542351ff4ebe62a6e1e05628a0",
-    "crates/vx-workstation-spine": "72a2b0f16383d5a5d0fb826f3aacbf0c63b42d4f460ed228438f6bc6ae8dbc17",
-    "research/vectracraft-causal-lab": "6ac4d4c4c294f47d0635806c0820a182dd910153ce5c1efcf95c6ecb9873abed",
+    "crates/vx-universal-capture": "b821f489f167305c95452bbf6af61ddc55ef98902fe8e25d942fb7455bca8a18",
+    "crates/vx-universal-driver": "3bac7bcbac4394e08d783382f6ceac9e72c87bf08dd838688efdf846c7ed4468",
+    "crates/vx-voice-oem": "1b71f48fa46dea76eccc89db11c6c05c32fa4ac192352a077b892bea0455b464",
+    "crates/vx-workstation-spine": "194baa708213ebdcb3e0a2166afc177904d400ad57572621818bbe2caf0a1372",
+    "research/vectracraft-causal-lab": "ac93c3b808f13e85a3414580912e2ffc79093dfc9219029cd1e9616991f7726c",
     "src-tauri": "f3c118594b2d250eb47ab69c63dcc985dc2fe0589ebfff011db3aee56752a716",
-    "vectracraft-mono": "c320d3fddf314405fb63632d1c7a38f5001da61e519c9893f8a9b14dbe1150d9"
+    "vectracraft-mono": "da53b498a6b26bdb88be773617492da9a219019464d1c6a3d1c4bfa48714d9e6"
   }
 }

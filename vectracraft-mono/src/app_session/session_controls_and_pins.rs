@@ -383,7 +383,8 @@ impl AppSession {
             return;
         }
         let pos = families.iter().position(|f| f == &cur.family).unwrap_or(0);
-        let next_pos = (pos as isize + delta).rem_euclid(families.len() as isize) as usize;
+        let span = families.len() as isize;
+        let next_pos = ((pos as isize) + delta.rem_euclid(span)).rem_euclid(span) as usize;
         let target_family = &families[next_pos];
         if let Some((idx, _)) = crate::studio_catalog::catalog_sources_for_category_and_family(
             &self.sources,
@@ -411,7 +412,8 @@ impl AppSession {
             .iter()
             .position(|(idx, _)| *idx == self.selected_source_idx)
             .unwrap_or(0);
-        let next_pos = (pos as isize + delta).rem_euclid(members.len() as isize) as usize;
+        let span = members.len() as isize;
+        let next_pos = ((pos as isize) + delta.rem_euclid(span)).rem_euclid(span) as usize;
         self.set_source_index(members[next_pos].0);
     }
 

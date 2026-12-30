@@ -19,12 +19,8 @@
 use std::cmp::Ordering;
 use std::f64::consts::TAU;
 
-use crate::book_priors::catalog_204::{
-    decode_banked_wire_u16, lookup_banked_address_by_id, resolve_banked_prior, BankedPriorAddress,
-};
 use crate::book_priors::{
-    InstrumentBookPrior, InstrumentFamily, PhysicalDispersionLaw, RosettaAcousticContract,
-    CATALOG_204,
+    InstrumentBookPrior, InstrumentFamily, PhysicalDispersionLaw, CATALOG_204,
 };
 use crate::rosetta_204_signature_bank::{
     Rosetta204AudioSignature, Rosetta204CatalogMatch, Rosetta204SignatureBank,
@@ -71,15 +67,6 @@ pub struct PitchInvariantDigestProbe {
     pub early_to_late_decay_db: f64,
     pub is_sustained_envelope: bool,
     pub band_energy_share: [f64; 4],
-}
-
-/// Complete outgest binding resolved for one selected Rosetta specimen across Bank 0 or expansion banks.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct OutgestCartridgeBundle {
-    pub address: BankedPriorAddress,
-    pub prior: &'static InstrumentBookPrior,
-    pub contract: RosettaAcousticContract,
-    pub regime: PhysicalExcitationRegime,
 }
 
 /// Maps any `InstrumentBookPrior` deterministically onto one `PhysicalExcitationRegime`.
@@ -623,45 +610,53 @@ pub fn match_top3_rosetta_204_by_dispersion_regime(
     (scored, candidates_scanned)
 }
 
-/// Resolves an outgest cartridge bundle (`Bank 0` `0..204` or `Bank 1..=254` expansion cartridges)
-/// by canonical snake_case `id` without scanning unrelated rendering pipelines.
-pub fn resolve_outgest_cartridge_by_id(instrument_id: &str) -> Option<OutgestCartridgeBundle> {
-    let address = lookup_banked_address_by_id(instrument_id)?;
-    let prior = resolve_banked_prior(address)?;
-    let contract = prior.acoustic_contract();
-    let regime = classify_prior_excitation_regime(prior);
-    Some(OutgestCartridgeBundle {
-        address,
-        prior,
-        contract,
-        regime,
-    })
-}
-
-/// Resolves an outgest cartridge bundle directly from a `VCS1MSB1` `u16` banked wire identifier.
-pub fn resolve_outgest_cartridge_by_wire_u16(wire_u16: u16) -> Option<OutgestCartridgeBundle> {
-    let address = decode_banked_wire_u16(wire_u16)?;
-    let prior = resolve_banked_prior(address)?;
-    let contract = prior.acoustic_contract();
-    let regime = classify_prior_excitation_regime(prior);
-    Some(OutgestCartridgeBundle {
-        address,
-        prior,
-        contract,
-        regime,
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::book_priors::catalog_204::{
-        encode_banked_wire_u16, family_bank_slice, FAMILY_CARTRIDGE_SLICES,
+        decode_banked_wire_u16, encode_banked_wire_u16, family_bank_slice,
+        lookup_banked_address_by_id, resolve_banked_prior, BankedPriorAddress,
+        FAMILY_CARTRIDGE_SLICES,
     };
+    use crate::book_priors::RosettaAcousticContract;
     use crate::rosetta_204_signature_bank::{
         match_top3_rosetta_204_signatures, materialize_rosetta_204_signature_bank,
         EXPECTED_ROSETTA_204_RSB2_CRC32,
     };
+
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    struct OutgestCartridgeBundle {
+        address: BankedPriorAddress,
+        prior: &'static InstrumentBookPrior,
+        contract: RosettaAcousticContract,
+        regime: PhysicalExcitationRegime,
+    }
+
+    fn resolve_outgest_cartridge_by_id(instrument_id: &str) -> Option<OutgestCartridgeBundle> {
+        let address = lookup_banked_address_by_id(instrument_id)?;
+        let prior = resolve_banked_prior(address)?;
+        let contract = prior.acoustic_contract();
+        let regime = classify_prior_excitation_regime(prior);
+        Some(OutgestCartridgeBundle {
+            address,
+            prior,
+            contract,
+            regime,
+        })
+    }
+
+    fn resolve_outgest_cartridge_by_wire_u16(wire_u16: u16) -> Option<OutgestCartridgeBundle> {
+        let address = decode_banked_wire_u16(wire_u16)?;
+        let prior = resolve_banked_prior(address)?;
+        let contract = prior.acoustic_contract();
+        let regime = classify_prior_excitation_regime(prior);
+        Some(OutgestCartridgeBundle {
+            address,
+            prior,
+            contract,
+            regime,
+        })
+    }
 
     fn synth_test_specimen(prior: &InstrumentBookPrior, sr: u32, f0_override: f64) -> Vec<f64> {
         let fs = f64::from(sr);
@@ -742,6 +737,7 @@ mod tests {
             assert_eq!(encode_banked_wire_u16(addr), idx);
             let bundle = resolve_outgest_cartridge_by_wire_u16(idx).expect("valid Bank-0 bundle");
             assert_eq!(bundle.prior.id, CATALOG_204[usize::from(idx)].id);
+            assert_eq!(bundle.contract, bundle.prior.acoustic_contract());
             let by_slug = resolve_outgest_cartridge_by_id(bundle.prior.id).expect("by slug");
             assert_eq!(by_slug.address, addr);
         }

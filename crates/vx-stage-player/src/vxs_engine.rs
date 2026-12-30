@@ -150,9 +150,17 @@ impl Biquad {
     }
 
     fn step(&mut self, x: f64) -> f64 {
-        let y = self.b0 * x + self.z1;
-        self.z1 = self.b1 * x - self.a1 * y + self.z2;
-        self.z2 = self.b2 * x - self.a2 * y;
+        let safe_x = if x.is_finite() { x } else { 0.0 };
+        let flush = |v: f64| {
+            if !v.is_finite() || v.abs() < 1.0e-15 {
+                0.0
+            } else {
+                v
+            }
+        };
+        let y = flush(self.b0 * safe_x + self.z1);
+        self.z1 = flush(self.b1 * safe_x - self.a1 * y + self.z2);
+        self.z2 = flush(self.b2 * safe_x - self.a2 * y);
         y
     }
 }
@@ -245,16 +253,30 @@ pub fn eval_causal_bezier_y_at_u(
     y0: f64,
     y3: f64,
 ) -> f64 {
-    let u_clamped = u_query.clamp(0.0, 1.0);
+    let safe_y0 = if y0.is_finite() { y0 } else { 0.0 };
+    let safe_y3 = if y3.is_finite() { y3 } else { safe_y0 };
+    let u_clamped = if u_query.is_finite() {
+        u_query.clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
     if u_clamped <= 1e-15 {
-        return y0;
+        return safe_y0;
     }
     if u_clamped >= 1.0 - 1e-15 {
-        return y3;
+        return safe_y3;
     }
     let eps = 0.02;
-    let u1 = u1_raw.clamp(eps, 1.0 - eps);
-    let u2 = u2_raw.clamp(u1, 1.0 - eps);
+    let u1 = if u1_raw.is_finite() {
+        u1_raw.clamp(eps, 1.0 - eps)
+    } else {
+        0.25
+    };
+    let u2 = if u2_raw.is_finite() {
+        u2_raw.clamp(u1, 1.0 - eps)
+    } else {
+        (1.0 - eps).max(u1)
+    };
 
     let mut lo = 0.0_f64;
     let mut hi = 1.0_f64;
@@ -426,8 +448,15 @@ impl ActiveResonatorVoice {
             let s = (omega / sample_rate_hz).sin();
 
             let mode_drive = coh_drive / ((m + 1) as f64);
-            let next_re = r * (self.z_re[m] * c - self.z_im[m] * s) + mode_drive;
-            let next_im = r * (self.z_re[m] * s + self.z_im[m] * c);
+            let flush = |v: f64| {
+                if !v.is_finite() || v.abs() < 1.0e-15 {
+                    0.0
+                } else {
+                    v
+                }
+            };
+            let next_re = flush(r * (self.z_re[m] * c - self.z_im[m] * s) + mode_drive);
+            let next_im = flush(r * (self.z_re[m] * s + self.z_im[m] * c));
             self.z_re[m] = next_re;
             self.z_im[m] = next_im;
             out_sample += next_re;
@@ -442,13 +471,20 @@ impl ActiveResonatorVoice {
                 * 0.015;
             let body_poles_hz = [195.0, 480.0, 1150.0];
             let body_sigmas = [95.0, 140.0, 220.0];
+            let flush = |v: f64| {
+                if !v.is_finite() || v.abs() < 1.0e-15 {
+                    0.0
+                } else {
+                    v
+                }
+            };
             for b in 0..3 {
                 let r = (-body_sigmas[b] / sample_rate_hz).exp();
                 let omega = 2.0 * PI * body_poles_hz[b];
                 let c = (omega / sample_rate_hz).cos();
                 let s = (omega / sample_rate_hz).sin();
-                let n_re = r * (self.body_re[b] * c - self.body_im[b] * s) + white;
-                let n_im = r * (self.body_re[b] * s + self.body_im[b] * c);
+                let n_re = flush(r * (self.body_re[b] * c - self.body_im[b] * s) + white);
+                let n_im = flush(r * (self.body_re[b] * s + self.body_im[b] * c));
                 self.body_re[b] = n_re;
                 self.body_im[b] = n_im;
                 out_sample += 0.25 * n_re;
@@ -473,6 +509,9 @@ impl ActiveResonatorVoice {
         let mut max_e = 0.0_f64;
         for i in 0..19 {
             let e = self.z_re[i] * self.z_re[i] + self.z_im[i] * self.z_im[i];
+            if !e.is_finite() {
+                return true;
+            }
             if e > max_e {
                 max_e = e;
             }
@@ -702,18 +741,19 @@ fn decode_tile_events<S: ByteSource + ?Sized>(
                 language_slot: lang_slot,
             },
         };
-        let pitch_midi_start = cur.read_f32()?;
-        let pitch_midi_end = cur.read_f32()?;
-        let bezier_u1 = cur.read_f32()?;
-        let bezier_u2 = cur.read_f32()?;
-        let vibrato_depth_cents = cur.read_f32()?;
-        let vibrato_rate_hz = cur.read_f32()?;
-        let pick_impulse_gain = cur.read_f32()?;
-        let coherent_sustain_gain = cur.read_f32()?;
-        let body_breath_gain = cur.read_f32()?;
-        let sx = cur.read_f32()?;
-        let sy = cur.read_f32()?;
-        let sz = cur.read_f32()?;
+        let finite_or = |v: f32, fb: f32| if v.is_finite() { v } else { fb };
+        let pitch_midi_start = finite_or(cur.read_f32()?, 69.0).clamp(0.0, 127.0);
+        let pitch_midi_end = finite_or(cur.read_f32()?, pitch_midi_start).clamp(0.0, 127.0);
+        let bezier_u1 = finite_or(cur.read_f32()?, 0.25).clamp(0.02, 0.98);
+        let bezier_u2 = finite_or(cur.read_f32()?, 0.75).clamp(bezier_u1, 0.98);
+        let vibrato_depth_cents = finite_or(cur.read_f32()?, 0.0).clamp(0.0, 200.0);
+        let vibrato_rate_hz = finite_or(cur.read_f32()?, 0.0).clamp(0.0, 30.0);
+        let pick_impulse_gain = finite_or(cur.read_f32()?, 0.0).clamp(0.0, 4.0);
+        let coherent_sustain_gain = finite_or(cur.read_f32()?, 0.0).clamp(0.0, 4.0);
+        let body_breath_gain = finite_or(cur.read_f32()?, 0.0).clamp(0.0, 4.0);
+        let sx = finite_or(cur.read_f32()?, 0.0).clamp(-10.0, 10.0);
+        let sy = finite_or(cur.read_f32()?, 1.0).clamp(-10.0, 10.0);
+        let sz = finite_or(cur.read_f32()?, 0.0).clamp(-10.0, 10.0);
 
         out.push(VectorGestureEvent {
             onset_flicks,

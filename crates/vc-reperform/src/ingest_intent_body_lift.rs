@@ -234,7 +234,7 @@ fn flush_import_subnormal(v: f64) -> f64 {
     if !v.is_finite() || v.abs() < 1.0e-15 {
         0.0
     } else {
-        v
+        v.clamp(-1.0e6, 1.0e6)
     }
 }
 
@@ -614,10 +614,10 @@ pub fn apply_optional_4band_upward_body_lift(
                 let mut yl = sl * gain_lin;
                 let mut yr = sr_s * gain_lin;
                 let pk = yl.abs().max(yr.abs());
-                if pk > knee_lin {
+                if pk.is_finite() && pk > knee_lin {
                     let ex = (pk - knee_lin) / knee_lin;
                     let comp = knee_lin * (1.0 + ex / (1.0 + 0.70 * ex));
-                    let gk = comp / pk;
+                    let gk = if comp.is_finite() { comp / pk } else { 0.0 };
                     yl *= gk;
                     yr *= gk;
                 }

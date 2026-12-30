@@ -446,7 +446,12 @@ impl CoupledModalResonator {
         let n = self.n_a.min(dq_a.len());
         for (q_slot, &dq) in self.q.iter_mut().zip(dq_a.iter()).take(n) {
             if dq.is_finite() {
-                *q_slot += dq;
+                let next_q = *q_slot + dq.clamp(-1.0e6, 1.0e6);
+                *q_slot = if next_q.is_finite() {
+                    next_q.clamp(-1.0e6, 1.0e6)
+                } else {
+                    0.0
+                };
             }
         }
     }
@@ -461,6 +466,12 @@ impl CoupledModalResonator {
         let mut gq = 0.0;
         let mut gv = 0.0;
         for i in 0..self.n_total {
+            if !self.q[i].is_finite() {
+                self.q[i] = 0.0;
+            }
+            if !self.v[i].is_finite() {
+                self.v[i] = 0.0;
+            }
             gq += self.gamma[i] * self.q[i];
             gv += self.gamma[i] * self.v[i];
         }
@@ -471,7 +482,7 @@ impl CoupledModalResonator {
             let f_next = if i < self.n_a {
                 let raw = f_ext_a.get(i).copied().unwrap_or(0.0);
                 if raw.is_finite() {
-                    raw
+                    raw.clamp(-1.0e6, 1.0e6)
                 } else {
                     0.0
                 }
@@ -483,18 +494,34 @@ impl CoupledModalResonator {
             let rank1_part =
                 -self.c_gamma * self.gamma[i] * gv - dt * self.k_c * self.gamma[i] * gq;
             let force_part = 0.5 * dt * (self.f_prev[i] + f_next);
-            let r = diag_part + rank1_part + force_part;
+            let r_raw = diag_part + rank1_part + force_part;
+            let r = if r_raw.is_finite() { r_raw } else { 0.0 };
             self.rhs[i] = r;
             self.f_prev[i] = f_next;
             g_li_r += self.gamma[i] * self.lam_inv[i] * r;
         }
 
-        let scale = (self.c_gamma * g_li_r) / self.denom;
+        let scale_raw = (self.c_gamma * g_li_r) / self.denom;
+        let scale = if scale_raw.is_finite() {
+            scale_raw
+        } else {
+            0.0
+        };
         let mut ya = 0.0;
         let mut yb = 0.0;
         for i in 0..self.n_total {
-            let v_new = self.lam_inv[i] * self.rhs[i] - scale * self.lam_inv_gamma[i];
-            self.q[i] += 0.5 * dt * (self.v[i] + v_new);
+            let v_raw = self.lam_inv[i] * self.rhs[i] - scale * self.lam_inv_gamma[i];
+            let v_new = if !v_raw.is_finite() || v_raw.abs() < 1.0e-15 {
+                0.0
+            } else {
+                v_raw.clamp(-1.0e12, 1.0e12)
+            };
+            let q_raw = self.q[i] + 0.5 * dt * (self.v[i] + v_new);
+            self.q[i] = if !q_raw.is_finite() || q_raw.abs() < 1.0e-15 {
+                0.0
+            } else {
+                q_raw.clamp(-1.0e12, 1.0e12)
+            };
             self.v[i] = v_new;
             if i < self.n_a {
                 ya += self.psi_pickup_a[i] * v_new;
@@ -505,7 +532,7 @@ impl CoupledModalResonator {
         let ga = if g_a.is_finite() { g_a } else { 0.0 };
         let gb = if g_b.is_finite() { g_b } else { 0.0 };
         let out = ga * ya + gb * yb;
-        if out.is_finite() {
+        if out.is_finite() && out.abs() >= 1.0e-15 {
             out
         } else {
             0.0
@@ -517,11 +544,26 @@ impl CoupledModalResonator {
         let mut e = 0.0;
         let mut du = 0.0;
         for i in 0..self.n_total {
-            e += 0.5 * self.mass[i] * self.v[i] * self.v[i];
-            e += 0.5 * self.k_diag[i] * self.q[i] * self.q[i];
-            du += self.gamma[i] * self.q[i];
+            let vi = if self.v[i].is_finite() {
+                self.v[i]
+            } else {
+                0.0
+            };
+            let qi = if self.q[i].is_finite() {
+                self.q[i]
+            } else {
+                0.0
+            };
+            e += 0.5 * self.mass[i] * vi * vi;
+            e += 0.5 * self.k_diag[i] * qi * qi;
+            du += self.gamma[i] * qi;
         }
-        e + 0.5 * self.k_c * du * du
+        let total = e + 0.5 * self.k_c * du * du;
+        if total.is_finite() && total >= 0.0 {
+            total
+        } else {
+            0.0
+        }
     }
 
     pub fn sample_rate(&self) -> f64 {
@@ -620,10 +662,29 @@ impl FormantBiquad {
 
     #[inline]
     pub fn process_sample(&mut self, x: f64) -> f64 {
-        let x_safe = if x.is_finite() { x } else { 0.0 };
-        let y = self.b0 * x_safe + self.z1;
-        self.z1 = self.b1 * x_safe - self.a1 * y + self.z2;
-        self.z2 = self.b2 * x_safe - self.a2 * y;
+        let x_safe = if x.is_finite() {
+            x.clamp(-1.0e6, 1.0e6)
+        } else {
+            0.0
+        };
+        let y_raw = self.b0 * x_safe + self.z1;
+        let y = if !y_raw.is_finite() || y_raw.abs() < 1.0e-15 {
+            0.0
+        } else {
+            y_raw
+        };
+        let next_z1 = self.b1 * x_safe - self.a1 * y + self.z2;
+        let next_z2 = self.b2 * x_safe - self.a2 * y;
+        self.z1 = if !next_z1.is_finite() || next_z1.abs() < 1.0e-15 {
+            0.0
+        } else {
+            next_z1
+        };
+        self.z2 = if !next_z2.is_finite() || next_z2.abs() < 1.0e-15 {
+            0.0
+        } else {
+            next_z2
+        };
         y
     }
 }

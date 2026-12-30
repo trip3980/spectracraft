@@ -1162,7 +1162,7 @@ pub fn score_rendered_audio_under_identical_scorers(
     })
 }
 
-#[path = "campaign_historical.rs"]
+#[path = "campaign_historical_attribution.rs"]
 mod campaign_historical;
 pub use campaign_historical::{
     evaluate_verified_historical_artifact_dirs,

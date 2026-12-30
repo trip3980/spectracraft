@@ -1,0 +1,54 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "b25ae33304df302a",
+  "block_reports": [
+    {
+      "file": "crates/vc-instruments/src/rosetta_204_dispersion_router.rs",
+      "file_sha256": "50825b451e79e20fe9076971df8c05a8d62928326349729b9ac5889fdebc530b",
+      "block_index": 0,
+      "verified_anchors": [
+        "PhysicalExcitationRegime",
+        "PitchInvariantDigestProbe",
+        "classify_prior_excitation_regime"
+      ],
+      "audit_note": "Verified post-tidy production imports, six-regime physical excitation classification, pitch-invariant digest probe, and absence of dead production helpers across block 0.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/rosetta_204_dispersion_router.rs",
+      "file_sha256": "50825b451e79e20fe9076971df8c05a8d62928326349729b9ac5889fdebc530b",
+      "block_index": 1,
+      "verified_anchors": [
+        "match_top3_rosetta_204_by_dispersion_regime",
+        "resolve_outgest_cartridge_by_id",
+        "resolve_outgest_cartridge_by_wire_u16"
+      ],
+      "audit_note": "Verified clean demotion of OutgestCartridgeBundle and banked outgest resolvers into cfg(test) with full 204-prior Bank-0 wire round-trip and contract assertions intact.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/rosetta_204_dispersion_router.rs",
+      "file_sha256": "50825b451e79e20fe9076971df8c05a8d62928326349729b9ac5889fdebc530b",
+      "block_index": 2,
+      "verified_anchors": [
+        "similarity_pct",
+        "is_finite",
+        "scanned"
+      ],
+      "audit_note": "Verified non-finite obs_4band regression test tail confirming finite bounded similarity scores and descending Top-3 ordering.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/studio_catalog/source_bank.rs",
+      "file_sha256": "ea4cdaf0fdfaccfe4684ee70618f059d8b34331f0370e7b8b4859d872dc79f8a",
+      "block_index": 0,
+      "verified_anchors": [
+        "default_unspecified_source_index",
+        "find_source_by_id",
+        "get_validated_source"
+      ],
+      "audit_note": "Verified default_unspecified_source_index delegates through find_source_by_id, dead orphan catalog_categories removed, and sharded bank OOM guard intact.",
+      "findings": []
+    }
+  ]
+}

@@ -242,7 +242,16 @@ pub fn markers_from_performance(perf: &Performance) -> Vec<SessionMarker> {
         } else {
             hz_vals[hz_vals.len() / 2]
         };
-        let duration_s = (note.end - note.start).max(0.0);
+        let start_s = if note.start.is_finite() {
+            note.start.max(0.0)
+        } else {
+            0.0
+        };
+        let duration_s = if note.end.is_finite() {
+            (note.end - start_s).max(0.0)
+        } else {
+            0.0
+        };
         let comment = if median_hz > 0.0 {
             format!("Stage 1 note cue ({median_hz:.1} Hz)")
         } else {
@@ -250,7 +259,7 @@ pub fn markers_from_performance(perf: &Performance) -> Vec<SessionMarker> {
         };
         markers.push(SessionMarker {
             name: format!("Note {:02}", idx + 1),
-            start_s: note.start.max(0.0),
+            start_s,
             duration_s,
             kind: MarkerKind::Onset,
             comment,

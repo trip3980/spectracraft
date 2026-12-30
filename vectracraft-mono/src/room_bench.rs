@@ -55,25 +55,35 @@ pub fn meter(x: &[f64], rate: u32) -> Result<(f64, f64)> {
 }
 pub fn first_returns(mic: [f64; 3], strength: f64, omni: bool) -> (Vec<f64>, Vec<f64>) {
     let (source, _, room) = geometry();
+    let mut h = vec![0.; 1 + (norm(room.map(|v| v * 2.)) * 44100. / 343.).ceil() as usize];
+    h[0] = 1.;
+    let mut delays = Vec::new();
+    if !mic.iter().all(|v| v.is_finite()) || !strength.is_finite() {
+        return (h, delays);
+    }
     let direct = norm(std::array::from_fn(|i| source[i] - mic[i]));
+    if !direct.is_finite() {
+        return (h, delays);
+    }
     let aim: [f64; 3] = if direct > 1e-12 {
         std::array::from_fn(|i| (source[i] - mic[i]) / direct)
     } else {
         [0.0, 1.0, 0.0]
     };
-    let mut h = vec![0.; 1 + (norm(room.map(|v| v * 2.)) * 44100. / 343.).ceil() as usize];
-    h[0] = 1.;
-    let mut delays = Vec::new();
     for axis in 0..3 {
         for face in [0., 1.] {
             let mut image = source;
             image[axis] = 2. * face * room[axis] - source[axis];
             let path: [f64; 3] = std::array::from_fn(|i| image[i] - mic[i]);
             let length = norm(path);
-            if length <= 1e-12 {
+            if !(length > 1e-12 && length.is_finite()) {
                 continue;
             }
-            let delay = ((length - direct) * 44100. / 343.).max(0.0);
+            let raw_delay = (length - direct) * 44100. / 343.;
+            if !raw_delay.is_finite() {
+                continue;
+            }
+            let delay = raw_delay.max(0.0);
             let k = delay as usize;
             if k + 1 >= h.len() {
                 continue;
@@ -90,6 +100,9 @@ pub fn first_returns(mic: [f64; 3], strength: f64, omni: bool) -> (Vec<f64>, Vec
                             .map(|(a, b)| a * b / length)
                             .sum::<f64>()
                 };
+            if !g.is_finite() || !f.is_finite() {
+                continue;
+            }
             h[k] += g * (1. - f);
             h[k + 1] += g * f;
             delays.push(delay / 44.1);

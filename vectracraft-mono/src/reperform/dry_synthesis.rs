@@ -665,6 +665,9 @@ impl Performance {
     /// (dynamic phrasing contrast, subtle delayed sustain vibrato, and pick/re-pick
     /// articulation) BEFORE dry string synthesis and capture.
     pub fn apply_expressive_gestures(&self) -> Result<Self> {
+        if !valid_stage1_rate(self.rate) {
+            return Err("Invalid performance sample rate".into());
+        }
         let mut out = self.clone();
         if out.notes.is_empty() {
             return Ok(out);

@@ -730,6 +730,10 @@ pub fn export_player_audio_in_format<S: ByteSource>(
     format: AudioExportFormat,
     frames_to_export: u64,
 ) -> Result<Vec<u8>, PlayerError> {
+    const MAX_EXPORT_FRAMES: u64 = 48_000 * 60 * 15; // 15-minute bounded studio export cap
+    if frames_to_export > MAX_EXPORT_FRAMES {
+        return Err(PlayerError::LimitExceeded("MAX_EXPORT_FRAMES"));
+    }
     match format {
         AudioExportFormat::BroadcastWavRf64 => {
             let mut cur = std::io::Cursor::new(Vec::new());
@@ -738,7 +742,10 @@ pub fn export_player_audio_in_format<S: ByteSource>(
             Ok(cur.into_inner())
         }
         AudioExportFormat::VxStageVxs => {
-            let dur = ((frames_to_export.max(48_000)) / 48_000) * FLICKS_PER_SECOND;
+            let secs = frames_to_export.max(48_000) / 48_000;
+            let dur = secs
+                .checked_mul(FLICKS_PER_SECOND)
+                .ok_or(PlayerError::LimitExceeded("MAX_EXPORT_FRAMES"))?;
             write_vxs_container(dur, 24, 1, DEFAULT_TILE_SPAN_FLICKS, &[*b"en\0\0"], &[])
         }
         AudioExportFormat::Wav24Bit
@@ -749,7 +756,10 @@ pub fn export_player_audio_in_format<S: ByteSource>(
             let prev_layout = player.speaker_layout();
             player.set_speaker_layout(SpeakerLayout::Stereo2_0);
             let sr = player.sample_rate_hz;
-            let count = (frames_to_export as usize) * 2;
+            let count = usize::try_from(frames_to_export)
+                .ok()
+                .and_then(|f| f.checked_mul(2))
+                .ok_or(PlayerError::LimitExceeded("MAX_EXPORT_FRAMES"))?;
             let mut stereo = vec![0.0f32; count];
             player.render_interleaved_block(&mut stereo)?;
             player.set_speaker_layout(prev_layout);

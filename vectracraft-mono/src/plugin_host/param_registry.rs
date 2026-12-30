@@ -34,24 +34,39 @@ pub struct PluginParamSpec {
 
 impl PluginParamSpec {
     pub fn normalize(&self, plain: f64) -> f64 {
+        if !self.min.is_finite() || !self.max.is_finite() || self.max <= self.min {
+            return 0.0;
+        }
         let span = self.max - self.min;
-        if !plain.is_finite() || span <= 0.0 {
+        if !plain.is_finite() || !span.is_finite() || span <= 0.0 {
             return 0.0;
         }
         ((plain.clamp(self.min, self.max) - self.min) / span).clamp(0.0, 1.0)
     }
 
     pub fn denormalize(&self, normalized: f64) -> f64 {
+        if !self.min.is_finite() || !self.max.is_finite() || self.max < self.min {
+            return if self.default_plain.is_finite() {
+                self.default_plain
+            } else if self.min.is_finite() {
+                self.min
+            } else {
+                0.0
+            };
+        }
+        let span = self.max - self.min;
+        if !span.is_finite() || span <= 0.0 {
+            return self.min;
+        }
         let n = if normalized.is_finite() {
             normalized.clamp(0.0, 1.0)
         } else {
             self.normalize(self.default_plain)
         };
-        let raw = self.min + n * (self.max - self.min);
+        let raw = self.min + n * span;
         if self.step_count > 0 {
             let steps = f64::from(self.step_count);
-            (self.min + ((n * steps).round() / steps) * (self.max - self.min))
-                .clamp(self.min, self.max)
+            (self.min + ((n * steps).round() / steps) * span).clamp(self.min, self.max)
         } else {
             raw.clamp(self.min, self.max)
         }

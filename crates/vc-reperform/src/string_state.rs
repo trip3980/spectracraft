@@ -147,10 +147,17 @@ impl StringState {
         let mut sample = 0.0_f64;
         let mut cos_k = cos_1;
         let mut sin_k = sin_1;
+        let flush = |v: f64| {
+            if !v.is_finite() || v.abs() < 1.0e-15 {
+                0.0
+            } else {
+                v
+            }
+        };
         for idx in 0..max_harmonic {
             let loss = sample_losses[idx];
-            let re = self.c[idx].0 * loss;
-            let im = self.c[idx].1 * loss;
+            let re = flush(self.c[idx].0 * loss);
+            let im = flush(self.c[idx].1 * loss);
             self.c[idx] = (re, im);
             sample += (re * cos_k + im * sin_k) * pickup_weights[idx];
             let next_cos = cos_k * cos_1 - sin_k * sin_1;
@@ -162,10 +169,14 @@ impl StringState {
             .iter_mut()
             .zip(sample_losses[max_harmonic..].iter())
         {
-            c_slot.0 *= loss;
-            c_slot.1 *= loss;
+            c_slot.0 = flush(c_slot.0 * loss);
+            c_slot.1 = flush(c_slot.1 * loss);
         }
-        sample
+        if sample.is_finite() {
+            sample
+        } else {
+            0.0
+        }
     }
 
     /// Advance one sample of continuous free ring or pitch bend from decay rates in `1/s`.
@@ -433,8 +444,22 @@ impl Mode {
         }
         let (s, c) = (TAU * hz / sr).sin_cos();
         let (re, im) = (self.re, self.im);
-        self.re = self.loss * (c * re - s * im) + self.coupling * safe_kick;
-        self.im = self.loss * (s * re + c * im);
+        let flush = |v: f64| {
+            if !v.is_finite() || v.abs() < 1.0e-15 {
+                0.0
+            } else {
+                v
+            }
+        };
+        let next_re = self.loss * (c * re - s * im) + self.coupling * safe_kick;
+        let next_im = self.loss * (s * re + c * im);
+        if !next_re.is_finite() || !next_im.is_finite() {
+            self.re = 0.0;
+            self.im = 0.0;
+            return 0.0;
+        }
+        self.re = flush(next_re);
+        self.im = flush(next_im);
         self.im
     }
 }

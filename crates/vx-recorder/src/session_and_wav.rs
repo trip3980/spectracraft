@@ -203,7 +203,8 @@ impl ActiveSegmentAccumulator {
             let mut second_ch = 0.0_f32;
 
             for c in 0..self.channels {
-                let raw = interleaved[src_base + c];
+                let raw_in = interleaved[src_base + c];
+                let raw = if raw_in.is_finite() { raw_in } else { 0.0 };
                 let declip_delayed = self.hermite_probes[c].tick(raw, apply_repair);
                 let chosen = if apply_repair { declip_delayed } else { raw };
 
@@ -303,9 +304,15 @@ impl ActiveSegmentAccumulator {
             prev_m = m;
         }
 
-        let tot_energy = mid_energy + side_energy + 1.0e-9;
+        let raw_tot = mid_energy + side_energy + 1.0e-9;
+        let tot_energy = if raw_tot.is_finite() { raw_tot } else { 1.0e-9 };
         let onset_flux = ((tot_energy - self.ema_energy).max(0.0) / tot_energy).clamp(0.0, 1.0);
-        self.ema_energy = 0.82 * self.ema_energy + 0.18 * tot_energy;
+        let next_ema = 0.82 * self.ema_energy + 0.18 * tot_energy;
+        self.ema_energy = if next_ema.is_finite() {
+            next_ema
+        } else {
+            1.0e-9
+        };
 
         let center_coherence = (mid_energy / tot_energy).clamp(0.0, 1.0);
         let zcr_norm = (zero_crossings as f32) / (valid.max(1) as f32);
@@ -569,14 +576,24 @@ impl VxStreamingTakeSession {
         scratch_interleaved: &mut [f32],
         atomic_fs: &dyn AtomicTakeFs,
     ) -> Result<usize, VxRecordError> {
+        if consumer.channels() != self.cfg.channels {
+            return Err(VxRecordError::InvalidChannelCount(consumer.channels()));
+        }
+        let ch = usize::from(self.cfg.channels);
+        if ch == 0 {
+            return Err(VxRecordError::InvalidChannelCount(self.cfg.channels));
+        }
         let mut total_drained_frames = 0_usize;
         loop {
             let frames_read = consumer.pop_interleaved(scratch_interleaved);
             if frames_read == 0 {
                 break;
             }
-            let ch = usize::from(self.cfg.channels);
-            self.write_interleaved_frames(&scratch_interleaved[..frames_read * ch], atomic_fs)?;
+            let sample_count = frames_read
+                .checked_mul(ch)
+                .filter(|&n| n <= scratch_interleaved.len())
+                .ok_or(VxRecordError::InvalidChannelCount(consumer.channels()))?;
+            self.write_interleaved_frames(&scratch_interleaved[..sample_count], atomic_fs)?;
             total_drained_frames += frames_read;
         }
         Ok(total_drained_frames)

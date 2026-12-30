@@ -50,23 +50,30 @@ impl Performance {
                 } else {
                     patch_opt
                         .and_then(|p| p.level_scale)
+                        .filter(|s| s.is_finite())
                         .map(|s| s.clamp(0.0, 2.0))
                         .unwrap_or(1.0)
                 };
                 let pitch_offset_cents = patch_opt
                     .and_then(|p| p.pitch_offset_cents)
+                    .filter(|c| c.is_finite())
                     .map(|c| c.clamp(-2400.0, 2400.0))
                     .unwrap_or(0.0);
                 let target_midi = patch_opt.and_then(|p| p.target_midi);
-                let target_hz = patch_opt.and_then(|p| p.target_hz);
-                let explicit_target_hz =
-                    patch_opt.and_then(NoteEditPatch::resolved_explicit_target_hz);
+                let target_hz = patch_opt
+                    .and_then(|p| p.target_hz)
+                    .filter(|v| v.is_finite() && *v > 0.0);
+                let explicit_target_hz = patch_opt
+                    .and_then(NoteEditPatch::resolved_explicit_target_hz)
+                    .filter(|v| v.is_finite() && *v > 0.0);
                 let pitch_center_blend = patch_opt
                     .and_then(|p| p.pitch_center_blend)
+                    .filter(|b| b.is_finite())
                     .map(|b| b.clamp(0.0, 1.0))
                     .unwrap_or(0.0);
                 let damping_scale = patch_opt
                     .and_then(|p| p.damping_scale)
+                    .filter(|d| d.is_finite())
                     .map(|d| d.clamp(0.25, 4.0))
                     .unwrap_or(1.0);
 

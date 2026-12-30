@@ -266,7 +266,11 @@ impl PerceptualAcousticSanityAuditor {
         let denom_n = (active_len.saturating_sub(1)).max(1) as f64;
         for (i, &x) in frame.iter().take(active_len).enumerate() {
             let w = 0.5 * (1.0 - (TAU * (i as f64) / denom_n).cos());
-            let v = if x.is_finite() { x * w } else { 0.0 };
+            let v = if x.is_finite() {
+                x.clamp(-1.0e6, 1.0e6) * w
+            } else {
+                0.0
+            };
             buf[i] = Complex64::new(v, 0.0);
         }
         if !fft_radix2_inplace(&mut buf, false) {
@@ -298,12 +302,12 @@ impl PerceptualAcousticSanityAuditor {
                 e_upper += e;
             }
         }
-        let centroid = if mag_sum > 1.0e-15 {
+        let centroid = if mag_sum.is_finite() && freq_mag_sum.is_finite() && mag_sum > 1.0e-15 {
             freq_mag_sum / mag_sum
         } else {
             0.0
         };
-        let upper_ratio = if e_tot > 1.0e-20 {
+        let upper_ratio = if e_tot.is_finite() && e_upper.is_finite() && e_tot > 1.0e-20 {
             (e_upper / e_tot).clamp(0.0, 1.0)
         } else {
             0.0
@@ -343,7 +347,15 @@ impl PerceptualAcousticSanityAuditor {
         let mut start = 0_usize;
         while start + win <= samples.len() {
             let slice = &samples[start..start + win];
-            let rms = (slice.iter().map(|&x| x * x).sum::<f64>() / (win as f64)).sqrt();
+            let rms = (slice
+                .iter()
+                .map(|&x| {
+                    let c = x.clamp(-1.0e6, 1.0e6);
+                    c * c
+                })
+                .sum::<f64>()
+                / (win as f64))
+                .sqrt();
             let (cent, up) = Self::frame_centroid_and_upper_ratio(slice, fs, upper_cut);
             times.push((start as f64) / fs);
             rms_tr.push(rms);
@@ -353,7 +365,7 @@ impl PerceptualAcousticSanityAuditor {
         }
 
         let peak_rms = rms_tr.iter().copied().fold(0.0_f64, f64::max);
-        if peak_rms < 1.0e-5 {
+        if !peak_rms.is_finite() || peak_rms < 1.0e-5 {
             return AcousticDecayVerdict::RejectedInvalidOrSilent;
         }
         let onset_idx = rms_tr
@@ -411,6 +423,14 @@ impl PerceptualAcousticSanityAuditor {
             .map(|&i| upper_tr[i])
             .sum::<f64>()
             / (active_indices.len().min(6) as f64);
+        if !c_onset.is_finite()
+            || !c_tail.is_finite()
+            || !mean_c.is_finite()
+            || !mean_upper.is_finite()
+            || !slope_hz_s.is_finite()
+        {
+            return AcousticDecayVerdict::RejectedInvalidOrSilent;
+        }
         if mean_upper < self.min_upper_harmonic_energy_ratio || c_onset < 2.35 * f0_clamped {
             return AcousticDecayVerdict::RejectedLifelessSyntheticSineTimbre {
                 mean_centroid_hz: mean_c,

@@ -25,10 +25,15 @@ impl BiquadState {
 
     #[inline]
     fn tick(&mut self, x0: f64, b0: f64, b1: f64, b2: f64, a1: f64, a2: f64) -> f64 {
-        let raw_y0 = b0 * x0 + b1 * self.x1 + b2 * self.x2 - a1 * self.y1 - a2 * self.y2;
-        let y0 = if raw_y0.abs() < 1e-15 { 0.0 } else { raw_y0 };
+        let x_safe = if x0.is_finite() { x0 } else { 0.0 };
+        let raw_y0 = b0 * x_safe + b1 * self.x1 + b2 * self.x2 - a1 * self.y1 - a2 * self.y2;
+        let y0 = if !raw_y0.is_finite() || raw_y0.abs() < 1e-15 {
+            0.0
+        } else {
+            raw_y0.clamp(-f64::from(f32::MAX), f64::from(f32::MAX))
+        };
         self.x2 = self.x1;
-        self.x1 = x0;
+        self.x1 = x_safe;
         self.y2 = self.y1;
         self.y1 = y0;
         y0
@@ -37,8 +42,11 @@ impl BiquadState {
 
 #[inline]
 fn flush_subnormal_f32(x: f64) -> f32 {
-    let y = x as f32;
-    if y.is_finite() && y.abs() < f32::MIN_POSITIVE {
+    if !x.is_finite() {
+        return 0.0;
+    }
+    let y = x.clamp(-f64::from(f32::MAX), f64::from(f32::MAX)) as f32;
+    if !y.is_finite() || y.abs() < f32::MIN_POSITIVE {
         0.0
     } else {
         y

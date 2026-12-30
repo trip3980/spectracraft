@@ -410,7 +410,12 @@ fn apply_biquad_shelf(buf: &mut [f32], rate: f64, f0: f64, gain_db: f64, high_sh
         x1 = x0;
         y2 = y1;
         y1 = y0;
-        *s = y0 as f32;
+        let s_f32 = y0.clamp(-f64::from(f32::MAX), f64::from(f32::MAX)) as f32;
+        *s = if !s_f32.is_finite() || s_f32.abs() < f32::MIN_POSITIVE {
+            0.0
+        } else {
+            s_f32
+        };
     }
 }
 
@@ -482,7 +487,12 @@ fn apply_biquad_shelf_with_tail(
         x1 = x0;
         y2 = y1;
         y1 = y0;
-        *s = y0 as f32;
+        let s_f32 = y0.clamp(-f64::from(f32::MAX), f64::from(f32::MAX)) as f32;
+        *s = if !s_f32.is_finite() || s_f32.abs() < f32::MIN_POSITIVE {
+            0.0
+        } else {
+            s_f32
+        };
     }
 
     // Drain IIR impulse tail while state or output remains above -96 dBFS (up to 2.0 s at up to 384 kHz).
@@ -500,7 +510,12 @@ fn apply_biquad_shelf_with_tail(
         x1 = 0.0;
         y2 = y1;
         y1 = y0;
-        buf.push(y0 as f32);
+        let s_f32 = y0.clamp(-f64::from(f32::MAX), f64::from(f32::MAX)) as f32;
+        buf.push(if !s_f32.is_finite() || s_f32.abs() < f32::MIN_POSITIVE {
+            0.0
+        } else {
+            s_f32
+        });
         let state_peak = y0.abs().max(y1.abs()).max(y2.abs());
         if state_peak > TAIL_FLOOR {
             quiet_run = 0;

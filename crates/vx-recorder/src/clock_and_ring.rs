@@ -358,14 +358,15 @@ pub struct ClockDriftMonitorCushion {
 
 impl ClockDriftMonitorCushion {
     pub fn new(channels: usize, target_fill_frames: usize) -> Self {
-        let ch = channels.max(1);
+        let ch = channels.clamp(1, 64);
         let target = target_fill_frames.clamp(128, 8192);
         let cap = (target * 4).next_power_of_two();
+        let ring_slots = cap.saturating_mul(ch);
         Self {
             channels: ch,
             capacity_frames: cap,
             target_fill_frames: target,
-            ring: vec![0.0; cap * ch],
+            ring: vec![0.0; ring_slots],
             write_frame: 0,
             read_frame_base: 0,
             available_frames: 0,
@@ -487,8 +488,12 @@ pub fn create_spsc_capture_ring(
     }
     let ch = usize::from(channels);
     // Extra sentinel frame keeps full vs. empty ring states unambiguous without modulo wrap ambiguity.
-    let usable_frames = capacity_frames.max(256);
-    let slot_capacity = (usable_frames + 1) * ch;
+    const MAX_RING_FRAMES: usize = 2_097_152;
+    let usable_frames = capacity_frames.clamp(256, MAX_RING_FRAMES);
+    let slot_capacity = usable_frames
+        .checked_add(1)
+        .and_then(|frames| frames.checked_mul(ch))
+        .ok_or(VxRecordError::InvalidChannelCount(channels))?;
     let mut vec_slots = Vec::with_capacity(slot_capacity);
     for _ in 0..slot_capacity {
         vec_slots.push(AtomicU32::new(0));

@@ -3,12 +3,12 @@
   "existing_ui_module_count": 30,
   "workstation_ui_discipline": "Compare-and-contrast against existing working UI shell and whitelisted reference repositories first: 3-pane progressive disclosure, grouped menu sections instead of flat button dumps, macOS 76px traffic-light leading inset awareness, Escape dismissal, and zero invented widget chrome.",
   "upstream_repos": [
-    {"alias": "storytold-craft-libs", "git_url": "https://github.com/storytold/craft-libs.git", "branch": "main", "local_pinned_rev": "0b8ec6d6aedf78317a837e2d84a2496b8a854f6f", "remote_head_rev": "cc385547781daf35ed1bfdf55aba68de03cc916d", "update_available": true, "probe_status": "live_verified", "reference_paths": ["Cargo.toml"]},
+    {"alias": "storytold-craft-libs", "git_url": "https://github.com/storytold/craft-libs.git", "branch": "main", "local_pinned_rev": "0b8ec6d6aedf78317a837e2d84a2496b8a854f6f", "remote_head_rev": "d359061765fa795c52d2965d2e510b0cdcdfe2bb", "update_available": true, "probe_status": "live_verified", "reference_paths": ["Cargo.toml"]},
     {"alias": "storytold-artcraft", "git_url": "https://github.com/storytold/artcraft.git", "branch": "main", "local_pinned_rev": "", "remote_head_rev": "b010d8e145be4a4b88173d0a21eb45892ea006f3", "update_available": false, "probe_status": "live_verified", "reference_paths": ["artcraft-native/src/shell.rs", "artcraft-native/src/ui/window.rs", "artcraft-native/src/pages/toolbar.rs"]}
   ],
   "qol_leaves": [
     {"path": "apps/vectracraft-native/src/shell_menu_and_help_catalog.rs", "prod_bytes": 18066, "command_spine_sha256": "ff2bf5a5b65693871d6975ba3c6a24b264df344a31280c3c6f79b4adfb16efcb", "enum_variants": 56},
     {"path": "apps/vectracraft-native/src/shell_help_cards_catalog.rs", "prod_bytes": 6766, "command_spine_sha256": "4eb9504860d467fa133ba772289d0a5976bd096594f4c034d40fe11fd7036bc4", "enum_variants": 0},
-    {"path": "apps/vectracraft-native/src/shell_toasts.rs", "prod_bytes": 14044, "command_spine_sha256": "31bd4dda3feb4ae81d5089ae5ada5c54c86bab96213461ea3231ecc95ce01366", "enum_variants": 3}
+    {"path": "apps/vectracraft-native/src/shell_toasts.rs", "prod_bytes": 14251, "command_spine_sha256": "d189795ab53128964e270180b21967018c9bf5bcff0ac09c312ec3e01c091109", "enum_variants": 3}
   ]
 }

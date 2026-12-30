@@ -119,6 +119,15 @@ impl VxVoiceOemState {
 
         let mut safe_cfg = config;
         safe_cfg.sample_rate_hz = safe_sr;
+        let finite_or =
+            |v: f32, lo: f32, hi: f32, fb: f32| if v.is_finite() { v.clamp(lo, hi) } else { fb };
+        safe_cfg.driver_highpass_hz = finite_or(safe_cfg.driver_highpass_hz, 30.0, 450.0, 80.0);
+        safe_cfg.chest_warmth_gain = finite_or(safe_cfg.chest_warmth_gain, 0.0, 1.0, 0.5);
+        safe_cfg.intelligibility_tilt_gain =
+            finite_or(safe_cfg.intelligibility_tilt_gain, 0.0, 1.0, 0.5);
+        safe_cfg.compartment_deboom_gain =
+            finite_or(safe_cfg.compartment_deboom_gain, 0.0, 1.0, 0.5);
+        safe_cfg.noise_peel_amount = finite_or(safe_cfg.noise_peel_amount, 0.0, 0.995, 0.95);
 
         let mut sine_win = [0.0_f32; VX_FFT_LEN];
         for (n, slot) in sine_win.iter_mut().enumerate() {
@@ -189,11 +198,7 @@ impl VxVoiceOemState {
             conv_s3_lp: VxBiquad::lowpass(fs, (fs * 0.45).min(6500.0), 0.707),
             dc_prev_x: 0.0,
             dc_prev_y: 0.0,
-            driver_protect_hp: VxBiquad::highpass(
-                fs,
-                config.driver_highpass_hz.clamp(30.0, 450.0),
-                0.707,
-            ),
+            driver_protect_hp: VxBiquad::highpass(fs, safe_cfg.driver_highpass_hz, 0.707),
         }
     }
 
@@ -217,12 +222,32 @@ impl VxVoiceOemState {
     fn process_ola_spectral_frame(&mut self) {
         let fs = self.config.sample_rate_hz as f32;
         let bin_hz = fs / (VX_FFT_LEN as f32);
-        let peel = self.config.noise_peel_amount.clamp(0.0, 0.995);
+        let peel = if self.config.noise_peel_amount.is_finite() {
+            self.config.noise_peel_amount.clamp(0.0, 0.995)
+        } else {
+            0.95
+        };
         let g_min = ((1.0 - peel) * 0.14).clamp(0.0012, 1.0);
-        let chest_cfg = self.config.chest_warmth_gain.clamp(0.0, 1.0);
-        let tilt_cfg = self.config.intelligibility_tilt_gain.clamp(0.0, 1.0);
-        let deboom_cfg = self.config.compartment_deboom_gain.clamp(0.0, 1.0);
-        let driver_hp = self.config.driver_highpass_hz.clamp(30.0, 450.0);
+        let chest_cfg = if self.config.chest_warmth_gain.is_finite() {
+            self.config.chest_warmth_gain.clamp(0.0, 1.0)
+        } else {
+            0.5
+        };
+        let tilt_cfg = if self.config.intelligibility_tilt_gain.is_finite() {
+            self.config.intelligibility_tilt_gain.clamp(0.0, 1.0)
+        } else {
+            0.5
+        };
+        let deboom_cfg = if self.config.compartment_deboom_gain.is_finite() {
+            self.config.compartment_deboom_gain.clamp(0.0, 1.0)
+        } else {
+            0.5
+        };
+        let driver_hp = if self.config.driver_highpass_hz.is_finite() {
+            self.config.driver_highpass_hz.clamp(30.0, 450.0)
+        } else {
+            80.0
+        };
 
         let mut re = [0.0_f32; VX_FFT_LEN];
         let mut im = [0.0_f32; VX_FFT_LEN];
@@ -1100,7 +1125,11 @@ impl VxVoiceOemState {
         let use_iir_driver_hp = self.config.driver_highpass_hz > 65.0;
 
         for sample_slot in samples.iter_mut() {
-            let raw_x = *sample_slot;
+            let raw_x = if sample_slot.is_finite() {
+                *sample_slot
+            } else {
+                0.0
+            };
             let declipped = self.push_and_declip_sample(raw_x);
 
             let hop_idx = self.ola_pos % VX_FFT_HOP;

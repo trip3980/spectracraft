@@ -151,15 +151,19 @@ impl VxPhaseLockedHumCanceler {
     }
 
     #[inline]
-    fn wrap_two_pi(mut rad: f32) -> f32 {
+    fn wrap_two_pi(rad: f32) -> f32 {
+        if !rad.is_finite() {
+            return 0.0;
+        }
         let two_pi = 2.0 * PI;
-        while rad < 0.0 {
-            rad += two_pi;
+        let wrapped = rad % two_pi;
+        if wrapped < 0.0 {
+            wrapped + two_pi
+        } else if wrapped >= two_pi {
+            wrapped - two_pi
+        } else {
+            wrapped
         }
-        while rad >= two_pi {
-            rad -= two_pi;
-        }
-        rad
     }
 
     #[inline]
@@ -246,11 +250,17 @@ impl VxPhaseLockedHumCanceler {
         usb_a_r: &[f32; VX_CAP_USB_HARMONICS],
         usb_b_r: &[f32; VX_CAP_USB_HARMONICS],
     ) {
-        let fs = (sample_rate_hz.max(8_000)) as f32;
+        let safe_sr = sample_rate_hz.clamp(8_000, 384_000);
+        let fs = safe_sr as f32;
         let two_pi = 2.0 * PI;
         self.detected_mains_hz = mains_hz;
+        let safe_grid_hz = if exact_grid_hz.is_finite() {
+            exact_grid_hz.clamp(20.0, 200.0)
+        } else {
+            mains_hz as f32
+        };
         self.omega_grid = if mains_hz != 0 {
-            two_pi * exact_grid_hz / fs
+            two_pi * safe_grid_hz / fs
         } else {
             0.0
         };
@@ -305,7 +315,8 @@ impl VxPhaseLockedHumCanceler {
         dl_io: &mut f32,
         dr_io: &mut f32,
     ) {
-        let fs = (sample_rate_hz.max(8_000)) as f32;
+        let safe_sr = sample_rate_hz.clamp(8_000, 384_000);
+        let fs = safe_sr as f32;
         let two_pi = 2.0 * PI;
 
         if self.omega_usb == 0.0 {
@@ -492,7 +503,7 @@ impl VxPhaseLockedHumCanceler {
                 }
             }
 
-            let fast_capture_window = ((sample_rate_hz * 38) / 100).max(6_000);
+            let fast_capture_window = (((safe_sr as u64) * 38) / 100).max(6_000) as u32;
             let (mu, pll_freq_gain) = if self.idle_samples < fast_capture_window {
                 (
                     0.0085_f32,

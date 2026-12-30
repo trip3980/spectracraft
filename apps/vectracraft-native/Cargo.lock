@@ -4667,10 +4667,12 @@ version = "0.2.0"
 dependencies = [
  "craft-keymap",
  "craft-quit",
+ "craft-settings",
  "craft-tracked",
  "eframe",
  "egui",
  "egui_kittest",
+ "serde",
  "vc-codec",
  "vectracraft-mono",
  "vx-recorder",

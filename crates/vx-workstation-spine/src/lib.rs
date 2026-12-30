@@ -172,11 +172,29 @@ pub fn solve_causal_monotone_bezier(
     y3: f64,
     target_t: f64,
 ) -> (f64, f64) {
+    if !t0.is_finite() || !t3.is_finite() || t3 <= t0 {
+        let safe_y0 = if y0.is_finite() { y0 } else { 0.0 };
+        return (0.0, safe_y0);
+    }
     let span = (t3 - t0).max(1e-9);
-    let eps = 0.02 * span;
-    let t1 = t1_raw.clamp(t0 + eps, t3 - eps);
-    let t2 = t2_raw.clamp(t1, t3 - eps);
-    let target = target_t.clamp(t0, t3);
+    let eps = (0.02 * span).min(0.49 * (t3 - t0));
+    let lo_t = t0 + eps;
+    let hi_t = (t3 - eps).max(lo_t);
+    let t1 = if t1_raw.is_finite() {
+        t1_raw.clamp(lo_t, hi_t)
+    } else {
+        lo_t
+    };
+    let t2 = if t2_raw.is_finite() {
+        t2_raw.clamp(t1, hi_t)
+    } else {
+        hi_t
+    };
+    let target = if target_t.is_finite() {
+        target_t.clamp(t0, t3)
+    } else {
+        t0
+    };
 
     if (target - t0).abs() <= 1e-15 {
         return (0.0, y0);
@@ -556,7 +574,7 @@ pub fn write_smart_wav_dual_carrier(
     buf.extend_from_slice(&602u32.to_le_bytes());
     buf.extend_from_slice(&bext);
 
-    let block_align = channels.max(1) * 3;
+    let block_align = channels.max(1).saturating_mul(3);
     let byte_rate = sample_rate_hz.saturating_mul(block_align as u32);
     buf.extend_from_slice(b"fmt ");
     buf.extend_from_slice(&16u32.to_le_bytes());

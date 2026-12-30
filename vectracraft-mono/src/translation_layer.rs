@@ -159,7 +159,12 @@ fn detect_mains_hum_hz(input: &[f32], fs: f64) -> Option<f64> {
 /// Apply a narrow 2nd-order IIR notch filter to remove stationary mains hum + harmonics
 /// on the internal analysis buffer.
 fn apply_notch_inplace(buf: &mut [f64], rate: f64, center_hz: f64, q: f64) {
-    if center_hz <= 10.0 || center_hz >= rate * 0.45 {
+    if !rate.is_finite()
+        || !center_hz.is_finite()
+        || !q.is_finite()
+        || center_hz <= 10.0
+        || center_hz >= rate * 0.45
+    {
         return;
     }
     let w0 = TAU * center_hz / rate;
@@ -173,8 +178,17 @@ fn apply_notch_inplace(buf: &mut [f64], rate: f64, center_hz: f64, q: f64) {
     let a2 = (1.0 - alpha) / a0;
     let (mut x1, mut x2, mut y1, mut y2) = (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
     for s in buf.iter_mut() {
-        let x0 = *s;
-        let y0 = b0 * x0 + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+        let x0 = if s.is_finite() && s.abs() >= 1.0e-15 {
+            *s
+        } else {
+            0.0
+        };
+        let raw_y0 = b0 * x0 + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+        let y0 = if !raw_y0.is_finite() || raw_y0.abs() < 1.0e-15 {
+            0.0
+        } else {
+            raw_y0
+        };
         x2 = x1;
         x1 = x0;
         y2 = y1;

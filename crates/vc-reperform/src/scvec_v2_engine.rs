@@ -629,7 +629,7 @@ pub fn ingest_with_rosetta_prior(
                 && s_idx < samples.len()
                 && samples[s_idx].is_finite()
             {
-                samples[s_idx]
+                samples[s_idx].clamp(-1.0e6, 1.0e6)
             } else {
                 0.0
             };
@@ -987,35 +987,46 @@ pub fn ingest_with_rosetta_prior(
 
     let src_rms = (samples
         .iter()
-        .map(|&x| if x.is_finite() { x * x } else { 0.0 })
+        .map(|&x| {
+            if x.is_finite() {
+                let c = x.clamp(-1.0e6, 1.0e6);
+                c * c
+            } else {
+                0.0
+            }
+        })
         .sum::<f64>()
         / (samples.len() as f64))
         .sqrt();
     let valleys = measure_valley_median_psds_db(samples, sr, n1_center_sample);
     let mut valleys_f32 = [0.0_f32; 5];
     for (dst, &sv) in valleys_f32.iter_mut().zip(valleys.iter()) {
-        *dst = sv as f32;
+        *dst = if sv.is_finite() { sv as f32 } else { -120.0 };
     }
     let mut spans_ticks = [(0_u64, 0_u64); 2];
     for (k, &(s, e)) in note_spans.iter().take(2).enumerate() {
         spans_ticks[k] = (ticks[s], ticks[e]);
     }
     let nom_f0 = cents_to_hz(pm);
+    let peak_hop_rms = hop_rms
+        .iter()
+        .copied()
+        .filter(|v| v.is_finite())
+        .fold(0.0_f64, f64::max)
+        .clamp(1.0e-6, 1.0e6);
 
     let receipt = MirrorReceiptV2 {
         source_sample_rate: sr,
         duration_ticks: ((samples.len() as u64).saturating_mul(ticks_per_sample))
             .min(MAX_SCVEC_DURATION_TICKS),
         integrated_rms_dbfs: amp_to_db(src_rms) as f32,
-        vibrato_std_cents: vib_std as f32,
+        vibrato_std_cents: if vib_std.is_finite() {
+            vib_std as f32
+        } else {
+            0.0
+        },
         h3_mod_3_9hz_db: measure_h3_vibrato_mod_db(samples, sr, nom_f0, n1_span_samples) as f32,
-        harm_h2_h4_db: hop_rms
-            .iter()
-            .copied()
-            .fold(0.0_f64, f64::max)
-            .max(1.0e-6)
-            .log10() as f32
-            * 20.0,
+        harm_h2_h4_db: (peak_hop_rms.log10() * 20.0) as f32,
         valley_median_psd_db: valleys_f32,
         release_tail_hf_ratio: measure_release_tail_hf_ratio(samples, sr, release_sample) as f32,
         note_spans_ticks: spans_ticks,

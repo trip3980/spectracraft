@@ -305,9 +305,22 @@ pub fn measure_stereo_k_weighted_lufs(left: &[f64], right: &[f64], sample_rate: 
     let mut hp_r = ImportBiquad2::highpass(fs, 38.135_470_876_024_44, 0.500_327_037_323_877_3);
     let mut sum = 0.0_f64;
     for (&sl, &sr_val) in left.iter().zip(right.iter()).take(n) {
-        let yl = hp_l.step(sh_l.step(sl));
-        let yr = hp_r.step(sh_r.step(sr_val));
+        let xl = if sl.is_finite() {
+            sl.clamp(-1.0e6, 1.0e6)
+        } else {
+            0.0
+        };
+        let xr = if sr_val.is_finite() {
+            sr_val.clamp(-1.0e6, 1.0e6)
+        } else {
+            0.0
+        };
+        let yl = hp_l.step(sh_l.step(xl));
+        let yr = hp_r.step(sh_r.step(xr));
         sum += yl * yl + yr * yr;
+    }
+    if !sum.is_finite() {
+        return -120.0;
     }
     -0.691 + 10.0 * (sum / (n as f64)).max(1.0e-18).log10()
 }
@@ -422,8 +435,8 @@ pub fn splice_stereo_4_speaker_bands(
     let mut pad_l = vec![0.0_f64; padded_len];
     let mut pad_r = vec![0.0_f64; padded_len];
     for (i, (&sl, &sr_val)) in in_l.iter().zip(in_r.iter()).take(n).enumerate() {
-        pad_l[pad + i] = flush_import_subnormal(sl);
-        pad_r[pad + i] = flush_import_subnormal(sr_val);
+        pad_l[pad + i] = flush_import_subnormal(sl).clamp(-1.0e6, 1.0e6);
+        pad_r[pad + i] = flush_import_subnormal(sr_val).clamp(-1.0e6, 1.0e6);
     }
 
     let mut ola_l: [Vec<f64>; 4] = std::array::from_fn(|_| vec![0.0_f64; padded_len]);
@@ -490,8 +503,14 @@ pub fn splice_stereo_4_speaker_bands(
             } else {
                 1.0
             };
-            let alpha = if g > smooth_g[k] { 0.25 } else { 0.85 };
-            smooth_g[k] = alpha * smooth_g[k] + (1.0 - alpha) * g;
+            let g_safe = if g.is_finite() {
+                g.clamp(0.0, 1.0)
+            } else {
+                1.0
+            };
+            let alpha = if g_safe > smooth_g[k] { 0.25 } else { 0.85 };
+            let next_g = alpha * smooth_g[k] + (1.0 - alpha) * g_safe;
+            smooth_g[k] = if next_g.is_finite() { next_g } else { 1.0 };
         }
 
         for ((mask_row, dst_ola_l), dst_ola_r) in

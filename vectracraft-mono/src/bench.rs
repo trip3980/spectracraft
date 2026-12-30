@@ -275,7 +275,10 @@ pub fn resample(x: &[f32], from: u32, to: u32) -> Vec<f32> {
         return Vec::new();
     }
     if from == to {
-        return x.to_vec();
+        return x
+            .iter()
+            .map(|&v| if v.is_finite() { v } else { 0.0 })
+            .collect();
     }
     let ratio = from as f64 / to as f64;
     let cutoff = 0.46 / ratio.max(1.);
@@ -295,12 +298,19 @@ pub fn resample(x: &[f32], from: u32, to: u32) -> Vec<f32> {
                 };
                 let w = sinc * window;
                 if at >= 0 && at < x.len() as isize {
-                    out += x[at as usize] as f64 * w;
+                    let s = x[at as usize];
+                    let clean = if s.is_finite() { f64::from(s) } else { 0.0 };
+                    out += clean * w;
                     sum += w;
                 }
             }
-            if sum.abs() > 1e-12 {
-                (out / sum) as f32
+            if sum.abs() > 1e-12 && out.is_finite() {
+                let y = (out / sum).clamp(-f64::from(f32::MAX), f64::from(f32::MAX)) as f32;
+                if y.is_finite() {
+                    y
+                } else {
+                    0.0
+                }
             } else {
                 0.
             }

@@ -164,12 +164,19 @@ pub fn has_three_invariant_world_modes(shimmer_freqs_hz: &[f64]) -> bool {
         let band = &sorted[start..start + size];
         start += size;
         let mu = mean(band);
-        let rel_std = pop_std(band, mu) / (mu.abs() + 1.0e-9);
+        if !mu.is_finite() || mu <= 0.0 {
+            return false;
+        }
+        let std = pop_std(band, mu);
+        let rel_std = std / (mu.abs() + 1.0e-9);
+        if !rel_std.is_finite() {
+            return false;
+        }
         if rel_std > max_rel_std {
             max_rel_std = rel_std;
         }
     }
-    max_rel_std < LAW11_MAX_FREQ_REL_STD
+    max_rel_std.is_finite() && max_rel_std < LAW11_MAX_FREQ_REL_STD
 }
 
 /// Law 11: Ordinary-least-squares bridge coupling slope
@@ -179,28 +186,43 @@ pub fn estimate_bridge_coupling_kappa(
     resonance_proximities: &[f64],
 ) -> f64 {
     let mut pairs = Vec::new();
+    let mut max_x = 0.0_f64;
+    let mut max_y = 0.0_f64;
     for (&exc, &prox) in string_decay_excess.iter().zip(resonance_proximities.iter()) {
         if exc.is_finite() && prox.is_finite() {
+            max_x = max_x.max(prox.abs());
+            max_y = max_y.max(exc.abs());
             pairs.push((prox, exc));
         }
     }
     if pairs.len() < 2 {
         return 0.0;
     }
+    let sx = if max_x > 1.0e6 { max_x } else { 1.0 };
+    let sy = if max_y > 1.0e6 { max_y } else { 1.0 };
     let n = pairs.len() as f64;
-    let mean_x = pairs.iter().map(|(x, _)| *x).sum::<f64>() / n;
-    let mean_y = pairs.iter().map(|(_, y)| *y).sum::<f64>() / n;
+    let mean_x = pairs.iter().map(|(x, _)| *x / sx).sum::<f64>() / n;
+    let mean_y = pairs.iter().map(|(_, y)| *y / sy).sum::<f64>() / n;
+    if !mean_x.is_finite() || !mean_y.is_finite() {
+        return 0.0;
+    }
     let mut cov = 0.0_f64;
     let mut var_x = 0.0_f64;
     for (x, y) in pairs {
-        let dx = x - mean_x;
-        cov += dx * (y - mean_y);
+        let dx = (x / sx) - mean_x;
+        let dy = (y / sy) - mean_y;
+        cov += dx * dy;
         var_x += dx * dx;
     }
-    if var_x <= 1.0e-12 {
+    if !var_x.is_finite() || !cov.is_finite() || var_x <= 1.0e-12 {
         0.0
     } else {
-        cov / var_x
+        let kappa = (cov / var_x) * (sy / sx);
+        if kappa.is_finite() {
+            kappa
+        } else {
+            0.0
+        }
     }
 }
 

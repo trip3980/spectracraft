@@ -276,7 +276,7 @@ impl FrameRateSpec {
         if self.den == 0 {
             return 24;
         }
-        ((self.num + self.den / 2) / self.den) as u32
+        (self.num.saturating_add(self.den / 2) / self.den).min(u32::MAX as u64) as u32
     }
 
     /// Returns true if this rate uses the European PAL `25 / 50 / 100 / 200` family
@@ -346,18 +346,23 @@ impl SmpteTimecode {
             if base != 30 {
                 return Err(SyncError::UnsupportedDropFrameRate(rate));
             }
-            let drop_per_min = 2 * mult; // 2 frames @ 29.97, 4 frames @ 59.94
-            let frames_per_10min = nom * 600 - 9 * drop_per_min;
-            let frames_per_min_dropped = nom * 60 - drop_per_min;
+            let drop_per_min = 2u64.saturating_mul(mult); // 2 frames @ 29.97, 4 frames @ 59.94
+            let frames_per_10min = nom
+                .saturating_mul(600)
+                .saturating_sub(9u64.saturating_mul(drop_per_min))
+                .max(1);
+            let frames_per_min_dropped = nom.saturating_mul(60).saturating_sub(drop_per_min).max(1);
 
             let d = total_frames / frames_per_10min;
             let m = total_frames % frames_per_10min;
-            if m >= nom * 60 {
-                let extra_mins = 1 + (m - nom * 60) / frames_per_min_dropped;
-                total_frames += drop_per_min * (9 * d + extra_mins);
+            let extra_drop = if m >= nom.saturating_mul(60) {
+                let extra_mins =
+                    1u64.saturating_add((m - nom.saturating_mul(60)) / frames_per_min_dropped);
+                drop_per_min.saturating_mul(9u64.saturating_mul(d).saturating_add(extra_mins))
             } else {
-                total_frames += drop_per_min * 9 * d;
-            }
+                drop_per_min.saturating_mul(9u64.saturating_mul(d))
+            };
+            total_frames = total_frames.saturating_add(extra_drop);
         }
 
         let ff = (total_frames % nom) as u8;
@@ -981,7 +986,8 @@ pub fn negotiate_display_sync(
     let clamped_earc_ms = hdmi_earc_video_latency_ms.min(500) as u64;
     let mut audio_delay_offset_flicks = (clamped_earc_ms * FLICKS_PER_SECOND) / 1_000;
     if motion_interpolation_enabled && hdmi_earc_video_latency_ms == 0 {
-        audio_delay_offset_flicks = audio_delay_offset_flicks.saturating_add(2 * content_df);
+        audio_delay_offset_flicks =
+            audio_delay_offset_flicks.saturating_add(content_df.saturating_mul(2));
     }
 
     Ok(DisplaySyncPlan {

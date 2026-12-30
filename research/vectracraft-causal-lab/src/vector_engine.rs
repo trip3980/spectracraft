@@ -753,17 +753,22 @@ impl KendallGerzonEarlyAir {
         let hp_a = (-2.0 * PI * SIDE_HP_CUTOFF_HZ / self.sample_rate).exp();
         let tap_len = self.tap_buffer.len();
 
+        let flush = |v: f64| {
+            if v.is_finite() && v.abs() >= 1.0e-15 {
+                v
+            } else {
+                0.0
+            }
+        };
         for i in 0..n {
             let x = if mid_input[i].is_finite() {
-                mid_input[i]
+                mid_input[i].clamp(-1.0e6, 1.0e6)
             } else {
                 0.0
             };
-
-            let hp_y = hp_a * (self.side_hp_y1 + x - self.side_hp_x1);
+            let hp_y = flush(hp_a * (self.side_hp_y1 + x - self.side_hp_x1));
             self.side_hp_x1 = x;
             self.side_hp_y1 = hp_y;
-
             self.tap_buffer[self.tap_ptr] = hp_y;
 
             let mut tap_sum = 0.0;
@@ -773,28 +778,26 @@ impl KendallGerzonEarlyAir {
                 } else {
                     self.tap_ptr + tap_len - delay
                 };
-                tap_sum += gain * self.tap_buffer[idx];
+                tap_sum += gain * flush(self.tap_buffer[idx]);
             }
             self.tap_ptr = (self.tap_ptr + 1) % tap_len;
 
-            let mut ap_signal = tap_sum;
+            let mut ap_signal = flush(tap_sum);
             for (stage, &g) in ALLPASS_FEEDBACK.iter().enumerate() {
                 let buf = &mut self.allpass_buffers[stage];
                 let ptr = self.allpass_ptrs[stage];
-                let delayed = buf[ptr];
-                let y = -g * ap_signal + delayed;
-                buf[ptr] = ap_signal + g * delayed;
+                let delayed = flush(buf[ptr]);
+                let y = flush(-g * ap_signal + delayed);
+                buf[ptr] = flush(ap_signal + g * delayed);
                 self.allpass_ptrs[stage] = (ptr + 1) % buf.len();
                 ap_signal = y;
             }
-
             let gs = if self.g_stereo.is_finite() {
-                self.g_stereo
+                self.g_stereo.clamp(-16.0, 16.0)
             } else {
                 0.0
             };
-            let out_s = gs * ap_signal;
-            v_side[i] = if out_s.is_finite() { out_s } else { 0.0 };
+            v_side[i] = flush(gs * ap_signal);
         }
 
         v_side
@@ -1164,14 +1167,23 @@ impl OrganicTailExtrapolator {
 
     /// Heal truncated note by crossfading at pre-knee handover point `t_hand = t_cut - Delta_t_pre`.
     pub fn heal_truncated_note(&self, x_open: &[f64]) -> Vec<f64> {
-        let mut x_healed = x_open.to_vec();
-        let Some(chop_idx) = self.detect_gate_chop(x_open) else {
+        let mut x_healed: Vec<f64> = x_open
+            .iter()
+            .map(|&v| {
+                if v.is_finite() {
+                    v.clamp(-1.0e6, 1.0e6)
+                } else {
+                    0.0
+                }
+            })
+            .collect();
+        let Some(chop_idx) = self.detect_gate_chop(&x_healed) else {
             return x_healed;
         };
 
         let hand_idx = chop_idx.saturating_sub(self.lookback_samples);
-        let anchors = self.extract_anchors(x_open, hand_idx);
-        let tail_len = x_open.len().saturating_sub(hand_idx);
+        let anchors = self.extract_anchors(&x_healed, hand_idx);
+        let tail_len = x_healed.len().saturating_sub(hand_idx);
         let synth_tail = self.synthesize_tail(&anchors, tail_len);
         let xf_len = self.crossfade_samples.min(tail_len);
 
@@ -1182,7 +1194,7 @@ impl OrganicTailExtrapolator {
             }
             if i < xf_len {
                 let w = 0.5 * (1.0 - (PI * (i as f64) / (xf_len as f64)).cos());
-                x_healed[target_idx] = (1.0 - w) * x_open[target_idx] + w * st;
+                x_healed[target_idx] = (1.0 - w) * x_healed[target_idx] + w * st;
             } else {
                 x_healed[target_idx] = st;
             }

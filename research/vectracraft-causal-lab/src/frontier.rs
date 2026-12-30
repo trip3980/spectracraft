@@ -385,9 +385,16 @@ pub fn heterodyned_time_domain_inpaint(
     sample_rate: f64,
     beta_nr: f64,
 ) -> Vec<f64> {
+    let sanitize_sample = |v: f64| -> f64 {
+        if v.is_finite() {
+            v.clamp(-1.0e6, 1.0e6)
+        } else {
+            0.0
+        }
+    };
     let n = y_obs.len().min(inst_phase_rad.len()).min(pred_amp.len());
     if n == 0 || !sample_rate.is_finite() || sample_rate <= 0.0 {
-        return y_obs.to_vec();
+        return y_obs.iter().map(|&v| sanitize_sample(v)).collect();
     }
     let fs = sample_rate.clamp(1.0, 384_000.0);
     let fc = (45.0_f64).min(0.45 * fs);
@@ -395,7 +402,7 @@ pub fn heterodyned_time_domain_inpaint(
 
     let mut demod = vec![Complex::default(); n];
     for i in 0..n {
-        let y = if y_obs[i].is_finite() { y_obs[i] } else { 0.0 };
+        let y = sanitize_sample(y_obs[i]);
         let ph = if inst_phase_rad[i].is_finite() {
             inst_phase_rad[i]
         } else {
@@ -422,7 +429,12 @@ pub fn heterodyned_time_domain_inpaint(
     // Energy-weighted phasor `|z_het|^2 * z_het` smoothed with a 55 ms Hann kernel
     let mut weighted = vec![Complex::default(); n];
     for i in 0..n {
-        weighted[i] = z_het[i].scale(z_het[i].norm_sq());
+        let nsq = z_het[i].norm_sq();
+        weighted[i] = if nsq.is_finite() {
+            z_het[i].scale(nsq)
+        } else {
+            Complex::default()
+        };
     }
     let half_w = ((0.0275 * fs).round() as usize).clamp(1, 32_768);
     let hop = if n <= 2048 {
@@ -463,7 +475,7 @@ pub fn heterodyned_time_domain_inpaint(
     } else {
         BETA_NR_DEFAULT
     };
-    let mut out = y_obs.to_vec();
+    let mut out: Vec<f64> = y_obs.iter().map(|&v| sanitize_sample(v)).collect();
     let mut seg = 0usize;
     for i in 0..n {
         while seg + 1 < grid_pts.len() && grid_pts[seg + 1] < i {
@@ -478,20 +490,28 @@ pub fn heterodyned_time_domain_inpaint(
                 .add(grid_vals[seg + 1].scale(t))
         };
         let sm_norm = sm.norm();
-        if sm_norm <= 1.0e-15 {
+        if !sm_norm.is_finite() || sm_norm <= 1.0e-15 {
             continue;
         }
         let u_lock = sm.scale(1.0 / (sm_norm + 1.0e-12));
         let p_amp = if pred_amp[i].is_finite() {
-            pred_amp[i]
+            pred_amp[i].clamp(0.0, 1.0e6)
         } else {
             0.0
         };
-        let deficit = (p_amp - z_het[i].norm()).max(0.0);
+        let z_norm = z_het[i].norm();
+        let deficit = if z_norm.is_finite() {
+            (p_amp - z_norm).max(0.0)
+        } else {
+            0.0
+        };
         if deficit > 0.0 && inst_phase_rad[i].is_finite() {
             let (s, c) = inst_phase_rad[i].sin_cos();
             let carrier = u_lock.re * c - u_lock.im * s;
-            out[i] += beta * deficit * carrier;
+            let cand = out[i] + beta * deficit * carrier;
+            if cand.is_finite() {
+                out[i] = cand;
+            }
         }
     }
     out

@@ -395,7 +395,7 @@ impl RealRecordingWassersteinHealer {
                         && signal[si].is_finite() =>
                 {
                     win_sum += g;
-                    signal[si]
+                    signal[si].clamp(-1.0e6, 1.0e6)
                 }
                 _ => 0.0,
             };
@@ -599,7 +599,13 @@ impl RealRecordingWassersteinHealer {
             {
                 let gap_len = gap_end - gap_start;
                 out[gap_start..gap_end].copy_from_slice(&warped_gap);
-                let fin = |v: f64| if v.is_finite() { v } else { 0.0 };
+                let fin = |v: f64| {
+                    if v.is_finite() {
+                        v.clamp(-1.0e6, 1.0e6)
+                    } else {
+                        0.0
+                    }
+                };
                 let left_val = fin(signal[gap_start - 1]);
                 let left_slope = left_val - fin(signal[gap_start - 2]);
                 let right_val = fin(signal[gap_end]);
@@ -733,8 +739,10 @@ impl RealRecordingWassersteinHealer {
                 pairs.push((li, rj));
             }
         }
-        if w2_mass_sum > 1.0e-12 {
+        if w2_sq.is_finite() && w2_mass_sum.is_finite() && w2_mass_sum > 1.0e-12 {
             w2_sq /= w2_mass_sum;
+        } else {
+            w2_sq = 0.0;
         }
 
         let dt_margin_l = (margin_l as f64) / self.sample_rate;
@@ -925,8 +933,14 @@ impl RealRecordingWassersteinHealer {
             }
         }
 
-        let tex_ratio = if tot_energy > 1.0e-18 {
-            (tex_energy / tot_energy).sqrt()
+        let tex_ratio = if tot_energy.is_finite() && tex_energy.is_finite() && tot_energy > 1.0e-18
+        {
+            (tex_energy / tot_energy).clamp(0.0, 1.0).sqrt()
+        } else {
+            0.0
+        };
+        let w2_hz = if w2_sq.is_finite() {
+            w2_sq.max(0.0).sqrt()
         } else {
             0.0
         };
@@ -939,7 +953,7 @@ impl RealRecordingWassersteinHealer {
                 left_partial_count: atoms_l.len(),
                 right_partial_count: atoms_r.len(),
                 transport_pairs_count: plan.len(),
-                wasserstein_w2_hz: w2_sq.max(0.0).sqrt(),
+                wasserstein_w2_hz: w2_hz,
                 residual_texture_rms_ratio: tex_ratio,
             },
         )

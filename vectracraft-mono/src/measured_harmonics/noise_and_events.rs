@@ -886,8 +886,12 @@ pub fn render_dynamic_performance(
         } else {
             edge * target_rms * sqrt2 * tone
         };
-        let sample_f32 = if val.is_finite() { val as f32 } else { 0.0 };
-        *sample_out = if sample_f32.abs() < f32::MIN_POSITIVE {
+        let sample_f32 = if val.is_finite() {
+            val.clamp(-f64::from(f32::MAX), f64::from(f32::MAX)) as f32
+        } else {
+            0.0
+        };
+        *sample_out = if !sample_f32.is_finite() || sample_f32.abs() < f32::MIN_POSITIVE {
             0.0
         } else {
             sample_f32

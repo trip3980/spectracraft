@@ -726,7 +726,9 @@ impl<S: ByteSource> NativeVxPlayerApp<S> {
                         "eARC Delay Trim",
                         format!(
                             "+{} ms",
-                            self.sync_mode.earc_lip_sync_offset_ms() + self.earc_fine_trim_ms
+                            self.sync_mode
+                                .earc_lip_sync_offset_ms()
+                                .saturating_add(self.earc_fine_trim_ms)
                         ),
                     ),
                 ],

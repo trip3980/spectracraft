@@ -212,7 +212,11 @@ pub fn encode_vcs1_sub_haas_master(
     let pad = WORKBENCH_WIN_LEN;
     let mut xp = vec![0.0_f64; mono.len() + 2 * pad];
     for (dst, &src) in xp[pad..pad + mono.len()].iter_mut().zip(mono.iter()) {
-        *dst = if src.is_finite() { src } else { 0.0 };
+        *dst = if src.is_finite() {
+            src.clamp(-1.0e6, 1.0e6)
+        } else {
+            0.0
+        };
     }
     let nf = (xp.len() - WORKBENCH_WIN_LEN) / WORKBENCH_HOP_LEN + 1;
 
@@ -423,13 +427,22 @@ pub fn solve_four_layer_triangulation(
     working_take_opt: Option<&[f64]>,
     config: &FourLayerTriangulationConfig,
 ) -> FourLayerWorkbenchResult {
-    let clean_pcm_owned: Option<Vec<f64>> = if original_pcm.iter().all(|v| v.is_finite()) {
+    let clean_pcm_owned: Option<Vec<f64>> = if original_pcm
+        .iter()
+        .all(|v| v.is_finite() && v.abs() <= 1.0e6)
+    {
         None
     } else {
         Some(
             original_pcm
                 .iter()
-                .map(|&v| if v.is_finite() { v } else { 0.0 })
+                .map(|&v| {
+                    if v.is_finite() {
+                        v.clamp(-1.0e6, 1.0e6)
+                    } else {
+                        0.0
+                    }
+                })
                 .collect(),
         )
     };
@@ -551,7 +564,11 @@ pub fn solve_four_layer_triangulation(
         .iter_mut()
         .zip(original_pcm.iter())
     {
-        *dst = if src.is_finite() { src } else { 0.0 };
+        *dst = if src.is_finite() {
+            src.clamp(-1.0e6, 1.0e6)
+        } else {
+            0.0
+        };
     }
     let mut raw_sigma2 = vec![1.0e-12_f64; nf];
     let mut win_buf = vec![0.0_f64; WORKBENCH_WIN_LEN];

@@ -2,9 +2,9 @@
 //! Causal Decaying Physical Resonance vs. Polyphonic False-Excitation Classifier (`<= 24 KiB`).
 
 use super::{
-    cents_diff, compute_audio_pitch_frames_for_capability, ExpectedEvent,
-    ResonanceExcitationReport, SourceAnalysisCapability,
+    cents_diff, compute_audio_pitch_frames_for_capability, ExpectedEvent, SourceAnalysisCapability,
 };
+use crate::source_qualification::ResonanceExcitationReport;
 
 /// Evaluates post-offset voicing across both monophonic and all polyphonic `dry_multi_frames`
 /// voices so spurious upper polyphonic pitches cannot hide behind a decaying lower resonance voice.

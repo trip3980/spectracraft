@@ -342,7 +342,7 @@ pub fn pack_swatch_spectrum_to_ridges(
     let fl = pkm * 10.0_f64.powf(-75.0 / 20.0);
     let mut ridges = Vec::new();
     let cap = if is_transient && sustain_ridges >= 12 {
-        (sustain_ridges * 2).min(62)
+        sustain_ridges.saturating_mul(2).min(62)
     } else {
         sustain_ridges.min(62)
     };

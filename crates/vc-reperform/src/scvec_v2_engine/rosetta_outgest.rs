@@ -428,6 +428,9 @@ pub fn audit_outgest_with_rosetta_receipt(
         None
     };
     let rend_valleys = measure_valley_median_psds_db(rendered, sr, center_sample);
+    if rend_valleys.iter().any(|v| !v.is_finite()) {
+        return RosettaMirrorVerdict::RejectedNonFiniteOrEmpty;
+    }
     let max_valley_thresh = if contract.max_allowed_valley_excess_db.is_finite() {
         contract.max_allowed_valley_excess_db.max(0.0)
     } else {
@@ -449,9 +452,13 @@ pub fn audit_outgest_with_rosetta_receipt(
             }
         }
     }
-    if max_excess.is_finite() && max_excess > max_valley_thresh {
+    if max_excess.is_nan() || max_excess > max_valley_thresh {
         return RosettaMirrorVerdict::RejectedOceanSurfValleyHissExcess {
-            max_excess_db: max_excess,
+            max_excess_db: if max_excess.is_finite() {
+                max_excess
+            } else {
+                999.0
+            },
             valley_excesses_db: excesses,
         };
     }
@@ -475,10 +482,10 @@ pub fn audit_outgest_with_rosetta_receipt(
     } else {
         0.05
     };
-    if rend_hf > ref_hf + max_hf_excess {
+    if !rend_hf.is_finite() || !ref_hf.is_finite() || rend_hf > ref_hf + max_hf_excess {
         return RosettaMirrorVerdict::RejectedReleaseTailHfSqueal {
-            rendered_hf_share: rend_hf,
-            receipt_hf_share: ref_hf,
+            rendered_hf_share: if rend_hf.is_finite() { rend_hf } else { 1.0 },
+            receipt_hf_share: if ref_hf.is_finite() { ref_hf } else { 0.0 },
         };
     }
 

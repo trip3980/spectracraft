@@ -309,7 +309,11 @@ pub fn parseval_invariant_bin_psd_v2_per_hz(
     let fs = f64::from(sample_rate);
     let (mut re, mut im, mut w2_sum) = (0.0_f64, 0.0_f64, 0.0_f64);
     for (i, &raw) in signal.iter().take(n_win).enumerate() {
-        let s = if raw.is_finite() { raw } else { 0.0 };
+        let s = if raw.is_finite() {
+            raw.clamp(-1.0e6, 1.0e6)
+        } else {
+            0.0
+        };
         let w = 0.5 * (1.0 - (TAU * (i as f64) / (n_win as f64)).cos());
         let x = s * w;
         let (sn, cs) = (TAU * target_hz * (i as f64) / fs).sin_cos();
@@ -317,7 +321,12 @@ pub fn parseval_invariant_bin_psd_v2_per_hz(
         im += x * sn;
         w2_sum += w * w;
     }
-    2.0 * (re * re + im * im) / (fs * w2_sum.max(1.0e-15))
+    let psd = 2.0 * (re * re + im * im) / (fs * w2_sum.max(1.0e-15));
+    if psd.is_finite() {
+        psd
+    } else {
+        0.0
+    }
 }
 
 /// Measures 5 inter-harmonic valley median PSD floors (`dB(V^2/Hz)`, `KINGPIN-01`) on a
@@ -353,7 +362,7 @@ pub fn measure_valley_median_psds_db(
         let w = 0.42 - 0.50 * ph.cos() + 0.08 * (2.0 * ph).cos();
         p_sum += w * w;
         let x = if sig[i0 + i].is_finite() {
-            sig[i0 + i]
+            sig[i0 + i].clamp(-1.0e6, 1.0e6)
         } else {
             0.0
         };
@@ -397,7 +406,7 @@ pub fn measure_release_tail_hf_ratio(
     for (i, slot) in buf.iter_mut().enumerate() {
         let w = 0.5 * (1.0 - (TAU * (i as f64) / (m as f64)).cos());
         let x = if sig[i0 + i].is_finite() {
-            sig[i0 + i]
+            sig[i0 + i].clamp(-1.0e6, 1.0e6)
         } else {
             0.0
         };
@@ -415,8 +424,8 @@ pub fn measure_release_tail_hf_ratio(
             hf += e;
         }
     }
-    if tot > 1.0e-18 {
-        hf / tot
+    if tot.is_finite() && hf.is_finite() && tot > 1.0e-18 {
+        (hf / tot).clamp(0.0, 1.0)
     } else {
         0.0
     }
@@ -460,7 +469,7 @@ pub fn measure_h3_vibrato_mod_db(
         for i in 0..win {
             let w = 0.5 * (1.0 - (TAU * (i as f64) / (win as f64)).cos());
             let x = if sig[pos + i].is_finite() {
-                sig[pos + i]
+                sig[pos + i].clamp(-1.0e6, 1.0e6)
             } else {
                 0.0
             };
@@ -471,13 +480,16 @@ pub fn measure_h3_vibrato_mod_db(
         for c in buf.iter().take(k_hi + 1).skip(k_lo) {
             pk = pk.max(c.norm());
         }
-        h3_trace.push(20.0 * pk.max(1.0e-12).log10());
+        h3_trace.push(20.0 * pk.clamp(1.0e-12, 1.0e12).log10());
         pos += hop;
     }
     if h3_trace.len() < 8 {
         return 0.0;
     }
     let mean = h3_trace.iter().sum::<f64>() / (h3_trace.len() as f64);
+    if !mean.is_finite() {
+        return 0.0;
+    }
     let m = h3_trace.len().next_power_of_two();
     let mut m_buf = vec![Complex64::default(); m];
     for (i, &v) in h3_trace.iter().enumerate() {
@@ -498,7 +510,12 @@ pub fn measure_h3_vibrato_mod_db(
     }
     let _ = fft_radix2_inplace(&mut m_buf, true);
     let sq: f64 = m_buf.iter().take(h3_trace.len()).map(|c| c.re * c.re).sum();
-    (sq / (h3_trace.len() as f64)).sqrt()
+    let rms = (sq / (h3_trace.len() as f64)).sqrt();
+    if rms.is_finite() {
+        rms
+    } else {
+        0.0
+    }
 }
 
 #[derive(Clone, Copy, Default)]

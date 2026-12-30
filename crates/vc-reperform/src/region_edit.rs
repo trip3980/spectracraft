@@ -213,7 +213,7 @@ pub fn bandpass_delta_fft(delta: &[f64], rate: f64, flo: f64, fhi: f64) -> Vec<f
         }
     };
 
-    let scale = ((rate / 48_000.0).ceil() as usize)
+    let scale = ((rate / 48_000.0).clamp(1.0, 8.0).ceil() as usize)
         .next_power_of_two()
         .clamp(1, 8);
     let win_len = 1024_usize * scale;
@@ -301,6 +301,9 @@ pub fn bandpass_delta_fft(delta: &[f64], rate: f64, flo: f64, fhi: f64) -> Vec<f
     for (o, &nm) in out.iter_mut().zip(norm.iter()) {
         if nm > 1e-12 {
             *o /= nm;
+        }
+        if !o.is_finite() || o.abs() < 1.0e-15 {
+            *o = 0.0;
         }
     }
     out

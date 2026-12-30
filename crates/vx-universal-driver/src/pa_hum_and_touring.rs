@@ -156,15 +156,19 @@ impl VxDrvPaHumServo {
     }
 
     #[inline]
-    fn wrap_two_pi(mut rad: f32) -> f32 {
+    fn wrap_two_pi(rad: f32) -> f32 {
+        if !rad.is_finite() {
+            return 0.0;
+        }
         let two_pi = 2.0 * PI;
-        while rad < 0.0 {
-            rad += two_pi;
+        let wrapped = rad % two_pi;
+        if wrapped < 0.0 {
+            wrapped + two_pi
+        } else if wrapped >= two_pi {
+            wrapped - two_pi
+        } else {
+            wrapped
         }
-        while rad >= two_pi {
-            rad -= two_pi;
-        }
-        rad
     }
 
     #[inline]
@@ -483,7 +487,12 @@ impl VxDrvPaHumServo {
         sense_right_v: f32,
         amp_linear_gain: f32,
     ) {
-        if !self.hands_off_now || self.detected_mains_hz == 0 {
+        if !self.hands_off_now
+            || self.detected_mains_hz == 0
+            || !sense_left_v.is_finite()
+            || !sense_right_v.is_finite()
+            || !amp_linear_gain.is_finite()
+        {
             return;
         }
         let inv_gain = 1.0 / amp_linear_gain.clamp(1.0, 400.0);

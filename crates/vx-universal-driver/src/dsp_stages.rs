@@ -67,11 +67,27 @@ impl VxUniversalDriverState {
         core::mem::size_of::<Self>()
     }
 
+    fn sanitize_config(mut cfg: VxUniversalDriverConfig) -> VxUniversalDriverConfig {
+        cfg.sample_rate_hz = cfg.sample_rate_hz.clamp(8_000, 192_000);
+        let finite_or = |v: f32, lo: f32, hi: f32, fb: f32| {
+            if v.is_finite() {
+                v.clamp(lo, hi)
+            } else {
+                fb
+            }
+        };
+        cfg.dac_safe_ceiling = finite_or(cfg.dac_safe_ceiling, 0.85, 1.00, 0.975);
+        cfg.auto_voice_hiss_peel_amount =
+            finite_or(cfg.auto_voice_hiss_peel_amount, 0.0, 0.95, 0.0);
+        cfg.dialogue_focus_gain = finite_or(cfg.dialogue_focus_gain, 0.0, 1.0, 0.0);
+        cfg.tweeter_glare_cooling_gain = finite_or(cfg.tweeter_glare_cooling_gain, 0.0, 1.0, 0.0);
+        cfg
+    }
+
     pub fn new(config: VxUniversalDriverConfig) -> Self {
-        let safe_sr = config.sample_rate_hz.clamp(8_000, 192_000);
+        let safe_cfg = Self::sanitize_config(config);
+        let safe_sr = safe_cfg.sample_rate_hz;
         let fs = safe_sr as f32;
-        let mut safe_cfg = config;
-        safe_cfg.sample_rate_hz = safe_sr;
 
         let mut sine_win = [0.0f32; VX_DRV_FFT_LEN];
         for (n, slot) in sine_win.iter_mut().enumerate() {
@@ -178,11 +194,11 @@ impl VxUniversalDriverState {
     }
 
     pub fn update_config(&mut self, config: VxUniversalDriverConfig) {
-        let safe_sr = config.sample_rate_hz.clamp(8_000, 192_000);
+        let safe_cfg = Self::sanitize_config(config);
+        let safe_sr = safe_cfg.sample_rate_hz;
         let prev_bucket = self.config.speaker_bucket;
         let prev_sr = self.config.sample_rate_hz;
-        self.config = config;
-        self.config.sample_rate_hz = safe_sr;
+        self.config = safe_cfg;
         if prev_bucket != self.config.speaker_bucket || prev_sr != safe_sr {
             let fs = safe_sr as f32;
             let sub_fc = Self::bucket_cutoff_hz(self.config.speaker_bucket).max(20.0);
@@ -343,7 +359,11 @@ impl VxUniversalDriverState {
         }
 
         let side_to_mid = side_voice_band / (mid_voice_band + 1.0e-11);
-        let peel_cfg = self.config.auto_voice_hiss_peel_amount.clamp(0.0, 0.95);
+        let peel_cfg = if self.config.auto_voice_hiss_peel_amount.is_finite() {
+            self.config.auto_voice_hiss_peel_amount.clamp(0.0, 0.95)
+        } else {
+            0.0
+        };
         // Solo center speech / quiet pause between spoken words vs wide stereo / sustained polyphonic music:
         let is_poly_or_stereo_music =
             (mid_voice_band > 1.0e-7 && side_to_mid > 0.16) || self.sustained_chord_ratio > 0.22;
@@ -659,7 +679,11 @@ impl VxUniversalDriverState {
         let mut out_r = mid_out - side_out;
 
         // 512-Frame Lookahead-Synchronized Stereo-Linked DAC Safe Ceiling (`0.0000 dB` L/R shift)
-        let dac_ceil = self.config.dac_safe_ceiling.clamp(0.85, 1.00);
+        let dac_ceil = if self.config.dac_safe_ceiling.is_finite() {
+            self.config.dac_safe_ceiling.clamp(0.85, 1.00)
+        } else {
+            0.975
+        };
         let pipe_max = self
             .hop_peak_cur
             .max(self.hop_peak_prev1)
@@ -667,7 +691,7 @@ impl VxUniversalDriverState {
             .max(out_l.abs())
             .max(out_r.abs());
 
-        let target_ceil_g = if pipe_max > dac_ceil {
+        let target_ceil_g = if pipe_max.is_finite() && pipe_max > dac_ceil {
             (dac_ceil / pipe_max).clamp(0.50, 1.0)
         } else {
             1.0
@@ -684,8 +708,16 @@ impl VxUniversalDriverState {
         out_r *= self.ceiling_gain_smooth;
 
         // Final hard DAC rail safety (`<= dac_ceil` if sudden ultrasonic step exceeded lookahead ramp)
-        *left_io = out_l.clamp(-dac_ceil, dac_ceil);
-        *right_io = out_r.clamp(-dac_ceil, dac_ceil);
+        *left_io = if out_l.is_finite() {
+            out_l.clamp(-dac_ceil, dac_ceil)
+        } else {
+            0.0
+        };
+        *right_io = if out_r.is_finite() {
+            out_r.clamp(-dac_ceil, dac_ceil)
+        } else {
+            0.0
+        };
     }
 
     pub fn process_interleaved_stereo(&mut self, interleaved_lr: &mut [f32]) {

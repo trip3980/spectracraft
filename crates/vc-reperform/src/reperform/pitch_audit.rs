@@ -107,8 +107,8 @@ pub fn local_floor_at_scratch(
         return 1e-12;
     }
     let last_bin = max_bin.min(spec.len() - 1);
-    let guard = (2 * pad_bins).max(4);
-    let span = (5 * pad_bins).max(16);
+    let guard = pad_bins.saturating_mul(2).max(4);
+    let span = pad_bins.saturating_mul(5).max(16);
     buf.clear();
     let left_hi = k.saturating_sub(guard).min(spec.len());
     let left_lo = k.saturating_sub(span).max(1).min(left_hi);

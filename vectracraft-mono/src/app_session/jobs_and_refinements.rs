@@ -29,8 +29,9 @@ impl AppSession {
             self.selected_note_idx = 0;
             return;
         }
-        self.selected_note_idx =
-            (self.selected_note_idx as isize + delta).rem_euclid(count as isize) as usize;
+        let span = count as isize;
+        let cur = (self.selected_note_idx % count) as isize;
+        self.selected_note_idx = (cur + delta.rem_euclid(span)).rem_euclid(span) as usize;
     }
 
     /// Return the cached canonical summary for the currently selected Stage 1 note cue in O(1) (`A13`).

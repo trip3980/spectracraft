@@ -82,46 +82,62 @@ pub fn audit_seven_gates(
 
     let mut downmix = Vec::with_capacity(n);
     for i in 0..n {
-        downmix.push(0.5 * (left[i] + right[i]));
+        let l = left[i].clamp(-1.0e6, 1.0e6);
+        let r = right[i].clamp(-1.0e6, 1.0e6);
+        downmix.push(0.5 * (l + r));
     }
 
     // Gate 1: Anti-Tin-Can Full-Range Self-Sufficiency (Law 23, Sec. 25)
     let base_low_mid_db = band_energy(&x_healed[..analysis_end], 200.0, 600.0, sample_rate);
     let e_mid_body = band_energy(&v_mid[..analysis_end], 200.0, 600.0, sample_rate);
     let e_mid_presence = band_energy(&v_mid[..analysis_end], 1400.0, 4500.0, sample_rate);
-    let gate1_margin_db = e_mid_body - e_mid_presence;
-    let gate1_tin_can_pass = base_low_mid_db <= -45.0 || gate1_margin_db >= -8.0;
+    let raw_margin = e_mid_body - e_mid_presence;
+    let gate1_margin_db = if raw_margin.is_finite() {
+        raw_margin
+    } else {
+        -120.0
+    };
+    let gate1_tin_can_pass =
+        raw_margin.is_finite() && (base_low_mid_db <= -45.0 || gate1_margin_db >= -8.0);
 
     // Gate 2: Smooth Shelf / Anti-Resonant-Ring Gate (Law 23, Sec. 16.1)
-    let gate2_max_prominence_db = compute_transfer_prominence_db(
+    let raw_prom = compute_transfer_prominence_db(
         &x_healed[..analysis_end],
         &v_mid[..analysis_end],
         sample_rate,
     );
-    let gate2_smooth_shelf_pass = gate2_max_prominence_db <= 4.5;
+    let gate2_max_prominence_db = if raw_prom.is_finite() { raw_prom } else { 99.0 };
+    let gate2_smooth_shelf_pass = raw_prom.is_finite() && gate2_max_prominence_db <= 4.5;
 
     // Gate 3: Exact Mono Downmix & Constructive Coupling Gate (Laws 19 & 24.4, Sec. 16.1)
     let mut num = 0.0_f64;
     let mut den = 0.0_f64;
     for i in 0..n {
-        num += (downmix[i] - x_healed[i]) * v_mid[i];
-        den += v_mid[i] * v_mid[i];
+        let xh = x_healed[i].clamp(-1.0e6, 1.0e6);
+        let vm = v_mid[i].clamp(-1.0e6, 1.0e6);
+        num += (downmix[i] - xh) * vm;
+        den += vm * vm;
     }
-    let g_vec = if den > 1.0e-18 {
+    let g_vec = if num.is_finite() && den.is_finite() && den > 1.0e-18 {
         (num / den).clamp(0.0, 4.0)
     } else {
         0.0
     };
     let mut max_downmix_err = 0.0_f64;
     for i in 0..n {
-        let target = x_healed[i] + g_vec * v_mid[i];
+        let xh = x_healed[i].clamp(-1.0e6, 1.0e6);
+        let vm = v_mid[i].clamp(-1.0e6, 1.0e6);
+        let target = xh + g_vec * vm;
         let diff = (downmix[i] - target).abs();
-        if diff > max_downmix_err {
+        if diff.is_finite() && diff > max_downmix_err {
             max_downmix_err = diff;
         }
     }
     let corr = compute_correlation(&x_healed[..n], &v_mid[..n]);
-    let gate3_mono_compatibility_pass = max_downmix_err <= 1.0e-12 && corr >= 0.90;
+    let gate3_mono_compatibility_pass = max_downmix_err.is_finite()
+        && corr.is_finite()
+        && max_downmix_err <= 1.0e-12
+        && corr >= 0.90;
 
     // Gate 4: Sample-Level Click & Silent-Tail Continuity Gate (Law 18, Sec. 16.1)
     let max_d2_raw = compute_max_second_difference(&x_raw[..n]);
@@ -132,17 +148,33 @@ pub fn audit_seven_gates(
     let win_35ms = ((0.035 * safe_fs).round() as usize).clamp(1, n);
     let tail_start_35 = n - win_35ms;
     let tail_stereo_e: f64 = (tail_start_35..n)
-        .map(|i| 0.5 * (left[i] * left[i] + right[i] * right[i]))
+        .map(|i| {
+            let l = left[i].clamp(-1.0e6, 1.0e6);
+            let r = right[i].clamp(-1.0e6, 1.0e6);
+            0.5 * (l * l + r * r)
+        })
         .sum::<f64>()
         / (win_35ms as f64);
-    let tail_rms_dbfs = 10.0 * tail_stereo_e.max(1.0e-24).log10();
-    let gate4_click_continuity_pass = d2_ratio <= 1.15 && tail_rms_dbfs <= -75.0;
+    let tail_rms_dbfs = if tail_stereo_e.is_finite() {
+        10.0 * tail_stereo_e.max(1.0e-24).log10()
+    } else {
+        0.0
+    };
+    let gate4_click_continuity_pass = d2_ratio.is_finite()
+        && tail_rms_dbfs.is_finite()
+        && d2_ratio <= 1.15
+        && tail_rms_dbfs <= -75.0;
 
     // Gate 5: Honest Loudness-Matched Main-Body A/B Gate (Law 19, Sec. 16.1)
     let raw_body_rms = rms_db(&x_raw[..body_end]);
     let dm_body_rms = rms_db(&downmix[..body_end]);
-    let gate5_body_delta_db = (dm_body_rms - raw_body_rms).abs();
-    let gate5_loudness_match_pass = gate5_body_delta_db <= 0.25;
+    let raw_body_delta = (dm_body_rms - raw_body_rms).abs();
+    let gate5_body_delta_db = if raw_body_delta.is_finite() {
+        raw_body_delta
+    } else {
+        99.0
+    };
+    let gate5_loudness_match_pass = raw_body_delta.is_finite() && gate5_body_delta_db <= 0.25;
 
     // Gate 6: Zero Odd/Even Mains-Transformer Hum Survival Gate (Law 24.1, Sec. 16.1)
     let grid_hz = detect_mains_grid_hz(&x_raw[..n], safe_fs);
@@ -157,10 +189,10 @@ pub fn audit_seven_gates(
         if fh < SUB_F0_NOTCH_SAFETY_RATIO * safe_f0 {
             let dm_h = narrowband_power_db(dm_tail, fh, 6.0, safe_fs);
             let vm_h = narrowband_power_db(vm_tail, fh, 6.0, safe_fs);
-            if dm_h > max_dm_hum_db {
+            if dm_h.is_finite() && dm_h > max_dm_hum_db {
                 max_dm_hum_db = dm_h;
             }
-            if vm_h > max_vm_hum_db {
+            if vm_h.is_finite() && vm_h > max_vm_hum_db {
                 max_vm_hum_db = vm_h;
             }
         }
@@ -174,12 +206,20 @@ pub fn audit_seven_gates(
     let decay_slice = &downmix[decay_start..decay_end];
     let e_f0 = band_energy(decay_slice, 0.88 * safe_f0, 1.12 * safe_f0, safe_fs);
     let e_overtones = band_energy(decay_slice, 1.85 * safe_f0, 4.15 * safe_f0, safe_fs);
-    let gate7_overtone_ratio_db = e_overtones - e_f0;
+    let raw_overtone_ratio = e_overtones - e_f0;
+    let gate7_overtone_ratio_db = if raw_overtone_ratio.is_finite() {
+        raw_overtone_ratio
+    } else {
+        -120.0
+    };
     let gate7_pitch_relaxation_cents =
         estimate_tail_pitch_std_cents(&downmix[decay_start..n], safe_f0, safe_fs);
     let max_solo_step_db = max_solo_tail_window_step_db(&v_mid[(n / 5)..n], safe_fs);
-    let gate7_anti_sine_stream_fusion_pass = gate7_overtone_ratio_db >= -24.0
+    let gate7_anti_sine_stream_fusion_pass = raw_overtone_ratio.is_finite()
+        && gate7_overtone_ratio_db >= -24.0
+        && gate7_pitch_relaxation_cents.is_finite()
         && gate7_pitch_relaxation_cents >= 0.35
+        && max_solo_step_db.is_finite()
         && max_solo_step_db <= 0.5;
 
     let all_passed = gate1_tin_can_pass
@@ -228,7 +268,11 @@ pub fn band_energy(sig: &[f64], f_low: f64, f_high: f64, fs: f64) -> f64 {
     let denom_w = (n.saturating_sub(1)).max(1) as f64;
     for (i, &v) in sig.iter().take(n).enumerate() {
         let w = 0.5 * (1.0 - (2.0 * PI * (i as f64) / denom_w).cos());
-        let s = if v.is_finite() { v * w } else { 0.0 };
+        let s = if v.is_finite() {
+            v.clamp(-1.0e6, 1.0e6) * w
+        } else {
+            0.0
+        };
         windowed.push(s);
     }
     let norm_sq = ((n as f64) * 0.5).powi(2).max(1.0);
@@ -250,7 +294,11 @@ pub fn band_energy(sig: &[f64], f_low: f64, f_high: f64, fs: f64) -> f64 {
         }
         energy += (re * re + im * im) / norm_sq;
     }
-    10.0 * energy.max(1.0e-16).log10()
+    if energy.is_finite() {
+        10.0 * energy.max(1.0e-16).log10()
+    } else {
+        -160.0
+    }
 }
 
 pub(super) fn single_freq_power(sig: &[f64], freq_hz: f64, fs: f64) -> f64 {
@@ -269,7 +317,11 @@ pub(super) fn single_freq_power(sig: &[f64], freq_hz: f64, fs: f64) -> f64 {
     let mut im = 0.0_f64;
     for (i, &val) in sig.iter().take(n).enumerate() {
         let w = 0.5 * (1.0 - (2.0 * PI * (i as f64) / denom_w).cos());
-        let wv = if val.is_finite() { val * w } else { 0.0 };
+        let wv = if val.is_finite() {
+            val.clamp(-1.0e6, 1.0e6) * w
+        } else {
+            0.0
+        };
         re += wv * c;
         im -= wv * s;
         let next_c = c * cos_step - s * sin_step;
@@ -278,7 +330,12 @@ pub(super) fn single_freq_power(sig: &[f64], freq_hz: f64, fs: f64) -> f64 {
         s = next_s;
     }
     let norm_sq = ((n as f64) * 0.5).powi(2).max(1.0);
-    (re * re + im * im) / norm_sq
+    let p = (re * re + im * im) / norm_sq;
+    if p.is_finite() {
+        p
+    } else {
+        0.0
+    }
 }
 
 fn narrowband_power_db(sig: &[f64], center_hz: f64, half_bw_hz: f64, fs: f64) -> f64 {
@@ -470,20 +527,27 @@ fn compute_correlation(a: &[f64], b: &[f64]) -> f64 {
     if n == 0 {
         return 0.0;
     }
-    let mean_a = a[..n].iter().sum::<f64>() / (n as f64);
-    let mean_b = b[..n].iter().sum::<f64>() / (n as f64);
+    let clamp_v = |v: f64| {
+        if v.is_finite() {
+            v.clamp(-1.0e6, 1.0e6)
+        } else {
+            0.0
+        }
+    };
+    let mean_a = a[..n].iter().map(|&v| clamp_v(v)).sum::<f64>() / (n as f64);
+    let mean_b = b[..n].iter().map(|&v| clamp_v(v)).sum::<f64>() / (n as f64);
     let mut num = 0.0;
     let mut den_a = 0.0;
     let mut den_b = 0.0;
     for i in 0..n {
-        let da = a[i] - mean_a;
-        let db = b[i] - mean_b;
+        let da = clamp_v(a[i]) - mean_a;
+        let db = clamp_v(b[i]) - mean_b;
         num += da * db;
         den_a += da * da;
         den_b += db * db;
     }
     let denom = (den_a * den_b).sqrt();
-    if denom > 1.0e-12 {
+    if num.is_finite() && denom.is_finite() && denom > 1.0e-12 {
         (num / denom).clamp(-1.0, 1.0)
     } else {
         0.0
@@ -495,10 +559,17 @@ fn compute_max_second_difference(sig: &[f64]) -> f64 {
     if n < 3 {
         return 0.0;
     }
+    let clamp_v = |v: f64| {
+        if v.is_finite() {
+            v.clamp(-1.0e6, 1.0e6)
+        } else {
+            0.0
+        }
+    };
     let mut max_d2 = 0.0_f64;
     for i in 2..n {
-        let d2 = (sig[i] - 2.0 * sig[i - 1] + sig[i - 2]).abs();
-        if d2 > max_d2 {
+        let d2 = (clamp_v(sig[i]) - 2.0 * clamp_v(sig[i - 1]) + clamp_v(sig[i - 2])).abs();
+        if d2.is_finite() && d2 > max_d2 {
             max_d2 = d2;
         }
     }
@@ -512,10 +583,21 @@ pub(super) fn rms_db(sig: &[f64]) -> f64 {
     }
     let e = sig
         .iter()
-        .map(|&x| if x.is_finite() { x * x } else { 0.0 })
+        .map(|&x| {
+            if x.is_finite() {
+                let c = x.clamp(-1.0e6, 1.0e6);
+                c * c
+            } else {
+                0.0
+            }
+        })
         .sum::<f64>()
         / (n as f64);
-    10.0 * e.max(1.0e-24).log10()
+    if e.is_finite() {
+        10.0 * e.max(1.0e-24).log10()
+    } else {
+        -160.0
+    }
 }
 
 /// `KINGPIN-01`: Sample-rate-invariant power-of-two STFT window sizing (`[256, 32768]`).
