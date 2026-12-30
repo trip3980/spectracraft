@@ -892,16 +892,31 @@ pub fn build_mixed_pkzip_dslibrary(entries: &[(&str, &[u8], bool)]) -> Vec<u8> {
 }
 
 fn infer_midi_key_and_velocity(stem: &str) -> (u8, u8, u8) {
-    let (vel_lo, vel_hi) = if stem.contains(".pp.") || stem.contains("_pp_") {
+    let leaf = stem.rsplit(['/', '\\']).next().unwrap_or(stem);
+    let clean_stem = if leaf.len() > 4 && leaf[leaf.len() - 4..].eq_ignore_ascii_case(".wav") {
+        &leaf[..leaf.len() - 4]
+    } else {
+        leaf
+    };
+    let (vel_lo, vel_hi) = if clean_stem.contains(".pp.")
+        || clean_stem.contains("_pp_")
+        || clean_stem.ends_with("_pp")
+    {
         (1, 45)
-    } else if stem.contains(".mf.") || stem.contains("_mf_") {
+    } else if clean_stem.contains(".mf.")
+        || clean_stem.contains("_mf_")
+        || clean_stem.ends_with("_mf")
+    {
         (46, 90)
-    } else if stem.contains(".ff.") || stem.contains("_ff_") {
+    } else if clean_stem.contains(".ff.")
+        || clean_stem.contains("_ff_")
+        || clean_stem.ends_with("_ff")
+    {
         (91, 127)
     } else {
         (1, 127)
     };
-    let tail = stem.rsplit(['.', '_', '/']).next().unwrap_or(stem);
+    let tail = clean_stem.rsplit(['.', '_', '/']).next().unwrap_or(clean_stem);
     let midi_root = crate::sampler_bridge::parse_note_token(tail, false).unwrap_or(60);
     (midi_root, vel_lo, vel_hi)
 }

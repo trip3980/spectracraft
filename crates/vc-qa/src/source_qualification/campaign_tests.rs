@@ -274,3 +274,61 @@ fn adversarial_campaign_blocks_nan_gate_bypasses_and_control_oom() {
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn historical_evaluator_rejects_duplicate_revisions_and_unknown_catalog_id_and_matrix_uses_desktop_native()
+{
+    let matrix = build_coverage_matrix(&qual_dir().join("manifest.json"))
+        .expect("build coverage matrix from authoritative catalog");
+    let first_surfaces = &matrix["rows"][0]["application_surfaces"];
+    assert_eq!(first_surfaces["desktop_native"].as_str(), Some("NOT RUN"));
+    assert!(
+        first_surfaces.get("desktop_gpui").is_none(),
+        "retired desktop_gpui surface key must not appear in build_coverage_matrix"
+    );
+
+    let dir = std::env::temp_dir().join(format!("vc-qa-qual-hist-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let d1 = dir.join("rev_a");
+    let d2 = dir.join("rev_b");
+    std::fs::create_dir_all(&d1).unwrap();
+    std::fs::create_dir_all(&d2).unwrap();
+
+    // 1. Duplicate revision label ("r1", d1), ("r1", d2) must fail
+    let dup_err = evaluate_verified_historical_artifact_dirs(
+        &qual_dir().join("manifest.json"),
+        &qual_dir().join("criteria.json"),
+        &[("r1".to_string(), d1.clone()), ("r1".to_string(), d2)],
+        &dir.join("out_dup.json"),
+    )
+    .expect_err("duplicate revision labels must fail");
+    assert!(dup_err.to_string().contains("Duplicate historical revision label"));
+
+    // 2. Unknown source_catalog_id in real_recording manifest must return explicit error instead of skipping
+    let mut manifest: QualificationManifest =
+        serde_json::from_str(&std::fs::read_to_string(qual_dir().join("manifest.json")).unwrap())
+            .unwrap();
+    let real_idx = manifest
+        .cases
+        .iter()
+        .position(|c| c.provenance_class == "real_recording")
+        .expect("real_recording case present");
+    manifest.cases[real_idx].source_catalog_id = "nonexistent_catalog_source_xyz".to_string();
+    let bad_manifest_path = dir.join("bad_manifest.json");
+    std::fs::write(
+        &bad_manifest_path,
+        serde_json::to_string_pretty(&manifest).unwrap(),
+    )
+    .unwrap();
+    let unk_err = evaluate_verified_historical_artifact_dirs(
+        &bad_manifest_path,
+        &qual_dir().join("criteria.json"),
+        &[("r1".to_string(), d1)],
+        &dir.join("out_unk.json"),
+    )
+    .expect_err("unknown source_catalog_id must fail");
+    assert!(unk_err.to_string().contains("Unknown source_catalog_id"));
+
+    let _ = std::fs::remove_dir_all(&dir);
+}

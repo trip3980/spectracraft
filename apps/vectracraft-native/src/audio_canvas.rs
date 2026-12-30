@@ -430,6 +430,25 @@ pub(crate) fn pin_arc_geometry_in_primary_lane(
     Some((x0, x3, base_y, arch_lift))
 }
 
+/// Compute the non-inverted `egui::Rect` enclosing a `VectorRegionPin` arc inside the primary lane.
+pub(crate) fn pin_arc_rect_in_primary_lane(
+    inner_x: f32,
+    inner_w: f32,
+    pri_y: f32,
+    pri_h: f32,
+    view_range: [f64; 2],
+    pin: &VectorRegionPin,
+) -> Option<egui::Rect> {
+    let (px0, px1, base_y, arch_lift) =
+        pin_arc_geometry_in_primary_lane(inner_x, inner_w, pri_y, pri_h, view_range, pin)?;
+    let py_top = (base_y - arch_lift).max(pri_y);
+    let py_bot = base_y.max(py_top + 1.0);
+    Some(egui::Rect::from_min_max(
+        egui::pos2(px0, py_top),
+        egui::pos2(px1.max(px0 + 2.0), py_bot),
+    ))
+}
+
 /// Compute the exact `(badge_x, badge_y, badge_w, badge_h)` rectangle of a `VectorRegionPin`'s
 /// `P{pass_step}` badge inside the primary lane `[inner_x..inner_x + inner_w, pri_y..pri_y + pri_h]`.
 pub fn pin_badge_rect_in_primary_lane(
@@ -1020,5 +1039,25 @@ mod tests {
             pin_arc_geometry_in_primary_lane(6.0, 788.0, 40.0, 300.0, [0.0, 4.0], &ordered_pin),
             pin_arc_geometry_in_primary_lane(6.0, 788.0, 40.0, 300.0, [0.0, 4.0], &reversed_pin)
         );
+    }
+
+    #[test]
+    fn pin_arc_rect_in_primary_lane_never_inverts_vertical_bounds() {
+        let pin = VectorRegionPin {
+            pin_id: "pin-arc-rect".to_owned(),
+            start_s: 1.0,
+            end_s: 2.0,
+            min_hz: Some(250.0),
+            max_hz: Some(1_000.0),
+            action: vectracraft_mono::region_edit::RegionFixAction::HealGlitch,
+            strength: 0.75,
+            pass_step: 2,
+        };
+        let rect = pin_arc_rect_in_primary_lane(6.0, 788.0, 40.0, 300.0, [0.0, 4.0], &pin)
+            .expect("pin inside view range must yield finite arc Rect");
+        assert!(rect.min.y >= 40.0);
+        assert!(rect.max.y > rect.min.y);
+        assert!(rect.width() >= 2.0);
+        assert!(rect.height() >= 1.0);
     }
 }

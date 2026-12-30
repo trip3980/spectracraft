@@ -979,7 +979,8 @@ pub fn embed_vcs1_in_flac_reusing_padding(
         };
 
         if valid_chain && !had_prior_vcs1 {
-            let needed_total = 4_usize + app_body_len;
+            let vcrc_total = 12_usize;
+            let needed_total = 4_usize + app_body_len + vcrc_total;
             if let Some(pad_idx) = blocks.iter().position(|(bt, body)| {
                 let pad_total = 4 + body.len();
                 *bt == 1 && (pad_total == needed_total || pad_total >= needed_total + 4)
@@ -991,12 +992,18 @@ pub fn embed_vcs1_in_flac_reusing_padding(
                 app_body.extend_from_slice(&1_u16.to_be_bytes());
                 app_body.extend_from_slice(vcs1_payload);
 
+                let mut vcrc_body = Vec::with_capacity(8);
+                vcrc_body.extend_from_slice(b"vcrc");
+                vcrc_body.extend_from_slice(&crc32_ieee(vcs1_payload).to_be_bytes());
+
                 if pad_total == needed_total {
                     blocks[pad_idx] = (2, app_body);
+                    blocks.insert(pad_idx + 1, (2, vcrc_body));
                 } else {
                     let rem_pad_body = pad_total - needed_total - 4;
                     blocks[pad_idx] = (2, app_body);
-                    blocks.insert(pad_idx + 1, (1, vec![0_u8; rem_pad_body]));
+                    blocks.insert(pad_idx + 1, (2, vcrc_body));
+                    blocks.insert(pad_idx + 2, (1, vec![0_u8; rem_pad_body]));
                 }
 
                 let mut out = Vec::with_capacity(existing_flac.len());

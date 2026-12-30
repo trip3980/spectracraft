@@ -4,9 +4,28 @@
 //! peeled from `crates/vc-codec/src/sampler_bridge.rs`.
 
 use super::{
-    parse_note_token, preflight_and_heal_dspreset_paths, read_pkzip_store, strip_xml_comments,
-    DsEngineVocabulary, DsPreflightError,
+    parse_note_token, preflight_and_heal_dspreset_paths, read_pkzip_store,
+    sanitize_relative_sampler_path, strip_xml_comments, unescape_xml_attr, DsEngineVocabulary,
+    DsPreflightError,
 };
+
+fn find_xml_open_tag(haystack: &str, tag_name: &str) -> Option<usize> {
+    let pat = format!("<{tag_name}");
+    let mut search_from = 0_usize;
+    while let Some(rel) = haystack[search_from..].find(&pat) {
+        let pos = search_from + rel;
+        let next_idx = pos + pat.len();
+        let boundary_ok = match haystack.as_bytes().get(next_idx).copied() {
+            Some(b) => b.is_ascii_whitespace() || b == b'/' || b == b'>',
+            None => false,
+        };
+        if boundary_ok {
+            return Some(pos);
+        }
+        search_from = next_idx;
+    }
+    None
+}
 
 /// Unified Clean-Room Zone Record spanning `.dspreset`/`.dslibrary`, `.sfz`, `.sf2` (`sfbk`), and `EXS24` `.exs`.
 #[derive(Debug, Clone, PartialEq)]
@@ -174,7 +193,7 @@ pub fn import_and_validate_dspreset(
 
     let mut bindings = Vec::new();
     let mut bcur = xml;
-    while let Some(bi) = bcur.find("<binding ") {
+    while let Some(bi) = find_xml_open_tag(bcur, "binding") {
         let after = &bcur[bi..];
         let Some(ei) = after.find('>') else {
             return Err(String::from("unclosed <binding> tag"));
@@ -201,7 +220,7 @@ pub fn import_and_validate_dspreset(
     }
 
     let (mut def_atk, mut def_rel) = (0.001_f32, 0.250_f32);
-    if let Some(gi) = xml.find("<groups") {
+    if let Some(gi) = find_xml_open_tag(xml, "groups") {
         let gafter = &xml[gi..];
         if let Some(ge) = gafter.find('>') {
             let gtag = &gafter[..=ge];
@@ -212,7 +231,7 @@ pub fn import_and_validate_dspreset(
 
     let mut zones = Vec::new();
     let mut scur = xml;
-    while let Some(si) = scur.find("<sample ") {
+    while let Some(si) = find_xml_open_tag(scur, "sample") {
         let after = &scur[si..];
         let Some(ei) = after.find('>') else {
             return Err(String::from("unclosed <sample> tag"));
@@ -220,9 +239,10 @@ pub fn import_and_validate_dspreset(
         let stag = &after[..=ei];
         scur = &after[ei + 1..];
 
-        let path = xml_attr(stag, "path")
-            .ok_or_else(|| String::from("sample missing path"))?
-            .replace('\\', "/");
+        let raw_path_attr =
+            xml_attr(stag, "path").ok_or_else(|| String::from("sample missing path"))?;
+        let unescaped_path = unescape_xml_attr(raw_path_attr);
+        let path = sanitize_relative_sampler_path(&unescaped_path, "Sample.wav");
         let root_midi = parse_note_token(
             xml_attr(stag, "rootNote").ok_or_else(|| String::from("sample missing rootNote"))?,
             true,

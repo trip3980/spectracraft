@@ -14,7 +14,7 @@ fn sanitize_tsv_cell(s: &str) -> String {
             }
         })
         .collect();
-    if matches!(cleaned.chars().next(), Some('=' | '+' | '-' | '@')) {
+    if matches!(cleaned.trim_start().chars().next(), Some('=' | '+' | '-' | '@')) {
         format!("'{cleaned}")
     } else {
         cleaned
@@ -110,22 +110,24 @@ pub(crate) fn score_unpitched_events(
     criteria: &UnpitchedHitCriteria,
 ) -> (f64, f64) {
     let detected = detect_energy_onsets_s(dry, rate);
-    if expected.is_empty() && detected.is_empty() {
-        return (1.0, 1.0);
-    }
-    if expected.is_empty() {
-        return (0.0, 1.0);
-    }
-    if detected.is_empty() {
-        return (1.0, 0.0);
-    }
     let tol_s = criteria.onset_tolerance_ms / 1000.0;
     if !tol_s.is_finite() || tol_s < 0.0 {
         return (0.0, 0.0);
     }
+    let mut active_expected = Vec::with_capacity(expected.len());
+    let mut excluded_ghost_expected = Vec::new();
+    for &exp in expected {
+        if !criteria.include_ghost_notes_in_denominator
+            && exp.kind.to_ascii_lowercase().contains("ghost")
+        {
+            excluded_ghost_expected.push(exp);
+        } else {
+            active_expected.push(exp);
+        }
+    }
     let mut used = vec![false; detected.len()];
     let mut matched = 0usize;
-    for exp in expected {
+    for exp in &active_expected {
         let mut best: Option<(usize, f64)> = None;
         for (idx, &t) in detected.iter().enumerate() {
             if used[idx] {
@@ -141,8 +143,35 @@ pub(crate) fn score_unpitched_events(
             matched += 1;
         }
     }
+    let mut ignored_ghost_detected = 0usize;
+    for ghost in &excluded_ghost_expected {
+        let mut best: Option<(usize, f64)> = None;
+        for (idx, &t) in detected.iter().enumerate() {
+            if used[idx] {
+                continue;
+            }
+            let err = (t - ghost.onset_s).abs();
+            if err <= tol_s && best.is_none_or(|(_, e)| err < e) {
+                best = Some((idx, err));
+            }
+        }
+        if let Some((idx, _)) = best {
+            used[idx] = true;
+            ignored_ghost_detected += 1;
+        }
+    }
+    let effective_detected = detected.len().saturating_sub(ignored_ghost_detected);
+    if active_expected.is_empty() && effective_detected == 0 {
+        return (1.0, 1.0);
+    }
+    if active_expected.is_empty() {
+        return (0.0, 1.0);
+    }
+    if effective_detected == 0 {
+        return (1.0, 0.0);
+    }
     (
-        matched as f64 / detected.len() as f64,
-        matched as f64 / expected.len() as f64,
+        matched as f64 / effective_detected as f64,
+        matched as f64 / active_expected.len() as f64,
     )
 }

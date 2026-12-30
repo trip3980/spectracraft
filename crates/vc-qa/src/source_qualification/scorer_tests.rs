@@ -753,3 +753,141 @@ fn adversarial_scorer_guards_nan_cents_coverage_resonance_and_extreme_rates() {
     )
     .is_empty());
 }
+
+#[test]
+fn contour_zero_frames_tsv_formula_quoting_ghost_hits_and_polyphonic_false_excitation() {
+    // 1. Short 64-sample buffers produce 0 YIN frames and must report voicing_agreement_rate == 0.0
+    let short_buf = [0.1_f32; 64];
+    let short_cont = evaluate_reference_vs_dry_contour(
+        &short_buf,
+        &short_buf,
+        48_000,
+        SourceAnalysisCapability::GuitarPitched,
+    );
+    assert_eq!(short_cont.total_frames, 0);
+    assert_eq!(short_cont.voicing_agreement_rate, 0.0);
+
+    // 2. Leading tabs/spaces before spreadsheet formula sigils must be quoted in TSV output
+    let tbl = CaseMismatchTable {
+        case_id: "tsv_formula_probe".to_string(),
+        scorer_version: "2.1.0".to_string(),
+        expected_notes: vec![NoteMismatchEntry {
+            expected_index: 0,
+            kind: "\t=CMD()".to_string(),
+            expected_onset_s: 0.1,
+            expected_offset_s: 0.5,
+            expected_hz: Some(440.0),
+            overlaps_simultaneous_note: false,
+            mono_matched: false,
+            mono_detected_onset_s: None,
+            mono_detected_offset_s: None,
+            mono_detected_hz: None,
+            mono_onset_err_ms: None,
+            mono_offset_err_ms: None,
+            mono_cents_err: None,
+            multi_pitch_matched: false,
+            multi_detected_onset_s: None,
+            multi_detected_offset_s: None,
+            multi_detected_hz: None,
+            classification: " =1+1".to_string(),
+        }],
+        unmatched_detected_notes: Vec::new(),
+    };
+    let tsv = format_mismatch_table_tsv(&tbl);
+    assert!(
+        tsv.contains("' =CMD()") && tsv.contains("' =1+1"),
+        "TSV formula cells with leading whitespace must be quoted: {tsv}"
+    );
+
+    // 3. Ghost unpitched hits must be excluded from recall denominator when include_ghost_notes_in_denominator == false
+    let rate = 48_000_u32;
+    let mut one_hit_pcm = vec![0.0_f32; rate as usize];
+    for sample in &mut one_hit_pcm[9_600..11_000] {
+        *sample = 0.35;
+    }
+    let main_hit = ExpectedEvent {
+        kind: "unpitched".to_string(),
+        onset_s: 0.20,
+        offset_s: 0.28,
+        hz: None,
+    };
+    let ghost_hit = ExpectedEvent {
+        kind: "unpitched_ghost".to_string(),
+        onset_s: 0.65,
+        offset_s: 0.70,
+        hz: None,
+    };
+    let hit_refs = [&main_hit, &ghost_hit];
+    let crit_exclude = crate::source_qualification::types::UnpitchedHitCriteria {
+        min_precision: 0.90,
+        min_recall: 0.90,
+        onset_tolerance_ms: 45.0,
+        include_ghost_notes_in_denominator: false,
+    };
+    let crit_include = crate::source_qualification::types::UnpitchedHitCriteria {
+        include_ghost_notes_in_denominator: true,
+        ..crit_exclude.clone()
+    };
+    assert_eq!(
+        score_unpitched_events(&hit_refs, &one_hit_pcm, rate, &crit_exclude),
+        (1.0, 1.0)
+    );
+    assert_eq!(
+        score_unpitched_events(&hit_refs, &one_hit_pcm, rate, &crit_include),
+        (1.0, 0.5)
+    );
+
+    // 4. Piccolo control at 8 kHz must bandlimit harmonics >= 4 kHz so 3*2637.02 Hz never aliases to 88.94 Hz
+    let pic_8k = synthesize_builtin_control(
+        "builtin:ctrl_woodwind_piccolo_high_register",
+        8_000,
+        20_000,
+    )
+    .expect("piccolo 8 kHz control");
+    let alias_re_im = pic_8k[12_800..16_800]
+        .iter()
+        .enumerate()
+        .fold((0.0_f64, 0.0_f64), |(re, im), (idx, &s)| {
+            let ang = TAU * 88.94 * (idx as f64) / 8_000.0;
+            (re + f64::from(s) * ang.cos(), im - f64::from(s) * ang.sin())
+        });
+    let alias_amp =
+        2.0 * (alias_re_im.0 * alias_re_im.0 + alias_re_im.1 * alias_re_im.1).sqrt() / 4_000.0;
+    assert!(
+        alias_amp < 1.0e-3,
+        "Piccolo 8 kHz control leaked aliased 88.94 Hz partial: amp={alias_amp}"
+    );
+
+    // 5. Polyphonic spurious upper voice [220.0_decaying, 1760.0_spurious] must be flagged as false excitation
+    let mut ref_decay = vec![0.0_f32; rate as usize * 2];
+    let mut dry_decay = vec![0.0_f32; rate as usize * 2];
+    for (idx, (r_slot, d_slot)) in ref_decay.iter_mut().zip(dry_decay.iter_mut()).enumerate() {
+        let t = idx as f64 / f64::from(rate);
+        if (0.20..1.20).contains(&t) {
+            let env = 0.25 * (-(t - 0.20) / 0.40).exp();
+            let s = (env * (TAU * 220.0 * t).sin()) as f32;
+            *r_slot = s;
+            *d_slot = s;
+        }
+    }
+    let exp_note = ExpectedEvent {
+        kind: "pitched".to_string(),
+        onset_s: 0.20,
+        offset_s: 0.70,
+        hz: Some(220.0),
+    };
+    let exp_slice = [&exp_note];
+    let mono_frames = vec![(0.75, Some(220.0)), (0.90, Some(220.0))];
+    let multi_frames = vec![(0.75, vec![220.0]), (0.90, vec![220.0, 1760.0])];
+    let res_poly = evaluate_resonance_vs_false_excitation(
+        &exp_slice,
+        &ref_decay,
+        &dry_decay,
+        rate,
+        SourceAnalysisCapability::GuitarPitched,
+        &mono_frames,
+        &multi_frames,
+    );
+    assert_eq!(res_poly.false_excitation_frames, 1);
+    assert_eq!(res_poly.spurious_pitch_frames, 1);
+}

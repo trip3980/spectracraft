@@ -64,11 +64,17 @@ pub fn package_qualification_evidence_with_backend_and_placement(
     // Copy qualification report + scorer identity to top level of evidence package
     let mut report_text = serde_json::to_string_pretty(&report)?;
     report_text.push('\n');
-    std::fs::write(package_dir.join("qualification-report.json"), &report_text)?;
+    qa::atomic_write_bytes(
+        &package_dir.join("qualification-report.json"),
+        report_text.as_bytes(),
+    )?;
 
     let mut scorer_text = serde_json::to_string_pretty(&report.scorer_identity)?;
     scorer_text.push('\n');
-    std::fs::write(package_dir.join("scorer-identity.json"), &scorer_text)?;
+    qa::atomic_write_bytes(
+        &package_dir.join("scorer-identity.json"),
+        scorer_text.as_bytes(),
+    )?;
 
     // Copy manifest.json, criteria.json, and non-audio annotation/reference files
     let annotations_dir = package_dir.join("annotations");
@@ -129,9 +135,9 @@ pub fn package_qualification_evidence_with_backend_and_placement(
         "cases": recording_hashes,
     }))?;
     orig_hashes_text.push('\n');
-    std::fs::write(
-        package_dir.join("original-recordings-hashes.json"),
-        &orig_hashes_text,
+    qa::atomic_write_bytes(
+        &package_dir.join("original-recordings-hashes.json"),
+        orig_hashes_text.as_bytes(),
     )?;
 
     // Generate complete deterministic `evidence-files.sha256` over all packaged files
@@ -154,7 +160,7 @@ pub fn package_qualification_evidence_with_backend_and_placement(
     sha_lines.sort();
     let mut sha_body = sha_lines.join("\n");
     sha_body.push('\n');
-    std::fs::write(&sha_manifest_path, &sha_body)?;
+    qa::atomic_write_bytes(&sha_manifest_path, sha_body.as_bytes())?;
 
     Ok(serde_json::json!({
         "package_dir": package_dir.display().to_string(),
@@ -265,7 +271,7 @@ pub fn build_coverage_matrix(manifest_path: &Path) -> Result<serde_json::Value> 
             "human_review_status": "NOT RUN",
             "application_surfaces": {
                 "cli": "NOT RUN",
-                "desktop_gpui": "NOT RUN",
+                "desktop_native": "NOT RUN",
                 "tauri_packaged": "NOT RUN"
             },
             "limitations": desc.limitations,

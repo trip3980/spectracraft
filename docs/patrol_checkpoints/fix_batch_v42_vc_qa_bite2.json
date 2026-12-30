@@ -1,0 +1,17 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "batch": "v42_vc_qa_source_qualification_bite2",
+  "fixed_by": "GEMINI CARBON",
+  "status": "fixed",
+  "card_ids": [
+    "V4-T1_PEON-CAMPAIGN-L266",
+    "V4-T1_PEON-CAMPAIGN_EVIDENCE_AND_MATRIX-L67",
+    "V4-T1_PEON-CONTROLS-L281",
+    "V4-T1_PEON-SCORER-L29",
+    "V4-T1_PEON-SCORER_CONTOUR-L279",
+    "V4-T1_PEON-SCORER_UNPITCHED-L17",
+    "V4-T2_STRUCTURAL-CAMPAIGN-L1296",
+    "V4-T2_STRUCTURAL-SCORER-L1301"
+  ],
+  "resolution_note": "Switched qualification campaign and evidence packager writes to qa::atomic_write_bytes and replaced retired desktop_gpui key with desktop_native in build_coverage_matrix; Nyquist-bandlimited overtone synthesis and sample-rate-scaled release ramps in synthesize_builtin_control; removed dead estimate_audio_frame_f0_hz_with_guard helper; returned 0.0 voicing_agreement_rate on zero-frame inputs and reused precomputed YIN streams via evaluate_reference_vs_dry_contour_from_frames; quoted leading-whitespace TSV formulas and enforced include_ghost_notes_in_denominator in score_unpitched_events; peeled campaign_historical.rs and scorer_resonance.rs below 1200 lines with duplicate-label, unknown-catalog-id, and simultaneous polyphonic spurious-voice checks."
+}

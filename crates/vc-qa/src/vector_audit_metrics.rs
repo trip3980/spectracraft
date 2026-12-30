@@ -32,8 +32,12 @@ pub(super) fn synthesize_decayed_guitar_phrase(fs: f64, f0_hz: f64, duration_s: 
         for m in 1..=28 {
             let mf = m as f64;
             let disp = (1.0 + 0.00018 * mf * mf).sqrt();
+            let f_partial = mf * disp * f_inst;
+            if f_partial >= 0.5 * fs {
+                continue;
+            }
             phases[m - 1] =
-                (phases[m - 1] + 2.0 * PI * mf * disp * f_inst / fs + PI).rem_euclid(2.0 * PI) - PI;
+                (phases[m - 1] + 2.0 * PI * f_partial / fs + PI).rem_euclid(2.0 * PI) - PI;
             let comb = (0.30 + 0.70 * (PI * mf * 0.21).sin().abs()) / mf.powf(0.92);
             let alpha_m = 1.75 + 0.065 * (mf - 1.0).powf(1.38);
             let decay = (-alpha_m * t).exp();
@@ -94,7 +98,7 @@ pub(super) fn band_energy_db(sig: &[f64], f_low: f64, f_high: f64, fs: f64) -> f
     if k_lo > k_hi {
         return -160.0;
     }
-    let denom_w = (n.saturating_sub(1)).max(1) as f64;
+    let denom_w = n as f64;
     let windowed: Vec<f64> = sig
         .iter()
         .take(n)
@@ -140,7 +144,7 @@ pub(super) fn single_freq_power(sig: &[f64], freq_hz: f64, fs: f64) -> f64 {
     }
     let step = 2.0 * PI * freq_hz / fs;
     let (ss, cs) = step.sin_cos();
-    let denom_w = (n.saturating_sub(1)).max(1) as f64;
+    let denom_w = n as f64;
     let mut c = 1.0_f64;
     let mut s = 0.0_f64;
     let mut re = 0.0_f64;

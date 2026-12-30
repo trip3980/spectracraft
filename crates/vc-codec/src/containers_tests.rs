@@ -188,3 +188,35 @@ fn flac_strip_and_padding_reuse_remove_vcrc_blocks() {
         Some((DualCodecContainerKind::Rfc9639Flac, pocket))
     );
 }
+
+#[test]
+fn flac_padding_reuse_emits_vcrc_and_rejects_corrupted_vcs1_payload() {
+    let mut padded_flac = build_minimal_flac_header(48_000, 2, 512);
+    padded_flac[4] &= 0x7F;
+    let pad_len = 256_usize;
+    padded_flac.push(0x81);
+    padded_flac.push(0x00);
+    padded_flac.push(((pad_len >> 8) & 0xFF) as u8);
+    padded_flac.push((pad_len & 0xFF) as u8);
+    padded_flac.extend_from_slice(&vec![0_u8; pad_len]);
+    padded_flac.extend_from_slice(&[0xFF, 0xF8, 0x69, 0x18]);
+
+    let (mut flac, reused) =
+        embed_vcs1_in_flac_reusing_padding(&padded_flac, b"VCS1_TEST").expect("padding reuse");
+    assert!(reused, "expected zero-shift FLAC PADDING partition");
+    assert_eq!(
+        decode_flac_chained_vcs1_blocks(&flac).expect("clean payload"),
+        b"VCS1_TEST"
+    );
+
+    // Corrupt one byte inside the embedded VCS1 payload (offset 4 + 38 + 4 + 8 = 54 -> byte 54)
+    flac[54] ^= 0xFF;
+    assert!(
+        decode_flac_chained_vcs1_blocks(&flac).is_err(),
+        "corrupted VCS1 payload in PADDING-reused FLAC must fail CRC-32 verification"
+    );
+    assert!(
+        probe_any_dual_codec_container(&flac).is_none(),
+        "dual-codec probe must reject CRC-corrupted FLAC pocket"
+    );
+}

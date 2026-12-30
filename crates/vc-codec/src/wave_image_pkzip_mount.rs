@@ -166,8 +166,17 @@ pub fn mount_pkzip_dslibrary_zero_handle(
 
     let mut zones = Vec::with_capacity(cd_records.len());
     for (entry_name, method, crc, comp_sz, uncomp_sz, payload_off) in cd_records {
-        let (midi_root, vel_lo, vel_hi) = infer_midi_key_and_velocity(&entry_name);
+        let stem_for_note = Path::new(&entry_name)
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or(&entry_name);
+        let (midi_root, vel_lo, vel_hi) = infer_midi_key_and_velocity(stem_for_note);
         if method == 0 {
+            if comp_sz != uncomp_sz {
+                return Err(DsPreflightError::MalformedArchive(format!(
+                    "STORE entry {entry_name} compressed_size ({comp_sz}) != uncompressed_size ({uncomp_sz})"
+                )));
+            }
             let geom = {
                 let mut file = File::open(archive_path).map_err(|err| {
                     DsPreflightError::MissingReferencedAsset(format!(
@@ -420,4 +429,39 @@ pub fn mount_pkzip_dslibrary_zero_handle(
     }
 
     Ok(zones)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::containers::build_minimal_riff_wav_16bit;
+
+    #[test]
+    fn pkzip_dslibrary_mount_infers_midi_root_from_wav_stem_and_checks_store_size_parity() {
+        let wav_bytes = build_minimal_riff_wav_16bit(&[0_i16; 64], 48_000, 1);
+        let mut zip_bytes =
+            build_mixed_pkzip_dslibrary(&[("Samples/Piano_pp_A5.wav", &wav_bytes, false)]);
+        let tmp_dir = std::env::temp_dir();
+        let tmp_ok = tmp_dir.join("vc_pkzip_mount_piano_pp_a5_test.dslibrary");
+        std::fs::write(&tmp_ok, &zip_bytes).expect("write temp dslibrary");
+        let zones = mount_pkzip_dslibrary_zero_handle(&tmp_ok).expect("mount valid dslibrary");
+        let _ = std::fs::remove_file(&tmp_ok);
+        assert_eq!(zones.len(), 1);
+        assert_eq!(zones[0].midi_root, 81, "A5 must resolve to MIDI note 81");
+        assert_eq!((zones[0].vel_lo, zones[0].vel_hi), (1, 45));
+
+        // Corrupt Central Directory compressed_size on method-0 STORE entry so comp_sz != uncomp_sz
+        if let Some(cd_pos) = zip_bytes.windows(4).position(|w| w == b"PK\x01\x02") {
+            let bad_comp = (wav_bytes.len() as u32).saturating_sub(4);
+            zip_bytes[cd_pos + 20..cd_pos + 24].copy_from_slice(&bad_comp.to_le_bytes());
+        }
+        let tmp_bad = tmp_dir.join("vc_pkzip_mount_bad_store_sz_test.dslibrary");
+        std::fs::write(&tmp_bad, &zip_bytes).expect("write bad dslibrary");
+        let res_bad = mount_pkzip_dslibrary_zero_handle(&tmp_bad);
+        let _ = std::fs::remove_file(&tmp_bad);
+        assert!(
+            res_bad.is_err(),
+            "STORE entry with mismatched compressed and uncompressed sizes must be rejected"
+        );
+    }
 }

@@ -650,35 +650,33 @@ pub fn flatten_layers_to_compound_vector(
         } else {
             let mut united_partials = Vec::with_capacity(base.partials.len());
             for p_idx in 0..base.partials.len() {
-                let mut z0_re = 0.0_f64;
-                let mut z0_im = 0.0_f64;
-                let mut union_ticks: Vec<u64> = Vec::new();
+                let mut fallback_re = 0.0_f64;
+                let mut fallback_im = 0.0_f64;
+                let mut union_ticks: Vec<u64> = vec![base.start_tick, base.end_tick];
                 for &g_idx in &group_indices {
                     let pt = &expanded_tubes[g_idx].partials[p_idx];
-                    let a0 = pt.amp_lin.eval(base.start_tick);
                     let ph0 = if pt.initial_phase_rad.is_finite() {
                         f64::from(pt.initial_phase_rad)
                     } else {
                         0.0
                     };
                     let (sp, cp) = ph0.sin_cos();
-                    z0_re += a0 * cp;
-                    z0_im += a0 * sp;
+                    fallback_re += cp;
+                    fallback_im += sp;
                     for k in &pt.amp_lin.knots {
                         union_ticks.push(k.tick);
                     }
                 }
                 union_ticks.sort_unstable();
                 union_ticks.dedup();
-                let united_phase0 = z0_im.atan2(z0_re).rem_euclid(TAU) as f32;
 
-                let mut pts = Vec::with_capacity(union_ticks.len());
-                for tick in union_ticks {
+                let eval_phasor = |tick: u64| -> (f64, f64) {
                     let mut re = 0.0_f64;
                     let mut im = 0.0_f64;
                     for &g_idx in &group_indices {
                         let pt = &expanded_tubes[g_idx].partials[p_idx];
-                        let a = pt.amp_lin.eval(tick);
+                        let a_raw = pt.amp_lin.eval(tick);
+                        let a = if a_raw.is_finite() { a_raw } else { 0.0 };
                         let ph = if pt.initial_phase_rad.is_finite() {
                             f64::from(pt.initial_phase_rad)
                         } else {
@@ -688,8 +686,35 @@ pub fn flatten_layers_to_compound_vector(
                         re += a * cp;
                         im += a * sp;
                     }
-                    pts.push((tick, (re * re + im * im).sqrt() as f32));
+                    (re, im)
+                };
+
+                let mut z_acc_re = 0.0_f64;
+                let mut z_acc_im = 0.0_f64;
+                let mut pts = Vec::with_capacity(union_ticks.len());
+                for (u_idx, &tick) in union_ticks.iter().enumerate() {
+                    let (re, im) = eval_phasor(tick);
+                    let mag = re.hypot(im);
+                    z_acc_re += re * mag;
+                    z_acc_im += im * mag;
+                    pts.push((tick, mag as f32));
+                    if u_idx + 1 < union_ticks.len() {
+                        let next_tick = union_ticks[u_idx + 1];
+                        let mid_tick = tick + (next_tick - tick) / 2;
+                        if mid_tick > tick && mid_tick < next_tick {
+                            let (m_re, m_im) = eval_phasor(mid_tick);
+                            let m_mag = m_re.hypot(m_im);
+                            z_acc_re += m_re * m_mag;
+                            z_acc_im += m_im * m_mag;
+                        }
+                    }
                 }
+                let united_phase0 = if z_acc_re.hypot(z_acc_im) > 1.0e-15 {
+                    z_acc_im.atan2(z_acc_re).rem_euclid(TAU) as f32
+                } else {
+                    fallback_im.atan2(fallback_re).rem_euclid(TAU) as f32
+                };
+
                 united_partials.push(PartialStroke {
                     freq_ratio: base.partials[p_idx].freq_ratio,
                     initial_phase_rad: united_phase0,
@@ -871,6 +896,46 @@ mod adversarial_tests {
         assert_eq!(
             after, 4,
             "audible H4 partial must survive despite NaN H2 ratio"
+        );
+    }
+
+    #[test]
+    fn flatten_layers_preserves_phase_on_attack_envelope_partials_fading_in_from_zero() {
+        let half_sec = MASTER_TICKS_PER_SEC / 2;
+        let target_phase = std::f32::consts::FRAC_PI_2;
+        let make_layer = |id: u32| VectorCanvasLayer {
+            layer_id: id,
+            role_folder: 1,
+            optional_brush_hint: None,
+            live_filters: Vec::new(),
+            live_filter_ref_sr: 48_000,
+            tonal_tubes: vec![TonalTubePrimitive {
+                spine_id: 42,
+                start_tick: 0,
+                end_tick: half_sec,
+                pan_azimuth: SteffenSpline::from_points(&[(0, 0.0), (half_sec, 0.0)]),
+                spine_cents: SteffenSpline::from_points(&[(0, 6900.0), (half_sec, 6900.0)]),
+                partials: vec![PartialStroke {
+                    freq_ratio: 1.0,
+                    initial_phase_rad: target_phase,
+                    amp_lin: SteffenSpline::from_points(&[(0, 0.0), (half_sec, 0.5)]),
+                }],
+            }],
+            resonators: Vec::new(),
+            transients: Vec::new(),
+        };
+        let (compound, _receipt) = flatten_layers_to_compound_vector(
+            vec![make_layer(1), make_layer(2)],
+            99,
+            1,
+            half_sec,
+            24.0,
+        );
+        assert_eq!(compound.tonal_tubes.len(), 1);
+        let united_ph = compound.tonal_tubes[0].partials[0].initial_phase_rad;
+        assert!(
+            (united_ph - target_phase).abs() < 1.0e-5,
+            "attack-envelope co-frequency merge must preserve initial_phase_rad={target_phase}, got {united_ph}"
         );
     }
 }

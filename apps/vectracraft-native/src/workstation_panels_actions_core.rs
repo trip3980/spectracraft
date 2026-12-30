@@ -311,7 +311,10 @@ impl VectraCraftGpuiApp {
     /// storing `CompoundFlattenReceipt` for instant 1-click `Unflatten`.
     pub fn flatten_active_vector_layers(&mut self) {
         let (source_layers, dur_ticks) = if self.hub.flatten_layers.len() >= 2 {
-            (self.hub.flatten_layers.clone(), MASTER_TICKS_PER_SEC)
+            let dry_dur = self.session.dry.as_ref().map(|d| d.duration_s());
+            let resolved_ticks =
+                resolve_vector_layers_duration_ticks(&self.hub.flatten_layers, dry_dur);
+            (self.hub.flatten_layers.clone(), resolved_ticks)
         } else {
             build_live_canvas_layers(self)
         };

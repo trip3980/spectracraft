@@ -8,7 +8,7 @@
 
 use super::{
     AudioCanvasData, artifact_visible_subrect, compute_canvas_lane_rects,
-    compute_wave_spec_sublanes, pin_arc_geometry_in_primary_lane, pin_badge_rect_in_primary_lane,
+    compute_wave_spec_sublanes, pin_arc_rect_in_primary_lane, pin_badge_rect_in_primary_lane,
     sanitize_spectrogram_ceilings, thread_hz_to_lane_y_frac_top, time_secs_to_frac,
 };
 use crate::app::StudioPalette;
@@ -149,10 +149,9 @@ pub fn paint_audio_canvas(
     // 4. Surgical Vector Pin Arcs & Badges (P1..P8)
     for pin in &data.vector_pins {
         let is_active = data.active_pin_id.as_deref() == Some(pin.pin_id.as_str());
-        if let Some((px0, px1, py_top, py_bot)) =
-            pin_arc_geometry_in_primary_lane(inner_x, inner_w, prim_y, prim_h, data.view_range, pin)
+        if let Some(pin_rect) =
+            pin_arc_rect_in_primary_lane(inner_x, inner_w, prim_y, prim_h, data.view_range, pin)
         {
-            let pin_rect = Rect::from_min_max(pos2(px0, py_top), pos2(px1.max(px0 + 2.0), py_bot));
             let pin_col = if is_active {
                 palette.warning
             } else {

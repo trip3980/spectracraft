@@ -5,8 +5,8 @@
 use super::controls::{find_catalog_source, synthesize_builtin_control};
 use super::scorer::{
     compute_audio_pitch_frames_for_scorer, estimate_multi_pitch_frames,
-    evaluate_multi_pitch_and_mismatch_table, evaluate_pitch_coverage,
-    evaluate_reference_vs_dry_contour, evaluate_resonance_vs_false_excitation,
+    evaluate_multi_pitch_and_mismatch_table, evaluate_pitch_coverage_from_frames,
+    evaluate_reference_vs_dry_contour_from_frames, evaluate_resonance_vs_false_excitation,
     format_mismatch_table_tsv, score_continuous_voiced_pitch, score_pitched_events_from_audio,
     score_unpitched_events, score_unvoiced_false_voicing_rate,
 };
@@ -263,7 +263,7 @@ pub fn run_qualification_campaign_with_backend_and_options(
     let report_path = out_dir.join("qualification-report.json");
     let mut report_json = serde_json::to_string_pretty(&report)?;
     report_json.push('\n');
-    std::fs::write(&report_path, report_json)?;
+    qa::atomic_write_bytes(&report_path, report_json.as_bytes())?;
     Ok(report)
 }
 
@@ -596,7 +596,7 @@ pub fn evaluate_case(
     }
     let case_dir = out_dir.join(&case.case_id);
     std::fs::create_dir_all(&case_dir)?;
-    std::fs::write(case_dir.join("cues.json"), &render.cues_json)?;
+    qa::atomic_write_bytes(&case_dir.join("cues.json"), render.cues_json.as_bytes())?;
     let dry_wav_path = case_dir.join("dry_candidate.wav");
     if dry_wav_path.exists() {
         let _ = std::fs::remove_file(&dry_wav_path);
@@ -623,7 +623,7 @@ pub fn evaluate_case(
     let unpitched_expected: Vec<&ExpectedEvent> = case
         .expected_events
         .iter()
-        .filter(|e| e.kind == "unpitched")
+        .filter(|e| e.kind == "unpitched" || e.kind.starts_with("unpitched_"))
         .collect();
 
     let audio_pitch_frames =
@@ -644,25 +644,30 @@ pub fn evaluate_case(
             &multi_frames,
             &criteria.musical_targets.pitched_notes,
         );
-        let cov_rep = if source_cap != SourceAnalysisCapability::UnpitchedPercussionTransient {
-            Some(evaluate_pitch_coverage(
+        let ref_pitch_frames = if source_cap != SourceAnalysisCapability::UnpitchedPercussionTransient
+        {
+            Some(compute_audio_pitch_frames_for_scorer(
                 &samples,
-                &render.dry_a,
                 rate,
                 source_cap,
+                ScorerVersion::V1_1Checkpoint6Mono,
             ))
         } else {
             None
         };
-        let cont_rep = if !is_silence_case
-            && source_cap != SourceAnalysisCapability::UnpitchedPercussionTransient
-        {
-            Some(evaluate_reference_vs_dry_contour(
-                &samples,
-                &render.dry_a,
-                rate,
-                source_cap,
-            ))
+        let cov_rep = ref_pitch_frames
+            .as_deref()
+            .map(|rf| evaluate_pitch_coverage_from_frames(rf, &audio_pitch_frames, 50.0));
+        let cont_rep = if !is_silence_case {
+            ref_pitch_frames.as_deref().map(|rf| {
+                evaluate_reference_vs_dry_contour_from_frames(
+                    &samples,
+                    &render.dry_a,
+                    rate,
+                    rf,
+                    &audio_pitch_frames,
+                )
+            })
         } else {
             None
         };
@@ -680,8 +685,9 @@ pub fn evaluate_case(
         let mismatch_tsv_path = case_dir.join("mismatch-table.tsv");
         let mut tbl_json = serde_json::to_string_pretty(&mismatch_tbl)?;
         tbl_json.push('\n');
-        std::fs::write(&mismatch_json_path, tbl_json)?;
-        std::fs::write(&mismatch_tsv_path, format_mismatch_table_tsv(&mismatch_tbl))?;
+        qa::atomic_write_bytes(&mismatch_json_path, tbl_json.as_bytes())?;
+        let tsv_body = format_mismatch_table_tsv(&mismatch_tbl);
+        qa::atomic_write_bytes(&mismatch_tsv_path, tsv_body.as_bytes())?;
 
         let diag_bundle = serde_json::json!({
             "case_id": case.case_id,
@@ -693,7 +699,10 @@ pub fn evaluate_case(
         });
         let mut diag_json = serde_json::to_string_pretty(&diag_bundle)?;
         diag_json.push('\n');
-        std::fs::write(case_dir.join("contour-and-resonance.json"), diag_json)?;
+        qa::atomic_write_bytes(
+            &case_dir.join("contour-and-resonance.json"),
+            diag_json.as_bytes(),
+        )?;
 
         (
             Some(mp_rep),

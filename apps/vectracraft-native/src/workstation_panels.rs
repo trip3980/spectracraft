@@ -244,6 +244,7 @@ pub struct WorkstationHubState {
     pub last_sampler_import: Option<SamplerImportSummary>,
     pub mic_catalog_entries: Vec<MicEntry>,
     pub mic_filter_query: String,
+    pub last_mic_filter_query: String,
     pub mic_page_offset: usize,
     pub custom_markers: Vec<SessionMarker>,
     pub draft_marker_kind: MarkerKind,
@@ -354,6 +355,7 @@ impl WorkstationHubState {
             last_sampler_import: None,
             mic_catalog_entries: mic_catalog(),
             mic_filter_query: String::new(),
+            last_mic_filter_query: String::new(),
             mic_page_offset: 0,
             custom_markers: Vec::new(),
             draft_marker_kind: MarkerKind::CuePoint,
@@ -427,6 +429,87 @@ impl WorkstationHubState {
                 }
             })
             .collect()
+    }
+
+    /// Resets `mic_page_offset` whenever `mic_filter_query` changes and clamps pagination to the
+    /// highest valid page start for the active filtered microphone count.
+    pub fn sync_and_clamp_mic_pagination(&mut self, page_size: usize) -> usize {
+        let ps = page_size.max(1);
+        if self.last_mic_filter_query != self.mic_filter_query {
+            self.mic_page_offset = 0;
+            self.last_mic_filter_query = self.mic_filter_query.clone();
+        }
+        let total = self.filtered_mics().len();
+        let max_offset = if total == 0 {
+            0
+        } else {
+            ((total - 1) / ps) * ps
+        };
+        self.mic_page_offset = (self.mic_page_offset / ps * ps).min(max_offset);
+        total
+    }
+
+    /// Advances microphone pagination by one page without exceeding the filtered match count.
+    pub fn advance_mic_page(&mut self, page_size: usize) {
+        let ps = page_size.max(1);
+        let total = self.sync_and_clamp_mic_pagination(ps);
+        if self.mic_page_offset.saturating_add(ps) < total {
+            self.mic_page_offset += ps;
+        }
+    }
+}
+
+pub(crate) fn resolve_vector_layers_duration_ticks(
+    layers: &[VectorCanvasLayer],
+    fallback_duration_secs: Option<f64>,
+) -> u64 {
+    let mut max_tick = 0_u64;
+    for layer in layers {
+        for tube in &layer.tonal_tubes {
+            max_tick = max_tick.max(tube.end_tick);
+        }
+        for res in &layer.resonators {
+            max_tick = max_tick.max(res.end_tick);
+        }
+        for tr in &layer.transients {
+            max_tick = max_tick.max(tr.start_tick.saturating_add(tr.duration_ticks));
+        }
+    }
+    let fallback_ticks = fallback_duration_secs
+        .filter(|d| d.is_finite() && *d > 0.0)
+        .map(|d| ((d.clamp(0.25, 600.0) * (MASTER_TICKS_PER_SEC as f64)).round()) as u64)
+        .unwrap_or(0);
+    max_tick.max(fallback_ticks).max(MASTER_TICKS_PER_SEC / 4)
+}
+
+pub(crate) fn sanitize_export_filename_stem(raw_name: Option<&str>, fallback: &str) -> String {
+    let raw = raw_name.unwrap_or(fallback).trim();
+    let lower = raw.to_ascii_lowercase();
+    let without_ext = [".wav", ".flac", ".mp3", ".aiff", ".bw64", ".m4a", ".vxs"]
+        .iter()
+        .find_map(|ext| {
+            lower
+                .strip_suffix(ext)
+                .map(|prefix| &raw[..prefix.len()])
+        })
+        .unwrap_or(raw);
+    let mut cleaned = String::with_capacity(without_ext.len());
+    for ch in without_ext.chars() {
+        if matches!(ch, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|') || ch.is_control() {
+            cleaned.push('_');
+        } else {
+            cleaned.push(ch);
+        }
+    }
+    while cleaned.contains("..") {
+        cleaned = cleaned.replace("..", "_");
+    }
+    let trimmed =
+        cleaned.trim_matches(|ch: char| ch == '.' || ch == '_' || ch.is_whitespace());
+    if trimmed.is_empty() {
+        fallback.to_owned()
+    } else {
+        trimmed.to_owned()
     }
 }
 
@@ -823,3 +906,63 @@ pub use workstation_modals_and_cards::{
     render_left_zero_handle_library_card, render_phase4_inspector_cards,
     render_zero_copy_toolbar_pill,
 };
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::Path;
+
+    #[test]
+    fn mic_pagination_resets_and_clamps_and_flatten_duration_and_export_stem_sanitize() {
+        let mut hub = WorkstationHubState::new(&VectraCraftSettings::default());
+        hub.mic_page_offset = 120;
+        hub.mic_filter_query = "Neumann".to_owned();
+        let neumann_total = hub.sync_and_clamp_mic_pagination(24);
+        assert!(neumann_total > 0);
+        assert_eq!(hub.mic_page_offset, 0);
+
+        for _ in 0..32 {
+            hub.advance_mic_page(24);
+        }
+        assert!(hub.mic_page_offset < neumann_total);
+
+        let four_sec_ticks = 4 * MASTER_TICKS_PER_SEC;
+        let pan = SteffenSpline::constant(four_sec_ticks, 0.0);
+        let spine = SteffenSpline::constant(four_sec_ticks, 5700.0);
+        let multi_sec_layer = VectorCanvasLayer {
+            layer_id: 1,
+            role_folder: 1,
+            optional_brush_hint: Some(1),
+            live_filters: Vec::new(),
+            live_filter_ref_sr: 48_000,
+            tonal_tubes: vec![TonalTubePrimitive {
+                spine_id: 101,
+                start_tick: 0,
+                end_tick: four_sec_ticks,
+                pan_azimuth: pan,
+                spine_cents: spine,
+                partials: Vec::new(),
+            }],
+            resonators: Vec::new(),
+            transients: Vec::new(),
+        };
+        assert_eq!(
+            resolve_vector_layers_duration_ticks(&[multi_sec_layer], Some(1.0)),
+            four_sec_ticks
+        );
+        assert_eq!(
+            resolve_vector_layers_duration_ticks(&[], Some(4.0)),
+            four_sec_ticks
+        );
+
+        let stem = sanitize_export_filename_stem(
+            Some("Guitar [XLR/Hi-Z] ../../escape.wav"),
+            "vectracraft_take",
+        );
+        assert!(!stem.contains('/'));
+        assert!(!stem.contains('\\'));
+        assert!(!stem.contains(".."));
+        let dir = Path::new("/tmp/vc_dual_export");
+        assert_eq!(dir.join(format!("{stem}_dual.wav")).parent(), Some(dir));
+    }
+}

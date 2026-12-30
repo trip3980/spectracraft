@@ -280,7 +280,7 @@ pub fn spectrogram_svg(x: &[f32], rate: u32) -> Result<String> {
     let rows = 128;
     let fft = FftPlanner::new().plan_fft_forward(n);
     let win: Vec<_> = (0..n)
-        .map(|i| 0.5 - 0.5 * (std::f64::consts::TAU * i as f64 / (n - 1) as f64).cos())
+        .map(|i| 0.5 - 0.5 * (std::f64::consts::TAU * i as f64 / n as f64).cos())
         .collect();
     let sum: f64 = win.iter().sum();
     let max_hz = 8000_f64.min(rate as f64 / 2.);
@@ -313,9 +313,11 @@ pub fn spectrogram_svg(x: &[f32], rate: u32) -> Result<String> {
                 as usize)
                 .min(n / 2)
                 .max(lo);
-            let amp = buf[lo..=hi]
-                .iter()
-                .map(|v| 2. * v.norm() / sum)
+            let amp = (lo..=hi)
+                .map(|k| {
+                    let gain = if k == 0 || k == n / 2 { 1.0 } else { 2.0 };
+                    gain * buf[k].norm() / sum
+                })
                 .fold(0., f64::max);
             let u = ((20. * amp.max(1e-12).log10() + 104.) / 75.).clamp(0., 1.);
             let (r, g, b) = (
@@ -347,31 +349,47 @@ pub fn continuation_score(
     {
         return Err("Invalid continuation score".into());
     }
-    let window: Vec<_> = (0..512)
-        .map(|i| 0.5 - 0.5 * (std::f64::consts::TAU * i as f64 / 512.).cos())
+    let target_n = ((512_u64 * u64::from(rate)).div_ceil(48_000) as usize)
+        .next_power_of_two()
+        .max(512);
+    let max_pow2 = 1_usize << (usize::BITS - 1 - reference.len().leading_zeros());
+    let n_fft = target_n.min(max_pow2).max(512);
+    let hop = (n_fft / 4).max(128);
+    let window: Vec<_> = (0..n_fft)
+        .map(|i| 0.5 - 0.5 * (std::f64::consts::TAU * i as f64 / n_fft as f64).cos())
         .collect();
-    let (mut error, mut power) = (0., 0.);
-    for start in (0..=reference.len() - 512).step_by(128) {
+    let (mut band_error, mut band_power) = (0., 0.);
+    let (mut full_error, mut full_power) = (0., 0.);
+    for start in (0..=reference.len() - n_fft).step_by(hop) {
         let spectrum = |x: &[f32]| {
             crate::dsp::spectrum(
-                &x[start..start + 512]
+                &x[start..start + n_fft]
                     .iter()
                     .map(|v| *v as f64)
                     .collect::<Vec<_>>(),
                 &window,
-                512,
+                n_fft,
             )
         };
         let a = spectrum(reference);
         let b = spectrum(generated);
         for k in 0..a.len() {
-            let hz = k as f64 * rate as f64 / 512.;
+            let hz = k as f64 * rate as f64 / n_fft as f64;
+            let err_k = (a[k] - b[k]).powi(2);
+            let pow_k = a[k] * a[k];
+            full_error += err_k;
+            full_power += pow_k;
             if (125. ..=12000.).contains(&hz) {
-                error += (a[k] - b[k]).powi(2);
-                power += a[k] * a[k];
+                band_error += err_k;
+                band_power += pow_k;
             }
         }
     }
+    let (error, power) = if band_power > 1.0e-20 || full_power <= 1.0e-24 {
+        (band_error, band_power)
+    } else {
+        (full_error, full_power)
+    };
     let energy = |x: &[f32]| x.iter().map(|v| (*v as f64).powi(2)).sum::<f64>();
     Ok(serde_json::json!({
         "magnitude_error_relative_to_silence_db": 10. * (error.max(1e-24) / power.max(1e-24)).log10(),
@@ -472,7 +490,6 @@ mod tests {
     #[test]
     fn adversarial_qa_rejects_invalid_rates_and_empty_wav_writes() {
         let ok = vec![0.1_f32; 512];
-        // u32::MAX pushes bin k=1 past 12 kHz, masking mismatch as 0.0 dB false parity
         assert!(continuation_score(&ok, &vec![0.5_f32; 512], u32::MAX).is_err());
         assert!(continuation_score(&ok, &ok, 1_000).is_err());
 
@@ -484,6 +501,39 @@ mod tests {
         assert!(
             !tmp.exists(),
             "rejected WAV write must not leave file on disk"
+        );
+    }
+
+    #[test]
+    fn spectrogram_dc_scaling_and_continuation_score_384khz_sub125hz_bass() {
+        // 1. Constant DC = 0.01 (-40 dBFS) vs interior sine of amplitude 0.01 (-40 dBFS) must match bottom-row fill
+        let dc_pcm = vec![0.01_f32; 4096];
+        let svg_dc = spectrogram_svg(&dc_pcm, 48_000).expect("dc spectrogram");
+        let sine_pcm: Vec<f32> = (0..4096)
+            .map(|i| (0.01 * (std::f64::consts::TAU * 93.75 * i as f64 / 48_000.0).sin()) as f32)
+            .collect();
+        let svg_sine = spectrogram_svg(&sine_pcm, 48_000).expect("sine spectrogram");
+        // At -40 dBFS, u = (-40 + 104) / 75 = 64 / 75 = 0.85333 -> r = (12 + 243 * 0.85333) as u8 = 219 (0xdb)
+        // With the old 2x DC bug (-33.98 dBFS), u = 0.9336 -> r = 238 (0xee)
+        assert!(
+            svg_dc.contains("fill=\"#db") && svg_sine.contains("fill=\"#db"),
+            "DC bin must use 1x single-sided scaling matching -40 dBFS sine peak"
+        );
+
+        // 2. At 384 kHz, 220 Hz low-mid and 80 Hz bass mismatch must be accurately scored instead of hitting 0.0 floor
+        let rate_hi = 384_000_u32;
+        let bass_80hz_ref: Vec<f32> = (0..8192)
+            .map(|i| (0.25 * (std::f64::consts::TAU * 80.0 * i as f64 / 384_000.0).sin()) as f32)
+            .collect();
+        let bass_half: Vec<f32> = bass_80hz_ref.iter().map(|&v| 0.5 * v).collect();
+        let score = continuation_score(&bass_80hz_ref, &bass_half, rate_hi).unwrap();
+        let err_db = score["magnitude_error_relative_to_silence_db"]
+            .as_f64()
+            .unwrap();
+        // |a - 0.5*a|^2 / |a|^2 = 0.25 -> -6.0206 dB
+        assert!(
+            (err_db - (-6.0206)).abs() < 0.25,
+            "80 Hz bass 0.5x amplitude at 384 kHz must report ~-6.02 dB error, got {err_db:.3} dB"
         );
     }
 }

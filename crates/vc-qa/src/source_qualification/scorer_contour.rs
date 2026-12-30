@@ -135,7 +135,19 @@ pub fn evaluate_reference_vs_dry_contour(
 ) -> ContourEvaluationReport {
     let ref_frames = compute_audio_pitch_frames_for_capability(reference, rate, source_cap);
     let dry_frames = compute_audio_pitch_frames_for_capability(dry, rate, source_cap);
-    let coverage = evaluate_pitch_coverage_from_frames(&ref_frames, &dry_frames, 50.0);
+    evaluate_reference_vs_dry_contour_from_frames(reference, dry, rate, &ref_frames, &dry_frames)
+}
+
+/// Evaluate continuous pitch-contour, expression-velocity, and envelope metrics from precomputed
+/// `(reference, dry)` YIN F0 streams without recomputing FFT cross-correlations.
+pub fn evaluate_reference_vs_dry_contour_from_frames(
+    reference: &[f32],
+    dry: &[f32],
+    rate: u32,
+    ref_frames: &[(f64, Option<f64>)],
+    dry_frames: &[(f64, Option<f64>)],
+) -> ContourEvaluationReport {
+    let coverage = evaluate_pitch_coverage_from_frames(ref_frames, dry_frames, 50.0);
     let len = coverage.total_frames;
     let ref_voiced = coverage.reference_voiced_frames;
     let dry_voiced = coverage.reconstructed_voiced_frames;
@@ -276,7 +288,7 @@ pub fn evaluate_reference_vs_dry_contour(
         voicing_agreement_rate: if len > 0 {
             agree_voicing as f64 / len as f64
         } else {
-            1.0
+            0.0
         },
         conditional_pitch_accuracy: coverage.conditional_pitch_accuracy,
         correct_reference_pitch_coverage: coverage.correct_reference_pitch_coverage,

@@ -1,0 +1,11 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "batch": "v42_vc_instruments_tier1_bite4",
+  "fixed_by": "GEMINI CARBON",
+  "status": "fixed",
+  "card_ids": [
+    "V4-T1_PEON-ACOUSTICS_OFFAXIS_AND_FDN-L21",
+    "V4-T1_PEON-ACOUSTICS_PREAMP_AND_LOUDNESS-L155"
+  ],
+  "resolution_note": "Sorted and deduplicated PublishedOffaxisTable frequency-attenuation pairs ascending by frequency in interp_table_db and offaxis_6band_pressure so descending or unsorted off-axis tables match ascending tables across all 6 octave bands; added zero-padded boundary tap evaluation and per-sample non-finite neighbor sanitization to measure_true_peak_4x_linear so short buffers, edge transients, and windows adjacent to NaN samples preserve +3 dBTP inter-sample overshoot detection; added concrete regression unit tests."
+}

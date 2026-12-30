@@ -618,15 +618,13 @@ impl VectraCraftGpuiApp {
                 .collect();
             (48_000, synth.clone(), synth)
         });
-        let stem = self
-            .session
-            .source_name
-            .as_deref()
-            .unwrap_or("VectraCraft_Zone")
-            .trim_end_matches(".wav");
-        let (ds_xml, sfz_txt) = self
-            .hub
-            .build_5layer_sampler_definitions(sr, &left, &right, stem, 60);
+        let stem = sanitize_sampler_export_stem(
+            self.session.source_name.as_deref(),
+            "VectraCraft_Zone",
+        );
+        let (ds_xml, sfz_txt) =
+            self.hub
+                .build_5layer_sampler_definitions(sr, &left, &right, &stem, 60);
         self.status_line = format!(
             "Generated 5-Layer .dspreset ({} B) + .sfz ({} B, CC70..CC74) for {stem}.",
             ds_xml.len(),
@@ -642,12 +640,10 @@ impl VectraCraftGpuiApp {
             return;
         };
         if let Some(dir) = crate::app::host_dialogs::pick_export_folder() {
-            let stem = self
-                .session
-                .source_name
-                .as_deref()
-                .unwrap_or("VectraCraft_Zone")
-                .trim_end_matches(".wav");
+            let stem = sanitize_sampler_export_stem(
+                self.session.source_name.as_deref(),
+                "VectraCraft_Zone",
+            );
             let ds_path = dir.join(format!("{stem}_5layer.dspreset"));
             let sfz_path = dir.join(format!("{stem}_5layer.sfz"));
             match (
@@ -671,10 +667,69 @@ impl VectraCraftGpuiApp {
     }
 }
 
+fn sanitize_sampler_export_stem(raw_name: Option<&str>, fallback: &str) -> String {
+    let raw = raw_name.unwrap_or(fallback).trim();
+    let without_ext = raw
+        .strip_suffix(".wav")
+        .or_else(|| raw.strip_suffix(".WAV"))
+        .unwrap_or(raw);
+    let mut cleaned = String::with_capacity(without_ext.len());
+    for ch in without_ext.chars() {
+        if matches!(ch, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|') || ch.is_control() {
+            cleaned.push('_');
+        } else {
+            cleaned.push(ch);
+        }
+    }
+    while cleaned.contains("..") {
+        cleaned = cleaned.replace("..", "_");
+    }
+    let trimmed = cleaned
+        .trim_matches(|ch: char| ch == '.' || ch == '_' || ch.is_whitespace());
+    if trimmed.is_empty() {
+        fallback.to_owned()
+    } else {
+        trimmed.to_owned()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::Path;
     use vectracraft_mono::settings_store::VectraCraftSettings;
+
+    #[test]
+    fn sanitized_5layer_sampler_export_stem_strips_slashes_and_traversal() {
+        let hum_label = sanitize_sampler_export_stem(
+            Some("Guitar [XLR/Hi-Z Hum Cleanse].wav"),
+            "VectraCraft_Zone",
+        );
+        assert!(!hum_label.contains('/'));
+        assert!(!hum_label.contains('\\'));
+        assert!(!hum_label.contains(".."));
+        let export_dir = Path::new("/tmp/vc_5layer_export");
+        assert_eq!(
+            export_dir
+                .join(format!("{hum_label}_5layer.dspreset"))
+                .parent(),
+            Some(export_dir)
+        );
+
+        let traversal = sanitize_sampler_export_stem(Some("../../etc/passwd"), "VectraCraft_Zone");
+        assert!(!traversal.contains('/'));
+        assert!(!traversal.contains(".."));
+        assert_eq!(
+            export_dir
+                .join(format!("{traversal}_5layer.sfz"))
+                .parent(),
+            Some(export_dir)
+        );
+        assert_eq!(
+            sanitize_sampler_export_stem(Some("///...///"), "VectraCraft_Zone"),
+            "VectraCraft_Zone"
+        );
+    }
 
     #[test]
     fn volume_v_doorknobs_execute_end_to_end() {

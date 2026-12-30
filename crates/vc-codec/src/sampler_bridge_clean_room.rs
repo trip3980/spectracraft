@@ -8,23 +8,6 @@ use std::f64::consts::{PI, TAU};
 
 use super::*;
 
-fn sanitize_relative_sampler_path(raw_path: &str, fallback_leaf: &str) -> String {
-    let normalized = raw_path.replace('\\', "/");
-    let mut clean_segments: Vec<&str> = Vec::new();
-    for seg in normalized.split('/') {
-        let trimmed = seg.trim();
-        if trimmed.is_empty() || trimmed == "." || trimmed == ".." || trimmed.contains(':') {
-            continue;
-        }
-        clean_segments.push(trimmed);
-    }
-    if clean_segments.is_empty() {
-        format!("Samples/{fallback_leaf}")
-    } else {
-        clean_segments.join("/")
-    }
-}
-
 fn sanitize_sf2_sample_stem(raw_name: &str, fallback_idx: usize) -> String {
     let mut stem = String::with_capacity(raw_name.len());
     for ch in raw_name.chars() {

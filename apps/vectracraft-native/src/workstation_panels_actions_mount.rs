@@ -443,12 +443,10 @@ impl VectraCraftGpuiApp {
     }
 
     pub fn trigger_locked_two_take_ab_export_dialog(&mut self) {
-        let stem = self
-            .session
-            .source_name
-            .as_deref()
-            .unwrap_or("vectracraft_take")
-            .trim_end_matches(".wav");
+        let stem = sanitize_export_filename_stem(
+            self.session.source_name.as_deref(),
+            "vectracraft_take",
+        );
         let default_name = format!("{stem}_take1_raw_vs_take2_equal_depth_24bit.wav");
         if let Some(dest) = crate::app::host_dialogs::save_wav_file(&default_name) {
             self.export_locked_two_take_ab_to_path(&dest);
@@ -474,7 +472,11 @@ impl VectraCraftGpuiApp {
         let (layers, dur_ticks) = if self.hub.flatten_layers.is_empty() {
             build_live_canvas_layers(self)
         } else {
-            (self.hub.flatten_layers.clone(), MASTER_TICKS_PER_SEC)
+            let resolved_ticks = resolve_vector_layers_duration_ticks(
+                &self.hub.flatten_layers,
+                Some(art.duration_s()),
+            );
+            (self.hub.flatten_layers.clone(), resolved_ticks)
         };
         let rosetta_id = self.session.resolved_book_prior().id;
         match build_dual_codec_or_tier_bytes(
@@ -512,12 +514,10 @@ impl VectraCraftGpuiApp {
     pub fn trigger_dual_codec_export_dialog(&mut self) {
         if let Some(dir) = crate::app::host_dialogs::pick_export_folder() {
             let ext = self.hub.export_container.extension();
-            let stem = self
-                .session
-                .source_name
-                .as_deref()
-                .unwrap_or("vectracraft_take")
-                .trim_end_matches(".wav");
+            let stem = sanitize_export_filename_stem(
+                self.session.source_name.as_deref(),
+                "vectracraft_take",
+            );
             let out_path = dir.join(format!("{stem}_dual.{ext}"));
             self.export_dual_codec_to_path(&out_path);
         }

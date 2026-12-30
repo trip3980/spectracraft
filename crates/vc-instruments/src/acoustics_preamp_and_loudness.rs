@@ -134,33 +134,50 @@ pub fn sinc8_weights_phase(frac: f64) -> [f64; 8] {
 }
 
 /// Measure 4× oversampled inter-sample true peak (linear amplitude) using an 8-tap
-/// Hann-windowed sinc polyphase interpolator at phases `{0.0, 0.25, 0.50, 0.75}`.
+/// Hann-windowed sinc polyphase interpolator at phases `{0.0, 0.25, 0.50, 0.75}` with
+/// zero-padded boundary taps and per-sample non-finite sanitization.
 pub fn measure_true_peak_4x_linear(samples: &[f32]) -> f64 {
     let n = samples.len();
     if n == 0 {
         return 0.0;
     }
+    let sample_at = |idx: isize| -> f64 {
+        if idx >= 0 && (idx as usize) < n {
+            let s = samples[idx as usize];
+            if s.is_finite() {
+                f64::from(s)
+            } else {
+                0.0
+            }
+        } else {
+            0.0
+        }
+    };
+
     let mut peak = 0.0_f64;
+    for &s in samples {
+        if s.is_finite() {
+            peak = peak.max(f64::from(s).abs());
+        }
+    }
+
     let phases = [
         sinc8_weights_phase(0.25),
         sinc8_weights_phase(0.50),
         sinc8_weights_phase(0.75),
     ];
 
-    for i in 0..n {
-        let s0 = f64::from(samples[i]);
-        if s0.is_finite() {
-            peak = peak.max(s0.abs());
-        }
-        if i >= 3 && i + 4 < n {
-            for w in &phases {
-                let mut y = 0.0_f64;
-                for (t, &wt) in w.iter().enumerate() {
-                    y += f64::from(samples[i + t - 3]) * wt;
-                }
-                if y.is_finite() {
-                    peak = peak.max(y.abs());
-                }
+    let start_i = -3_isize;
+    let end_i = (n as isize) + 2;
+    for i in start_i..=end_i {
+        for w in &phases {
+            let mut y = 0.0_f64;
+            for (t, &wt) in w.iter().enumerate() {
+                let tap_idx = i + (t as isize) - 3;
+                y += sample_at(tap_idx) * wt;
+            }
+            if y.is_finite() {
+                peak = peak.max(y.abs());
             }
         }
     }
@@ -293,4 +310,26 @@ pub fn quantize_i24_tpdf(samples: &[f32], seed: u64) -> Vec<i32> {
                 .clamp(-8_388_608.0, 8_388_607.0) as i32
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn measure_true_peak_4x_detects_short_buffer_and_nan_adjacent_overshoot() {
+        let short_overshoot = [0.7071_f32, 0.7071, -0.7071, -0.7071];
+        let tp_short = measure_true_peak_4x_linear(&short_overshoot);
+        assert!(
+            tp_short > 0.90,
+            "expected 4-sample inter-sample true-peak overshoot > 0.90, got {tp_short}"
+        );
+
+        let nan_neighbor = [0.0_f32, 0.0, 0.0, 0.7071, 0.7071, -0.7071, f32::NAN, 0.0];
+        let tp_nan = measure_true_peak_4x_linear(&nan_neighbor);
+        assert!(
+            tp_nan > 0.85,
+            "expected NaN-adjacent inter-sample true-peak overshoot > 0.85, got {tp_nan}"
+        );
+    }
 }

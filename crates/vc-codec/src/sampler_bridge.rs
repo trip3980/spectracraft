@@ -121,8 +121,12 @@ pub fn write_pkzip_store(entries: &[(&str, &[u8])]) -> Vec<u8> {
     })
 }
 
-/// Reads a PKZIP `STORE` archive and verifies every entry's IEEE `CRC-32` digest.
+/// Reads a PKZIP `STORE` archive, verifies every entry's IEEE `CRC-32` digest, and validates
+/// Central Directory records plus the mandatory 22-byte End-of-Central-Directory (`0x0605_4B50`) trailer.
 pub fn read_pkzip_store(zip: &[u8]) -> Result<Vec<(String, Vec<u8>)>, &'static str> {
+    if zip.len() < 22 {
+        return Err("truncated PKZIP archive missing 22-byte EOCD trailer");
+    }
     let mut pos = 0_usize;
     let mut files = Vec::new();
     while pos + 4 <= zip.len() {
@@ -142,6 +146,12 @@ pub fn read_pkzip_store(zip: &[u8]) -> Result<Vec<(String, Vec<u8>)>, &'static s
         let comp_sz =
             u32::from_le_bytes([zip[pos + 18], zip[pos + 19], zip[pos + 20], zip[pos + 21]])
                 as usize;
+        let uncomp_sz =
+            u32::from_le_bytes([zip[pos + 22], zip[pos + 23], zip[pos + 24], zip[pos + 25]])
+                as usize;
+        if comp_sz != uncomp_sz {
+            return Err("PKZIP STORE compressed and uncompressed sizes must match");
+        }
         let name_len = u16::from_le_bytes([zip[pos + 26], zip[pos + 27]]) as usize;
         let extra_len = u16::from_le_bytes([zip[pos + 28], zip[pos + 29]]) as usize;
         let data_start = pos
@@ -160,6 +170,46 @@ pub fn read_pkzip_store(zip: &[u8]) -> Result<Vec<(String, Vec<u8>)>, &'static s
         }
         files.push((name, payload));
         pos = data_start + comp_sz;
+    }
+
+    let mut cd_count = 0_usize;
+    while pos + 4 <= zip.len() {
+        let sig = u32::from_le_bytes([zip[pos], zip[pos + 1], zip[pos + 2], zip[pos + 3]]);
+        if sig == 0x0605_4B50 {
+            break;
+        }
+        if sig != 0x0201_4B50 || pos + 46 > zip.len() {
+            return Err("truncated or invalid PKZIP central directory header");
+        }
+        let name_len = u16::from_le_bytes([zip[pos + 28], zip[pos + 29]]) as usize;
+        let extra_len = u16::from_le_bytes([zip[pos + 30], zip[pos + 31]]) as usize;
+        let comment_len = u16::from_le_bytes([zip[pos + 32], zip[pos + 33]]) as usize;
+        let next_pos = pos
+            .saturating_add(46)
+            .saturating_add(name_len)
+            .saturating_add(extra_len)
+            .saturating_add(comment_len);
+        if next_pos > zip.len() {
+            return Err("truncated PKZIP central directory entry");
+        }
+        cd_count += 1;
+        pos = next_pos;
+    }
+
+    if pos + 22 > zip.len() {
+        return Err("missing 22-byte PKZIP EOCD trailer");
+    }
+    let eocd_sig = u32::from_le_bytes([zip[pos], zip[pos + 1], zip[pos + 2], zip[pos + 3]]);
+    if eocd_sig != 0x0605_4B50 {
+        return Err("missing PKZIP EOCD 0x06054b50 signature");
+    }
+    let eocd_entries = u16::from_le_bytes([zip[pos + 10], zip[pos + 11]]) as usize;
+    let comment_len = u16::from_le_bytes([zip[pos + 20], zip[pos + 21]]) as usize;
+    if eocd_entries != files.len() || cd_count != files.len() {
+        return Err("PKZIP central directory or EOCD entry count mismatch");
+    }
+    if pos.saturating_add(22).saturating_add(comment_len) > zip.len() {
+        return Err("truncated PKZIP EOCD comment");
     }
     Ok(files)
 }
@@ -705,32 +755,84 @@ pub fn preflight_and_heal_dspreset_paths(
             };
             let val_end = val_start + rel_end;
             let orig_slice = healed_xml[val_start..val_end].to_owned();
-            let raw_val = orig_slice.replace('\\', "/");
+            let unescaped_val = unescape_xml_attr(&orig_slice).replace('\\', "/");
 
-            if raw_val.contains('.') {
-                if archive_paths.iter().any(|ap| ap == &raw_val) {
-                    if raw_val != orig_slice {
-                        fixes.push(format!("@{attr}=\"{orig_slice}\" -> \"{raw_val}\""));
-                        healed_xml.replace_range(val_start..val_end, &raw_val);
-                        search_from = val_start + raw_val.len() + 1;
+            if unescaped_val.contains('.') {
+                if archive_paths.iter().any(|ap| ap == &unescaped_val) {
+                    let escaped_canon = escape_xml_attr(&unescaped_val);
+                    if escaped_canon != orig_slice {
+                        fixes.push(format!("@{attr}=\"{orig_slice}\" -> \"{escaped_canon}\""));
+                        healed_xml.replace_range(val_start..val_end, &escaped_canon);
+                        search_from = val_start + escaped_canon.len() + 1;
                         continue;
                     }
                 } else if let Some(exact_disk) = archive_paths
                     .iter()
-                    .find(|ap| ap.eq_ignore_ascii_case(&raw_val))
+                    .find(|ap| ap.eq_ignore_ascii_case(&unescaped_val))
                 {
-                    fixes.push(format!("@{attr}=\"{raw_val}\" -> \"{exact_disk}\""));
-                    healed_xml.replace_range(val_start..val_end, exact_disk);
-                    search_from = val_start + exact_disk.len() + 1;
+                    let escaped_disk = escape_xml_attr(exact_disk);
+                    fixes.push(format!("@{attr}=\"{unescaped_val}\" -> \"{exact_disk}\""));
+                    healed_xml.replace_range(val_start..val_end, &escaped_disk);
+                    search_from = val_start + escaped_disk.len() + 1;
                     continue;
                 } else {
-                    return Err(DsPreflightError::MissingReferencedAsset(raw_val));
+                    return Err(DsPreflightError::MissingReferencedAsset(unescaped_val));
                 }
             }
             search_from = val_end + 1;
         }
     }
     Ok((healed_xml, fixes))
+}
+
+pub(crate) fn sanitize_relative_sampler_path(raw_path: &str, fallback_leaf: &str) -> String {
+    let normalized = raw_path.replace('\\', "/");
+    let mut clean_segments: Vec<&str> = Vec::new();
+    for seg in normalized.split('/') {
+        let trimmed = seg.trim();
+        if trimmed.is_empty() || trimmed == "." || trimmed == ".." || trimmed.contains(':') {
+            continue;
+        }
+        clean_segments.push(trimmed);
+    }
+    if clean_segments.is_empty() {
+        format!("Samples/{fallback_leaf}")
+    } else {
+        clean_segments.join("/")
+    }
+}
+
+pub(crate) fn unescape_xml_attr(escaped: &str) -> String {
+    if !escaped.contains('&') {
+        return escaped.to_owned();
+    }
+    let mut out = String::with_capacity(escaped.len());
+    let mut rest = escaped;
+    while let Some(amp_idx) = rest.find('&') {
+        out.push_str(&rest[..amp_idx]);
+        let after = &rest[amp_idx..];
+        if let Some(stripped) = after.strip_prefix("&amp;") {
+            out.push('&');
+            rest = stripped;
+        } else if let Some(stripped) = after.strip_prefix("&apos;") {
+            out.push('\'');
+            rest = stripped;
+        } else if let Some(stripped) = after.strip_prefix("&quot;") {
+            out.push('"');
+            rest = stripped;
+        } else if let Some(stripped) = after.strip_prefix("&lt;") {
+            out.push('<');
+            rest = stripped;
+        } else if let Some(stripped) = after.strip_prefix("&gt;") {
+            out.push('>');
+            rest = stripped;
+        } else {
+            out.push('&');
+            rest = &after[1..];
+        }
+    }
+    out.push_str(rest);
+    out
 }
 
 fn escape_xml_attr(raw: &str) -> String {
@@ -1218,5 +1320,39 @@ mod adversarial_tests {
         assert_eq!(catalog.zones.len(), 1);
         assert_eq!(catalog.zones[0].sample_path, "Samples/Piano_C4.wav");
         assert!(catalog.bindings.is_empty());
+    }
+
+    #[test]
+    fn pkzip_eocd_validation_xml_entity_healing_and_multiline_dspreset_sanitization() {
+        assert!(
+            read_pkzip_store(&[]).is_err(),
+            "empty 0-byte buffer must fail PKZIP EOCD validation"
+        );
+        assert!(
+            read_pkzip_store(&[0x50, 0x4B, 0x03]).is_err(),
+            "truncated 3-byte archive must fail PKZIP EOCD validation"
+        );
+        let valid_zip = write_pkzip_store(&[("Samples/R&B_Kick.wav", b"RIFF")]);
+        assert!(
+            read_pkzip_store(&valid_zip[..valid_zip.len() - 10]).is_err(),
+            "archive with truncated EOCD trailer must fail read_pkzip_store"
+        );
+
+        let (healed_amp, fixes_amp) = preflight_and_heal_dspreset_paths(
+            "<sample path=\"samples/r&amp;b_kick.wav\"/>",
+            &[String::from("Samples/R&B_Kick.wav")],
+        )
+        .expect("XML entity path should unescape during archive comparison and re-escape on heal");
+        assert_eq!(fixes_amp.len(), 1);
+        assert!(healed_amp.contains("path=\"Samples/R&amp;B_Kick.wav\""));
+
+        let vocab = DsEngineVocabulary::default_embedded();
+        let cat = import_and_validate_dspreset(
+            "<DecentSampler><groups><group><sample\n path=\"../../escape.wav\" rootNote=\"60\"/></group></groups></DecentSampler>",
+            &vocab,
+        )
+        .expect("multiline <sample\\n tag must parse");
+        assert_eq!(cat.zones.len(), 1);
+        assert_eq!(cat.zones[0].sample_path, "escape.wav");
     }
 }

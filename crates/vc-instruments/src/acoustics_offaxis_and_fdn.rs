@@ -9,29 +9,59 @@ use crate::studio_catalog::{Pattern, PublishedOffaxisTable, BANDS_HZ};
 
 // ======================= 5. FREQUENCY-DEPENDENT OFF-AXIS POLAR =======================
 
-fn interp_table_db(freqs: &[f32], vals: &[f32], target_hz: f64) -> Option<f64> {
+fn sorted_unique_freq_pairs(freqs: &[f32], vals: &[f32]) -> Option<Vec<(f64, f64)>> {
     if freqs.is_empty()
         || freqs.len() != vals.len()
-        || !target_hz.is_finite()
         || !freqs.iter().all(|f| f.is_finite() && *f > 0.0)
         || !vals.iter().all(|v| v.is_finite())
     {
         return None;
     }
-    if target_hz <= f64::from(freqs[0]) {
-        return Some(f64::from(vals[0]).clamp(-36.0, 6.0));
+    let mut pairs: Vec<(f64, f64)> = freqs
+        .iter()
+        .zip(vals.iter())
+        .map(|(&f, &v)| (f64::from(f), f64::from(v)))
+        .collect();
+    pairs.sort_by(|a, b| a.0.total_cmp(&b.0));
+
+    let mut deduped: Vec<(f64, f64)> = Vec::with_capacity(pairs.len());
+    let mut idx = 0_usize;
+    while idx < pairs.len() {
+        let f_anchor = pairs[idx].0;
+        let mut sum_v = pairs[idx].1;
+        let mut count = 1_usize;
+        while idx + count < pairs.len() && (pairs[idx + count].0 - f_anchor).abs() <= 1e-6 {
+            sum_v += pairs[idx + count].1;
+            count += 1;
+        }
+        deduped.push((f_anchor, sum_v / count as f64));
+        idx += count;
     }
-    let last = freqs.len() - 1;
-    if target_hz >= f64::from(freqs[last]) {
-        return Some(f64::from(vals[last]).clamp(-36.0, 6.0));
+    Some(deduped)
+}
+
+fn interp_table_db(freqs: &[f32], vals: &[f32], target_hz: f64) -> Option<f64> {
+    if !target_hz.is_finite() {
+        return None;
+    }
+    let pairs = sorted_unique_freq_pairs(freqs, vals)?;
+    if pairs.is_empty() {
+        return None;
+    }
+    if target_hz <= pairs[0].0 || pairs.len() == 1 {
+        return Some(pairs[0].1.clamp(-36.0, 6.0));
+    }
+    let last = pairs.len() - 1;
+    if target_hz >= pairs[last].0 {
+        return Some(pairs[last].1.clamp(-36.0, 6.0));
     }
     let log_t = target_hz.max(1.0).ln();
     for i in 0..last {
-        let f0 = f64::from(freqs[i]).max(1.0);
-        let f1 = f64::from(freqs[i + 1]).max(f0 + 1e-6);
+        let f0 = pairs[i].0.max(1.0);
+        let f1 = pairs[i + 1].0.max(f0 + 1e-6);
         if target_hz >= f0 && target_hz <= f1 {
             let u = ((log_t - f0.ln()) / (f1.ln() - f0.ln())).clamp(0.0, 1.0);
-            let db = f64::from(vals[i]) + u * (f64::from(vals[i + 1]) - f64::from(vals[i]));
+            let db = pairs[i].1 + u * (pairs[i + 1].1 - pairs[i].1);
             return Some(db.clamp(-36.0, 6.0));
         }
     }
@@ -49,6 +79,11 @@ pub fn offaxis_6band_pressure(
         || table.atten_90deg_db.len() != table.freqs_hz.len()
         || table.atten_180deg_db.len() != table.freqs_hz.len()
     {
+        return None;
+    }
+    let pairs_90 = sorted_unique_freq_pairs(&table.freqs_hz, &table.atten_90deg_db)?;
+    let pairs_180 = sorted_unique_freq_pairs(&table.freqs_hz, &table.atten_180deg_db)?;
+    if pairs_90.len() < 2 || pairs_180.len() < 2 {
         return None;
     }
     let c = if cos_theta.is_finite() {
@@ -388,5 +423,40 @@ impl LateRoomFdn {
             flush_subnormal(out_l * scale),
             flush_subnormal(out_r * scale),
         ]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn offaxis_6band_pressure_sorts_descending_and_unsorted_frequency_tables() {
+        let descending = PublishedOffaxisTable {
+            freqs_hz: vec![4000.0, 1000.0, 125.0],
+            atten_90deg_db: vec![-12.0, -6.0, -1.0],
+            atten_180deg_db: vec![-24.0, -18.0, -6.0],
+        };
+        let ascending = PublishedOffaxisTable {
+            freqs_hz: vec![125.0, 1000.0, 4000.0],
+            atten_90deg_db: vec![-1.0, -6.0, -12.0],
+            atten_180deg_db: vec![-6.0, -18.0, -24.0],
+        };
+        let got_desc = offaxis_6band_pressure(&descending, 0.0, Pattern::Cardioid)
+            .expect("descending offaxis table should interpolate");
+        let got_asc = offaxis_6band_pressure(&ascending, 0.0, Pattern::Cardioid)
+            .expect("ascending offaxis table should interpolate");
+        for band_idx in 0..6 {
+            assert!(
+                (got_desc[band_idx] - got_asc[band_idx]).abs() < 1e-12,
+                "band {band_idx} mismatch: desc={} asc={}",
+                got_desc[band_idx],
+                got_asc[band_idx]
+            );
+        }
+        assert!(
+            got_desc[0] > 0.85 && got_desc[5] < 0.30,
+            "125 Hz band must retain -1 dB while 4 kHz band receives -12 dB: {got_desc:?}"
+        );
     }
 }

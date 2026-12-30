@@ -691,15 +691,26 @@ pub fn render_active_workstation_modal(
                     ActiveWorkstationModal::MicPicker => {
                         ui.horizontal(|ui| {
                             ui.label("Filter 972 Microphones:");
-                            ui.text_edit_singleline(&mut app.hub.mic_filter_query);
+                            if ui
+                                .text_edit_singleline(&mut app.hub.mic_filter_query)
+                                .changed()
+                            {
+                                app.hub.mic_page_offset = 0;
+                            }
                         });
+                        let total_matches = app.hub.sync_and_clamp_mic_pagination(24);
                         ui.horizontal(|ui| {
                             if ui.small_button("◀ Prev Page").clicked() {
                                 app.hub.mic_page_offset = app.hub.mic_page_offset.saturating_sub(24);
                             }
                             if ui.small_button("Next Page ▶").clicked() {
-                                app.hub.mic_page_offset = app.hub.mic_page_offset.saturating_add(24);
+                                app.hub.advance_mic_page(24);
                             }
+                            ui.label(
+                                RichText::new(format!("{total_matches} match(es)"))
+                                    .size(11.0)
+                                    .color(palette.muted),
+                            );
                         });
                         let matches: Vec<(usize, String)> = app
                             .hub

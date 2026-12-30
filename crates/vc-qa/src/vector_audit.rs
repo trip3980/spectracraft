@@ -534,13 +534,15 @@ impl KendallGerzonEarlyAir {
             let r3 = if i >= d3 { 0.32 * hp_src[i - d3] } else { 0.0 };
             early[i] = r1 + r2 + r3;
         }
-        for &(delay, g) in &[
+        let rate_scale = (self.sample_rate / 48_000.0).clamp(1.0 / 16.0, 16.0);
+        for &(base_delay, g) in &[
             (113_usize, 0.51_f64),
             (179, -0.49),
             (251, 0.53),
             (347, -0.50),
         ] {
-            early = run_schroeder_allpass(&early, delay, g);
+            let scaled_delay = ((base_delay as f64) * rate_scale).round().max(1.0) as usize;
+            early = run_schroeder_allpass(&early, scaled_delay, g);
         }
         let fade = ((0.055 * self.sample_rate).round() as usize).min(n / 4);
         for (i, slot) in early.iter_mut().enumerate() {
@@ -1084,161 +1086,5 @@ mod vector_audit_hdr_solid;
 pub use vector_audit_hdr_solid::*;
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn self_audit_suite_passes_healthy_phrase_and_catches_all_negative_controls() {
-        let report = run_vector_layer_self_audit_suite();
-        assert_eq!(report["passed"], true, "self audit failed: {report}");
-        assert_eq!(report["negative_controls"]["all_caught"], true);
-    }
-
-    #[test]
-    fn study12_hdr_solid_suite_and_buffer_auditor_pass_all_gates() {
-        let suite = run_study12_hdr_solid_suite();
-        assert!(
-            suite.passed,
-            "Study 12 Laws 25-28 proof suite failed: {suite:?}"
-        );
-
-        let fs = 16_000_u32;
-        let phrase_f64 = synthesize_decayed_guitar_phrase(f64::from(fs), 146.83, 0.22);
-        let phrase_f32: Vec<f32> = phrase_f64.iter().map(|&v| v as f32).collect();
-        let sha = crate::sha256_f32_slice(&phrase_f32);
-        let controls = vc_instruments::book_priors::HdrSolidGradingControls {
-            max_waves_per_slice: 18,
-            ..vc_instruments::book_priors::HdrSolidGradingControls::default()
-        };
-        let buf_rep = audit_hdr_solid_buffer(
-            &sha,
-            &phrase_f32,
-            fs,
-            Some("martin_d28_rosewood_dreadnought"),
-            controls,
-        )
-        .expect("buffer report present");
-        assert!(
-            buf_rep.all_gates_passed,
-            "HDR solid buffer audit failed: {buf_rep:?}"
-        );
-    }
-
-    #[test]
-    fn kingpin_01_and_03_preserve_82hz_guitar_e2_and_keep_48k_96k_psd_invariant() {
-        let sig_48: Vec<f64> = (0..4096)
-            .map(|i| 0.35 * (2.0 * PI * 82.406_9 * (i as f64) / 48_000.0).sin())
-            .collect();
-        let sig_96: Vec<f64> = (0..8192)
-            .map(|i| 0.35 * (2.0 * PI * 82.406_9 * (i as f64) / 96_000.0).sin())
-            .collect();
-        let p48 = vc_core::dsp::parseval_invariant_bin_psd_v2_per_hz(&sig_48, 48_000, 82.406_9);
-        let p96 = vc_core::dsp::parseval_invariant_bin_psd_v2_per_hz(&sig_96, 96_000, 82.406_9);
-        assert!((10.0 * (p96 / p48).log10()).abs() < 0.05);
-
-        // Plucked 82.41 Hz guitar E2 note must be classified MusicalStringFundamental and never notched
-        let fs = 48_000.0;
-        let guitar_e2 = synthesize_decayed_guitar_phrase(fs, 82.406_9, 1.1);
-        assert_eq!(
-            vc_core::dsp::classify_low_freq_line_from_pcm(&guitar_e2, 82.406_9, fs),
-            vc_core::dsp::LowFreqLineVerdict::MusicalStringFundamental
-        );
-        let mut cleaner = BaseCleanHealMask::from_auto_grid(&guitar_e2, 82.406_9, fs);
-        let cleaned = cleaner.process_clean(&guitar_e2);
-        let e_before = band_energy_db(&guitar_e2, 75.0, 90.0, fs);
-        let e_after = band_energy_db(&cleaned, 75.0, 90.0, fs);
-        assert!(
-            (e_after - e_before).abs() < 1.5,
-            "82.41 Hz guitar E2 fundamental was over-attenuated: before={e_before:.2} after={e_after:.2}"
-        );
-    }
-
-    #[test]
-    fn adversarial_vector_audit_guards_subnormals_nan_rates_and_384k_hdr_solid() {
-        // 1. Subnormal flush in Biquad and run_schroeder_allpass on long silence tail
-        let mut bq = Biquad::highpass2(340.0, 48_000.0);
-        let mut saw_subnormal = false;
-        let _ = bq.step(1.0);
-        for _ in 0..40_000 {
-            let y = bq.step(0.0);
-            if y != 0.0 && y.abs() < f64::MIN_POSITIVE {
-                saw_subnormal = true;
-                break;
-            }
-        }
-        assert!(
-            !saw_subnormal,
-            "Biquad::step leaked IEEE-754 subnormal floats on silence tail"
-        );
-
-        let mut imp = vec![0.0_f64; 30_000];
-        imp[0] = 1.0;
-        let ap_out = run_schroeder_allpass(&imp, 7, 0.5);
-        assert!(
-            ap_out
-                .iter()
-                .all(|&v| v == 0.0 || v.abs() >= f64::MIN_POSITIVE),
-            "run_schroeder_allpass leaked IEEE-754 subnormal floats"
-        );
-
-        // 2. Non-finite Biquad params must never produce NaN output
-        let mut bad_bq = Biquad::notch(f64::NAN, f64::NAN, 48_000.0);
-        assert!(
-            bad_bq.step(0.5).is_finite(),
-            "Biquad::notch(NaN, NaN, 48k) produced non-finite output"
-        );
-
-        // 3. OrganicTailExtrapolator::heal_if_chopped must sanitize NaN/Inf inputs
-        let extrap = OrganicTailExtrapolator::new(110.0, 48_000.0);
-        let mut dirty = vec![0.0_f64; 2048];
-        dirty[100] = f64::NAN;
-        dirty[200] = f64::INFINITY;
-        let (healed, _) = extrap.heal_if_chopped(&dirty);
-        assert!(
-            healed.iter().all(|v| v.is_finite()),
-            "OrganicTailExtrapolator::heal_if_chopped leaked NaN/Inf"
-        );
-
-        // 4. max_second_diff must not swallow NaN to 0.0 via f64::max
-        let d2 = max_second_diff(&[0.0, f64::NAN, 0.0, 0.0]);
-        assert!(
-            !d2.is_finite() || d2 > 0.0,
-            "max_second_diff swallowed NaN to {d2}"
-        );
-
-        // 5. Sample-rate upper-bound guards on audit_mono_f32_buffer and audit_seven_gates
-        assert!(
-            audit_mono_f32_buffer(
-                "sha-bad-sr",
-                &[0.1_f32; 512],
-                u32::MAX,
-                None,
-                VectorLayerMixControls::default(),
-            )
-            .is_none(),
-            "audit_mono_f32_buffer accepted u32::MAX sample rate"
-        );
-        let zeros = vec![0.0_f64; 512];
-        let bad_sr_rep = audit_seven_gates(&zeros, &zeros, &zeros, &zeros, &zeros, 110.0, 1.0e12);
-        assert!(
-            !bad_sr_rep.all_gates_passed && !bad_sr_rep.gate1_tin_can_pass,
-            "audit_seven_gates accepted 1e12 Hz sample rate"
-        );
-
-        // 6. audit_hdr_solid_buffer supports 384 kHz (matching seam_01 AcousticHdrSolidPipeline)
-        let sig_384k: Vec<f32> = (0..1024)
-            .map(|i| (0.25 * (2.0 * PI * 440.0 * (i as f64) / 384_000.0).sin()) as f32)
-            .collect();
-        let hdr_384k = audit_hdr_solid_buffer(
-            "sha-384k",
-            &sig_384k,
-            384_000,
-            None,
-            vc_instruments::book_priors::HdrSolidGradingControls::default(),
-        );
-        assert!(
-            hdr_384k.is_some(),
-            "audit_hdr_solid_buffer rejected valid 384 kHz sample rate"
-        );
-    }
-}
+#[path = "vector_audit_tests.rs"]
+mod tests;

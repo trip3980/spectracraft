@@ -384,10 +384,13 @@ impl VcStreamDecoder {
                 let mut ca = a0;
                 for n in 0..blk {
                     let s_idx = f0_idx.saturating_add(n as u64);
-                    let w = stateless_noise(res.noise_stream_tag, s_idx);
-                    let v = ca * st.step(w) * std::f64::consts::FRAC_1_SQRT_2;
-                    acc_l[n] += v;
-                    acc_r[n] += v;
+                    let sample_tick = s_idx.saturating_mul(self.ticks_per_sample);
+                    if sample_tick >= res.start_tick && sample_tick <= res.end_tick {
+                        let w = stateless_noise(res.noise_stream_tag, s_idx);
+                        let v = ca * st.step(w) * std::f64::consts::FRAC_1_SQRT_2;
+                        acc_l[n] += v;
+                        acc_r[n] += v;
+                    }
                     ca += da;
                 }
             }
@@ -430,10 +433,30 @@ impl VcStreamDecoder {
                 let glue_raw = self.master_glue.eval(tk);
                 let glue = if glue_raw.is_finite() { glue_raw } else { 1.0 };
                 let base = (done + n) * 2;
-                let out_l = (acc_l[n] * glue) as f32;
-                let out_r = (acc_r[n] * glue) as f32;
-                out_interleaved_lr[base] = if out_l.is_finite() { out_l } else { 0.0 };
-                out_interleaved_lr[base + 1] = if out_r.is_finite() { out_r } else { 0.0 };
+                let raw_l = acc_l[n] * glue;
+                let raw_r = acc_r[n] * glue;
+                let out_l = if raw_l.is_finite() && raw_l.abs() >= 1.0e-15 {
+                    let v = raw_l as f32;
+                    if v.is_finite() && v.abs() >= 1.0e-15 {
+                        v
+                    } else {
+                        0.0
+                    }
+                } else {
+                    0.0
+                };
+                let out_r = if raw_r.is_finite() && raw_r.abs() >= 1.0e-15 {
+                    let v = raw_r as f32;
+                    if v.is_finite() && v.abs() >= 1.0e-15 {
+                        v
+                    } else {
+                        0.0
+                    }
+                } else {
+                    0.0
+                };
+                out_interleaved_lr[base] = out_l;
+                out_interleaved_lr[base + 1] = out_r;
             }
 
             self.cursor_frame = f1_idx;
@@ -1263,6 +1286,50 @@ mod tests {
             pcm.iter()
                 .all(|&v| v.is_finite() && (v == 0.0 || v.abs() >= 1.0e-15)),
             "regenerated PCM must contain strictly finite, subnormal-free samples"
+        );
+    }
+
+    #[test]
+    fn resonator_respects_intra_block_start_tick_and_decoder_flushes_subnormals() {
+        let tps = MASTER_TICKS_PER_SEC / 48_000;
+        let onset_frame = 31_u64;
+        let start_tk = onset_frame * tps;
+        let end_tk = 40 * tps;
+        let layer = VectorCanvasLayer {
+            layer_id: 1,
+            role_folder: 1,
+            optional_brush_hint: None,
+            live_filters: Vec::new(),
+            live_filter_ref_sr: 48_000,
+            tonal_tubes: Vec::new(),
+            resonators: vec![ResonatorStroke {
+                start_tick: start_tk,
+                end_tick: end_tk,
+                center_hz: 1_000.0,
+                q_factor: 6.0,
+                noise_stream_tag: 0x1234,
+                amp_lin: SteffenSpline::constant(MASTER_TICKS_PER_SEC, 0.5),
+            }],
+            transients: Vec::new(),
+        };
+        let scene = VectorCodecSceneV1 {
+            duration_ticks: MASTER_TICKS_PER_SEC,
+            preroll_ticks: 0,
+            master_glue_gain_lin: SteffenSpline::constant(MASTER_TICKS_PER_SEC, 1.0),
+            layers: vec![layer],
+        };
+        let mut dec = VcStreamDecoder::open(scene, 48_000);
+        let mut buf = vec![0.0_f32; 64 * 2];
+        let frames = dec.decode_stereo_interleaved_f32(&mut buf);
+        assert_eq!(frames, 64);
+        for f in 0..(onset_frame as usize) {
+            assert_eq!(buf[f * 2], 0.0, "pre-onset resonator leak at frame {f}");
+            assert_eq!(buf[f * 2 + 1], 0.0, "pre-onset resonator leak at frame {f}");
+        }
+        assert!(
+            buf.iter()
+                .all(|&s| s.is_finite() && (s == 0.0 || s.abs() >= 1.0e-15)),
+            "decoded stereo output must flush subnormals below 1.0e-15"
         );
     }
 }
