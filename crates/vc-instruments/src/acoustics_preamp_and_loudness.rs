@@ -318,14 +318,15 @@ mod tests {
 
     #[test]
     fn measure_true_peak_4x_detects_short_buffer_and_nan_adjacent_overshoot() {
-        let short_overshoot = [0.7071_f32, 0.7071, -0.7071, -0.7071];
+        const S: f32 = std::f32::consts::FRAC_1_SQRT_2;
+        let short_overshoot = [S, S, -S, -S];
         let tp_short = measure_true_peak_4x_linear(&short_overshoot);
         assert!(
             tp_short > 0.90,
             "expected 4-sample inter-sample true-peak overshoot > 0.90, got {tp_short}"
         );
 
-        let nan_neighbor = [0.0_f32, 0.0, 0.0, 0.7071, 0.7071, -0.7071, f32::NAN, 0.0];
+        let nan_neighbor = [0.0_f32, 0.0, 0.0, S, S, -S, f32::NAN, 0.0];
         let tp_nan = measure_true_peak_4x_linear(&nan_neighbor);
         assert!(
             tp_nan > 0.85,

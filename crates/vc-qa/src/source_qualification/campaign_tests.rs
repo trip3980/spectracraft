@@ -276,8 +276,8 @@ fn adversarial_campaign_blocks_nan_gate_bypasses_and_control_oom() {
 }
 
 #[test]
-fn historical_evaluator_rejects_duplicate_revisions_and_unknown_catalog_id_and_matrix_uses_desktop_native()
-{
+fn historical_evaluator_rejects_duplicate_revisions_and_unknown_catalog_id_and_matrix_uses_desktop_native(
+) {
     let matrix = build_coverage_matrix(&qual_dir().join("manifest.json"))
         .expect("build coverage matrix from authoritative catalog");
     let first_surfaces = &matrix["rows"][0]["application_surfaces"];
@@ -303,7 +303,9 @@ fn historical_evaluator_rejects_duplicate_revisions_and_unknown_catalog_id_and_m
         &dir.join("out_dup.json"),
     )
     .expect_err("duplicate revision labels must fail");
-    assert!(dup_err.to_string().contains("Duplicate historical revision label"));
+    assert!(dup_err
+        .to_string()
+        .contains("Duplicate historical revision label"));
 
     // 2. Unknown source_catalog_id in real_recording manifest must return explicit error instead of skipping
     let mut manifest: QualificationManifest =

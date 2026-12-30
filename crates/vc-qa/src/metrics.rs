@@ -791,7 +791,11 @@ fn compute_rendered_pitch_frames(
                             dot += f64::from(r_v) * f64::from(c_v);
                         }
                     }
-                    if dot < 0.0 { -1.0 } else { 1.0 }
+                    if dot < 0.0 {
+                        -1.0
+                    } else {
+                        1.0
+                    }
                 };
                 ch_sign[c] = sign;
                 active_ch += 1;

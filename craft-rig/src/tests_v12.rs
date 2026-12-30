@@ -47,6 +47,7 @@ fn v12_craftrig_modules_obey_24kib_attention_page_and_zero_brand_leakage() {
         "rnd_intake_cartridge.rs",
         "upstream_qol_scout.rs",
         "cli_v12_intake_and_qol.rs",
+        "baton_reconciler.rs",
     ] {
         let body = fs::read_to_string(src_dir.join(fname)).unwrap();
         let lower = body.to_ascii_lowercase();
@@ -284,6 +285,163 @@ pub const MENU_ITEMS: &[MenuItemSpec] = &[
     let err_spine = verify_station2_qol_leaf_edit(&tmp, &cfg, qol_rel, before_leaf, &tampered_enum)
         .unwrap_err();
     assert!(err_spine.contains("QOL_COMMAND_SPINE_LOCK_VIOLATED"));
+
+    let _ = fs::remove_dir_all(&tmp);
+}
+
+#[test]
+fn v13_four_station_override_ladder_and_baton_reconciler_sync_rooms_and_tickets() {
+    use crate::autopilot_gearbox::parse_override_model_ladder;
+    use crate::autopilot_runner::collect_repo_rs_sources_lines_and_digests;
+    use crate::baton_reconciler::{
+        BatonReconcileOptions, DEFAULT_BATON_REL_PATH, HARDENING_LEDGER_REL_PATH,
+        RECONCILER_FIX_RECEIPT_REL, reconcile_live_fleet_baton_and_ledger,
+    };
+    use crate::cli_v10_stations::ordered_station_models;
+    use crate::config_and_json::{inspect_live_fleet_baton, load_crate_hardening_ledger};
+    use std::collections::BTreeSet;
+
+    // 1. Four-station override ladder maps overdrive_economy -> Station 1, standard_cruise -> Station 3,
+    //    frontier_heavy -> Station 4, preserves all 4 stations in discovered_catalog, and strips flash.
+    let ladder = parse_override_model_ladder(
+        "gemini-3.8-flash,station1-scout,station2-clerk,station3-stress,station4-architect",
+    )
+    .unwrap();
+    assert_eq!(ladder.overdrive_economy, "station1-scout");
+    assert_eq!(ladder.standard_cruise, "station3-stress");
+    assert_eq!(ladder.frontier_heavy, "station4-architect");
+    assert_eq!(
+        ladder.discovered_catalog,
+        vec![
+            "station1-scout".to_string(),
+            "station2-clerk".to_string(),
+            "station3-stress".to_string(),
+            "station4-architect".to_string(),
+        ]
+    );
+    let station_order = ordered_station_models(&ladder, &BTreeSet::new());
+    assert_eq!(station_order.len(), 4);
+    assert!(station_order.contains(&"station2-clerk".to_string()));
+
+    let gemini4_ladder = parse_override_model_ladder(
+        "gemini-4-hydrogen,gemini-4-neon,gemini-helium,gemini-4-carbon",
+    )
+    .unwrap();
+    assert_eq!(gemini4_ladder.overdrive_economy, "gemini-4-hydrogen");
+    assert_eq!(gemini4_ladder.standard_cruise, "gemini-4-neon");
+    assert_eq!(gemini4_ladder.frontier_heavy, "gemini-4-carbon");
+    let helium_cost = crate::autopilot_gearbox::estimate_call_cost_usd_micros(
+        "gemini-helium",
+        crate::autopilot_gearbox::ApiTokenUsage {
+            prompt_tokens: 1_000_000,
+            output_tokens: 0,
+            thought_tokens: 0,
+        },
+        &gemini4_ladder,
+    );
+    assert_eq!(helium_cost, 150_000);
+
+    // 2. Baton reconciler indexes live .rs rooms, prunes deleted .rs entries, closes specified tickets,
+    //    writes durable checkpoint receipts, and refreshes CRATE_HARDENING_LEDGER.json.
+    let tmp = env::temp_dir().join("craftrig_v13_baton_reconciler_test");
+    let _ = fs::remove_dir_all(&tmp);
+    fs::create_dir_all(tmp.join("crates/alpha/src")).unwrap();
+    fs::create_dir_all(tmp.join("docs/patrol_checkpoints")).unwrap();
+
+    fs::write(
+        tmp.join("crates/alpha/src/lib.rs"),
+        b"#![forbid(unsafe_code)]\npub fn alpha_gain(x: f32) -> f32 {\n    x.clamp(-1.0, 1.0)\n}\n",
+    )
+    .unwrap();
+    fs::write(
+        tmp.join("crates/alpha/src/spoke.rs"),
+        b"#![forbid(unsafe_code)]\npub const SPOKE_SCALE: f32 = 0.5;\npub fn scale_half(v: f32) -> f32 {\n    v * SPOKE_SCALE\n}\n",
+    )
+    .unwrap();
+
+    let initial_baton = r#"{
+  "schema_version": 4,
+  "campaign_epoch": "UNIT_TEST_EPOCH_V13",
+  "post_v4_initial_patrol_complete": false,
+  "clean_baseline_green_gate_verified": false,
+  "active_ticket": null,
+  "tier1_peon_queue": [
+    {
+      "id": "T1-CARD-CLOSE-ME",
+      "status": "open",
+      "files": ["crates/alpha/src/lib.rs"],
+      "line": 2,
+      "summary": "clamp alpha_gain"
+    },
+    {
+      "id": "T1-CARD-KEEP-OPEN",
+      "status": "open",
+      "files": ["crates/alpha/src/lib.rs"],
+      "line": 3,
+      "summary": "future enhancement"
+    }
+  ],
+  "tier2_structural_queue": [
+    {
+      "id": "T2-CARD-CLOSE-ME",
+      "status": "patched_awaiting_cargo_test",
+      "files": ["crates/alpha/src/spoke.rs"],
+      "line": 1,
+      "summary": "extract spoke"
+    }
+  ],
+  "tier3_kingpin_queue": [],
+  "territory_map": {
+    "crates/alpha/src/deleted_monolith.rs": {
+      "role": "production_module",
+      "lines": 999,
+      "sha256": "0000",
+      "blocks": []
+    }
+  }
+}
+"#;
+    fs::write(tmp.join(DEFAULT_BATON_REL_PATH), initial_baton.as_bytes()).unwrap();
+
+    let cfg = CraftRigRepoConfig {
+        scan_roots: vec!["crates".to_string()],
+        hardening_target_crates: vec!["crates/alpha".to_string()],
+        ..CraftRigRepoConfig::default()
+    };
+
+    let outcome = reconcile_live_fleet_baton_and_ledger(
+        &tmp,
+        &cfg,
+        &BatonReconcileOptions {
+            baton_rel_path: DEFAULT_BATON_REL_PATH.to_string(),
+            close_ticket_ids: vec![
+                "T1-CARD-CLOSE-ME".to_string(),
+                "T2-CARD-CLOSE-ME".to_string(),
+            ],
+            refresh_hardening_ledger: true,
+        },
+    )
+    .unwrap();
+
+    assert_eq!(outcome.live_files_indexed, 2);
+    assert_eq!(outcome.total_400l_rooms, 2);
+    assert_eq!(outcome.pruned_stale_files, 1);
+    assert_eq!(outcome.closed_ticket_ids.len(), 2);
+    assert_eq!(outcome.remaining_open_tickets, 1);
+    assert_eq!(outcome.hardened_crates_refreshed, 1);
+
+    let updated_baton = fs::read_to_string(tmp.join(DEFAULT_BATON_REL_PATH)).unwrap();
+    assert!(!updated_baton.contains("deleted_monolith.rs"));
+    assert!(updated_baton.contains("crates/alpha/src/spoke.rs"));
+    let (_, _, digest_map) = collect_repo_rs_sources_lines_and_digests(&tmp, &cfg.scan_roots);
+    let snap = inspect_live_fleet_baton(&updated_baton, &digest_map);
+    assert_eq!(snap.unread_400_line_rooms, 0);
+    assert_eq!(snap.open_easy, 1);
+    assert_eq!(snap.open_medium, 0);
+
+    assert!(tmp.join(RECONCILER_FIX_RECEIPT_REL).exists());
+    let ledger = load_crate_hardening_ledger(&tmp.join(HARDENING_LEDGER_REL_PATH));
+    assert!(ledger.contains_key("crates/alpha"));
 
     let _ = fs::remove_dir_all(&tmp);
 }

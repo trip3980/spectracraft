@@ -26,18 +26,24 @@ vx-stage-player = { version = "=0.8.0", path = "../../crates/vx-stage-player" }
 vx-recorder = { version = "=1.0.0", path = "../../crates/vx-recorder" }
 vx-universal-capture = { version = "=1.1.0", path = "../../crates/vx-universal-capture" }
 vx-universal-driver = { version = "=1.0.0", path = "../../crates/vx-universal-driver" }
+craft-keymap = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "0b8ec6d6aedf78317a837e2d84a2496b8a854f6f", default-features = false }
+craft-quit = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "0b8ec6d6aedf78317a837e2d84a2496b8a854f6f", default-features = false }
+craft-settings = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "0b8ec6d6aedf78317a837e2d84a2496b8a854f6f", default-features = false }
+craft-tracked = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "0b8ec6d6aedf78317a837e2d84a2496b8a854f6f", default-features = false }
+serde = { version = "=1.0.228", features = ["derive"] }
 
 [dev-dependencies]
 egui_kittest = "0.36"
 
 [patch.crates-io]
-linesweeper = { git = "https://github.com/storytold/craft-libs", rev = "4557d965013a5472dd75436a9748c15bbd4c4444" }
-kurbo = { git = "https://github.com/storytold/craft-libs", rev = "4557d965013a5472dd75436a9748c15bbd4c4444" }
+linesweeper = { git = "https://github.com/storytold/craft-libs", rev = "0b8ec6d6aedf78317a837e2d84a2496b8a854f6f" }
+kurbo = { git = "https://github.com/storytold/craft-libs", rev = "0b8ec6d6aedf78317a837e2d84a2496b8a854f6f" }
 
-# Zero-DWARF dev/test profiles prevent multi-GiB debug symbol bloat inside < 4 GiB tmpfs sandboxes.
+# Zero-DWARF dev/test profiles prevent multi-GiB debug symbol bloat inside < 4 GiB sandboxes.
 [profile.dev]
 opt-level = 0
 debug = 0
+strip = "none"
 incremental = true
 codegen-units = 16
 lto = false
@@ -45,11 +51,55 @@ lto = false
 [profile.dev.build-override]
 opt-level = 0
 debug = 0
+strip = "none"
 incremental = true
 codegen-units = 16
 
 [profile.test]
 inherits = "dev"
 debug = 0
+strip = "none"
 incremental = true
 codegen-units = 16
+
+[profile.test.package.vc-codec]
+opt-level = 1
+
+[profile.test.package.vc-core]
+opt-level = 1
+
+[profile.test.package.vc-reperform]
+opt-level = 1
+
+[profile.test.package.vc-instruments]
+opt-level = 1
+
+[profile.test.package.vc-qa]
+opt-level = 1
+
+[profile.test.package.vx-stage-player]
+opt-level = 1
+
+[profile.test.package.vx-voice-oem]
+opt-level = 1
+
+[profile.test.package.vx-universal-driver]
+opt-level = 1
+
+[profile.test.package.vx-universal-capture]
+opt-level = 1
+
+[profile.test.package.vx-recorder]
+opt-level = 1
+
+[profile.test.package.vx-system-spine]
+opt-level = 1
+
+[profile.test.package.rustfft]
+opt-level = 1
+
+[profile.test.package.num-complex]
+opt-level = 1
+
+[profile.test.package.libm]
+opt-level = 1

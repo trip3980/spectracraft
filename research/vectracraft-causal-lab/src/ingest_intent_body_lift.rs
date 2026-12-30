@@ -9,8 +9,6 @@ use super::super::equal_depth_canvas::UniversalWav;
 use super::{route_incoming_audio_asset, IngestMode, IngestPolicy, IngestRouteReceipt};
 
 const IMPORT_4BAND_WIN_N: usize = 1024;
-const IMPORT_4BAND_HOP_N: usize = 512;
-const IMPORT_4BAND_BINS_N: usize = IMPORT_4BAND_WIN_N / 2 + 1;
 
 /// Upfront engineer-selected import destination declared prior to audio processing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -133,9 +131,24 @@ struct ImportBiquad2 {
 
 impl ImportBiquad2 {
     fn highpass(sr: f64, fc: f64, q: f64) -> Self {
-        let w0 = TAU * fc.clamp(10.0, 0.45 * sr) / sr;
+        let safe_sr = if sr.is_finite() {
+            sr.clamp(8_000.0, 384_000.0)
+        } else {
+            48_000.0
+        };
+        let safe_fc = if fc.is_finite() {
+            fc.clamp(10.0, 0.45 * safe_sr)
+        } else {
+            38.0
+        };
+        let safe_q = if q.is_finite() {
+            q.clamp(0.2, 20.0)
+        } else {
+            std::f64::consts::FRAC_1_SQRT_2
+        };
+        let w0 = TAU * safe_fc / safe_sr;
         let cw = w0.cos();
-        let alpha = w0.sin() / (2.0 * q.max(0.2));
+        let alpha = w0.sin() / (2.0 * safe_q);
         let a0 = 1.0 + alpha;
         Self {
             b0: ((1.0 + cw) * 0.5) / a0,
@@ -149,10 +162,15 @@ impl ImportBiquad2 {
     }
 
     fn k_weight_high_shelf(sr: f64) -> Self {
+        let safe_sr = if sr.is_finite() {
+            sr.clamp(8_000.0, 384_000.0)
+        } else {
+            48_000.0
+        };
         let f0 = 1_681.974_450_955_533_f64;
         let g = 3.999_843_853_973_347;
         let q = 0.707_175_236_955_419_6;
-        let k = (PI * f0.min(0.45 * sr) / sr).tan();
+        let k = (PI * f0.min(0.45 * safe_sr) / safe_sr).tan();
         let vh = 10.0_f64.powf(g / 20.0);
         let vb = vh.powf(0.499_666_774_154_541_6);
         let a0 = 1.0 + k / q + k * k;
@@ -364,15 +382,24 @@ pub fn splice_stereo_4_speaker_bands(
             std::array::from_fn(|_| Vec::new()),
         );
     }
-    let fs = f64::from(sample_rate.clamp(8_000, 384_000));
-    let df = fs / (IMPORT_4BAND_WIN_N as f64);
+    let safe_sr = sample_rate.clamp(8_000, 384_000);
+    let fs = f64::from(safe_sr);
+    let scale_mult = (safe_sr as usize).div_ceil(48_000).next_power_of_two();
+    let win_n = (IMPORT_4BAND_WIN_N * scale_mult).clamp(1024, 8192);
+    let hop_n = win_n / 2;
+    let bins_n = hop_n + 1;
+    let df = fs / (win_n as f64);
 
-    let mut win = [0.0_f64; IMPORT_4BAND_WIN_N];
-    for (i, slot) in win.iter_mut().enumerate() {
-        *slot = (PI * ((i as f64) + 0.5) / (IMPORT_4BAND_WIN_N as f64)).sin();
-    }
-    let mut masks = [[0.0_f64; IMPORT_4BAND_BINS_N]; 4];
-    let mut sub_guard = [1.0_f64; IMPORT_4BAND_BINS_N];
+    let win: Vec<f64> = (0..win_n)
+        .map(|i| (PI * ((i as f64) + 0.5) / (win_n as f64)).sin())
+        .collect();
+    let mut masks = [
+        vec![0.0_f64; bins_n],
+        vec![0.0_f64; bins_n],
+        vec![0.0_f64; bins_n],
+        vec![0.0_f64; bins_n],
+    ];
+    let mut sub_guard = vec![1.0_f64; bins_n];
     for (k, sg_slot) in sub_guard.iter_mut().enumerate() {
         let fk = (k as f64) * df;
         let c1 = import_hann_step(fk, 60.0, 125.0);
@@ -389,9 +416,9 @@ pub fn splice_stereo_4_speaker_bands(
         };
     }
 
-    let pad = IMPORT_4BAND_HOP_N;
-    let num_hops = (n + IMPORT_4BAND_HOP_N).div_ceil(IMPORT_4BAND_HOP_N) + 1;
-    let padded_len = num_hops * IMPORT_4BAND_HOP_N + IMPORT_4BAND_WIN_N;
+    let pad = hop_n;
+    let num_hops = (n + hop_n).div_ceil(hop_n) + 1;
+    let padded_len = num_hops * hop_n + win_n;
     let mut pad_l = vec![0.0_f64; padded_len];
     let mut pad_r = vec![0.0_f64; padded_len];
     for (i, (&sl, &sr_val)) in in_l.iter().zip(in_r.iter()).take(n).enumerate() {
@@ -402,21 +429,21 @@ pub fn splice_stereo_4_speaker_bands(
     let mut ola_l: [Vec<f64>; 4] = std::array::from_fn(|_| vec![0.0_f64; padded_len]);
     let mut ola_r: [Vec<f64>; 4] = std::array::from_fn(|_| vec![0.0_f64; padded_len]);
 
-    let mut prev_phi = [0.0_f64; IMPORT_4BAND_BINS_N];
-    let mut prev_dphi = [0.0_f64; IMPORT_4BAND_BINS_N];
-    let mut smooth_g = [1.0_f64; IMPORT_4BAND_BINS_N];
+    let mut prev_phi = vec![0.0_f64; bins_n];
+    let mut prev_dphi = vec![0.0_f64; bins_n];
+    let mut smooth_g = vec![1.0_f64; bins_n];
 
     let mut pos = 0_usize;
-    let mut re_l = [0.0_f64; IMPORT_4BAND_WIN_N];
-    let mut im_l = [0.0_f64; IMPORT_4BAND_WIN_N];
-    let mut re_r = [0.0_f64; IMPORT_4BAND_WIN_N];
-    let mut im_r = [0.0_f64; IMPORT_4BAND_WIN_N];
-    let mut tr_l = [0.0_f64; IMPORT_4BAND_WIN_N];
-    let mut ti_l = [0.0_f64; IMPORT_4BAND_WIN_N];
-    let mut tr_r = [0.0_f64; IMPORT_4BAND_WIN_N];
-    let mut ti_r = [0.0_f64; IMPORT_4BAND_WIN_N];
+    let mut re_l = vec![0.0_f64; win_n];
+    let mut im_l = vec![0.0_f64; win_n];
+    let mut re_r = vec![0.0_f64; win_n];
+    let mut im_r = vec![0.0_f64; win_n];
+    let mut tr_l = vec![0.0_f64; win_n];
+    let mut ti_l = vec![0.0_f64; win_n];
+    let mut tr_r = vec![0.0_f64; win_n];
+    let mut ti_r = vec![0.0_f64; win_n];
 
-    while pos + IMPORT_4BAND_WIN_N <= padded_len {
+    while pos + win_n <= padded_len {
         for (i, &w_val) in win.iter().enumerate() {
             re_l[i] = pad_l[pos + i] * w_val;
             im_l[i] = 0.0;
@@ -426,14 +453,16 @@ pub fn splice_stereo_4_speaker_bands(
         import_fft_radix2_inplace(&mut re_l, &mut im_l, false);
         import_fft_radix2_inplace(&mut re_r, &mut im_r, false);
 
-        for k in 0..IMPORT_4BAND_BINS_N {
+        for k in 0..bins_n {
             let g = if peel_room_floor {
-                let p_mid = 0.5
-                    * (re_l[k] * re_l[k]
-                        + im_l[k] * im_l[k]
-                        + re_r[k] * re_r[k]
-                        + im_r[k] * im_r[k]);
-                let phi = im_l[k].atan2(re_l[k]);
+                let p_l = re_l[k] * re_l[k] + im_l[k] * im_l[k];
+                let p_r = re_r[k] * re_r[k] + im_r[k] * im_r[k];
+                let p_mid = 0.5 * (p_l + p_r);
+                let phi = if p_r > p_l {
+                    im_r[k].atan2(re_r[k])
+                } else {
+                    im_l[k].atan2(re_l[k])
+                };
                 let mut dphi = phi - prev_phi[k];
                 while dphi > PI {
                     dphi -= TAU;
@@ -461,26 +490,21 @@ pub fn splice_stereo_4_speaker_bands(
             } else {
                 1.0
             };
-            let safe_g = if g.is_finite() {
-                g.clamp(0.0, 1.0)
-            } else {
-                1.0
-            };
-            let alpha = if safe_g > smooth_g[k] { 0.25 } else { 0.85 };
-            smooth_g[k] = alpha * smooth_g[k] + (1.0 - alpha) * safe_g;
+            let alpha = if g > smooth_g[k] { 0.25 } else { 0.85 };
+            smooth_g[k] = alpha * smooth_g[k] + (1.0 - alpha) * g;
         }
 
         for ((mask_row, dst_ola_l), dst_ola_r) in
             masks.iter().zip(ola_l.iter_mut()).zip(ola_r.iter_mut())
         {
-            for k in 0..IMPORT_4BAND_BINS_N {
+            for k in 0..bins_n {
                 let m = mask_row[k] * smooth_g[k];
                 tr_l[k] = re_l[k] * m;
                 ti_l[k] = im_l[k] * m;
                 tr_r[k] = re_r[k] * m;
                 ti_r[k] = im_r[k] * m;
-                if k > 0 && k < IMPORT_4BAND_WIN_N / 2 {
-                    let mk = IMPORT_4BAND_WIN_N - k;
+                if k > 0 && k < hop_n {
+                    let mk = win_n - k;
                     tr_l[mk] = tr_l[k];
                     ti_l[mk] = -ti_l[k];
                     tr_r[mk] = tr_r[k];
@@ -494,7 +518,7 @@ pub fn splice_stereo_4_speaker_bands(
                 dst_ola_r[pos + i] += tr_r[i] * w_val;
             }
         }
-        pos += IMPORT_4BAND_HOP_N;
+        pos += hop_n;
     }
 
     let out_l = [
@@ -655,17 +679,18 @@ pub fn heal_4band_with_rosetta_prior(
         .collect();
     let mut summary = Heal4BandSummary::default();
 
-    // Stage 1: C1 Cubic Hermite slope-continuous wave bridge across 3..=32-sample zero-hole dropouts
+    // Stage 1: C1 Cubic Hermite slope-continuous wave bridge across sample-rate-scaled zero-hole dropouts
+    let max_hole = ((32.0 * fs / 48_000.0).round() as usize).clamp(8, 256);
     for ch_buf in [&mut pre_l, &mut pre_r] {
         let mut i = 4_usize;
-        while i + 26 < n {
+        while i + 6 < n {
             let pre_e = ch_buf[i - 3].abs() + ch_buf[i - 2].abs() + ch_buf[i - 1].abs();
             if pre_e > 0.03 && ch_buf[i].abs() < 1.0e-7 && ch_buf[i + 1].abs() < 1.0e-7 {
                 let mut hole = 0_usize;
-                while i + hole < n && hole < 32 && ch_buf[i + hole].abs() < 1.0e-7 {
+                while i + hole < n && hole < max_hole && ch_buf[i + hole].abs() < 1.0e-7 {
                     hole += 1;
                 }
-                if hole >= 3 && i + hole + 3 < n {
+                if hole >= 3 && i + hole + 3 <= n {
                     let p0 = ch_buf[i - 1];
                     let m0 = ch_buf[i - 1] - ch_buf[i - 2];
                     let p1 = ch_buf[i + hole];
@@ -803,12 +828,33 @@ pub fn execute_engineer_audio_import(
         };
     }
 
+    let aligned_n = wav.ch_data.iter().map(Vec::len).min().unwrap_or(0);
+    if aligned_n == 0 {
+        let mut empty_wav = wav.clone();
+        for ch in &mut empty_wav.ch_data {
+            ch.clear();
+        }
+        return EngineerImportResult {
+            route_receipt,
+            intent: options.intent,
+            applied_upward_body_lift: 0.0,
+            input_lufs: -120.0,
+            output_lufs: -120.0,
+            body_gain_delta_lu: 0.0,
+            output_true_peak_dbfs: -300.0,
+            heal_summary: Heal4BandSummary::default(),
+            healed_pre_lift_left: Vec::new(),
+            healed_pre_lift_right: Vec::new(),
+            wav: empty_wav,
+        };
+    }
+
     let is_mono = wav.ch_data.len() == 1;
-    let raw_l = &wav.ch_data[0];
+    let raw_l = &wav.ch_data[0][..aligned_n];
     let raw_r = if is_mono {
-        &wav.ch_data[0]
+        &wav.ch_data[0][..aligned_n]
     } else {
-        &wav.ch_data[1]
+        &wav.ch_data[1][..aligned_n]
     };
     let input_lufs = measure_stereo_k_weighted_lufs(raw_l, raw_r, safe_sr);
 
@@ -816,16 +862,21 @@ pub fn execute_engineer_audio_import(
         && (route_receipt.mode == IngestMode::ForensicHeal
             || options.rosetta_sub_share_prior.is_some()
             || options.clip_rail_threshold < 0.98);
-    let (stage_l, stage_r, heal_summary) = if needs_heal {
+    let sub_prior = options.rosetta_sub_share_prior.unwrap_or(0.05);
+    let (stage_l, stage_r, mut heal_summary) = if needs_heal {
         heal_4band_with_rosetta_prior(
             safe_sr,
             raw_l,
             raw_r,
             options.clip_rail_threshold,
-            options.rosetta_sub_share_prior.unwrap_or(0.05),
+            sub_prior,
         )
     } else {
-        (raw_l.clone(), raw_r.clone(), Heal4BandSummary::default())
+        (
+            raw_l.iter().map(|&v| flush_import_subnormal(v)).collect(),
+            raw_r.iter().map(|&v| flush_import_subnormal(v)).collect(),
+            Heal4BandSummary::default(),
+        )
     };
 
     let safe_amt = if options.upward_body_lift_amount.is_finite() {
@@ -836,21 +887,65 @@ pub fn execute_engineer_audio_import(
     let (out_l, out_r) =
         apply_optional_4band_upward_body_lift(safe_sr, &stage_l, &stage_r, options);
     let output_lufs = measure_stereo_k_weighted_lufs(&out_l, &out_r, safe_sr);
-    let peak_lin = out_l
+    let mut peak_lin = out_l
         .iter()
         .zip(&out_r)
         .map(|(l, r)| l.abs().max(r.abs()))
         .fold(0.0_f64, f64::max);
-    let output_true_peak_dbfs = import_amp_to_db(peak_lin);
 
     let mut out_wav = wav.clone();
     out_wav.sample_rate = safe_sr;
     if is_mono {
         out_wav.ch_data = vec![out_l];
     } else {
-        out_wav.ch_data[0] = out_l;
-        out_wav.ch_data[1] = out_r;
+        let num_ch = wav.ch_data.len();
+        let mut new_ch = Vec::with_capacity(num_ch);
+        new_ch.push(out_l);
+        new_ch.push(out_r);
+        let mut ch_idx = 2_usize;
+        while ch_idx < num_ch {
+            let pair_a = &wav.ch_data[ch_idx][..aligned_n];
+            let has_b = ch_idx + 1 < num_ch;
+            let pair_b = if has_b {
+                &wav.ch_data[ch_idx + 1][..aligned_n]
+            } else {
+                pair_a
+            };
+            let (st_a, st_b, extra_heal) = if needs_heal {
+                heal_4band_with_rosetta_prior(
+                    safe_sr,
+                    pair_a,
+                    pair_b,
+                    options.clip_rail_threshold,
+                    sub_prior,
+                )
+            } else {
+                (
+                    pair_a.iter().map(|&v| flush_import_subnormal(v)).collect(),
+                    pair_b.iter().map(|&v| flush_import_subnormal(v)).collect(),
+                    Heal4BandSummary::default(),
+                )
+            };
+            heal_summary.repaired_dropout_spans += extra_heal.repaired_dropout_spans;
+            heal_summary.declipped_plateaus += extra_heal.declipped_plateaus;
+            heal_summary.attenuated_sub_plosive_frames += extra_heal.attenuated_sub_plosive_frames;
+            let (lifted_a, lifted_b) =
+                apply_optional_4band_upward_body_lift(safe_sr, &st_a, &st_b, options);
+            for &v in &lifted_a {
+                peak_lin = peak_lin.max(v.abs());
+            }
+            new_ch.push(lifted_a);
+            if has_b {
+                for &v in &lifted_b {
+                    peak_lin = peak_lin.max(v.abs());
+                }
+                new_ch.push(lifted_b);
+            }
+            ch_idx += 2;
+        }
+        out_wav.ch_data = new_ch;
     }
+    let output_true_peak_dbfs = import_amp_to_db(peak_lin);
 
     EngineerImportResult {
         route_receipt,
@@ -1047,5 +1142,35 @@ mod tests {
         );
         assert!(reimport_res.applied_upward_body_lift.abs() < 1.0e-9);
         assert!((reimport_res.output_lufs - lift_res.output_lufs).abs() < 0.02);
+    }
+
+    #[test]
+    fn adversarial_ingest_intent_body_lift_sanitizes_passthrough_nan_and_biquad() {
+        // B12: ImportBiquad2::highpass & k_weight_high_shelf stay finite on NaN/zero params
+        let mut hp = ImportBiquad2::highpass(f64::NAN, f64::NAN, f64::NAN);
+        assert!(hp.step(0.5).is_finite());
+        let mut hs = ImportBiquad2::k_weight_high_shelf(0.0);
+        assert!(hs.step(0.5).is_finite());
+
+        // B13: execute_engineer_audio_import with repair_detected_faults = false sanitizes NaN in healed_pre_lift_*
+        let mut ch = vec![0.2_f64; 2048];
+        ch[0] = f64::NAN;
+        ch[1] = f64::INFINITY;
+        let wav = UniversalWav {
+            channels: 1,
+            sample_rate: 48_000,
+            bits_per_sample: 24,
+            format_tag: 1,
+            sub_format: 1,
+            ch_data: vec![ch],
+        };
+        let mut opts =
+            EngineerImportOptions::archival_passthrough(UserImportIntent::PolyphonicFullTrack);
+        opts.repair_detected_faults = false;
+        let res = execute_engineer_audio_import(&wav, opts, IngestPolicy::default());
+        assert!(res.healed_pre_lift_left.iter().all(|v| v.is_finite()));
+        assert!(res.healed_pre_lift_right.iter().all(|v| v.is_finite()));
+        assert!(res.wav.ch_data[0].iter().all(|v| v.is_finite()));
+        assert!(res.input_lufs.is_finite() && res.output_lufs.is_finite());
     }
 }

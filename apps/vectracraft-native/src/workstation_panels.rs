@@ -292,6 +292,9 @@ pub struct WorkstationHubState {
     pub transient_solo_active: bool,
     pub last_4band_layer_set: Option<SamplerSplitLayerSet>,
     pub last_5layer_export_preview: Option<(String, String)>,
+    pub command_palette_query: String,
+    pub command_palette_selected_idx: usize,
+    pub toasts: crate::app::ShellToastStack,
     pub vx_voice_lab: crate::app::VxVoiceFoundationUiState,
     pub vx_system_spine_hub: crate::app::VxSystemSpineUiState,
 }
@@ -409,6 +412,9 @@ impl WorkstationHubState {
             transient_solo_active: false,
             last_4band_layer_set: None,
             last_5layer_export_preview: None,
+            command_palette_query: String::new(),
+            command_palette_selected_idx: 0,
+            toasts: crate::app::ShellToastStack::new(),
             vx_voice_lab: crate::app::VxVoiceFoundationUiState::new(),
             vx_system_spine_hub: crate::app::VxSystemSpineUiState::new(),
         }
@@ -487,11 +493,7 @@ pub(crate) fn sanitize_export_filename_stem(raw_name: Option<&str>, fallback: &s
     let lower = raw.to_ascii_lowercase();
     let without_ext = [".wav", ".flac", ".mp3", ".aiff", ".bw64", ".m4a", ".vxs"]
         .iter()
-        .find_map(|ext| {
-            lower
-                .strip_suffix(ext)
-                .map(|prefix| &raw[..prefix.len()])
-        })
+        .find_map(|ext| lower.strip_suffix(ext).map(|prefix| &raw[..prefix.len()]))
         .unwrap_or(raw);
     let mut cleaned = String::with_capacity(without_ext.len());
     for ch in without_ext.chars() {
@@ -504,8 +506,7 @@ pub(crate) fn sanitize_export_filename_stem(raw_name: Option<&str>, fallback: &s
     while cleaned.contains("..") {
         cleaned = cleaned.replace("..", "_");
     }
-    let trimmed =
-        cleaned.trim_matches(|ch: char| ch == '.' || ch == '_' || ch.is_whitespace());
+    let trimmed = cleaned.trim_matches(|ch: char| ch == '.' || ch == '_' || ch.is_whitespace());
     if trimmed.is_empty() {
         fallback.to_owned()
     } else {
@@ -898,13 +899,22 @@ mod workstation_panels_actions_core;
 #[path = "workstation_panels_actions_mount.rs"]
 mod workstation_panels_actions_mount;
 
-#[path = "workstation_modals_and_cards.rs"]
-mod workstation_modals_and_cards;
+#[path = "workstation_cards.rs"]
+mod workstation_cards;
 
-pub use workstation_modals_and_cards::{
-    render_active_workstation_modal, render_center_two_take_ab_strip,
-    render_left_zero_handle_library_card, render_phase4_inspector_cards,
-    render_zero_copy_toolbar_pill,
+#[path = "workstation_modals_vx_labs.rs"]
+mod workstation_modals_vx_labs;
+
+#[path = "workstation_modals_core.rs"]
+mod workstation_modals_core;
+
+pub use workstation_cards::{
+    render_center_two_take_ab_strip, render_left_zero_handle_library_card,
+    render_phase4_inspector_cards, render_zero_copy_toolbar_pill,
+};
+pub use workstation_modals_core::render_active_workstation_modal;
+pub(crate) use workstation_modals_vx_labs::{
+    render_vx_unified_hardware_and_kits_hub_modal_body, render_vx_voice_foundation_lab_modal_body,
 };
 
 #[cfg(test)]

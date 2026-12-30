@@ -1130,8 +1130,8 @@ pub use self::scorer_resonance::evaluate_resonance_vs_false_excitation;
 #[path = "scorer_contour.rs"]
 mod scorer_contour;
 pub use self::scorer_contour::{
-    evaluate_pitch_coverage, evaluate_pitch_coverage_from_frames, evaluate_reference_vs_dry_contour,
-    evaluate_reference_vs_dry_contour_from_frames,
+    evaluate_pitch_coverage, evaluate_pitch_coverage_from_frames,
+    evaluate_reference_vs_dry_contour, evaluate_reference_vs_dry_contour_from_frames,
 };
 
 #[path = "scorer_unpitched.rs"]

@@ -43,7 +43,7 @@ pub(super) fn compute_ebur128_loudness(
         };
     }
 
-    if channels == 0 || sample_rate < 1_000 {
+    if !(1..=64).contains(&channels) || sample_rate < 1_000 {
         return LoudnessMeasurement {
             available: false,
             validity: MeasurementValidity::UnsupportedConfig,
@@ -160,7 +160,7 @@ pub(super) fn compute_ebur128_loudness(
 
 /// Compute observational, revision-bound measurements (sample peak, RMS, crest factor, DC offset,
 /// Hann-windowed spectral band distribution, and optional EBU R128 loudness/true peak) for an
-/// interleaved mono or stereo PCM buffer. Never mutates audio or emits NaN/Inf.
+/// interleaved mono, stereo, or multichannel (`1..=64`) PCM buffer. Never mutates audio or emits NaN/Inf.
 pub fn compute_artifact_measurement(
     artifact_id: u64,
     artifact_sha256: String,
@@ -173,8 +173,8 @@ pub fn compute_artifact_measurement(
             format!("Unsupported sample rate {sample_rate} Hz (expected 8,000–96,000 Hz)").into(),
         );
     }
-    if !(1..=2).contains(&channels) {
-        return Err(format!("Unsupported channel count {channels} (expected 1 or 2)").into());
+    if !(1..=64).contains(&channels) {
+        return Err(format!("Unsupported channel count {channels} (expected 1..=64)").into());
     }
     if samples.is_empty() || !samples.len().is_multiple_of(usize::from(channels)) {
         return Err("Measurement buffer is empty or not aligned to channel count".into());
@@ -219,18 +219,22 @@ pub fn compute_artifact_measurement(
                 .ok()
                 .map(|(freqs, power)| (freqs, power, None))
         } else {
-            let mut left = Vec::with_capacity(frames);
-            let mut right = Vec::with_capacity(frames);
+            let mut ch_bufs: Vec<Vec<f32>> = (0..ch).map(|_| Vec::with_capacity(frames)).collect();
+            let inv_ch = 1.0 / (ch as f64);
             let mut mono_sum_sq = 0.0_f64;
             let mut chan_sum_sq = 0.0_f64;
-            for &[l, r] in samples.as_chunks::<2>().0 {
-                left.push(l);
-                right.push(r);
-                let lf = f64::from(l);
-                let rf = f64::from(r);
-                let m = 0.5 * (lf + rf);
+            for frame in samples.chunks_exact(ch) {
+                let mut frame_sum = 0.0_f64;
+                let mut frame_sq_sum = 0.0_f64;
+                for (c, &s) in frame.iter().enumerate() {
+                    ch_bufs[c].push(s);
+                    let vf = f64::from(s);
+                    frame_sum += vf;
+                    frame_sq_sum += vf * vf;
+                }
+                let m = frame_sum * inv_ch;
                 mono_sum_sq += m * m;
-                chan_sum_sq += 0.5 * (lf * lf + rf * rf);
+                chan_sum_sq += frame_sq_sum * inv_ch;
             }
             let mono_fold_db = if chan_sum_sq > 1e-24 {
                 let ratio = (mono_sum_sq / chan_sum_sq).sqrt().max(1e-6);
@@ -238,16 +242,41 @@ pub fn compute_artifact_measurement(
             } else {
                 None
             };
-            match (
-                welch(&left, sample_rate, seg),
-                welch(&right, sample_rate, seg),
-            ) {
-                (Ok((freqs, pl)), Ok((_, pr))) if pl.len() == pr.len() => {
-                    let avg_power: Vec<f64> =
-                        pl.into_iter().zip(pr).map(|(a, b)| 0.5 * (a + b)).collect();
-                    Some((freqs, avg_power, mono_fold_db))
+            let mut freqs_ref: Option<Vec<f64>> = None;
+            let mut sum_power: Vec<f64> = Vec::new();
+            let mut all_ok = true;
+            for ch_buf in &ch_bufs {
+                match welch(ch_buf, sample_rate, seg) {
+                    Ok((freqs, p)) => {
+                        if freqs_ref.is_none() {
+                            sum_power = p;
+                            freqs_ref = Some(freqs);
+                        } else if sum_power.len() == p.len() {
+                            for (acc, v) in sum_power.iter_mut().zip(p) {
+                                *acc += v;
+                            }
+                        } else {
+                            all_ok = false;
+                            break;
+                        }
+                    }
+                    Err(_) => {
+                        all_ok = false;
+                        break;
+                    }
                 }
-                _ => None,
+            }
+            if all_ok {
+                if let Some(freqs) = freqs_ref {
+                    for v in &mut sum_power {
+                        *v *= inv_ch;
+                    }
+                    Some((freqs, sum_power, mono_fold_db))
+                } else {
+                    None
+                }
+            } else {
+                None
             }
         };
         if let Some((freqs, power, mono_fold_cancellation_db)) = psd_pair {

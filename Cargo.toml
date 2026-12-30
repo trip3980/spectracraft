@@ -62,23 +62,23 @@ vx-recorder = { version = "=1.0.0", path = "crates/vx-recorder" }
 # When a release tag (e.g. v0.1.0) is published, switch `rev = "..."` to `tag = "v0.1.0"`.
 # IMPORTANT: Never link `craft-ui*`, `craft-window`, or `ui` features (those pull `egui`/`eframe`);
 # VectraCraft's native desktop (`apps/vectracraft-native` on egui 0.36) stays isolated in `exclude` so headless DSP crates remain UI-free.
-craft-atomic    = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "4557d965013a5472dd75436a9748c15bbd4c4444" }
-craft-audio-dsp = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "4557d965013a5472dd75436a9748c15bbd4c4444" }
-craft-docpath   = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "4557d965013a5472dd75436a9748c15bbd4c4444" }
-craft-docx      = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "4557d965013a5472dd75436a9748c15bbd4c4444" }
-craft-ease      = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "4557d965013a5472dd75436a9748c15bbd4c4444", features = ["serde"] }
-craft-geom      = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "4557d965013a5472dd75436a9748c15bbd4c4444" }
-craft-midi      = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "4557d965013a5472dd75436a9748c15bbd4c4444", default-features = false }
-craft-naming    = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "4557d965013a5472dd75436a9748c15bbd4c4444" }
-craft-pathops   = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "4557d965013a5472dd75436a9748c15bbd4c4444" }
-craft-pdf       = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "4557d965013a5472dd75436a9748c15bbd4c4444", default-features = false }
-craft-settings  = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "4557d965013a5472dd75436a9748c15bbd4c4444" }
-craft-wordmodel = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "4557d965013a5472dd75436a9748c15bbd4c4444" }
-craft-zip       = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "4557d965013a5472dd75436a9748c15bbd4c4444", default-features = false }
-craft-audio     = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "4557d965013a5472dd75436a9748c15bbd4c4444", default-features = false, features = ["decode-native", "flac-decode", "lossless-encode", "aac-encode", "alac-encode", "ac3-encode", "eac3-encode", "mp3-encode", "mpa-encode", "opus-encode", "vorbis-encode", "adpcm", "qoa", "dsd", "g722", "g726", "gsm", "sbc", "s302m", "peaks", "serde"] }
-craft-media     = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "4557d965013a5472dd75436a9748c15bbd4c4444", default-features = false, features = ["isobmff", "matroska", "ogg", "avi", "mpegts", "serde"] }
-craft-sf2       = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "4557d965013a5472dd75436a9748c15bbd4c4444" }
-craft-sniff     = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "4557d965013a5472dd75436a9748c15bbd4c4444" }
+craft-atomic    = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "0b8ec6d6aedf78317a837e2d84a2496b8a854f6f" }
+craft-audio-dsp = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "0b8ec6d6aedf78317a837e2d84a2496b8a854f6f" }
+craft-docpath   = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "0b8ec6d6aedf78317a837e2d84a2496b8a854f6f" }
+craft-docx      = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "0b8ec6d6aedf78317a837e2d84a2496b8a854f6f" }
+craft-ease      = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "0b8ec6d6aedf78317a837e2d84a2496b8a854f6f", features = ["serde"] }
+craft-geom      = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "0b8ec6d6aedf78317a837e2d84a2496b8a854f6f" }
+craft-midi      = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "0b8ec6d6aedf78317a837e2d84a2496b8a854f6f", default-features = false }
+craft-naming    = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "0b8ec6d6aedf78317a837e2d84a2496b8a854f6f" }
+craft-pathops   = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "0b8ec6d6aedf78317a837e2d84a2496b8a854f6f" }
+craft-pdf       = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "0b8ec6d6aedf78317a837e2d84a2496b8a854f6f", default-features = false }
+craft-settings  = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "0b8ec6d6aedf78317a837e2d84a2496b8a854f6f" }
+craft-wordmodel = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "0b8ec6d6aedf78317a837e2d84a2496b8a854f6f" }
+craft-zip       = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "0b8ec6d6aedf78317a837e2d84a2496b8a854f6f", default-features = false }
+craft-audio     = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "0b8ec6d6aedf78317a837e2d84a2496b8a854f6f", default-features = false, features = ["decode-native", "flac-decode", "lossless-encode", "aac-encode", "alac-encode", "ac3-encode", "eac3-encode", "mp3-encode", "mpa-encode", "opus-encode", "vorbis-encode", "adpcm", "qoa", "dsd", "g722", "g726", "gsm", "sbc", "s302m", "peaks", "serde"] }
+craft-media     = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "0b8ec6d6aedf78317a837e2d84a2496b8a854f6f", default-features = false, features = ["isobmff", "matroska", "ogg", "avi", "mpegts", "serde"] }
+craft-sf2       = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "0b8ec6d6aedf78317a837e2d84a2496b8a854f6f" }
+craft-sniff     = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "0b8ec6d6aedf78317a837e2d84a2496b8a854f6f" }
 
 # Core shared crates.io pins
 hound = "=3.5.1"
@@ -91,6 +91,7 @@ serde_json = { version = "=1.0.157", features = ["float_roundtrip"] }
 [profile.dev]
 opt-level = 0
 debug = 0
+strip = "none"
 incremental = true
 codegen-units = 16
 lto = false
@@ -98,12 +99,14 @@ lto = false
 [profile.dev.build-override]
 opt-level = 0
 debug = 0
+strip = "none"
 incremental = true
 codegen-units = 16
 
 [profile.test]
 inherits = "dev"
 debug = 0
+strip = "none"
 incremental = true
 codegen-units = 16
 
@@ -175,5 +178,5 @@ opt-level = 1
 opt-level = 1
 
 [patch.crates-io]
-linesweeper = { git = "https://github.com/storytold/craft-libs", rev = "4557d965013a5472dd75436a9748c15bbd4c4444" }
-kurbo = { git = "https://github.com/storytold/craft-libs", rev = "4557d965013a5472dd75436a9748c15bbd4c4444" }
+linesweeper = { git = "https://github.com/storytold/craft-libs", rev = "0b8ec6d6aedf78317a837e2d84a2496b8a854f6f" }
+kurbo = { git = "https://github.com/storytold/craft-libs", rev = "0b8ec6d6aedf78317a837e2d84a2496b8a854f6f" }

@@ -916,7 +916,10 @@ fn infer_midi_key_and_velocity(stem: &str) -> (u8, u8, u8) {
     } else {
         (1, 127)
     };
-    let tail = clean_stem.rsplit(['.', '_', '/']).next().unwrap_or(clean_stem);
+    let tail = clean_stem
+        .rsplit(['.', '_', '/'])
+        .next()
+        .unwrap_or(clean_stem);
     let midi_root = crate::sampler_bridge::parse_note_token(tail, false).unwrap_or(60);
     (midi_root, vel_lo, vel_hi)
 }

@@ -24,10 +24,16 @@ pub use crate::shell_help_cards_catalog::{
     HAMBURGER_QUICK_SETTINGS_SPECS, help_cards_for_tab_index,
 };
 pub use crate::shell_menu_and_help_catalog::{
-    ShellCommandId, macos_leading_traffic_light_inset_px, menu_entries_for_index,
+    SHELL_MENU_CATALOG, ShellCommandId, macos_leading_traffic_light_inset_px,
+    menu_entries_for_index,
+};
+pub use crate::shell_toasts::{
+    ArtCraftShellPrefsMirror, PaletteCommandRow, ShellToastStack, ToastSeverity,
+    collect_filtered_command_palette_rows, format_platform_chord_badge,
+    mirror_shell_prefs_to_craft_settings_dir, render_shell_toast_stack,
 };
 use crate::theme;
-pub use crate::theme::{StudioPalette, StudioThemeMode};
+pub use crate::theme::{RADIUS, StudioPalette, StudioThemeMode};
 pub use crate::transport::{LiveStemStreamBundle, TransportController};
 pub use crate::vx_voice_foundation::*;
 pub use crate::workstation_panels::{
@@ -340,25 +346,7 @@ impl Default for VectraCraftNativeApp {
 
 impl VectraCraftNativeApp {
     pub fn new() -> Self {
-        #[cfg(test)]
-        {
-            static TEST_SETTINGS_SEQ: std::sync::atomic::AtomicU64 =
-                std::sync::atomic::AtomicU64::new(1);
-            let seq = TEST_SETTINGS_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            let dir = std::env::temp_dir().join(format!(
-                "vectracraft-native-settings-{}-{seq}",
-                std::process::id()
-            ));
-            let _ = std::fs::create_dir_all(&dir);
-            let mut seeded = VectraCraftSettings::default();
-            seeded.record_affirmative_eula_assent("egui_kittest_fixture");
-            let _ = settings_store::save_settings(Some(&dir), seeded);
-            Self::new_with_settings_dir(Some(dir))
-        }
-        #[cfg(not(test))]
-        {
-            Self::new_with_settings_dir(None)
-        }
+        Self::new_with_settings_dir(None)
     }
 
     pub fn new_with_settings_dir(settings_dir: Option<PathBuf>) -> Self {
@@ -423,8 +411,8 @@ impl VectraCraftNativeApp {
 
         let bridge = GpuiJobBridge::new();
         let hub = WorkstationHubState::new(&settings_snap.settings);
-        #[cfg(not(test))]
-        let check_updates_on_launch = settings_snap.settings.updates.check_on_launch;
+        let should_launch_update_audit =
+            settings_dir.is_none() && settings_snap.settings.updates.check_on_launch;
         let mut app_instance = Self {
             session,
             bridge,
@@ -466,12 +454,9 @@ impl VectraCraftNativeApp {
             preset_request_seq: 0,
             shutdown_sink: None,
         };
-        #[cfg(not(test))]
-        if check_updates_on_launch {
+        if should_launch_update_audit {
             app_instance.trigger_update_check(false);
         }
-        #[cfg(test)]
-        let _ = &mut app_instance;
         app_instance
     }
 
@@ -484,7 +469,9 @@ impl VectraCraftNativeApp {
 
     #[inline]
     pub(crate) fn request_viewport_close(&self) {
-        if let Some(ctx) = &self.egui_ctx {
+        if (self.egui_ctx.is_none() || !craft_quit::quit())
+            && let Some(ctx) = &self.egui_ctx
+        {
             ctx.send_viewport_cmd(ViewportCommand::Close);
         }
     }

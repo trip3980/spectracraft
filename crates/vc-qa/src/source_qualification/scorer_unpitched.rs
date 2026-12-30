@@ -14,7 +14,10 @@ fn sanitize_tsv_cell(s: &str) -> String {
             }
         })
         .collect();
-    if matches!(cleaned.trim_start().chars().next(), Some('=' | '+' | '-' | '@')) {
+    if matches!(
+        cleaned.trim_start().chars().next(),
+        Some('=' | '+' | '-' | '@')
+    ) {
         format!("'{cleaned}")
     } else {
         cleaned

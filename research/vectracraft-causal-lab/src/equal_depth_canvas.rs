@@ -527,8 +527,17 @@ pub fn rerecord_to_equal_depth_studio_canvas(
     }
 
     let raw_peak_dbfs = 20.0 * raw_peak.log10();
+    let mut dominant_ch_idx = 0_usize;
+    let mut dominant_ch_peak = -1.0_f64;
+    for (idx, ac) in ac_channels.iter().enumerate() {
+        let ch_peak = ac.iter().fold(0.0_f64, |acc, &v| acc.max(v.abs()));
+        if ch_peak > dominant_ch_peak {
+            dominant_ch_peak = ch_peak;
+            dominant_ch_idx = idx;
+        }
+    }
     let (detected_true_bits, detected_quantum_lsb) =
-        detect_true_quantization_bits(&ac_channels[0], wav.bits_per_sample, raw_peak);
+        detect_true_quantization_bits(&ac_channels[dominant_ch_idx], wav.bits_per_sample, raw_peak);
     let is_prenormalized_imposter = detected_quantum_lsb > 2.0;
 
     // 2. Detect playable onset (immune to -300 dBFS zeroed pre-rolls and 0 ms trimmed starts)
@@ -1025,11 +1034,14 @@ pub fn rerecord_to_equal_depth_studio_canvas(
     let ceil_lin = 10.0_f64.powf(safe_peak_ceiling_dbfs / 20.0);
     if out_peak > ceil_lin {
         let trim = ceil_lin / out_peak;
+        let trim_sq = trim * trim;
         for ch in &mut out_channels {
             for sample in ch.iter_mut() {
                 *sample *= trim;
             }
         }
+        out_highband_floor_pow_max = (out_highband_floor_pow_max * trim_sq).max(1.0e-18);
+        fader_highband_floor_pow_max = (fader_highband_floor_pow_max * trim_sq).max(1.0e-18);
         applied_lift_db += 20.0 * trim.log10();
         out_peak = ceil_lin;
     }
@@ -1097,7 +1109,12 @@ pub fn apply_dynamic_velocity_blend(
             ch.iter()
                 .map(|&v| {
                     let sv = if v.is_finite() { v } else { 0.0 };
-                    (sv * gain_lin) as f32
+                    let prod = sv * gain_lin;
+                    if prod.abs() < 1.0e-15 {
+                        0.0_f32
+                    } else {
+                        prod as f32
+                    }
                 })
                 .collect()
         })

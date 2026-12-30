@@ -29,6 +29,17 @@ use vx_voice_oem::VX_VOICE_LISTENING_REELS;
 impl VectraCraftGpuiApp {
     pub(crate) fn render_studio_shell(&mut self, root_ui: &mut Ui) {
         let ctx = root_ui.ctx().clone();
+        let dropped_paths: Vec<std::path::PathBuf> = ctx.input(|inp| {
+            inp.raw
+                .dropped_files
+                .iter()
+                .map(|df| df.path().to_path_buf())
+                .collect()
+        });
+        for dropped in dropped_paths {
+            self.ingest_dropped_host_path(dropped);
+        }
+
         let palette = theme::palette_for(self.theme_mode);
         if self.vx_emblem_texture.is_none() {
             self.vx_emblem_texture = theme::load_vx_emblem_texture(&ctx);
@@ -211,6 +222,24 @@ impl VectraCraftGpuiApp {
                     });
                 }
                 ui.horizontal_wrapped(|ui| {
+                    if self.hub.bypass.active {
+                        let bypass_btn = egui::Button::new(
+                            RichText::new("⚠ A/B BYPASS ACTIVE (B)")
+                                .size(11.0)
+                                .strong()
+                                .color(palette.bg),
+                        )
+                        .fill(palette.warning);
+                        if ui
+                            .add(bypass_btn)
+                            .on_hover_text(
+                                "Loudness-matched Original monitor active — click or press B to restore processed take",
+                            )
+                            .clicked()
+                        {
+                            self.toggle_loudness_matched_bypass();
+                        }
+                    }
                     ui.label(
                         RichText::new(&self.status_line)
                             .size(11.5)
@@ -414,13 +443,14 @@ impl VectraCraftGpuiApp {
                 }
             });
 
-        // Overlay Modal Windows
+        // Overlay Modal Windows & Non-Blocking Toast Stack
         if let Some(modal) = self.hub.active_modal {
             render_active_workstation_modal(&ctx, self, modal, &palette);
         }
         if let Some(help_tab) = self.help_modal_tab {
             render_help_about_modal(&ctx, self, help_tab, &palette, emblem_clone.as_ref());
         }
+        crate::app::render_shell_toast_stack(&ctx, &mut self.hub.toasts, &palette);
     }
 
     fn render_focused_workspace_deck(&mut self, ui: &mut Ui, palette: &StudioPalette) {

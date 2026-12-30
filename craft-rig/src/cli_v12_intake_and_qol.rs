@@ -227,6 +227,51 @@ pub fn try_dispatch_v12_intake_and_qol_subcommand(
                 }
             }
         }
+        "reconcile-baton" => {
+            let baton_rel = args
+                .windows(2)
+                .find(|w| w[0] == "--baton")
+                .map(|w| w[1].clone())
+                .unwrap_or_else(|| crate::baton_reconciler::DEFAULT_BATON_REL_PATH.to_string());
+            let refresh_hardening_ledger = args.iter().any(|a| a == "--refresh-hardening-ledger");
+            let mut close_ticket_ids: Vec<String> = Vec::new();
+            for w in args.windows(2) {
+                if w[0] == "--close-tickets" {
+                    for part in w[1].split(',') {
+                        let clean = part.trim();
+                        if !clean.is_empty() && !close_ticket_ids.iter().any(|x| x == clean) {
+                            close_ticket_ids.push(clean.to_string());
+                        }
+                    }
+                }
+            }
+            let opts = crate::baton_reconciler::BatonReconcileOptions {
+                baton_rel_path: baton_rel.clone(),
+                close_ticket_ids,
+                refresh_hardening_ledger,
+            };
+            match crate::baton_reconciler::reconcile_live_fleet_baton_and_ledger(
+                repo_root, cfg, &opts,
+            ) {
+                Ok(out) => {
+                    println!(
+                        "CRAFT-RIG v1.3 BATON RECONCILED -> `{baton_rel}` (files={} | rooms_400l={} | newly_patrolled={} | pruned_stale={} | closed_tickets={} | remaining_open={} | hardened_crates_refreshed={})",
+                        out.live_files_indexed,
+                        out.total_400l_rooms,
+                        out.newly_patrolled_rooms,
+                        out.pruned_stale_files,
+                        out.closed_ticket_ids.len(),
+                        out.remaining_open_tickets,
+                        out.hardened_crates_refreshed
+                    );
+                    Some(ExitCode::SUCCESS)
+                }
+                Err(err) => {
+                    eprintln!("reconcile-baton failed: {err}");
+                    Some(ExitCode::from(1))
+                }
+            }
+        }
         _ => None,
     }
 }

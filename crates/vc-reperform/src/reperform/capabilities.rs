@@ -300,6 +300,7 @@ pub fn capability_supports_requirement(cap: SourceAnalysisCapability, requiremen
                     | SourceAnalysisCapability::KeyboardStruckPitched
                     | SourceAnalysisCapability::KeyboardSustainedPitched
                     | SourceAnalysisCapability::PitchedPercussionModal
+                    | SourceAnalysisCapability::SoloVoice
             )
         }
         "unpitched_transient_hits" => {

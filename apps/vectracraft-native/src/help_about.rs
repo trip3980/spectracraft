@@ -173,7 +173,7 @@ pub fn render_help_about_modal(
                                             .color(palette.ink_strong),
                                     );
                                     ui.label(
-                                        RichText::new("Built on egui 0.36 · Storytold ArtCraft Shell & Craft-Libs Spine (4557d965)")
+                                        RichText::new("Built on egui 0.36 · Storytold ArtCraft Shell & Craft-Libs Spine (0b8ec6d6)")
                                             .size(12.0)
                                             .color(palette.accent_ink),
                                     );

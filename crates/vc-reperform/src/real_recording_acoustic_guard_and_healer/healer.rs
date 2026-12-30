@@ -47,12 +47,24 @@ impl RealRecordingWassersteinHealer {
         let lin_thresh = 10.0_f64.powf(drop_thresh_db / 20.0);
         let mut hits = Vec::new();
         let n = frame_rms.len();
-        for m in 4..n.saturating_sub(4) {
-            let left_ref = frame_rms[m - 4].max(frame_rms[m - 3]);
-            let right_ref = frame_rms[m + 3].max(frame_rms[m + 4]);
-            if !left_ref.is_finite() || !right_ref.is_finite() || !frame_rms[m].is_finite() {
+        for m in 3..n.saturating_sub(3) {
+            if !frame_rms[m].is_finite() {
                 continue;
             }
+            let l_lo = m.saturating_sub(5);
+            let l_hi = m - 3;
+            let r_lo = m + 3;
+            let r_hi = (m + 5).min(n - 1);
+            let left_ref = frame_rms[l_lo..=l_hi]
+                .iter()
+                .copied()
+                .filter(|v| v.is_finite())
+                .fold(0.0_f64, f64::max);
+            let right_ref = frame_rms[r_lo..=r_hi]
+                .iter()
+                .copied()
+                .filter(|v| v.is_finite())
+                .fold(0.0_f64, f64::max);
             let bridge = (left_ref.max(0.0) * right_ref.max(0.0)).sqrt();
             if bridge > 1.0e-5 && frame_rms[m] < bridge * lin_thresh {
                 hits.push(m);
@@ -206,8 +218,8 @@ impl RealRecordingWassersteinHealer {
     }
 
     #[inline]
-    fn sample_linear_clamped(buf: &[f64], pos: f64) -> f64 {
-        if buf.is_empty() {
+    pub(super) fn sample_linear_clamped(buf: &[f64], pos: f64) -> f64 {
+        if buf.is_empty() || !pos.is_finite() {
             return 0.0;
         }
         let p = pos.clamp(0.0, (buf.len() - 1) as f64);
@@ -220,9 +232,9 @@ impl RealRecordingWassersteinHealer {
     }
 
     #[inline]
-    fn eval_periodic_catmull_rom(table: &[f64], phase_0_to_1: f64) -> f64 {
+    pub(super) fn eval_periodic_catmull_rom(table: &[f64], phase_0_to_1: f64) -> f64 {
         let n = table.len();
-        if n < 4 {
+        if n < 4 || !phase_0_to_1.is_finite() {
             return 0.0;
         }
         let wrapped = phase_0_to_1.rem_euclid(1.0) * (n as f64);
@@ -372,7 +384,9 @@ impl RealRecordingWassersteinHealer {
             let g = (-PI * (t / sigma).powi(2)).exp();
             let dg = -(2.0 * PI * t / (sigma * sigma)) * g;
 
-            let sig_idx = (anchor_sample + k).checked_sub(half);
+            let sig_idx = anchor_sample
+                .checked_add(k)
+                .and_then(|s| s.checked_sub(half));
             let s_val = match sig_idx {
                 Some(si)
                     if si >= valid_lo
@@ -920,7 +934,7 @@ impl RealRecordingWassersteinHealer {
         (
             out,
             RealWassersteinHealTelemetry {
-                used_optimal_transport: true,
+                used_optimal_transport: !plan.is_empty(),
                 fallback_to_vertical_hermite: false,
                 left_partial_count: atoms_l.len(),
                 right_partial_count: atoms_r.len(),

@@ -55,8 +55,7 @@ fn envelope_landmarks_stft_and_criteria_guard_zero_and_empty_inputs() {
     let (f3, t3, z3) = stft(&[0.5; 16], 0, 64, 16);
     assert!(f3.is_empty() && t3.is_empty() && z3.is_empty());
     assert!(
-        criteria_from_pitch_tracks(&[0.0; 16], &[0.0; 16], 44_100, 16, &[], &[], &[], &[])
-            .is_err()
+        criteria_from_pitch_tracks(&[0.0; 16], &[0.0; 16], 44_100, 16, &[], &[], &[], &[]).is_err()
     );
 }
 
@@ -136,8 +135,7 @@ fn a10_stereo_antiphase_correlated_unequal_and_single_sided_psd() {
         antiphase.push(s);
         antiphase.push(-s);
     }
-    let m_anti =
-        compute_artifact_measurement(21, "sha-anti".into(), &antiphase, 2, rate).unwrap();
+    let m_anti = compute_artifact_measurement(21, "sha-anti".into(), &antiphase, 2, rate).unwrap();
     assert_eq!(m_anti.validity, MeasurementValidity::Valid);
     let spec_anti = m_anti
         .spectral
@@ -164,8 +162,7 @@ fn a10_stereo_antiphase_correlated_unequal_and_single_sided_psd() {
         correlated.push(s);
         correlated.push(s);
     }
-    let m_corr =
-        compute_artifact_measurement(22, "sha-corr".into(), &correlated, 2, rate).unwrap();
+    let m_corr = compute_artifact_measurement(22, "sha-corr".into(), &correlated, 2, rate).unwrap();
     let spec_corr = m_corr.spectral.as_ref().unwrap();
     assert!((spec_corr.centroid_hz.unwrap() - 1000.0).abs() < 35.0);
     assert!(spec_corr.mono_fold_cancellation_db.unwrap().abs() < 0.05);
@@ -188,8 +185,7 @@ fn a10_stereo_antiphase_correlated_unequal_and_single_sided_psd() {
         split_lr.push(l);
         split_lr.push(r);
     }
-    let m_split =
-        compute_artifact_measurement(24, "sha-split".into(), &split_lr, 2, rate).unwrap();
+    let m_split = compute_artifact_measurement(24, "sha-split".into(), &split_lr, 2, rate).unwrap();
     let spec_split = m_split.spectral.as_ref().unwrap();
     assert!((spec_split.low_pct - 50.0).abs() < 2.0);
     assert!((spec_split.high_pct - 50.0).abs() < 2.0);
@@ -199,8 +195,7 @@ fn a10_stereo_antiphase_correlated_unequal_and_single_sided_psd() {
 fn rendered_pitch_observation_distinguishes_measured_hz_polyphony_and_mute() {
     let rate = 44_100;
     let tone_440 = sine_wave(rate, 1.0, 440.0, 0.35);
-    let m_mono =
-        compute_artifact_measurement(31, "sha-440".into(), &tone_440, 1, rate).unwrap();
+    let m_mono = compute_artifact_measurement(31, "sha-440".into(), &tone_440, 1, rate).unwrap();
     match m_mono.resolve_rendered_note_pitch(0.10, 0.90, false, false) {
         RenderedPitchObservation::MeasuredHz(hz) => {
             assert!(
@@ -228,8 +223,7 @@ fn rendered_pitch_observation_distinguishes_measured_hz_polyphony_and_mute() {
                 + 0.22 * (TAU * 493.88 * t).sin()) as f32
         })
         .collect();
-    let m_triad =
-        compute_artifact_measurement(32, "sha-triad".into(), &triad, 1, rate).unwrap();
+    let m_triad = compute_artifact_measurement(32, "sha-triad".into(), &triad, 1, rate).unwrap();
     assert_eq!(
         m_triad.resolve_rendered_note_pitch(0.10, 0.90, false, false),
         RenderedPitchObservation::AmbiguousPolyphonic
@@ -262,8 +256,7 @@ fn antiphase_stereo_and_multichannel_preserve_rendered_pitch_observation() {
     for &s in &mono_440 {
         quad_ch3.extend_from_slice(&[0.0, 0.0, 0.0, s]);
     }
-    let m_quad =
-        compute_artifact_measurement(42, "quad-ch3".into(), &quad_ch3, 4, rate).unwrap();
+    let m_quad = compute_artifact_measurement(42, "quad-ch3".into(), &quad_ch3, 4, rate).unwrap();
     match m_quad.resolve_rendered_note_pitch(0.10, 0.90, false, false) {
         RenderedPitchObservation::MeasuredHz(hz) => {
             assert!(

@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
-//! In-process routing diagnostic and verified historical baseline artifact evaluator.
+//! Routing Diagnostic & Verified Historical Artifact Attribution Spoke (`<= 24 KiB` Cartridge).
 
 use super::*;
-use std::collections::BTreeSet;
 
 /// Separate In-Process Routing Diagnostic (`verified_historical_audio_reproduction = false`):
-/// Compares routing through legacy `analyze_guitar` versus `analyze_for_source` using the current
-/// renderer. Per Priority 2, this diagnostic is never labeled as verified historical audio
-/// reproduction; use [`evaluate_verified_historical_artifact_dirs`] on retained WAV artifacts for
-/// verified historical attribution.
+/// Compares routing through legacy `analyze_guitar` vs `analyze_for_source` using the CURRENT
+/// renderer. Per Priority 2, this MUST NOT be labeled as verified historical audio reproduction;
+/// use [`evaluate_verified_historical_artifact_dirs`] on retained WAVs or independently compiled
+/// historical source revisions (`checkpoint5`, `checkpoint6`, `checkpoint7`) for true historical attribution.
 pub fn run_identical_scorer_baseline_attribution_with_backend(
     backend: &dyn QualificationBackend,
     manifest_path: &Path,
@@ -32,7 +31,7 @@ pub fn run_identical_scorer_baseline_attribution_with_backend(
             rows.push(serde_json::json!({
                 "case_id": case.case_id,
                 "source_catalog_id": case.source_catalog_id,
-                "status": "FAIL_UNKNOWN_SOURCE_CATALOG_ID",
+                "status": "BLOCKED_UNKNOWN_SOURCE_CATALOG_ID"
             }));
             continue;
         };
@@ -49,18 +48,19 @@ pub fn run_identical_scorer_baseline_attribution_with_backend(
                 "status": "BLOCKED_MISSING_LOCAL_WAV"
             }));
             continue;
-        };
+        }
         let (spec, samples) = qa::read_audio(&wav_path)?;
         if spec.channels != 1 {
             rows.push(serde_json::json!({
                 "case_id": case.case_id,
                 "channels": spec.channels,
-                "status": "BLOCKED_NON_MONO_WAV"
+                "status": "BLOCKED_NON_MONO_REFERENCE_WAV"
             }));
             continue;
         }
         let rate = spec.sample_rate;
-        let source_cap = super::super::capability::source_analysis_capability(source_entry);
+        let source_cap =
+            crate::source_qualification::capability::source_analysis_capability(source_entry);
 
         let cmp = backend.run_legacy_vs_current_routing(
             &samples,
@@ -130,9 +130,10 @@ pub fn run_identical_scorer_baseline_attribution_with_backend(
 
 /// Priority 2 Verified Historical Baseline Attribution:
 /// Evaluates genuine historical `dry_candidate.wav` and `cues.json` artifacts retained in evidence
-/// archives or produced by independently compiled historical source revisions under identical
-/// independent scorer versions (`v1.0.0`, `v1.1.0`, `v2.0.0`, and `v2.1.0`), verifying digests
-/// without routing historical cues through the current renderer.
+/// archives or produced by independently compiled historical source revisions (`checkpoint5`,
+/// `checkpoint6`, `checkpoint7`, etc.) under **identical independent scorer versions** (`v1.0.0`,
+/// `v1.1.0`, `v2.0.0`, and `v2.1.0`), verifying `cue_packet_sha256`, `dry_wav_file_sha256`, and
+/// `dry_output_sha256` without routing historical cues through the current renderer.
 pub fn evaluate_verified_historical_artifact_dirs(
     manifest_path: &Path,
     criteria_path: &Path,
@@ -142,16 +143,15 @@ pub fn evaluate_verified_historical_artifact_dirs(
     if labeled_dirs.is_empty() {
         return Err("At least one labeled historical cases directory is required".into());
     }
-    let mut seen_labels = BTreeSet::new();
-    for (label, _) in labeled_dirs {
-        if label.trim().is_empty() {
-            return Err("Historical revision label must not be empty".into());
-        }
-        if !seen_labels.insert(label.as_str()) {
-            return Err(format!("Duplicate historical revision label '{label}' rejected").into());
+    let mut seen_labels = std::collections::BTreeSet::new();
+    for (lbl, _) in labeled_dirs {
+        if !seen_labels.insert(lbl.as_str()) {
+            return Err(format!(
+                "Duplicate historical revision label '{lbl}' supplied to evaluate_verified_historical_artifact_dirs"
+            )
+            .into());
         }
     }
-
     let manifest: QualificationManifest =
         serde_json::from_str(&std::fs::read_to_string(manifest_path)?)?;
     let criteria_bytes = std::fs::read(criteria_path)?;
@@ -166,7 +166,7 @@ pub fn evaluate_verified_historical_artifact_dirs(
         }
         let Some((_, source_entry)) = find_catalog_source(&sources, &case.source_catalog_id) else {
             return Err(format!(
-                "Unknown source_catalog_id '{}' for historical real_recording case '{}'",
+                "Unknown source_catalog_id '{}' on real_recording case '{}'",
                 case.source_catalog_id, case.case_id
             )
             .into());
@@ -194,7 +194,8 @@ pub fn evaluate_verified_historical_artifact_dirs(
             return Err(format!("Expected 1-channel reference WAV for '{}'", case.case_id).into());
         }
         let rate = ref_spec.sample_rate;
-        let source_cap = super::super::capability::source_analysis_capability(source_entry);
+        let source_cap =
+            crate::source_qualification::capability::source_analysis_capability(source_entry);
 
         if case.case_id.is_empty()
             || case.case_id == "."
@@ -214,6 +215,12 @@ pub fn evaluate_verified_historical_artifact_dirs(
         }
         let mut rev_entries = serde_json::Map::new();
         for (label, cases_root) in labeled_dirs {
+            if rev_entries.contains_key(label) {
+                return Err(format!(
+                    "Duplicate historical revision label '{label}' supplied to evaluate_verified_historical_artifact_dirs"
+                )
+                .into());
+            }
             let case_dir = cases_root.join(&case.case_id);
             let cues_path = case_dir.join("cues.json");
             let dry_wav_path = case_dir.join("dry_candidate.wav");

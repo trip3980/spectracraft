@@ -35,6 +35,7 @@ pub const INK_STRONG_HEX: u32 = 0xffffff;
 pub const ACCENT_HEX: u32 = 0x2d81ff;
 pub const ACCENT_400_HEX: u32 = 0x59a7ff;
 pub const ACCENT_INK_HEX: u32 = 0x74aaff;
+pub const GOOD_HEX: u32 = 0x34d399;
 pub const BAD_HEX: u32 = 0xf87171;
 pub const DANGER_HEX: u32 = 0xd33242;
 pub const BADGE_BETA_HEX: u32 = 0xffc14d;
@@ -95,6 +96,7 @@ pub struct StudioPalette {
     pub accent_ink: Color32,
     pub accent_wash: Color32,
     pub on_accent: Color32,
+    pub good: Color32,
     pub bad: Color32,
     pub danger: Color32,
     pub warning: Color32,
@@ -143,6 +145,7 @@ pub const fn palette_for(mode: StudioThemeMode) -> StudioPalette {
             accent_ink: hex_color(ACCENT_INK_HEX),
             accent_wash: hex_alpha(ACCENT_HEX, 46),
             on_accent: Color32::WHITE,
+            good: hex_color(GOOD_HEX),
             bad: hex_color(BAD_HEX),
             danger: hex_color(DANGER_HEX),
             warning: hex_color(BADGE_BETA_HEX),
@@ -173,6 +176,7 @@ pub const fn palette_for(mode: StudioThemeMode) -> StudioPalette {
                 accent_ink: from_vx_rgba(lv.gold_luminous),
                 accent_wash: hex_alpha(0xc8a464, 48),
                 on_accent: from_vx_rgba(lv.ink_on_gold),
+                good: hex_color(GOOD_HEX),
                 bad: hex_color(BAD_HEX),
                 danger: hex_color(DANGER_HEX),
                 warning: from_vx_rgba(lv.gold_luminous),

@@ -213,7 +213,12 @@ pub fn bandpass_delta_fft(delta: &[f64], rate: f64, flo: f64, fhi: f64) -> Vec<f
         }
     };
 
-    if n < 1024 {
+    let scale = ((rate / 48_000.0).ceil() as usize)
+        .next_power_of_two()
+        .clamp(1, 8);
+    let win_len = 1024_usize * scale;
+
+    if n < win_len {
         let fft_len = (n * 2).next_power_of_two().max(64);
         let mut planner = FftPlanner::<f64>::new();
         let fft = planner.plan_fft_forward(fft_len);
@@ -233,11 +238,17 @@ pub fn bandpass_delta_fft(delta: &[f64], rate: f64, flo: f64, fhi: f64) -> Vec<f
         return spectrum
             .into_iter()
             .take(n)
-            .map(|c| c.re * inv_len)
+            .map(|c| {
+                let v = c.re * inv_len;
+                if v.abs() < 1.0e-15 {
+                    0.0
+                } else {
+                    v
+                }
+            })
             .collect();
     }
 
-    let win_len = 1024_usize;
     let hop = win_len / 4;
     let fft_len = win_len * 2;
     let mut planner = FftPlanner::<f64>::new();
@@ -336,7 +347,7 @@ where
         return Err("Region is too short to process (< 32 samples)".into());
     }
 
-    let band_bounds: Option<(f64, f64)> = match (edit.min_hz, edit.max_hz) {
+    let mut band_bounds: Option<(f64, f64)> = match (edit.min_hz, edit.max_hz) {
         (None, None) => None,
         (min_opt, max_opt) => {
             let nyquist = rate * 0.5;
@@ -352,6 +363,15 @@ where
             Some((flo, fhi))
         }
     };
+    if band_bounds.is_none() {
+        if let Some(p_idx) = edit.target_partial_index.filter(|&p| p >= 1) {
+            band_bounds = estimate_partial_band_from_slice(
+                &cached_dry[start_sample..end_sample],
+                rate,
+                p_idx,
+            );
+        }
+    }
 
     let region_len = end_sample - start_sample;
     let fade_ms = edit.crossfade_ms.clamp(4.0, 60.0);
@@ -396,7 +416,15 @@ where
     }
 
     if eff_action.is_anchor_locked_touchup() {
-        return apply_anchor_locked_vector_touchup(cached_dry, cached_dry, perf.rate(), edit);
+        let synth_anchor = perf.synthesize_dry_for_source_with_voicing(source, base_voicing)?;
+        let anchor_ref: &[f32] = if synth_anchor.len() == cached_dry.len()
+            && synth_anchor.iter().all(|v| v.is_finite())
+        {
+            &synth_anchor
+        } else {
+            cached_dry
+        };
+        return apply_anchor_locked_vector_touchup(anchor_ref, cached_dry, perf.rate(), edit);
     }
 
     if let Some((affected_stretches, baseline_full, regen_full)) = perf.try_solo_voice_region_edit(
@@ -459,12 +487,7 @@ where
             };
             let safe_delta = if delta.is_finite() { delta } else { 0.0 };
             let candidate = f64::from(cached_dry[idx]) + w_in * w_out * safe_delta;
-            let candidate_f32 = candidate as f32;
-            edited_dry[idx] = if candidate_f32.is_finite() {
-                candidate_f32
-            } else {
-                cached_dry[idx]
-            };
+            edited_dry[idx] = flush_f64_to_f32(candidate, cached_dry[idx]);
         }
         let outside_bit_identical = edited_dry[..start_sample] == cached_dry[..start_sample]
             && edited_dry[end_sample..] == cached_dry[end_sample..];
@@ -568,10 +591,17 @@ where
             eff_action,
             RegionFixAction::Smooth | RegionFixAction::ReduceNoise
         ) {
-            for h in 5..=14 {
+            if let Some(p_idx) = edit.target_partial_index.filter(|&p| p >= 1) {
+                let h = usize::from(p_idx);
                 let cur = note.shape.mode_weights.get(&h).copied().unwrap_or(1.0);
-                let factor = (1.0 - 0.28 * strength).clamp(0.45, 1.0);
+                let factor = (1.0 - 0.35 * strength).clamp(0.35, 1.0);
                 note.shape.mode_weights.insert(h, cur * factor);
+            } else {
+                for h in 5..=14 {
+                    let cur = note.shape.mode_weights.get(&h).copied().unwrap_or(1.0);
+                    let factor = (1.0 - 0.28 * strength).clamp(0.45, 1.0);
+                    note.shape.mode_weights.insert(h, cur * factor);
+                }
             }
         }
     }
@@ -687,12 +717,7 @@ where
         let w = w_in * w_out;
         let safe_delta = if delta.is_finite() { delta } else { 0.0 };
         let candidate = f64::from(cached_dry[idx]) + w * safe_delta;
-        let candidate_f32 = candidate as f32;
-        edited_dry[idx] = if candidate_f32.is_finite() {
-            candidate_f32
-        } else {
-            cached_dry[idx]
-        };
+        edited_dry[idx] = flush_f64_to_f32(candidate, cached_dry[idx]);
     }
 
     let outside_bit_identical = edited_dry[..start_sample] == cached_dry[..start_sample]
@@ -845,7 +870,7 @@ pub fn apply_anchor_locked_vector_touchup(
 
     let step = edit.pass_step.clamp(1, 8);
     let strength = edit.strength.clamp(0.0, 1.0);
-    let band_opt: Option<(f64, f64)> = match (edit.min_hz, edit.max_hz) {
+    let mut band_opt: Option<(f64, f64)> = match (edit.min_hz, edit.max_hz) {
         (None, None) => None,
         (min_opt, max_opt) => {
             let raw_lo = min_opt.unwrap_or(25.0);
@@ -855,6 +880,15 @@ pub fn apply_anchor_locked_vector_touchup(
             (hi_c > lo_c + 15.0).then_some((lo_c, hi_c))
         }
     };
+    if band_opt.is_none() {
+        if let Some(p_idx) = edit.target_partial_index.filter(|&p| p >= 1) {
+            band_opt = estimate_partial_band_from_slice(
+                &anchor_baseline_dry[start_sample..end_sample],
+                fs,
+                p_idx,
+            );
+        }
+    }
 
     let eff_action = resolve_effective_action(edit.action, &edit.note).unwrap_or(edit.action);
     let seg_len = end_sample - start_sample;
@@ -1034,7 +1068,8 @@ pub fn apply_anchor_locked_vector_touchup(
         }
         let cur = f64::from(current_dry[start_sample + idx]);
         let candidate = base_seg[idx] + scoped_delta[idx];
-        edited_dry[start_sample + idx] = ((1.0 - w) * cur + w * candidate).clamp(-2.0, 2.0) as f32;
+        let mixed = ((1.0 - w) * cur + w * candidate).clamp(-2.0, 2.0);
+        edited_dry[start_sample + idx] = flush_f64_to_f32(mixed, current_dry[start_sample + idx]);
     }
     let after_slice = edited_dry[start_sample..end_sample].to_vec();
     let outside_bit_identical = edited_dry[..start_sample] == current_dry[..start_sample]
@@ -1054,197 +1089,68 @@ pub fn apply_anchor_locked_vector_touchup(
     })
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn marquee_frequency_bounds_isolate_delta_to_selected_band() {
-        let rate = 48_000.0_f64;
-        let n = 4800;
-        let delta: Vec<f64> = (0..n)
-            .map(|i| {
-                let t = i as f64 / rate;
-                (2.0 * PI * 220.0 * t).sin() + (2.0 * PI * 1200.0 * t).sin()
-            })
-            .collect();
-        let filtered = bandpass_delta_fft(&delta, rate, 900.0, 1600.0);
-
-        let goertzel_amp = |sig: &[f64], target_hz: f64| -> f64 {
-            let mut re = 0.0_f64;
-            let mut im = 0.0_f64;
-            for (i, &v) in sig.iter().enumerate() {
-                let ph = 2.0 * PI * target_hz * i as f64 / rate;
-                re += v * ph.cos();
-                im += v * ph.sin();
-            }
-            (re * re + im * im).sqrt() * 2.0 / sig.len() as f64
-        };
-
-        let in_band = goertzel_amp(&filtered, 1200.0);
-        let out_band = goertzel_amp(&filtered, 220.0);
-        assert!(
-            in_band > 0.9,
-            "in-band delta energy should be preserved, got {in_band}"
-        );
-        assert!(
-            out_band < 0.02,
-            "out-of-band delta energy should be suppressed, got {out_band}"
-        );
-    }
-
-    #[test]
-    fn note_only_resolution_dispatches_explicit_intent_and_abstains_on_vague_notes() {
-        assert_eq!(
-            resolve_effective_action(RegionFixAction::NoteOnly, "straighten pitch wobble"),
-            Some(RegionFixAction::Straighten)
-        );
-        assert_eq!(
-            resolve_effective_action(RegionFixAction::NoteOnly, "reduce hiss noise"),
-            Some(RegionFixAction::ReduceNoise)
-        );
-        assert_eq!(
-            resolve_effective_action(RegionFixAction::NoteOnly, "make this feel nostalgic"),
-            None
-        );
-    }
-
-    #[test]
-    fn five_pass_anchor_locked_heal_never_blurs_untargeted_strings_and_is_idempotent() {
-        let fs = 16_000_u32;
-        let n = 4_800_usize;
-        let mut anchor = Vec::with_capacity(n);
-        for idx in 0..n {
-            let t = (idx as f64) / f64::from(fs);
-            let bass_110 = 0.42 * (std::f64::consts::TAU * 110.0 * t).cos();
-            let treble_880 = if (0.120..=0.150).contains(&t) {
-                0.0
-            } else {
-                0.28 * (std::f64::consts::TAU * 880.0 * t).cos()
-            };
-            anchor.push((bass_110 + treble_880) as f32);
+#[inline]
+fn flush_f64_to_f32(val: f64, fallback: f32) -> f32 {
+    if !val.is_finite() {
+        fallback
+    } else if val.abs() < 1.0e-15 {
+        0.0_f32
+    } else {
+        let out = val as f32;
+        if out.is_finite() {
+            out
+        } else {
+            fallback
         }
-        let mut edit = DryRegionEdit {
-            id: "pin-1".to_string(),
-            kind: "marquee".to_string(),
-            start_s: 0.118,
-            end_s: 0.152,
-            min_hz: Some(700.0),
-            max_hz: Some(1_100.0),
-            note: String::new(),
-            action: RegionFixAction::HealGlitch,
-            strength: 0.75,
-            crossfade_ms: 8.0,
-            pass_step: 5,
-            target_partial_index: None,
-        };
-        let pass5_a = apply_anchor_locked_vector_touchup(&anchor, &anchor, fs, &edit)
-            .unwrap_or_else(|e| panic!("touchup failed: {e}"));
-        let pass5_b = apply_anchor_locked_vector_touchup(&anchor, &pass5_a.edited_dry, fs, &edit)
-            .unwrap_or_else(|e| panic!("touchup 2 failed: {e}"));
-        assert!(pass5_a.outside_bit_identical);
-        assert!(pass5_b.outside_bit_identical);
-
-        // Exact idempotence inside interior core when re-evaluated at identical pass_step from locked anchor!
-        let mid_idx = ((0.135 * f64::from(fs)).round()) as usize;
-        assert!((pass5_a.edited_dry[mid_idx] - pass5_b.edited_dry[mid_idx]).abs() < 1.0e-6);
-
-        // TightenTail reduces tail RMS smoothly without touching outside samples.
-        edit.action = RegionFixAction::TightenTail;
-        edit.min_hz = None;
-        edit.max_hz = None;
-        let tightened = apply_anchor_locked_vector_touchup(&anchor, &anchor, fs, &edit)
-            .unwrap_or_else(|e| panic!("tighten failed: {e}"));
-        assert!(tightened.outside_bit_identical);
-    }
-
-    #[test]
-    fn anchor_locked_touchup_rejects_short_or_non_finite_and_clamps_high_marquee_at_8khz() {
-        let edit = DryRegionEdit {
-            id: "pin-edge".to_string(),
-            kind: "marquee".to_string(),
-            start_s: 0.01,
-            end_s: 0.05,
-            min_hz: Some(5_000.0),
-            max_hz: Some(6_000.0),
-            note: String::new(),
-            action: RegionFixAction::HealGlitch,
-            strength: 0.7,
-            crossfade_ms: 8.0,
-            pass_step: 1,
-            target_partial_index: None,
-        };
-        for len in 0..4 {
-            let short = vec![0.1_f32; len];
-            assert!(
-                apply_anchor_locked_vector_touchup(&short, &short, 16_000, &edit).is_err(),
-                "len {len} should return Err rather than panic"
-            );
-        }
-
-        let valid = vec![0.2_f32; 1_600];
-        let mut with_nan = valid.clone();
-        with_nan[10] = f32::NAN;
-        assert!(apply_anchor_locked_vector_touchup(&with_nan, &valid, 16_000, &edit).is_err());
-        assert!(apply_anchor_locked_vector_touchup(&valid, &with_nan, 16_000, &edit).is_err());
-
-        let mut bad_edit = edit.clone();
-        bad_edit.strength = f64::NAN;
-        assert!(apply_anchor_locked_vector_touchup(&valid, &valid, 16_000, &bad_edit).is_err());
-
-        let out_8k = apply_anchor_locked_vector_touchup(&valid, &valid, 8_000, &edit)
-            .unwrap_or_else(|e| panic!("8 kHz touchup with high marquee failed: {e}"));
-        assert!(out_8k.edited_dry.iter().all(|v| v.is_finite()));
-        assert!(out_8k.outside_bit_identical);
-    }
-
-    #[test]
-    fn bandpass_delta_fft_guards_invalid_rate_and_non_finite_inputs() {
-        let delta = vec![0.25_f64; 128];
-        assert!(bandpass_delta_fft(&[], 48_000.0, 100.0, 1_000.0).is_empty());
-        assert!(bandpass_delta_fft(&delta, 0.0, 100.0, 1_000.0)
-            .iter()
-            .all(|&v| v == 0.0));
-        assert!(bandpass_delta_fft(&delta, -48_000.0, 100.0, 1_000.0)
-            .iter()
-            .all(|&v| v == 0.0));
-        assert!(bandpass_delta_fft(&delta, 48_000.0, f64::NAN, 1_000.0)
-            .iter()
-            .all(|&v| v == 0.0));
-        let mut bad = delta;
-        bad[5] = f64::INFINITY;
-        assert!(bandpass_delta_fft(&bad, 48_000.0, 100.0, 1_000.0)
-            .iter()
-            .all(|&v| v == 0.0));
-    }
-
-    #[test]
-    fn anchor_locked_touchup_respects_384khz_dxd_sample_rate() {
-        let fs = 384_000_u32;
-        let len = 38_400_usize; // 0.1 s at 384 kHz
-        let sig: Vec<f32> = (0..len)
-            .map(|i| {
-                (0.2 * (std::f64::consts::TAU * 440.0 * i as f64 / f64::from(fs)).sin()) as f32
-            })
-            .collect();
-        let edit = DryRegionEdit {
-            id: "pin-384k".to_string(),
-            kind: "marquee".to_string(),
-            start_s: 0.02,
-            end_s: 0.06,
-            min_hz: Some(200.0),
-            max_hz: Some(1_000.0),
-            note: String::new(),
-            action: RegionFixAction::TightenTail,
-            strength: 0.5,
-            crossfade_ms: 4.0,
-            pass_step: 1,
-            target_partial_index: None,
-        };
-        let out = apply_anchor_locked_vector_touchup(&sig, &sig, fs, &edit)
-            .unwrap_or_else(|e| panic!("384 kHz touchup failed: {e}"));
-        assert_eq!(out.start_sample, 7_680);
-        assert_eq!(out.end_sample, 23_040);
-        assert!(out.outside_bit_identical);
     }
 }
+
+fn estimate_partial_band_from_slice(
+    slice: &[f32],
+    fs: f64,
+    partial_idx: u16,
+) -> Option<(f64, f64)> {
+    let cap = slice.len().min(4096);
+    if cap < 64 || !fs.is_finite() || fs <= 0.0 || partial_idx == 0 {
+        return None;
+    }
+    let min_lag = ((fs / 1_200.0).floor() as usize).max(2);
+    let max_lag = ((fs / 55.0).ceil() as usize).min(cap / 2);
+    let f0_hz = if min_lag < max_lag {
+        let mut best_lag = min_lag;
+        let mut best_corr = -1.0_f64;
+        for lag in min_lag..=max_lag {
+            let span = cap - lag;
+            let mut num = 0.0_f64;
+            let mut e0 = 1.0e-15_f64;
+            let mut e1 = 1.0e-15_f64;
+            for i in 0..span {
+                let a = f64::from(slice[i]);
+                let b = f64::from(slice[i + lag]);
+                num += a * b;
+                e0 += a * a;
+                e1 += b * b;
+            }
+            let r = num / (e0 * e1).sqrt();
+            if r > best_corr {
+                best_corr = r;
+                best_lag = lag;
+            }
+        }
+        if best_corr > 0.25 {
+            fs / (best_lag as f64)
+        } else {
+            220.0
+        }
+    } else {
+        220.0
+    };
+    let center = (f64::from(partial_idx) * f0_hz).min(0.42 * fs);
+    let lo = (center * 0.84).max(25.0);
+    let hi = (center * 1.16).min(0.46 * fs);
+    (hi > lo + 15.0).then_some((lo, hi))
+}
+
+#[cfg(test)]
+#[path = "region_edit_tests.rs"]
+mod tests;

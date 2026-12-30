@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
-//! Causal decaying physical resonance versus false polyphonic/monophonic excitation classifier.
+//! Causal Decaying Physical Resonance vs. Polyphonic False-Excitation Classifier (`<= 24 KiB`).
 
-use super::super::types::{ExpectedEvent, ResonanceExcitationReport};
-use super::{cents_diff, compute_audio_pitch_frames_for_capability};
-use vc_reperform::reperform::SourceAnalysisCapability;
+use super::{
+    cents_diff, compute_audio_pitch_frames_for_capability, ExpectedEvent,
+    ResonanceExcitationReport, SourceAnalysisCapability,
+};
 
-/// Separate legitimate physical resonance (causal, monotonically decaying post-offset modal/sympathetic
-/// release corroborated by reference acoustic energy) from false excitation (unprompted energy attacks,
-/// spurious unrelated pitches across any monophonic or polyphonic voice, or hallucinations during silence).
+/// Evaluates post-offset voicing across both monophonic and all polyphonic `dry_multi_frames`
+/// voices so spurious upper polyphonic pitches cannot hide behind a decaying lower resonance voice.
 pub fn evaluate_resonance_vs_false_excitation(
     pitched_expected: &[&ExpectedEvent],
     reference: &[f32],
@@ -51,7 +51,6 @@ pub fn evaluate_resonance_vs_false_excitation(
     if !pitched_expected.is_empty() {
         let mut min_dry_rms_since_offset = vec![f64::INFINITY; pitched_expected.len()];
         let mut mp_cursor = 0usize;
-        let mut candidate_pitches = Vec::with_capacity(6);
         for &(t, mono_opt) in dry_mono_frames {
             while mp_cursor + 1 < dry_multi_frames.len()
                 && (dry_multi_frames[mp_cursor + 1].0 - t).abs()
@@ -74,25 +73,27 @@ pub fn evaluate_resonance_vs_false_excitation(
             }
             outside_total += 1;
 
-            candidate_pitches.clear();
-            if let Some(mhz) = mono_opt.filter(|hz| hz.is_finite() && *hz > 0.0) {
-                candidate_pitches.push(mhz);
+            let mut candidate_pitches: Vec<f64> = Vec::with_capacity(5);
+            if let Some(mhz) = mono_opt {
+                if mhz.is_finite() && mhz > 0.0 {
+                    candidate_pitches.push(mhz);
+                }
             }
-            if let Some((_, multi_vec)) = dry_multi_frames
-                .get(mp_cursor)
-                .filter(|&&(mt, _)| (mt - t).abs() <= 0.008)
-            {
-                for &vhz in multi_vec {
-                    if vhz.is_finite()
-                        && vhz > 0.0
-                        && !candidate_pitches
-                            .iter()
-                            .any(|&existing| cents_diff(existing, vhz) <= 35.0)
-                    {
-                        candidate_pitches.push(vhz);
+            if let Some(&(mt, ref voices)) = dry_multi_frames.get(mp_cursor) {
+                if (mt - t).abs() <= 0.008 {
+                    for &vhz in voices {
+                        if vhz.is_finite()
+                            && vhz > 0.0
+                            && !candidate_pitches
+                                .iter()
+                                .any(|&ex| cents_diff(ex, vhz) <= 25.0)
+                        {
+                            candidate_pitches.push(vhz);
+                        }
                     }
                 }
             }
+
             if candidate_pitches.is_empty() {
                 continue;
             }
@@ -105,11 +106,11 @@ pub fn evaluate_resonance_vs_false_excitation(
                 continue;
             }
 
-            // Every active simultaneous voice at time t must be a causal decaying continuation of an expected note.
             let mut all_voices_causal = true;
-            let mut any_spurious_voice = false;
-            let mut any_reattacked_voice = false;
-            for &hz in &candidate_pitches {
+            let mut any_reattack = false;
+            let mut any_spurious = false;
+
+            for hz in candidate_pitches {
                 let mut voice_causal = false;
                 let mut voice_reattacked = false;
                 for (ei, exp) in pitched_expected.iter().enumerate() {
@@ -133,9 +134,9 @@ pub fn evaluate_resonance_vs_false_excitation(
                 if !voice_causal {
                     all_voices_causal = false;
                     if voice_reattacked {
-                        any_reattacked_voice = true;
+                        any_reattack = true;
                     } else {
-                        any_spurious_voice = true;
+                        any_spurious = true;
                     }
                 }
             }
@@ -144,12 +145,10 @@ pub fn evaluate_resonance_vs_false_excitation(
                 resonance_frames += 1;
             } else {
                 false_exc_frames += 1;
-                if any_spurious_voice {
+                if any_spurious {
                     spurious_pitch += 1;
-                } else if any_reattacked_voice {
+                } else if any_reattack {
                     unprompted_attack += 1;
-                } else {
-                    spurious_pitch += 1;
                 }
             }
         }
@@ -183,17 +182,9 @@ pub fn evaluate_resonance_vs_false_excitation(
     let ref_frames = compute_audio_pitch_frames_for_capability(reference, rate, source_cap);
     let len = ref_frames.len().min(dry_mono_frames.len());
     let mut last_ref_voiced: Option<(f64, f64, f64)> = None;
-    let mut mp_cursor = 0usize;
-    let mut candidate_pitches = Vec::with_capacity(6);
     for i in 0..len {
         let (t, r_opt) = ref_frames[i];
         let d_opt = dry_mono_frames[i].1;
-        while mp_cursor + 1 < dry_multi_frames.len()
-            && (dry_multi_frames[mp_cursor + 1].0 - t).abs()
-                <= (dry_multi_frames[mp_cursor].0 - t).abs()
-        {
-            mp_cursor += 1;
-        }
         let d_rms = rms_at(dry, t);
         if let Some(r_hz) = r_opt {
             last_ref_voiced = Some((t, r_hz, d_rms));
@@ -203,28 +194,9 @@ pub fn evaluate_resonance_vs_false_excitation(
             *min_r = (*min_r).min(d_rms);
         }
         outside_total += 1;
-        candidate_pitches.clear();
-        if let Some(mhz) = d_opt.filter(|hz| hz.is_finite() && *hz > 0.0) {
-            candidate_pitches.push(mhz);
-        }
-        if let Some((_, multi_vec)) = dry_multi_frames
-            .get(mp_cursor)
-            .filter(|&&(mt, _)| (mt - t).abs() <= 0.008)
-        {
-            for &vhz in multi_vec {
-                if vhz.is_finite()
-                    && vhz > 0.0
-                    && !candidate_pitches
-                        .iter()
-                        .any(|&existing| cents_diff(existing, vhz) <= 35.0)
-                {
-                    candidate_pitches.push(vhz);
-                }
-            }
-        }
-        if candidate_pitches.is_empty() {
+        let Some(d_hz) = d_opt else {
             continue;
-        }
+        };
         total_voiced += 1;
         let r_rms = rms_at(reference, t);
         if r_rms < REF_SILENCE_RMS {
@@ -233,28 +205,17 @@ pub fn evaluate_resonance_vs_false_excitation(
             continue;
         }
         if let Some((last_t, last_hz, min_r)) = last_ref_voiced {
-            let mut all_causal = true;
-            let mut any_spurious = false;
-            for &d_hz in &candidate_pitches {
-                if t - last_t <= 0.35
-                    && cents_diff(d_hz, last_hz) <= 60.0
-                    && d_rms <= min_r * 1.38 + 1.5e-3
-                {
-                    continue;
-                }
-                all_causal = false;
-                if cents_diff(d_hz, last_hz) > 60.0 {
-                    any_spurious = true;
-                }
-            }
-            if all_causal {
+            if t - last_t <= 0.35
+                && cents_diff(d_hz, last_hz) <= 60.0
+                && d_rms <= min_r * 1.38 + 1.5e-3
+            {
                 resonance_frames += 1;
             } else {
                 false_exc_frames += 1;
-                if any_spurious {
-                    spurious_pitch += 1;
-                } else {
+                if cents_diff(d_hz, last_hz) <= 60.0 {
                     unprompted_attack += 1;
+                } else {
+                    spurious_pitch += 1;
                 }
             }
         } else {

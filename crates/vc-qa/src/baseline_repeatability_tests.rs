@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
 //! Unit and adversarial verification tests for `crates/vc-qa/src/baseline_repeatability.rs`.
 
-use super::*;
 use super::baseline_repeatability_probes::{cents_error, pearson_r, rms_envelope};
+use super::*;
 
 struct NoopBackend;
 
@@ -142,8 +142,8 @@ fn all_eight_deterministic_probes_synthesize_finite_non_silent_audio() {
             "probe {} was silent",
             slot.deterministic_probe_id
         );
-        let _ = catalog_source_by_id(probe.catalog_source_id)
-            .expect("catalog source id must resolve");
+        let _ =
+            catalog_source_by_id(probe.catalog_source_id).expect("catalog source id must resolve");
     }
 }
 
@@ -214,7 +214,10 @@ fn corpus_symlink_cycle_terminates_and_missing_contract_or_report_fails() {
     m_missing_contract.frozen_contracts.insert(
         "deleted_contract".to_string(),
         FrozenContractRef {
-            path: dir.join("does-not-exist-contract.json").display().to_string(),
+            path: dir
+                .join("does-not-exist-contract.json")
+                .display()
+                .to_string(),
             sha256: "0".repeat(64),
         },
     );

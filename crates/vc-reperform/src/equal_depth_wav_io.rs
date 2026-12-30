@@ -67,8 +67,10 @@ pub fn decode_universal_wav_bytes(
                 sub_fmt = u16::from_le_bytes([body[24], body[25]]);
             }
             found_fmt = true;
-        } else if cid == b"data" {
+        } else if cid == b"data" && data_slice.is_none() {
             data_slice = Some(body);
+        }
+        if found_fmt && data_slice.is_some() {
             break;
         }
         let padded_csz = csz.saturating_add(csz & 1);
@@ -227,7 +229,7 @@ pub fn encode_stereo_24bit_tpdf_wav_bytes(left: &[f64], right: &[f64], sr: u32) 
     buf
 }
 
-/// Writes TPDF-dithered `24-bit` stereo `WAVE` bytes to `path`.
+/// Writes TPDF-dithered `24-bit` stereo `WAVE` bytes atomically to `path` via temp-and-rename.
 pub fn write_24bit_stereo_wav(
     path: &Path,
     left: &[f64],
@@ -235,14 +237,31 @@ pub fn write_24bit_stereo_wav(
     sr: u32,
 ) -> Result<(), String> {
     let bytes = encode_stereo_24bit_tpdf_wav_bytes(left, right, sr);
-    let mut file = File::create(path).map_err(|err| format!("create {}: {err}", path.display()))?;
-    file.write_all(&bytes)
-        .map_err(|err| format!("write {}: {err}", path.display()))
+    let tmp_name = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .map_or_else(|| String::from(".vc_wav_tmp"), |n| format!(".{n}.vc_tmp"));
+    let tmp_path = path.with_file_name(tmp_name);
+    let write_res = (|| -> Result<(), String> {
+        let mut file = File::create(&tmp_path)
+            .map_err(|err| format!("create temp {}: {err}", tmp_path.display()))?;
+        file.write_all(&bytes)
+            .map_err(|err| format!("write temp {}: {err}", tmp_path.display()))?;
+        file.sync_all()
+            .map_err(|err| format!("sync temp {}: {err}", tmp_path.display()))?;
+        std::fs::rename(&tmp_path, path)
+            .map_err(|err| format!("rename {} -> {}: {err}", tmp_path.display(), path.display()))
+    })();
+    if write_res.is_err() {
+        let _ = std::fs::remove_file(&tmp_path);
+    }
+    write_res
 }
 
 /// Renders a strictly locked Two-Take Stereo `24-bit` A/B comparison `WAVE` byte buffer where
 /// **Take 1 = Untouched Raw Audio** and **Take 2 = Equal-Depth `24-Bit` Re-Recorded Output**
-/// aligned at identical playable onset frame `n0`.
+/// aligned at identical playable onset time `n0 / sr` (linearly resampling Take 1 when `raw_wav`
+/// and `rerecorded` sample rates differ).
 pub fn build_locked_two_take_ab_wav_24bit(
     raw_wav: &UniversalWav,
     rerecorded: &EqualDepthWaveImageResult,
@@ -266,7 +285,14 @@ pub fn build_locked_two_take_ab_wav_24bit(
             .unwrap_or(0)
     };
     let safe_sr = rerecorded.sample_rate.clamp(8_000, 384_000);
-    let avail = raw_total.min(rec_total).saturating_sub(n0);
+    let raw_sr = raw_wav.sample_rate.clamp(8_000, 384_000);
+    let sr_ratio = f64::from(raw_sr) / f64::from(safe_sr);
+    let raw_equiv_total = if raw_sr == safe_sr {
+        raw_total
+    } else {
+        ((raw_total as f64) / sr_ratio).floor() as usize
+    };
+    let avail = raw_equiv_total.min(rec_total).saturating_sub(n0);
     let take_frames = note_duration_frames.map_or(avail, |req| avail.min(req));
     let safe_gap_frames = gap_frames.min((safe_sr as usize).saturating_mul(10));
     let max_take = MAX_STEREO_24BIT_WAV_FRAMES.saturating_sub(safe_gap_frames) / 2;
@@ -281,6 +307,23 @@ pub fn build_locked_two_take_ab_wav_24bit(
         .min(take_frames / 4)
         .max(1);
 
+    let sample_raw_ch = |ch: &[f64], out_idx: usize| -> f64 {
+        if ch.is_empty() {
+            return 0.0;
+        }
+        if raw_sr == safe_sr {
+            let v = ch[out_idx.min(ch.len() - 1)];
+            return if v.is_finite() { v } else { 0.0 };
+        }
+        let pos = (out_idx as f64) * sr_ratio;
+        let i0 = (pos.floor() as usize).min(ch.len() - 1);
+        let i1 = (i0 + 1).min(ch.len() - 1);
+        let frac = (pos - (i0 as f64)).clamp(0.0, 1.0);
+        let v0 = if ch[i0].is_finite() { ch[i0] } else { 0.0 };
+        let v1 = if ch[i1].is_finite() { ch[i1] } else { 0.0 };
+        v0 + frac * (v1 - v0)
+    };
+
     for idx in 0..take_frames {
         let src = n0 + idx;
         let env = if idx + fade_len > take_frames {
@@ -289,21 +332,11 @@ pub fn build_locked_two_take_ab_wav_24bit(
         } else {
             1.0
         };
-        let raw_l_val = raw_wav.ch_data[0][src];
-        let raw_l = if raw_l_val.is_finite() {
-            raw_l_val
-        } else {
-            0.0
-        };
-        let raw_r_val = if raw_wav.channels > 1 && raw_wav.ch_data.len() > 1 {
-            raw_wav.ch_data[1][src]
+        let raw_l = sample_raw_ch(&raw_wav.ch_data[0], src);
+        let raw_r = if raw_wav.channels > 1 && raw_wav.ch_data.len() > 1 {
+            sample_raw_ch(&raw_wav.ch_data[1], src)
         } else {
             raw_l
-        };
-        let raw_r = if raw_r_val.is_finite() {
-            raw_r_val
-        } else {
-            0.0
         };
         ab_l[idx] = raw_l * env;
         ab_r[idx] = raw_r * env;

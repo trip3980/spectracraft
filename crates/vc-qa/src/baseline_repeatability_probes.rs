@@ -59,7 +59,12 @@ pub(super) fn pearson_r(a: &[f64], b: &[f64]) -> f64 {
     }
 }
 
-pub(super) fn rms_envelope(samples: &[f32], start_idx: usize, end_idx: usize, hop: usize) -> Vec<f64> {
+pub(super) fn rms_envelope(
+    samples: &[f32],
+    start_idx: usize,
+    end_idx: usize,
+    hop: usize,
+) -> Vec<f64> {
     let mut out = Vec::new();
     if hop == 0 {
         return out;

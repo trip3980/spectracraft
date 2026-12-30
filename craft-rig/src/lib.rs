@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 #![forbid(unsafe_code)]
-//! CraftRig (`craft-rig` `v1.2.0`): 100% Project-Agnostic Four-Station Model Factory, Pre-Ingest
-//! `<= 24 KiB` Cartridge & Attention-Page Governor, Staged Anti-Panic R&D Intake Cartridges &
-//! Phased `D4` Bloat-Reduction Sweeper, Proactive Upstream GitHub Scout, & Doorway-Locked Shell QoL Gate.
+//! CraftRig (`craft-rig` `v1.3.0`): 100% Project-Agnostic Four-Station Model Factory, Pre-Ingest
+//! `<= 24 KiB` Cartridge & Attention-Page Governor, Staged Anti-Panic R&D Intake Cartridges,
+//! Live Patrol Baton & Hardening Reconciler, Proactive Upstream GitHub Scout, & Doorway-Locked Shell QoL Gate.
 
 pub mod asset_bank_sharder;
 pub mod autopilot_gearbox;
 pub mod autopilot_runner;
 pub mod autopilot_shift_exec;
+pub mod baton_reconciler;
 pub mod brand_migrator;
 pub mod cli_v10_stations;
 pub mod cli_v11_cartridges;

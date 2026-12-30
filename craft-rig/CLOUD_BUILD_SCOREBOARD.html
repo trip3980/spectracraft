@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>vectracraft-vx — CraftRig v0.9 Cloud Build Scoreboard</title>
+  <title>vectracraft-vx — CraftRig v1.3 Cloud Build Scoreboard</title>
   <style>
     :root {
       color-scheme: dark;
@@ -81,8 +81,8 @@
       gap: 12px;
       padding: 14px 18px;
       border-radius: 8px;
-      background: #78350f;
-      border: 1px solid #f59e0b;
+      background: #065f46;
+      border: 1px solid #10b981;
       margin-bottom: 18px;
     }
     .seal-title { font-weight: 700; font-size: 15px; }
@@ -151,65 +151,65 @@
 <body>
   <main class="wrap">
     <span class="eyebrow">CLOUD BUILD SCOREBOARD &bull; CONTINUOUS 1-HOUR (&lt;4 GiB) MACHINE TELEMETRY</span>
-    <h1>vectracraft-vx &mdash; CraftRig v1.0 Convergence &amp; Four-Station Factory Monitor</h1>
+    <h1>vectracraft-vx &mdash; CraftRig v1.3 Convergence &amp; Four-Station Factory Monitor</h1>
     <div class="honest-note">
       <strong>Sandbox Telemetry Notice:</strong> This static read-only scoreboard displays live verification metrics from <code>vectracraft-vx</code> pure-Rust crates and native <code>egui 0.36</code> desktop targets, compiled and headless-click-tested via <code>egui_kittest</code> under a <code>&lt; 4 GiB</code> RAM budget. This HTML page does <strong>not</strong> emulate or replace the shipping native desktop binary.
     </div>
 
     <section class="thermo-box" aria-label="Master Progress to 100 Percent Clean">
       <div class="thermo-head">
-        <span><strong>Master Progress to 100% Zero-Debt Clean:</strong> 88.9% (428 / 481 verified units)</span>
-        <span><strong>Est. 1-Hour (&lt;4 GiB) Shifts Remaining:</strong> <code>6 shift(s)</code></span>
+        <span><strong>Master Progress to 100% Zero-Debt Clean:</strong> 99.1% (491 / 495 verified units)</span>
+        <span><strong>Est. 1-Hour (&lt;4 GiB) Shifts Remaining:</strong> <code>1 shift(s)</code></span>
       </div>
-      <div class="thermo-track"><div class="thermo-fill" style="width:88.9%"></div></div>
+      <div class="thermo-track"><div class="thermo-fill" style="width:99.1%"></div></div>
       <div class="thermo-sub">
-        Remaining Backlog: <code>53</code> total items (<code>0</code> files &gt;1200L, <code>0</code> twin-drift pairs, <code>47</code> open tickets) &bull;
-        Historical <code>docs/patrol_checkpoints/</code> receipts reconciled: <code>305 sealed</code> &bull;
-        Next Continuous Assignment: <code>Phase 2: Clear 47 open FLEET_BATON ticket(s) &amp; 0 unread 400L room(s)</code>
+        Remaining Backlog: <code>4</code> total items (<code>0</code> files &gt;1200L, <code>0</code> twin-drift pairs, <code>0</code> open tickets) &bull;
+        Historical <code>docs/patrol_checkpoints/</code> receipts reconciled: <code>313 sealed</code> &bull;
+        Next Continuous Assignment: <code>100.0% ZERO-DEBT CONVERGED (0 stateful monoliths, 0 drift, 0 tickets, full native seal)</code>
       </div>
     </section>
 
     <section class="seal-banner">
       <div>
-        <div class="seal-title">PENDING FULL SEAL &bull; Tier: <code>SANDBOX_HEADLESS_AND_CONTRACT_SEAL</code></div>
-        <div class="seal-sub">docs/FLEET_BATON.json has clean_baseline_green_gate_verified=false</div>
+        <div class="seal-title">SEAL VERIFIED AT HEAD (100% NATIVE COMPILED) &bull; Tier: <code>SANDBOX_HEADLESS_AND_CONTRACT_SEAL</code></div>
+        <div class="seal-sub">All 10 workspace verification steps (including native egui 0.36 &amp; egui_kittest) sealed cleanly at current workspace Merkle.</div>
       </div>
       <div>
-        <code>seal=3c01591a43b46c1a</code> &bull; <code>tree=5e92bc05e7cceb58</code>
+        <code>seal=fa02eb3f5cd73da2</code> &bull; <code>tree=8290596ff600260b</code>
       </div>
     </section>
 
     <section class="grid">
       <div class="card">
         <div class="card-label">Crates Hardened at HEAD</div>
-        <div class="card-val">16 / 17</div>
-        <div class="card-sub">Next queued: <code>apps/vectracraft-native</code></div>
+        <div class="card-val">17 / 17</div>
+        <div class="card-sub">Next queued: <code>ALL_HARDENED_AT_HEAD</code></div>
       </div>
       <div class="card">
         <div class="card-label">Patrol &amp; Defect Queues</div>
-        <div class="card-val">47 open</div>
-        <div class="card-sub">Unread 400L rooms: 0 (E=37, M=10, H=0)</div>
+        <div class="card-val">0 open</div>
+        <div class="card-sub">Unread 400L rooms: 0 (E=0, M=0, H=0)</div>
       </div>
       <div class="card">
         <div class="card-label">Discipline &amp; UI Contracts</div>
         <div class="card-val" style="color:#34d399">0 / 0</div>
-        <div class="card-sub">Doorknobs wired: 51/51 &bull; Steps sealed: 12</div>
+        <div class="card-sub">Doorknobs wired: 51/51 &bull; Steps sealed: 10</div>
       </div>
       <div class="card">
         <div class="card-label">Rust Source &amp; Sandbox RAM</div>
-        <div class="card-val">340 files</div>
-        <div class="card-sub">217396 lines &bull; RAM 2323/4096 MiB (Shmem 1410 MiB)</div>
+        <div class="card-val">353 files</div>
+        <div class="card-sub">220473 lines &bull; RAM 2406/4096 MiB (Shmem 1458 MiB)</div>
       </div>
     </section>
 
     <section class="rec-banner" aria-label="Recommended Next Stage">
-      <div class="rec-title">&#9733; Recommended Next Stage: <code>[Slot 1]</code> &mdash; Drain Easy Queue (37 open, batch_size=7)</div>
-      <div class="rec-why"><strong>Why:</strong> 37 `TIER_1` Easy ticket(s) are open on `docs/FLEET_BATON.json`; drain low-coupling guards first per Law 6 batch gradient.</div>
+      <div class="rec-title">&#9733; Recommended Next Stage: <code>[Slot 1]</code> &mdash; Close All 4 Reachability-Proven Dead / Zombie Symbol(s)</div>
+      <div class="rec-why"><strong>Why:</strong> 4 unreviewed `D1/D2/D3` dead-code candidate(s) remain in `audit-tidy`; prune or classify before minting a clean seal.</div>
     </section>
 
     <section class="upkeep-strip">
       <strong>Clipboard Walk [Slot 2]:</strong> <code>WALK ACTIVE (240 / 694 rooms)</code> (scope=<code>ALL</code>, logged=60) &nbsp;&bull;&nbsp;
-      <strong>Shopkeeper One-Aisle Shift [Slot 3]:</strong> <code>0 stateful monolith peels pending | Easy&lt;=3 | Tidy&lt;=4</code>
+      <strong>Shopkeeper One-Aisle Shift [Slot 3]:</strong> <code>0 stateful monolith peels pending | Easy&lt;=0 | Tidy&lt;=4</code>
     </section>
 
     <table>
@@ -221,11 +221,11 @@
         </tr>
       </thead>
       <tbody>
-<tr><td><code>crates/vc-qa</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>7bae4b5e5756c2d9</code></td></tr>
-<tr><td><code>crates/vc-reperform</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>702fdbfcf75032ff</code></td></tr>
-<tr><td><code>crates/vc-codec</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>4c97fd1c50541ee8</code></td></tr>
+<tr><td><code>crates/vc-qa</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>9d690b00a16edd8e</code></td></tr>
+<tr><td><code>crates/vc-reperform</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>f44f8ea06f7b21bf</code></td></tr>
+<tr><td><code>crates/vc-codec</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>aa499061fbfac03a</code></td></tr>
 <tr><td><code>crates/vc-core</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>ad85e496d6dff075</code></td></tr>
-<tr><td><code>crates/vc-instruments</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>559e014923fed109</code></td></tr>
+<tr><td><code>crates/vc-instruments</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>bda26b72a080955b</code></td></tr>
 <tr><td><code>crates/vx-workstation-spine</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>72a2b0f16383d5a5</code></td></tr>
 <tr><td><code>crates/vx-stage-sync</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>36c4188fedbc1df7</code></td></tr>
 <tr><td><code>crates/vx-stage-player</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>c7c2a0cc430f7508</code></td></tr>
@@ -235,9 +235,9 @@
 <tr><td><code>crates/vx-universal-capture</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>8014690ca5c319bd</code></td></tr>
 <tr><td><code>crates/vx-universal-driver</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>3a1ea9011bc8a9ff</code></td></tr>
 <tr><td><code>vectracraft-mono</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>c320d3fddf314405</code></td></tr>
-<tr><td><code>apps/vectracraft-native</code></td><td><span class="pill" style="background:#1e3a8a;color:#93c5fd">QUEUED NEXT</span></td><td><code>408023140323896f</code></td></tr>
+<tr><td><code>apps/vectracraft-native</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>ac490664d3b45c3d</code></td></tr>
 <tr><td><code>src-tauri</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>f3c118594b2d250e</code></td></tr>
-<tr><td><code>research/vectracraft-causal-lab</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>768912d5eea06df4</code></td></tr>
+<tr><td><code>research/vectracraft-causal-lab</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>6ac4d4c4c294f47d</code></td></tr>
       </tbody>
     </table>
 

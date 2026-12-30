@@ -7,7 +7,6 @@ use super::*;
 /// Fixed bounded streaming chunk size (`32,768` frames = `64` hops of `512` frames) for
 /// arbitrary-length polyphonic full-mix archival re-recording without `6 s` or `30 s` truncation.
 pub const ARCHIVAL_STREAM_CHUNK_FRAMES: usize = 32_768;
-const ARCHIVAL_SPLICER_HOP: usize = EQ_WIN_LEN / 2;
 
 /// Per-band archival headroom diagnostics computed during a full-mix streaming splice pass.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -84,46 +83,47 @@ fn archival_lin_to_dbfs(amp: f64) -> f64 {
     }
 }
 
-struct ArchivalFft1024 {
-    bit_rev: [u16; EQ_WIN_LEN],
-    cos_fwd: [f64; ARCHIVAL_SPLICER_HOP],
-    sin_fwd: [f64; ARCHIVAL_SPLICER_HOP],
+struct ArchivalFft {
+    win_len: usize,
+    hop_len: usize,
+    bit_rev: Vec<usize>,
+    cos_fwd: Vec<f64>,
+    sin_fwd: Vec<f64>,
 }
 
-impl ArchivalFft1024 {
-    fn new() -> Self {
-        let mut bit_rev = [0_u16; EQ_WIN_LEN];
+impl ArchivalFft {
+    fn new(win_len: usize) -> Self {
+        let hop_len = win_len / 2;
+        let bits = win_len.trailing_zeros() as usize;
+        let mut bit_rev = vec![0_usize; win_len];
         for (i, slot) in bit_rev.iter_mut().enumerate() {
             let mut x = i;
             let mut r = 0_usize;
-            for _ in 0..10 {
+            for _ in 0..bits {
                 r = (r << 1) | (x & 1);
                 x >>= 1;
             }
-            *slot = r as u16;
+            *slot = r;
         }
-        let mut cos_fwd = [0.0_f64; ARCHIVAL_SPLICER_HOP];
-        let mut sin_fwd = [0.0_f64; ARCHIVAL_SPLICER_HOP];
-        for k in 0..ARCHIVAL_SPLICER_HOP {
-            let ang = -TAU * (k as f64) / (EQ_WIN_LEN as f64);
+        let mut cos_fwd = vec![0.0_f64; hop_len];
+        let mut sin_fwd = vec![0.0_f64; hop_len];
+        for k in 0..hop_len {
+            let ang = -TAU * (k as f64) / (win_len as f64);
             cos_fwd[k] = ang.cos();
             sin_fwd[k] = ang.sin();
         }
         Self {
+            win_len,
+            hop_len,
             bit_rev,
             cos_fwd,
             sin_fwd,
         }
     }
 
-    fn transform_inplace(
-        &self,
-        re: &mut [f64; EQ_WIN_LEN],
-        im: &mut [f64; EQ_WIN_LEN],
-        inverse: bool,
-    ) {
-        for (i, &rev) in self.bit_rev.iter().take(EQ_WIN_LEN).enumerate() {
-            let j = usize::from(rev);
+    fn transform_inplace(&self, re: &mut [f64], im: &mut [f64], inverse: bool) {
+        let n = self.win_len;
+        for (i, &j) in self.bit_rev.iter().take(n).enumerate() {
             if i < j {
                 re.swap(i, j);
                 im.swap(i, j);
@@ -131,11 +131,11 @@ impl ArchivalFft1024 {
         }
         let sign = if inverse { -1.0 } else { 1.0 };
         let mut half = 1_usize;
-        let mut step = ARCHIVAL_SPLICER_HOP;
-        while half < EQ_WIN_LEN {
+        let mut step = self.hop_len;
+        while half < n {
             let len = half << 1;
             let mut base = 0_usize;
-            while base < EQ_WIN_LEN {
+            while base < n {
                 for j in 0..half {
                     let tw = j * step;
                     let wr = self.cos_fwd[tw];
@@ -155,8 +155,8 @@ impl ArchivalFft1024 {
             step >>= 1;
         }
         if inverse {
-            let inv_n = 1.0 / (EQ_WIN_LEN as f64);
-            for i in 0..EQ_WIN_LEN {
+            let inv_n = 1.0 / (n as f64);
+            for i in 0..n {
                 re[i] *= inv_n;
                 im[i] *= inv_n;
             }
@@ -165,10 +165,11 @@ impl ArchivalFft1024 {
 }
 
 /// Streams a `UniversalWav` of arbitrary multi-minute length in fixed `32,768`-frame `2x`-COLA
-/// Malvar-sine (`1,024`-window, `512`-hop) overlap-add windows without truncating at `6 s` or `30 s`,
-/// computing 4-band orthogonal zero-phase transducer headroom diagnostics (`SubBassDriver`,
-/// `LowMidWoofer`, `VocalPresenceMid`, `TrebleRibbonAir`) while preserving `100%` polyphonic phase
-/// coherence (`<= -120 dBFS` null residual) and streaming `24`-bit TPDF-dithered export parity.
+/// Malvar-sine (`1,024..8,192` sample-rate-scaled window) overlap-add windows without truncating
+/// at `6 s` or `30 s`, computing 4-band orthogonal zero-phase transducer headroom diagnostics
+/// (`SubBassDriver`, `LowMidWoofer`, `VocalPresenceMid`, `TrebleRibbonAir`) while preserving
+/// `100%` polyphonic phase coherence (`<= -120 dBFS` null residual) and streaming `24`-bit
+/// TPDF-dithered export parity.
 pub fn stream_full_mix_archival_spliced_master(
     wav: &UniversalWav,
     emit_wav_24bit: bool,
@@ -192,10 +193,21 @@ pub fn stream_full_mix_archival_spliced_master(
         left_src
     };
 
-    let win = build_sine_window_1024();
-    let fft = ArchivalFft1024::new();
-    let df = f64::from(sr) / (EQ_WIN_LEN as f64);
-    let mut masks = [[0.0_f64; EQ_NUM_BINS]; 4];
+    let scale_mult = (sr as usize).div_ceil(48_000).next_power_of_two();
+    let win_len = (EQ_WIN_LEN * scale_mult).clamp(1024, 8192);
+    let hop_len = win_len / 2;
+    let num_bins = hop_len + 1;
+    let win: Vec<f64> = (0..win_len)
+        .map(|n| (PI * ((n as f64) + 0.5) / (win_len as f64)).sin())
+        .collect();
+    let fft = ArchivalFft::new(win_len);
+    let df = f64::from(sr) / (win_len as f64);
+    let mut masks = [
+        vec![0.0_f64; num_bins],
+        vec![0.0_f64; num_bins],
+        vec![0.0_f64; num_bins],
+        vec![0.0_f64; num_bins],
+    ];
     let [r0, r1, r2, r3] = &mut masks;
     for (k, (((s0, s1), s2), s3)) in r0
         .iter_mut()
@@ -220,6 +232,7 @@ pub fn stream_full_mix_archival_spliced_master(
 
     let max_riff_frames = ((u32::MAX - 44) / 6) as usize;
     let wav_emit_frames = total_frames.min(max_riff_frames);
+    let mut emitted_wav_frames = 0_usize;
     let mut wav_bytes = if emit_wav_24bit {
         let data_bytes = (wav_emit_frames.saturating_mul(6)) as u32;
         let riff_size = 36_u32.saturating_add(data_bytes);
@@ -254,45 +267,85 @@ pub fn stream_full_mix_archival_spliced_master(
         (u1 - u2) / 8_388_608.0
     };
 
-    let mut prev_in_l = [0.0_f64; ARCHIVAL_SPLICER_HOP];
-    let mut prev_in_r = [0.0_f64; ARCHIVAL_SPLICER_HOP];
-    let mut out_ov_l = [[0.0_f64; ARCHIVAL_SPLICER_HOP]; 4];
-    let mut out_ov_r = [[0.0_f64; ARCHIVAL_SPLICER_HOP]; 4];
-    let mut fft_re = [0.0_f64; EQ_WIN_LEN];
-    let mut fft_im = [0.0_f64; EQ_WIN_LEN];
-    let mut spec_l_re = [0.0_f64; EQ_WIN_LEN];
-    let mut spec_l_im = [0.0_f64; EQ_WIN_LEN];
-    let mut spec_r_re = [0.0_f64; EQ_WIN_LEN];
-    let mut spec_r_im = [0.0_f64; EQ_WIN_LEN];
+    let mut prev_in_l = vec![0.0_f64; hop_len];
+    let mut prev_in_r = vec![0.0_f64; hop_len];
+    let mut out_ov_l = [
+        vec![0.0_f64; hop_len],
+        vec![0.0_f64; hop_len],
+        vec![0.0_f64; hop_len],
+        vec![0.0_f64; hop_len],
+    ];
+    let mut out_ov_r = [
+        vec![0.0_f64; hop_len],
+        vec![0.0_f64; hop_len],
+        vec![0.0_f64; hop_len],
+        vec![0.0_f64; hop_len],
+    ];
+    let mut fft_re = vec![0.0_f64; win_len];
+    let mut fft_im = vec![0.0_f64; win_len];
+    let mut spec_l_re = vec![0.0_f64; win_len];
+    let mut spec_l_im = vec![0.0_f64; win_len];
+    let mut spec_r_re = vec![0.0_f64; win_len];
+    let mut spec_r_im = vec![0.0_f64; win_len];
+    let mut cur_l = [
+        vec![0.0_f64; hop_len],
+        vec![0.0_f64; hop_len],
+        vec![0.0_f64; hop_len],
+        vec![0.0_f64; hop_len],
+    ];
+    let mut cur_r = [
+        vec![0.0_f64; hop_len],
+        vec![0.0_f64; hop_len],
+        vec![0.0_f64; hop_len],
+        vec![0.0_f64; hop_len],
+    ];
+    let mut next_ov_l = [
+        vec![0.0_f64; hop_len],
+        vec![0.0_f64; hop_len],
+        vec![0.0_f64; hop_len],
+        vec![0.0_f64; hop_len],
+    ];
+    let mut next_ov_r = [
+        vec![0.0_f64; hop_len],
+        vec![0.0_f64; hop_len],
+        vec![0.0_f64; hop_len],
+        vec![0.0_f64; hop_len],
+    ];
+
+    // Sample-rate-invariant 2-stage 18 Hz time-domain subsonic probe (accurate 8..384 kHz)
+    let sub_alpha = (1.0 - (-TAU * 18.0 / f64::from(sr)).exp()).clamp(1.0e-6, 1.0);
+    let mut mix_sub_s1 = [0.0_f64; 2];
+    let mut mix_sub_s2 = [0.0_f64; 2];
+    let mut band_sub_s1 = [[0.0_f64; 2]; 4];
+    let mut band_sub_s2 = [[0.0_f64; 2]; 4];
 
     let mut dc_sum_l = 0.0_f64;
     let mut dc_sum_r = 0.0_f64;
     let mut err_sq_sum = 0.0_f64;
     let mut max_abs_err = 0.0_f64;
-    let mut subsonic_total_spec = 0.0_f64;
-    let mut full_band_spec = 0.0_f64;
+    let mut subsonic_total_sq = 0.0_f64;
+    let mut full_band_sq = 0.0_f64;
     let mut band_peak = [0.0_f64; 4];
     let mut band_sq = [0.0_f64; 4];
-    let mut band_sub_spec = [0.0_f64; 4];
-    let mut band_tot_spec = [0.0_f64; 4];
+    let mut band_sub_sq = [0.0_f64; 4];
     let mut chunks_processed = 0_usize;
     let mut first_hop_primed = false;
 
-    let mut process_hop = |new_l: &[f64; ARCHIVAL_SPLICER_HOP],
-                           new_r: &[f64; ARCHIVAL_SPLICER_HOP],
-                           emit_count: usize| {
-        for n in 0..ARCHIVAL_SPLICER_HOP {
+    let flush_sub = |v: f64| if v.abs() < 1.0e-15 { 0.0 } else { v };
+
+    let mut process_hop = |new_l: &[f64], new_r: &[f64], emit_count: usize| {
+        for n in 0..hop_len {
             let w0 = win[n];
-            let w1 = win[n + ARCHIVAL_SPLICER_HOP];
+            let w1 = win[n + hop_len];
             fft_re[n] = prev_in_l[n] * w0;
             fft_im[n] = prev_in_r[n] * w0;
-            fft_re[n + ARCHIVAL_SPLICER_HOP] = new_l[n] * w1;
-            fft_im[n + ARCHIVAL_SPLICER_HOP] = new_r[n] * w1;
+            fft_re[n + hop_len] = new_l[n] * w1;
+            fft_im[n + hop_len] = new_r[n] * w1;
         }
         fft.transform_inplace(&mut fft_re, &mut fft_im, false);
 
-        for k in 0..EQ_NUM_BINS {
-            let nk = if k == 0 { 0 } else { EQ_WIN_LEN - k };
+        for k in 0..num_bins {
+            let nk = if k == 0 { 0 } else { win_len - k };
             let zr = fft_re[k];
             let zi = fft_im[k];
             let czr = fft_re[nk];
@@ -306,46 +359,17 @@ pub fn stream_full_mix_archival_spliced_master(
             spec_l_im[k] = xl_i;
             spec_r_re[k] = xr_r;
             spec_r_im[k] = xr_i;
-            if k > 0 && k < ARCHIVAL_SPLICER_HOP {
+            if k > 0 && k < hop_len {
                 spec_l_re[nk] = xl_r;
                 spec_l_im[nk] = -xl_i;
                 spec_r_re[nk] = xr_r;
                 spec_r_im[nk] = -xr_i;
             }
-
-            let weight_sym = if k == 0 || k == ARCHIVAL_SPLICER_HOP {
-                1.0
-            } else {
-                2.0
-            };
-            let bin_e = weight_sym * (xl_r * xl_r + xl_i * xl_i + xr_r * xr_r + xr_i * xr_i);
-            let is_sub = (k as f64) * df < 18.0;
-            full_band_spec += bin_e;
-            if is_sub {
-                subsonic_total_spec += bin_e;
-            }
-            for b in 0..4 {
-                let m = masks[b][k];
-                let be = m * m * bin_e;
-                band_tot_spec[b] += be;
-                if is_sub {
-                    band_sub_spec[b] += be;
-                }
-            }
         }
 
-        let mut cur_l = [[0.0_f64; ARCHIVAL_SPLICER_HOP]; 4];
-        let mut cur_r = [[0.0_f64; ARCHIVAL_SPLICER_HOP]; 4];
-        let mut next_ov_l = [[0.0_f64; ARCHIVAL_SPLICER_HOP]; 4];
-        let mut next_ov_r = [[0.0_f64; ARCHIVAL_SPLICER_HOP]; 4];
-
         for &(b0, b1) in &[(0_usize, 1_usize), (2_usize, 3_usize)] {
-            for k in 0..EQ_WIN_LEN {
-                let mk = if k <= ARCHIVAL_SPLICER_HOP {
-                    k
-                } else {
-                    EQ_WIN_LEN - k
-                };
+            for k in 0..win_len {
+                let mk = if k <= hop_len { k } else { win_len - k };
                 let m0 = masks[b0][mk];
                 let m1 = masks[b1][mk];
                 let xr = spec_l_re[k];
@@ -354,21 +378,17 @@ pub fn stream_full_mix_archival_spliced_master(
                 fft_im[k] = m0 * xi + m1 * xr;
             }
             fft.transform_inplace(&mut fft_re, &mut fft_im, true);
-            for n in 0..ARCHIVAL_SPLICER_HOP {
+            for n in 0..hop_len {
                 let w0 = win[n];
-                let w1 = win[n + ARCHIVAL_SPLICER_HOP];
+                let w1 = win[n + hop_len];
                 cur_l[b0][n] = out_ov_l[b0][n] + fft_re[n] * w0;
                 cur_l[b1][n] = out_ov_l[b1][n] + fft_im[n] * w0;
-                next_ov_l[b0][n] = fft_re[n + ARCHIVAL_SPLICER_HOP] * w1;
-                next_ov_l[b1][n] = fft_im[n + ARCHIVAL_SPLICER_HOP] * w1;
+                next_ov_l[b0][n] = fft_re[n + hop_len] * w1;
+                next_ov_l[b1][n] = fft_im[n + hop_len] * w1;
             }
 
-            for k in 0..EQ_WIN_LEN {
-                let mk = if k <= ARCHIVAL_SPLICER_HOP {
-                    k
-                } else {
-                    EQ_WIN_LEN - k
-                };
+            for k in 0..win_len {
+                let mk = if k <= hop_len { k } else { win_len - k };
                 let m0 = masks[b0][mk];
                 let m1 = masks[b1][mk];
                 let xr = spec_r_re[k];
@@ -377,18 +397,18 @@ pub fn stream_full_mix_archival_spliced_master(
                 fft_im[k] = m0 * xi + m1 * xr;
             }
             fft.transform_inplace(&mut fft_re, &mut fft_im, true);
-            for n in 0..ARCHIVAL_SPLICER_HOP {
+            for n in 0..hop_len {
                 let w0 = win[n];
-                let w1 = win[n + ARCHIVAL_SPLICER_HOP];
+                let w1 = win[n + hop_len];
                 cur_r[b0][n] = out_ov_r[b0][n] + fft_re[n] * w0;
                 cur_r[b1][n] = out_ov_r[b1][n] + fft_im[n] * w0;
-                next_ov_r[b0][n] = fft_re[n + ARCHIVAL_SPLICER_HOP] * w1;
-                next_ov_r[b1][n] = fft_im[n + ARCHIVAL_SPLICER_HOP] * w1;
+                next_ov_r[b0][n] = fft_re[n + hop_len] * w1;
+                next_ov_r[b1][n] = fft_im[n + hop_len] * w1;
             }
         }
 
         if first_hop_primed && emit_count > 0 {
-            let valid = emit_count.min(ARCHIVAL_SPLICER_HOP);
+            let valid = emit_count.min(hop_len);
             for n in 0..valid {
                 let mut sum_l = 0.0_f64;
                 let mut sum_r = 0.0_f64;
@@ -402,13 +422,35 @@ pub fn stream_full_mix_archival_spliced_master(
                         band_peak[b] = pk;
                     }
                     band_sq[b] += sl * sl + sr_v * sr_v;
+                    band_sub_s1[b][0] =
+                        flush_sub(band_sub_s1[b][0] + sub_alpha * (sl - band_sub_s1[b][0]));
+                    band_sub_s2[b][0] = flush_sub(
+                        band_sub_s2[b][0] + sub_alpha * (band_sub_s1[b][0] - band_sub_s2[b][0]),
+                    );
+                    band_sub_s1[b][1] =
+                        flush_sub(band_sub_s1[b][1] + sub_alpha * (sr_v - band_sub_s1[b][1]));
+                    band_sub_s2[b][1] = flush_sub(
+                        band_sub_s2[b][1] + sub_alpha * (band_sub_s1[b][1] - band_sub_s2[b][1]),
+                    );
+                    band_sub_sq[b] += band_sub_s2[b][0] * band_sub_s2[b][0]
+                        + band_sub_s2[b][1] * band_sub_s2[b][1];
                 }
+                full_band_sq += sum_l * sum_l + sum_r * sum_r;
+                mix_sub_s1[0] = flush_sub(mix_sub_s1[0] + sub_alpha * (sum_l - mix_sub_s1[0]));
+                mix_sub_s2[0] =
+                    flush_sub(mix_sub_s2[0] + sub_alpha * (mix_sub_s1[0] - mix_sub_s2[0]));
+                mix_sub_s1[1] = flush_sub(mix_sub_s1[1] + sub_alpha * (sum_r - mix_sub_s1[1]));
+                mix_sub_s2[1] =
+                    flush_sub(mix_sub_s2[1] + sub_alpha * (mix_sub_s1[1] - mix_sub_s2[1]));
+                subsonic_total_sq += mix_sub_s2[0] * mix_sub_s2[0] + mix_sub_s2[1] * mix_sub_s2[1];
+
                 let el = (sum_l - prev_in_l[n]).abs();
                 let er = (sum_r - prev_in_r[n]).abs();
                 err_sq_sum += el * el + er * er;
                 max_abs_err = max_abs_err.max(el).max(er);
 
-                if emit_wav_24bit {
+                if emit_wav_24bit && emitted_wav_frames < wav_emit_frames {
+                    emitted_wav_frames += 1;
                     for sample in [sum_l, sum_r] {
                         let clean = if sample.is_finite() { sample } else { 0.0 };
                         let q24 = ((clean + next_tpdf()) * 8_388_607.0)
@@ -426,15 +468,17 @@ pub fn stream_full_mix_archival_spliced_master(
             first_hop_primed = true;
         }
 
-        prev_in_l = *new_l;
-        prev_in_r = *new_r;
-        out_ov_l = next_ov_l;
-        out_ov_r = next_ov_r;
+        prev_in_l.copy_from_slice(&new_l[..hop_len]);
+        prev_in_r.copy_from_slice(&new_r[..hop_len]);
+        for b in 0..4 {
+            out_ov_l[b].copy_from_slice(&next_ov_l[b][..hop_len]);
+            out_ov_r[b].copy_from_slice(&next_ov_r[b][..hop_len]);
+        }
     };
 
     if total_frames > 0 {
-        let mut pending_l = [0.0_f64; ARCHIVAL_SPLICER_HOP];
-        let mut pending_r = [0.0_f64; ARCHIVAL_SPLICER_HOP];
+        let mut pending_l = vec![0.0_f64; hop_len];
+        let mut pending_r = vec![0.0_f64; hop_len];
         let mut pending_len = 0_usize;
 
         let mut chunk_start = 0_usize;
@@ -459,8 +503,8 @@ pub fn stream_full_mix_archival_spliced_master(
                 pending_l[pending_len] = l;
                 pending_r[pending_len] = r;
                 pending_len += 1;
-                if pending_len == ARCHIVAL_SPLICER_HOP {
-                    process_hop(&pending_l, &pending_r, ARCHIVAL_SPLICER_HOP);
+                if pending_len == hop_len {
+                    process_hop(&pending_l, &pending_r, hop_len);
                     pending_len = 0;
                 }
             }
@@ -468,16 +512,16 @@ pub fn stream_full_mix_archival_spliced_master(
         }
 
         let tail_valid = if pending_len > 0 {
-            let mut pad_l = [0.0_f64; ARCHIVAL_SPLICER_HOP];
-            let mut pad_r = [0.0_f64; ARCHIVAL_SPLICER_HOP];
+            let mut pad_l = vec![0.0_f64; hop_len];
+            let mut pad_r = vec![0.0_f64; hop_len];
             pad_l[..pending_len].copy_from_slice(&pending_l[..pending_len]);
             pad_r[..pending_len].copy_from_slice(&pending_r[..pending_len]);
-            process_hop(&pad_l, &pad_r, ARCHIVAL_SPLICER_HOP);
+            process_hop(&pad_l, &pad_r, hop_len);
             pending_len
         } else {
-            ARCHIVAL_SPLICER_HOP
+            hop_len
         };
-        let zeros = [0.0_f64; ARCHIVAL_SPLICER_HOP];
+        let zeros = vec![0.0_f64; hop_len];
         process_hop(&zeros, &zeros, tail_valid);
     }
 
@@ -505,11 +549,11 @@ pub fn stream_full_mix_archival_spliced_master(
             peak_dbfs: pk_db,
             rms_dbfs: rms_db,
             crest_db: (pk_db - rms_db).max(0.0),
-            subsonic_excursion_ratio: if band_tot_spec[b].is_finite()
-                && band_tot_spec[b] > 1.0e-30
-                && band_sub_spec[b].is_finite()
+            subsonic_excursion_ratio: if band_sq[b].is_finite()
+                && band_sq[b] > 1.0e-30
+                && band_sub_sq[b].is_finite()
             {
-                (band_sub_spec[b] / band_tot_spec[b]).clamp(0.0, 1.0)
+                (band_sub_sq[b] / band_sq[b]).clamp(0.0, 1.0)
             } else {
                 0.0
             },
@@ -537,11 +581,11 @@ pub fn stream_full_mix_archival_spliced_master(
         },
         dc_offset_left: dc_sum_l / (total_frames.max(1) as f64),
         dc_offset_right: dc_sum_r / (total_frames.max(1) as f64),
-        subsonic_excursion_ratio: if full_band_spec.is_finite()
-            && full_band_spec > 1.0e-30
-            && subsonic_total_spec.is_finite()
+        subsonic_excursion_ratio: if full_band_sq.is_finite()
+            && full_band_sq > 1.0e-30
+            && subsonic_total_sq.is_finite()
         {
-            (subsonic_total_spec / full_band_spec).clamp(0.0, 1.0)
+            (subsonic_total_sq / full_band_sq).clamp(0.0, 1.0)
         } else {
             0.0
         },

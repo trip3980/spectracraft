@@ -443,10 +443,8 @@ impl VectraCraftGpuiApp {
     }
 
     pub fn trigger_locked_two_take_ab_export_dialog(&mut self) {
-        let stem = sanitize_export_filename_stem(
-            self.session.source_name.as_deref(),
-            "vectracraft_take",
-        );
+        let stem =
+            sanitize_export_filename_stem(self.session.source_name.as_deref(), "vectracraft_take");
         let default_name = format!("{stem}_take1_raw_vs_take2_equal_depth_24bit.wav");
         if let Some(dest) = crate::app::host_dialogs::save_wav_file(&default_name) {
             self.export_locked_two_take_ab_to_path(&dest);

@@ -441,7 +441,7 @@ pub(crate) fn pin_arc_rect_in_primary_lane(
 ) -> Option<egui::Rect> {
     let (px0, px1, base_y, arch_lift) =
         pin_arc_geometry_in_primary_lane(inner_x, inner_w, pri_y, pri_h, view_range, pin)?;
-    let py_top = (base_y - arch_lift).max(pri_y);
+    let py_top = (base_y - arch_lift.max(0.0)).max(pri_y);
     let py_bot = base_y.max(py_top + 1.0);
     Some(egui::Rect::from_min_max(
         egui::pos2(px0, py_top),

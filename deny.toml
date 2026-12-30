@@ -19,7 +19,6 @@ exclude-dev = true
 version = 2
 unmaintained = "all"
 ignore = [
-    { id = "RUSTSEC-2026-0724", reason = "Transitive Linux desktop portal dependency via rfd 0.15 -> ashpd 0.11 (zbus 5.19); no untrusted D-Bus server is exposed by local file-picker dialogs" },
     { id = "RUSTSEC-2026-0370", reason = "Transitive zvariant 5.x via rfd -> ashpd -> zbus 5.19; upstream crates pin zbus ^5.0" },
     { id = "RUSTSEC-2026-0371", reason = "Transitive zbus_names 4.x via rfd -> ashpd -> zbus 5.19; upstream crates pin zbus ^5.0" },
     { id = "RUSTSEC-2026-0372", reason = "Transitive zvariant_derive 5.x via rfd -> ashpd -> zbus 5.19; upstream crates pin zbus ^5.0" },

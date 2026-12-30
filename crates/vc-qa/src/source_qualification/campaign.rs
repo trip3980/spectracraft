@@ -5,7 +5,8 @@
 use super::controls::{find_catalog_source, synthesize_builtin_control};
 use super::scorer::{
     compute_audio_pitch_frames_for_scorer, estimate_multi_pitch_frames,
-    evaluate_multi_pitch_and_mismatch_table, evaluate_pitch_coverage_from_frames,
+    evaluate_multi_pitch_and_mismatch_table, evaluate_pitch_coverage,
+    evaluate_pitch_coverage_from_frames, evaluate_reference_vs_dry_contour,
     evaluate_reference_vs_dry_contour_from_frames, evaluate_resonance_vs_false_excitation,
     format_mismatch_table_tsv, score_continuous_voiced_pitch, score_pitched_events_from_audio,
     score_unpitched_events, score_unvoiced_false_voicing_rate,
@@ -644,17 +645,17 @@ pub fn evaluate_case(
             &multi_frames,
             &criteria.musical_targets.pitched_notes,
         );
-        let ref_pitch_frames = if source_cap != SourceAnalysisCapability::UnpitchedPercussionTransient
-        {
-            Some(compute_audio_pitch_frames_for_scorer(
-                &samples,
-                rate,
-                source_cap,
-                ScorerVersion::V1_1Checkpoint6Mono,
-            ))
-        } else {
-            None
-        };
+        let ref_pitch_frames =
+            if source_cap != SourceAnalysisCapability::UnpitchedPercussionTransient {
+                Some(compute_audio_pitch_frames_for_scorer(
+                    &samples,
+                    rate,
+                    source_cap,
+                    ScorerVersion::V1_1Checkpoint6Mono,
+                ))
+            } else {
+                None
+            };
         let cov_rep = ref_pitch_frames
             .as_deref()
             .map(|rf| evaluate_pitch_coverage_from_frames(rf, &audio_pitch_frames, 50.0));
@@ -1161,269 +1162,12 @@ pub fn score_rendered_audio_under_identical_scorers(
     })
 }
 
-/// Separate In-Process Routing Diagnostic (`verified_historical_audio_reproduction = false`):
-/// Compares routing through legacy `analyze_guitar` vs `analyze_for_source` using the CURRENT
-/// renderer. Per Priority 2, this MUST NOT be labeled as verified historical audio reproduction;
-/// use [`evaluate_verified_historical_artifact_dirs`] on retained WAVs or independently compiled
-/// historical source revisions (`checkpoint5`, `checkpoint6`, `checkpoint7`) for true historical attribution.
-pub fn run_identical_scorer_baseline_attribution_with_backend(
-    backend: &dyn QualificationBackend,
-    manifest_path: &Path,
-    criteria_path: &Path,
-    out_json_path: &Path,
-) -> Result<serde_json::Value> {
-    let manifest: QualificationManifest =
-        serde_json::from_str(&std::fs::read_to_string(manifest_path)?)?;
-    let criteria_bytes = std::fs::read(criteria_path)?;
-    let criteria_sha = digest::sha256(&criteria_bytes);
-    let criteria: QualificationCriteria = serde_json::from_slice(&criteria_bytes)?;
-    let sources = studio_catalog::load_source_catalog_from_disk_or_embedded();
-    let voicing = VoicingControls::default();
-
-    let mut rows = Vec::new();
-    for case in &manifest.cases {
-        if case.provenance_class != "real_recording" {
-            continue;
-        }
-        let Some((_, source_entry)) = find_catalog_source(&sources, &case.source_catalog_id) else {
-            continue;
-        };
-        let Some(wav_path) = resolve_local_wav_path(case) else {
-            rows.push(serde_json::json!({
-                "case_id": case.case_id,
-                "status": "BLOCKED_MISSING_LOCAL_WAV"
-            }));
-            continue;
-        };
-        if !wav_path.exists() {
-            rows.push(serde_json::json!({
-                "case_id": case.case_id,
-                "status": "BLOCKED_MISSING_LOCAL_WAV"
-            }));
-            continue;
-        }
-        let (spec, samples) = qa::read_audio(&wav_path)?;
-        if spec.channels != 1 {
-            continue;
-        }
-        let rate = spec.sample_rate;
-        let source_cap = super::capability::source_analysis_capability(source_entry);
-
-        let cmp = backend.run_legacy_vs_current_routing(
-            &samples,
-            rate,
-            source_entry,
-            source_cap,
-            &voicing,
-        )?;
-        let audio_identical = cmp.legacy_dry == cmp.current_dry;
-        let legacy_eval = score_rendered_audio_under_identical_scorers(
-            case,
-            &samples,
-            &cmp.legacy_dry,
-            rate,
-            source_cap,
-            &criteria,
-        );
-        let cur_eval = if audio_identical {
-            legacy_eval.clone()
-        } else {
-            score_rendered_audio_under_identical_scorers(
-                case,
-                &samples,
-                &cmp.current_dry,
-                rate,
-                source_cap,
-                &criteria,
-            )
-        };
-
-        rows.push(serde_json::json!({
-            "case_id": case.case_id,
-            "partition": case.partition,
-            "display_family": case.display_family,
-            "source_capability": source_cap.id_str(),
-            "verified_historical_audio_reproduction": false,
-            "audio_bit_identical_between_legacy_route_and_current": audio_identical,
-            "legacy_routing_through_current_renderer_diagnostic": {
-                "analyzer_used": cmp.legacy_analyzer,
-                "cue_packet_sha256": cmp.legacy_cue_sha,
-                "scores_by_identical_scorer": legacy_eval,
-            },
-            "current_audio": {
-                "analyzer_used": cmp.current_analyzer,
-                "cue_packet_sha256": cmp.current_cue_sha,
-                "scores_by_identical_scorer": cur_eval,
-            }
-        }));
-    }
-
-    let doc = serde_json::json!({
-        "schema_version": "1.1.0",
-        "mode": "routing_diagnostic_through_current_renderer",
-        "verified_historical_audio_reproduction": false,
-        "criteria_sha256": criteria_sha,
-        "purpose": "Separate routing diagnostic: compares prototype guitar-routing vs capability-aware routing through the CURRENT renderer. Not a historical binary audio reproduction; see evaluate_verified_historical_artifact_dirs for independently compiled historical revisions.",
-        "real_recording_cases": rows,
-    });
-    if let Some(parent) = out_json_path.parent().filter(|p| !p.as_os_str().is_empty()) {
-        std::fs::create_dir_all(parent)?;
-    }
-    let mut text = serde_json::to_string_pretty(&doc)?;
-    text.push('\n');
-    qa::atomic_write_bytes(out_json_path, text.as_bytes())?;
-    Ok(doc)
-}
-
-/// Priority 2 Verified Historical Baseline Attribution:
-/// Evaluates genuine historical `dry_candidate.wav` and `cues.json` artifacts retained in evidence
-/// archives or produced by independently compiled historical source revisions (`checkpoint5`,
-/// `checkpoint6`, `checkpoint7`, etc.) under **identical independent scorer versions** (`v1.0.0`,
-/// `v1.1.0`, `v2.0.0`, and `v2.1.0`), verifying `cue_packet_sha256`, `dry_wav_file_sha256`, and
-/// `dry_output_sha256` without routing historical cues through the current renderer.
-pub fn evaluate_verified_historical_artifact_dirs(
-    manifest_path: &Path,
-    criteria_path: &Path,
-    labeled_dirs: &[(String, PathBuf)],
-    out_json_path: &Path,
-) -> Result<serde_json::Value> {
-    if labeled_dirs.is_empty() {
-        return Err("At least one labeled historical cases directory is required".into());
-    }
-    let manifest: QualificationManifest =
-        serde_json::from_str(&std::fs::read_to_string(manifest_path)?)?;
-    let criteria_bytes = std::fs::read(criteria_path)?;
-    let criteria_sha = digest::sha256(&criteria_bytes);
-    let criteria: QualificationCriteria = serde_json::from_slice(&criteria_bytes)?;
-    let sources = studio_catalog::load_source_catalog_from_disk_or_embedded();
-
-    let mut rows = Vec::new();
-    for case in &manifest.cases {
-        if case.provenance_class != "real_recording" {
-            continue;
-        }
-        let Some((_, source_entry)) = find_catalog_source(&sources, &case.source_catalog_id) else {
-            continue;
-        };
-        let Some(wav_path) = resolve_local_wav_path(case) else {
-            return Err(format!(
-                "Missing local reference WAV for real recording '{}'; historical verification requires verified reference audio.",
-                case.case_id
-            )
-            .into());
-        };
-        let raw_orig = std::fs::read(&wav_path)?;
-        let orig_sha = digest::sha256(&raw_orig);
-        if let Some(exp) = &case.expected_wav_sha256 {
-            if !exp.eq_ignore_ascii_case(&orig_sha) {
-                return Err(format!(
-                    "Reference WAV SHA-256 mismatch on '{}': expected {}, got {}",
-                    case.case_id, exp, orig_sha
-                )
-                .into());
-            }
-        }
-        let (ref_spec, ref_samples) = qa::read_audio(&wav_path)?;
-        if ref_spec.channels != 1 {
-            return Err(format!("Expected 1-channel reference WAV for '{}'", case.case_id).into());
-        }
-        let rate = ref_spec.sample_rate;
-        let source_cap = super::capability::source_analysis_capability(source_entry);
-
-        if case.case_id.is_empty()
-            || case.case_id == "."
-            || case.case_id == ".."
-            || case.case_id.contains('/')
-            || case.case_id.contains('\\')
-            || case.case_id.contains('\0')
-            || !matches!(
-                Path::new(&case.case_id)
-                    .components()
-                    .collect::<Vec<_>>()
-                    .as_slice(),
-                [std::path::Component::Normal(_)]
-            )
-        {
-            return Err(format!("Unsafe historical case_id '{}' rejected", case.case_id).into());
-        }
-        let mut rev_entries = serde_json::Map::new();
-        for (label, cases_root) in labeled_dirs {
-            let case_dir = cases_root.join(&case.case_id);
-            let cues_path = case_dir.join("cues.json");
-            let dry_wav_path = case_dir.join("dry_candidate.wav");
-            if !cues_path.is_file() || !dry_wav_path.is_file() {
-                return Err(format!(
-                    "Missing historical artifact for revision '{label}' case '{}' at '{}'",
-                    case.case_id,
-                    case_dir.display()
-                )
-                .into());
-            }
-            let cues_bytes = std::fs::read(&cues_path)?;
-            let cue_sha = digest::sha256(&cues_bytes);
-            let wav_file_bytes = std::fs::read(&dry_wav_path)?;
-            let wav_file_sha = digest::sha256(&wav_file_bytes);
-            let (dry_spec, dry_samples) = qa::read_audio(&dry_wav_path)?;
-            if dry_spec.channels != 1 || dry_spec.sample_rate != rate {
-                return Err(format!(
-                    "Historical dry WAV spec mismatch for '{label}' case '{}': {} ch @ {} Hz (expected 1 ch @ {} Hz)",
-                    case.case_id, dry_spec.channels, dry_spec.sample_rate, rate
-                )
-                .into());
-            }
-            let dry_pcm_sha = sha256_f32_slice(&dry_samples);
-            let scores = score_rendered_audio_under_identical_scorers(
-                case,
-                &ref_samples,
-                &dry_samples,
-                rate,
-                source_cap,
-                &criteria,
-            );
-            rev_entries.insert(
-                label.clone(),
-                serde_json::json!({
-                    "case_dir": case_dir.display().to_string(),
-                    "cue_packet_sha256": cue_sha,
-                    "dry_wav_file_sha256": wav_file_sha,
-                    "dry_output_sha256": dry_pcm_sha,
-                    "frame_count": dry_samples.len(),
-                    "scores_by_identical_scorer": scores,
-                }),
-            );
-        }
-
-        rows.push(serde_json::json!({
-            "case_id": case.case_id,
-            "partition": case.partition,
-            "display_family": case.display_family,
-            "source_capability": source_cap.id_str(),
-            "verified_original_sha256": orig_sha,
-            "revisions": rev_entries,
-        }));
-    }
-
-    let doc = serde_json::json!({
-        "schema_version": "2.1.0",
-        "mode": "verified_historical_audio_reproduction",
-        "verified_historical_audio_reproduction": true,
-        "criteria_sha256": criteria_sha,
-        "scorer_version_primary": ScorerVersion::V2_1PitchCoverage.version_id(),
-        "revisions_compared": labeled_dirs.iter().map(|(l, p)| serde_json::json!({
-            "revision_label": l,
-            "cases_dir": p.display().to_string(),
-        })).collect::<Vec<_>>(),
-        "purpose": "Priority 2 & Priority 3 verified historical baseline attribution: evaluates independently compiled or retained historical dry_candidate.wav artifacts across revisions under identical independent scorers (v1.0.0, v1.1.0, v2.0.0, v2.1.0) without routing historical cues through the current renderer.",
-        "real_recording_cases": rows,
-    });
-    if let Some(parent) = out_json_path.parent().filter(|p| !p.as_os_str().is_empty()) {
-        std::fs::create_dir_all(parent)?;
-    }
-    let mut text = serde_json::to_string_pretty(&doc)?;
-    text.push('\n');
-    qa::atomic_write_bytes(out_json_path, text.as_bytes())?;
-    Ok(doc)
-}
+#[path = "campaign_historical.rs"]
+mod campaign_historical;
+pub use campaign_historical::{
+    evaluate_verified_historical_artifact_dirs,
+    run_identical_scorer_baseline_attribution_with_backend,
+};
 
 #[path = "campaign_evidence_and_matrix.rs"]
 mod campaign_evidence_and_matrix;

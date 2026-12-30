@@ -27,6 +27,16 @@ pub(crate) fn reseal_if_configured(repo_root: &Path, cfg: &CraftRigRepoConfig) {
 }
 
 fn phone_booth_target_dir() -> PathBuf {
+    if let Ok(explicit) = env::var("CARGO_TARGET_DIR") {
+        let trimmed = explicit.trim();
+        if !trimmed.is_empty() {
+            return PathBuf::from(trimmed);
+        }
+    }
+    let var_tmp = Path::new("/var/tmp");
+    if var_tmp.is_dir() {
+        return var_tmp.join("craftrig-phonebooth-target");
+    }
     env::temp_dir().join("craftrig-phonebooth-target")
 }
 

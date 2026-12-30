@@ -33,10 +33,7 @@ pub struct RealRecordingWassersteinHealer {
 impl RealRecordingWassersteinHealer {
     pub fn new(fft_len_pow2: usize, sample_rate: u32) -> Self {
         Self {
-            fft_len: fft_len_pow2
-                .checked_next_power_of_two()
-                .unwrap_or(32_768)
-                .clamp(512, 32_768),
+            fft_len: fft_len_pow2.clamp(512, 32_768).next_power_of_two(),
             sample_rate: f64::from(sample_rate.clamp(8_000, 384_000)),
         }
     }
@@ -50,12 +47,24 @@ impl RealRecordingWassersteinHealer {
         let lin_thresh = 10.0_f64.powf(drop_thresh_db / 20.0);
         let mut hits = Vec::new();
         let n = frame_rms.len();
-        for m in 4..n.saturating_sub(4) {
-            let left_ref = frame_rms[m - 4].max(frame_rms[m - 3]);
-            let right_ref = frame_rms[m + 3].max(frame_rms[m + 4]);
-            if !left_ref.is_finite() || !right_ref.is_finite() || !frame_rms[m].is_finite() {
+        for m in 3..n.saturating_sub(3) {
+            if !frame_rms[m].is_finite() {
                 continue;
             }
+            let l_lo = m.saturating_sub(5);
+            let l_hi = m - 3;
+            let r_lo = m + 3;
+            let r_hi = (m + 5).min(n - 1);
+            let left_ref = frame_rms[l_lo..=l_hi]
+                .iter()
+                .copied()
+                .filter(|v| v.is_finite())
+                .fold(0.0_f64, f64::max);
+            let right_ref = frame_rms[r_lo..=r_hi]
+                .iter()
+                .copied()
+                .filter(|v| v.is_finite())
+                .fold(0.0_f64, f64::max);
             let bridge = (left_ref.max(0.0) * right_ref.max(0.0)).sqrt();
             if bridge > 1.0e-5 && frame_rms[m] < bridge * lin_thresh {
                 hits.push(m);
@@ -127,9 +136,6 @@ impl RealRecordingWassersteinHealer {
         (self.fft_len as f64) / (9.0 * self.sample_rate)
     }
 
-    /// Refines `FSST2` fundamental period estimate `fs / f0_est` to sub-sample precision on a
-    /// clean boundary collar using normalized autocorrelation + parabolic peak interpolation.
-    /// Returns `Some((period_samples, periodicity_confidence))` when periodic (`conf >= 0.58`).
     fn refine_collar_period(
         collar: &[f64],
         sample_rate: f64,
@@ -159,7 +165,6 @@ impl RealRecordingWassersteinHealer {
             }
         };
 
-        // Search all lags for strong periodic peaks, preferring fundamental aligned with FSST2 hint
         let mut nccf = vec![0.0_f64; max_lag + 2];
         let mut global_best = 0.0_f64;
         for (lag, slot) in nccf.iter_mut().enumerate().take(max_lag + 1).skip(min_lag) {
@@ -173,10 +178,8 @@ impl RealRecordingWassersteinHealer {
             return None;
         }
 
-        // First local peak above 0.86 * global_best avoids octave-doubling subharmonics; if FSST2
-        // hint matches within +/- 14%, prefer the peak closest to the FSST2 physical fundamental!
         let mut chosen_lag: Option<usize> = None;
-        if let Some(f_hint) = fsst2_f0_hint_hz.filter(|f| f.is_finite()) {
+        if let Some(f_hint) = fsst2_f0_hint_hz {
             let lag_hint = sample_rate / f_hint.clamp(65.0, 1_400.0);
             let lo = ((0.84 * lag_hint).floor() as usize).clamp(min_lag + 1, max_lag - 1);
             let hi = ((1.16 * lag_hint).ceil() as usize).clamp(lo, max_lag - 1);
@@ -248,10 +251,6 @@ impl RealRecordingWassersteinHealer {
         ((a0 * t + a1) * t + a2) * t + a3
     }
 
-    /// Cycle-Locked Pitch-Warped Monge-Kantorovich Transport across `[gap_start..gap_end)`:
-    /// Transports ALL harmonics (1..Nyquist) + real pick/amp waveform crest structure in exact
-    /// phase lock along the `FSST2`-guided cubic Hermite bend trajectory without cross-harmonic
-    /// cycle slips or bimodal vertical pitch ghosts.
     fn try_cycle_locked_phase_warp_heal(
         &self,
         signal: &[f64],
@@ -282,14 +281,12 @@ impl RealRecordingWassersteinHealer {
             return None;
         }
 
-        // Build 256-point single-cycle seamless wavetables anchored at `gap_start` and `gap_end`
-        // by blending the adjacent cycle with the preceding/succeeding cycle for C^1 periodicity!
         let tbl_n = 256_usize;
         let mut wl = vec![0.0_f64; tbl_n];
         let mut wr = vec![0.0_f64; tbl_n];
         let end_l = (left_collar.len() - 1) as f64;
         for (m, slot) in wl.iter_mut().enumerate() {
-            let theta = (m as f64) / (tbl_n as f64); // 0..1 forward from gap_start - period_l
+            let theta = (m as f64) / (tbl_n as f64);
             let pos_primary = (end_l + 1.0) - period_l + theta * period_l;
             let pos_prev = pos_primary - period_l;
             let v1 = Self::sample_linear_clamped(left_collar, pos_primary);
@@ -298,13 +295,11 @@ impl RealRecordingWassersteinHealer {
             } else {
                 v1
             };
-            // Seamless periodic wrap: at theta->0 matches end of cycle (-period_l -> gap_start),
-            // blending gently so wl(1.0-) == wl(0.0) without seam step
             let alpha = 0.5 * (1.0 - (PI * theta).cos());
             *slot = (1.0 - 0.25 * alpha) * v1 + (0.25 * alpha) * v0;
         }
         for (m, slot) in wr.iter_mut().enumerate() {
-            let theta = (m as f64) / (tbl_n as f64); // 0 at gap_end, 1 at gap_end + period_r
+            let theta = (m as f64) / (tbl_n as f64);
             let pos_primary = theta * period_r;
             let pos_next = pos_primary + period_r;
             let v1 = Self::sample_linear_clamped(right_collar, pos_primary);
@@ -317,8 +312,6 @@ impl RealRecordingWassersteinHealer {
             *slot = (1.0 - 0.25 * alpha) * v1 + (0.25 * alpha) * v2;
         }
 
-        // Find exact circular phase offset `delta_cycles in (-0.5, 0.5]` maximizing crest alignment
-        // between `wl(theta)` and `wr(theta - delta_cycles)` so mid-gap blend has zero cancellation!
         let mut best_shift = 0_isize;
         let mut best_dot = f64::MIN;
         for shift in 0..(tbl_n as isize) {
@@ -345,8 +338,6 @@ impl RealRecordingWassersteinHealer {
         let est_cycles = 0.5 * (f0_l + f0_r) * t_gap;
         let total_cycles = ((est_cycles - delta_cycles).round() + delta_cycles).max(0.25);
 
-        // Cubic Hermite cycle-phase curve `Phi(u)` with `Phi(0)=0`, `Phi'(0)=f0_l*t_gap`,
-        // `Phi(1)=total_cycles`, `Phi'(1)=f0_r*t_gap`
         let p0_slope = f0_l * t_gap;
         let p1_slope = f0_r * t_gap;
         let d_phi = total_cycles - p0_slope;
@@ -395,7 +386,7 @@ impl RealRecordingWassersteinHealer {
 
             let sig_idx = anchor_sample
                 .checked_add(k)
-                .and_then(|v| v.checked_sub(half));
+                .and_then(|s| s.checked_sub(half));
             let s_val = match sig_idx {
                 Some(si)
                     if si >= valid_lo
@@ -457,8 +448,6 @@ impl RealRecordingWassersteinHealer {
         let arith_mean = (arith_sum / (flat_bins as f64)).max(1.0e-24);
         let flatness = (geom_mean / arith_mean).clamp(0.0, 1.0);
 
-        // Capture up to 44 partials down to -47 dB below dominant peak so real guitar string
-        // harmonics, pick brightness, and amp overtones stay cohesive across the gap.
         let noise_gate = 0.0045 * max_mag;
         let mut raw_atoms = Vec::new();
         let mut start_k = 1_usize;
@@ -521,12 +510,19 @@ impl RealRecordingWassersteinHealer {
             start_k = end_k + 1;
         }
 
-        // Keep top 44 strongest partials, then re-sort strictly in ascending frequency for 1D OT!
         if raw_atoms.len() > 44 {
-            raw_atoms.sort_by(|a, b| b.amp.total_cmp(&a.amp));
+            raw_atoms.sort_by(|a, b| {
+                b.amp
+                    .partial_cmp(&a.amp)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            });
             raw_atoms.truncate(44);
         }
-        raw_atoms.sort_by(|a, b| a.freq_hz.total_cmp(&b.freq_hz));
+        raw_atoms.sort_by(|a, b| {
+            a.freq_hz
+                .partial_cmp(&b.freq_hz)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
 
         (raw_atoms, flatness)
     }
@@ -569,8 +565,6 @@ impl RealRecordingWassersteinHealer {
             );
         }
 
-        // Tight anchor offset (`2.6 * sigma`, ~13 ms @ 44.1 kHz) keeps analysis right on the
-        // living bend edge while `valid_lo..valid_hi` masks out 100% of dead dropout samples!
         let ideal_offset = ((2.6 * self.gaussian_sigma_s() * self.sample_rate).round() as usize)
             .clamp(32, self.fft_len / 2);
         let margin_l = ideal_offset.min(gap_start / 2).max(8);
@@ -677,12 +671,6 @@ impl RealRecordingWassersteinHealer {
             );
         }
 
-        // Pitch-Dilation-Constrained Harmonic-Cone Wasserstein Transport:
-        // On real electric/acoustic guitar bends through pickups and cabinets, individual partial
-        // amplitudes shift across formants while all string harmonics share a common physical
-        // wire stretch ratio `rho = f_dom_R / f_dom_L`. Constraining transport pairs to the
-        // coherent dilation cone `[0.91 * rho, 1.09 * rho]` prevents blind global CDF splitting
-        // from creating cross-harmonic whistles (`h -> h +/- 1`).
         let dom_l = atoms_l
             .iter()
             .max_by(|a, b| {
@@ -713,7 +701,6 @@ impl RealRecordingWassersteinHealer {
         let mut w2_sq = 0.0_f64;
         let mut w2_mass_sum = 0.0_f64;
 
-        // Match partials in descending order of left energy within the physical bend-dilation cone
         let mut order_l: Vec<usize> = (0..atoms_l.len()).collect();
         order_l.sort_by(|&a, &b| {
             atoms_l[b]
@@ -757,7 +744,6 @@ impl RealRecordingWassersteinHealer {
 
         let mut harm_gap = vec![0.0_f64; gap_len];
 
-        // 1. Coherently transported harmonic pairs (phase-pinned cubic trajectory)
         for &(li, rj) in &pairs {
             let al = atoms_l[li];
             let ar = atoms_r[rj];
@@ -796,7 +782,6 @@ impl RealRecordingWassersteinHealer {
             }
         }
 
-        // 2. Unpaired transient partials dilate smoothly along `rho` while fading out/in (zero cross-harmonic whistle!)
         for (li, al) in atoms_l.iter().enumerate() {
             if used_l[li] {
                 continue;
@@ -829,8 +814,6 @@ impl RealRecordingWassersteinHealer {
         }
         let plan = pairs;
 
-        // Measure real untouched collar RMS and extract subtle broadband room/pick micro-texture
-        // so the repaired window keeps organic guitar air rather than dropping to a sterile vacuum.
         let collar_len = ((0.018 * self.sample_rate).round() as usize)
             .clamp(32, 2048)
             .min(gap_start)
@@ -865,8 +848,6 @@ impl RealRecordingWassersteinHealer {
             res_r.push(fin(sig_val) - Self::eval_atom_bank_at_dt(&atoms_r, dt));
         }
 
-        // Cap residual texture RMS to <= 20% of local collar RMS so only genuine room/amp/pick air
-        // crosses the gap without leaking unmodeled low-frequency transients.
         let raw_res_rms_l = rms_slice(&res_l).max(1.0e-12);
         let raw_res_rms_r = rms_slice(&res_r).max(1.0e-12);
         let cap_l = (0.20 * rms_l / raw_res_rms_l).min(1.0);
@@ -878,7 +859,6 @@ impl RealRecordingWassersteinHealer {
             *v *= cap_r;
         }
 
-        // Normalize harmonic bridge gently if needed so interior energy matches interpolated collars
         let harm_rms = rms_slice(&harm_gap).max(1.0e-12);
         let target_harm_rms = 0.5 * (rms_l + rms_r);
         let env_gain = if target_harm_rms > 1.0e-8 {
@@ -892,7 +872,6 @@ impl RealRecordingWassersteinHealer {
         for (k, slot) in out[gap_start..gap_end].iter_mut().enumerate() {
             let u = (k as f64) / (gap_len.max(1) as f64);
             let s_env = u * u * (3.0 - 2.0 * u);
-            // Smooth triangle-reflected index into collar micro-texture buffers (zero wrap click)
             let ping_pong = |idx: usize, len: usize| -> usize {
                 if len <= 1 {
                     return 0;
@@ -907,7 +886,6 @@ impl RealRecordingWassersteinHealer {
             };
             let tl = res_l[ping_pong(collar_len.saturating_sub(1) + k, collar_len)];
             let tr = res_r[ping_pong(k, collar_len)];
-            // Equal-power micro-texture crossfade
             let w_l = (0.5 * PI * s_env).cos();
             let w_r = (0.5 * PI * s_env).sin();
             let tex = 0.75 * (w_l * tl + w_r * tr);
@@ -917,7 +895,6 @@ impl RealRecordingWassersteinHealer {
             *slot = val;
         }
 
-        // Exact C^1 boundary position + first-derivative feather across outer collar (`<= 48` samples)
         let left_val = fin(signal[gap_start - 1]);
         let left_slope = left_val - fin(signal[gap_start - 2]);
         let right_val = fin(signal[gap_end]);
@@ -935,7 +912,6 @@ impl RealRecordingWassersteinHealer {
 
             for k in 0..feather {
                 let tau = (k as f64) / (feather as f64);
-                // Quintic C^2 decay `1 - 10*tau^3 + 15*tau^4 - 6*tau^5` vanishes smoothly at `tau = 1`
                 let tau2 = tau * tau;
                 let tau3 = tau2 * tau;
                 let w = 1.0 - 10.0 * tau3 + 15.0 * tau2 * tau2 - 6.0 * tau3 * tau2;
@@ -958,7 +934,7 @@ impl RealRecordingWassersteinHealer {
         (
             out,
             RealWassersteinHealTelemetry {
-                used_optimal_transport: true,
+                used_optimal_transport: !plan.is_empty(),
                 fallback_to_vertical_hermite: false,
                 left_partial_count: atoms_l.len(),
                 right_partial_count: atoms_r.len(),
@@ -974,9 +950,14 @@ impl RealRecordingWassersteinHealer {
         if gap_start < 2 || gap_end >= buf.len() || gap_start >= gap_end {
             return;
         }
-        let n_gap = ((gap_end - gap_start) as f64).min(4.0);
+        let n_gap = (gap_end - gap_start) as f64;
         let y0 = if buf[gap_start - 1].is_finite() {
             buf[gap_start - 1]
+        } else {
+            0.0
+        };
+        let m0 = if buf[gap_start - 2].is_finite() {
+            (y0 - buf[gap_start - 2]) * n_gap
         } else {
             0.0
         };
@@ -985,14 +966,8 @@ impl RealRecordingWassersteinHealer {
         } else {
             0.0
         };
-        let max_tangent = 2.5 * y0.abs().max(y1.abs()).max(1.0e-4);
-        let m0 = if buf[gap_start - 2].is_finite() {
-            ((y0 - buf[gap_start - 2]) * n_gap).clamp(-max_tangent, max_tangent)
-        } else {
-            0.0
-        };
         let m1 = if gap_end + 1 < buf.len() && buf[gap_end + 1].is_finite() {
-            ((buf[gap_end + 1] - y1) * n_gap).clamp(-max_tangent, max_tangent)
+            (buf[gap_end + 1] - y1) * n_gap
         } else {
             0.0
         };
@@ -1010,8 +985,7 @@ impl RealRecordingWassersteinHealer {
         }
     }
 
-    /// Baseline stationary vertical spectral crossfade (fading left FFT bins out while fading
-    /// right FFT bins in — causes bimodal pitch ghosts and phase dips during bends).
+    /// Baseline stationary vertical spectral crossfade.
     pub fn baseline_vertical_spectral_crossfade(
         &self,
         signal: &[f64],
@@ -1054,7 +1028,3 @@ impl RealRecordingWassersteinHealer {
         out
     }
 }
-
-// ============================================================================
-// EMPIRICAL & ANTI-GREEN-BLINDNESS REGRESSION SUITE
-// ============================================================================

@@ -8,10 +8,12 @@
 use super::{
     ActiveWorkstationModal, HAMBURGER_QUICK_SETTINGS_SPECS, HelpAboutTab, ShellCommandId,
     StudioAction, StudioWorkspacePage, VectraCraftGpuiApp, WorkspaceMenu,
-    macos_leading_traffic_light_inset_px, menu_entries_for_index, render_zero_copy_toolbar_pill,
+    format_platform_chord_badge, macos_leading_traffic_light_inset_px, menu_entries_for_index,
+    render_zero_copy_toolbar_pill,
 };
 use crate::app::StudioPalette;
 use crate::theme;
+use craft_keymap::Platform;
 use egui::{Key, Rect, RichText, Sense, Stroke, TextureHandle, Ui, pos2, vec2};
 use vectracraft_mono::app_session::{DisplayTake, ExportTarget};
 
@@ -31,15 +33,50 @@ const fn menu_to_catalog_index(menu: WorkspaceMenu) -> u8 {
     }
 }
 
-/// Pure stateless ArtCraft hamburger quick-settings renderer returning `Option<ShellCommandId>`
-/// (matching upstream `storytold/artcraft` `artcraft-native/src/pages/toolbar.rs` pure-choice idiom).
+fn is_shell_command_toggle_active(app: &VectraCraftGpuiApp, cmd: ShellCommandId) -> bool {
+    match cmd {
+        ShellCommandId::ViewToggleWaveform => app.session.display.show_waveform,
+        ShellCommandId::ViewToggleSpectrogram => app.session.display.show_spectrogram,
+        ShellCommandId::ViewToggleSplitCompare => app.session.display.compare_original_and_dry,
+        ShellCommandId::ViewToggleOverviewBar => app.session.display.show_overview_bar,
+        ShellCommandId::ViewToggleBezierSpines => app.session.display.show_bezier_pitch_overlay,
+        ShellCommandId::ViewToggle12TetGuides => app.session.display.show_piano_roll_overlay,
+        ShellCommandId::ViewSetScaleLog => {
+            app.session.display.scale == vectracraft_mono::visualization::FrequencyScale::Log
+        }
+        ShellCommandId::AudioSelectOriginal => {
+            app.session.source.is_some() && app.session.display.take == DisplayTake::Original
+        }
+        ShellCommandId::AudioSelectVectorDry => {
+            app.session.dry.is_some() && app.session.display.take == DisplayTake::Dry
+        }
+        ShellCommandId::AudioSelectStudioCapture => {
+            app.session.capture.is_some() && app.session.display.take == DisplayTake::Capture
+        }
+        ShellCommandId::AudioSelectCandidatePreview => {
+            app.session.candidate_preview.is_some()
+                && app.session.display.take == DisplayTake::CandidatePreview
+        }
+        ShellCommandId::QuickToggleLeftRail => app.left_sidebar_open,
+        ShellCommandId::QuickSwitchStudioTheme => {
+            app.theme_mode == theme::StudioThemeMode::VxLuxuryHeritage
+        }
+        ShellCommandId::QuickToggleLoudnessBypass => app.hub.bypass.active,
+        _ => false,
+    }
+}
+
+/// ArtCraft hamburger quick-settings renderer returning `Option<ShellCommandId>` with active `✓ `
+/// toggle checkmarks and platform-formatted chord badges.
 fn render_hamburger_quick_settings_button(
     ui: &mut Ui,
+    app: &VectraCraftGpuiApp,
     palette: &StudioPalette,
 ) -> Option<ShellCommandId> {
     let mut chosen = None;
+    let platform = Platform::current();
     ui.menu_button("☰ Settings", |ui| {
-        ui.set_min_width(248.0);
+        ui.set_min_width(256.0);
         let mut last_group = "";
         for spec in HAMBURGER_QUICK_SETTINGS_SPECS {
             if spec.section_group != last_group {
@@ -54,10 +91,16 @@ fn render_hamburger_quick_settings_button(
                 );
                 last_group = spec.section_group;
             }
-            let caption = if spec.shortcut_hint.is_empty() {
-                spec.label.to_owned()
+            let prefix = if is_shell_command_toggle_active(app, spec.command) {
+                "✓ "
             } else {
-                format!("{}   ({})", spec.label, spec.shortcut_hint)
+                ""
+            };
+            let chord = format_platform_chord_badge(spec.shortcut_hint, platform);
+            let caption = if chord.is_empty() {
+                format!("{prefix}{}", spec.label)
+            } else {
+                format!("{prefix}{}   ({chord})", spec.label)
             };
             if ui.button(caption).on_hover_text(spec.tooltip).clicked() {
                 chosen = Some(spec.command);
@@ -68,15 +111,17 @@ fn render_hamburger_quick_settings_button(
     chosen
 }
 
-/// Pure stateless sectioned menu-panel renderer returning `Option<ShellCommandId>` with Mac/Adobe
-/// progressive disclosure (dimming clip-dependent actions when `clip_loaded == false`).
+/// Sectioned menu-panel renderer returning `Option<ShellCommandId>` with Mac/Adobe progressive
+/// disclosure, active `✓ ` toggle checkmarks, and disabled clip guidance tooltips.
 fn render_grouped_menu_panel(
     ui: &mut Ui,
+    app: &VectraCraftGpuiApp,
     palette: &StudioPalette,
     open_menu: WorkspaceMenu,
     clip_loaded: bool,
 ) -> Option<ShellCommandId> {
     let mut chosen = None;
+    let platform = Platform::current();
     let idx = menu_to_catalog_index(open_menu);
     let mut sections: Vec<&'static str> = Vec::new();
     for entry in menu_entries_for_index(idx) {
@@ -102,14 +147,21 @@ fn render_grouped_menu_panel(
                     menu_entries_for_index(idx).filter(|e| e.section_group == section_title)
                 {
                     let enabled = !entry.requires_loaded_clip || clip_loaded;
-                    let caption = if entry.shortcut_hint.is_empty() {
-                        entry.label.to_owned()
+                    let prefix = if is_shell_command_toggle_active(app, entry.command) {
+                        "✓ "
                     } else {
-                        format!("{}  ·  {}", entry.label, entry.shortcut_hint)
+                        ""
+                    };
+                    let chord = format_platform_chord_badge(entry.shortcut_hint, platform);
+                    let caption = if chord.is_empty() {
+                        format!("{prefix}{}", entry.label)
+                    } else {
+                        format!("{prefix}{}  ·  {chord}", entry.label)
                     };
                     let resp = ui
                         .add_enabled(enabled, egui::Button::new(caption))
-                        .on_hover_text(format!("{} [{}]", entry.tooltip, entry.dotted_keymap_id));
+                        .on_hover_text(format!("{} [{}]", entry.tooltip, entry.dotted_keymap_id))
+                        .on_disabled_hover_text("Load or record an audio clip first");
                     if resp.clicked() {
                         chosen = Some(entry.command);
                     }
@@ -334,7 +386,15 @@ impl VectraCraftGpuiApp {
 
             render_zero_copy_toolbar_pill(ui, self, palette);
 
-            if let Some(cmd) = render_hamburger_quick_settings_button(ui, palette) {
+            if ui
+                .button("Commands")
+                .on_hover_text("Open Searchable 56-Command Palette (Cmd/Ctrl+K)")
+                .clicked()
+            {
+                self.open_workstation_modal(ActiveWorkstationModal::ShortcutOverlay);
+            }
+
+            if let Some(cmd) = render_hamburger_quick_settings_button(ui, self, palette) {
                 pending_cmd = Some(cmd);
             }
 
@@ -386,7 +446,9 @@ impl VectraCraftGpuiApp {
                 .corner_radius(theme::RADIUS)
                 .inner_margin(egui::Margin::symmetric(10, 6))
                 .show(ui, |ui| {
-                    if let Some(cmd) = render_grouped_menu_panel(ui, palette, open, clip_loaded) {
+                    if let Some(cmd) =
+                        render_grouped_menu_panel(ui, self, palette, open, clip_loaded)
+                    {
                         pending_cmd = Some(cmd);
                     }
                 });

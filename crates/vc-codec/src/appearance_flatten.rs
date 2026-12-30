@@ -938,4 +938,43 @@ mod adversarial_tests {
             "attack-envelope co-frequency merge must preserve initial_phase_rad={target_phase}, got {united_ph}"
         );
     }
+
+    #[test]
+    fn fade_in_partials_preserve_initial_phase_parity() {
+        let half_sec = MASTER_TICKS_PER_SEC / 2;
+        let target_phase = std::f32::consts::FRAC_PI_2;
+        let make_fade_layer = |id: u32| VectorCanvasLayer {
+            layer_id: id,
+            role_folder: 1,
+            optional_brush_hint: None,
+            live_filters: Vec::new(),
+            live_filter_ref_sr: 48_000,
+            tonal_tubes: vec![TonalTubePrimitive {
+                spine_id: 77,
+                start_tick: 0,
+                end_tick: half_sec,
+                pan_azimuth: SteffenSpline::constant(half_sec, 0.0),
+                spine_cents: SteffenSpline::constant(half_sec, 0.0),
+                partials: vec![PartialStroke {
+                    freq_ratio: 1.0,
+                    initial_phase_rad: target_phase,
+                    amp_lin: SteffenSpline::from_points(&[(0, 0.0), (half_sec, 0.5)]),
+                }],
+            }],
+            resonators: Vec::new(),
+            transients: Vec::new(),
+        };
+        let (compound, _) = flatten_layers_to_compound_vector(
+            vec![make_fade_layer(1), make_fade_layer(2)],
+            99,
+            1,
+            half_sec,
+            18.0,
+        );
+        let merged_phase = compound.tonal_tubes[0].partials[0].initial_phase_rad;
+        assert!(
+            (merged_phase - target_phase).abs() < 1.0e-4,
+            "expected phase ~{target_phase}, got {merged_phase}"
+        );
+    }
 }

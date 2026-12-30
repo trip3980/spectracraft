@@ -100,6 +100,8 @@ impl VectraCraftGpuiApp {
         if matches!(modal, ActiveWorkstationModal::Preferences) {
             let snap = load_settings(self.settings_dir.as_deref());
             self.hub.prefs_draft = snap.settings;
+        } else if matches!(modal, ActiveWorkstationModal::ShortcutOverlay) {
+            self.hub.command_palette_selected_idx = 0;
         }
         self.hub.active_modal = Some(modal);
         self.request_repaint();
@@ -207,6 +209,17 @@ impl VectraCraftGpuiApp {
                     SpectrogramColorMap::from_pref_str(&snap.settings.workspace.color_map);
                 let seed = snap.settings.reconstruct.default_seed.max(1);
                 self.session.reconstruct_draft_seed = seed;
+                if let Some(dir) = self.settings_dir.as_deref() {
+                    let mirror = crate::app::ArtCraftShellPrefsMirror {
+                        theme: self.theme_mode.label().to_owned(),
+                        left_sidebar_open: self.left_sidebar_open,
+                        preferred_sample_rate_hz: self.hub.preferred_sample_rate_hz,
+                        show_waveform: self.settings.workspace.show_waveform,
+                        show_spectrogram: self.settings.workspace.show_spectrogram,
+                        show_12tet_guides: self.settings.workspace.show_piano_roll_overlay,
+                    };
+                    let _ = crate::app::mirror_shell_prefs_to_craft_settings_dir(dir, &mirror);
+                }
                 self.error_banner = None;
                 self.status_line = format!(
                     "Preferences saved atomically ({} Hz, {}, report {}, theme {}).",

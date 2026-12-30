@@ -363,7 +363,7 @@ impl PerceptualAcousticSanityAuditor {
 
         let mut active_indices = Vec::new();
         for k in onset_idx..rms_tr.len() {
-            if times[k] - times[onset_idx] > 0.36 {
+            if times[k] - times[onset_idx] > 2.50 {
                 break;
             }
             if rms_tr[k] >= 0.08 * peak_rms {
@@ -420,10 +420,24 @@ impl PerceptualAcousticSanityAuditor {
 
         let mut reversals = 0_usize;
         let rebound_thresh = 0.085 * peak_rms;
-        for w in active_indices.windows(3) {
-            let (r0, r1, r2) = (rms_tr[w[0]], rms_tr[w[1]], rms_tr[w[2]]);
-            if r1 < r0 && (r2 - r1) > rebound_thresh {
-                reversals += 1;
+        let mut valley = rms_tr[active_indices[0]];
+        let mut crest = valley;
+        let mut in_rebound = false;
+        for &idx in active_indices.iter().skip(1) {
+            let r = rms_tr[idx];
+            if !in_rebound {
+                if r < valley {
+                    valley = r;
+                } else if (r - valley) > rebound_thresh && valley < 0.94 * crest {
+                    reversals += 1;
+                    in_rebound = true;
+                    crest = r;
+                }
+            } else if r > crest {
+                crest = r;
+            } else if (crest - r) > 0.5 * rebound_thresh {
+                in_rebound = false;
+                valley = r;
             }
         }
         if reversals > self.max_envelope_reversals {
@@ -781,11 +795,14 @@ impl Fsst2ChirpletExtractor {
             .unwrap_or(65_536)
             .clamp(64, 65_536);
         let fs = f64::from(sample_rate.clamp(8_000, 384_000));
-        let sigma = if window_sigma_s.is_finite() {
-            window_sigma_s.clamp(4.0 / fs, (m as f64) / (2.5 * fs))
+        let min_sig = 4.0 / fs;
+        let max_sig = ((m as f64) / (2.5 * fs)).max(min_sig);
+        let raw_sig = if window_sigma_s.is_finite() {
+            window_sigma_s
         } else {
             0.020
         };
+        let sigma = raw_sig.clamp(min_sig, max_sig);
 
         let half = (m / 2) as isize;
         let mut w_h = Vec::with_capacity(m);

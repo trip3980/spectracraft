@@ -748,9 +748,11 @@ fn seam08_catalog_capture_handles_8k_to_384k_micro_buffers_scproj_json_roundtrip
 
     // 5. Wall-adjacent source dist < 0.20 fallback stays inside room, vertical point_at_source
     //    preserves [-89, 89] tilt clamp, disabled mic mutes paths, and off-axis order-0 applies 6-band HF rolloff.
-    let mut wall_rig = StudioRig::default();
-    wall_rig.dimensions_m = [3.0, 3.0, 3.0];
-    wall_rig.source_offset_m = [0.0, 1.35, 0.0];
+    let mut wall_rig = StudioRig {
+        dimensions_m: [3.0, 3.0, 3.0],
+        source_offset_m: [0.0, 1.35, 0.0],
+        ..StudioRig::default()
+    };
     wall_rig.mics[0].offset_m = [0.0, 0.0, 0.0];
     wall_rig.clamp_all();
     let world_y = wall_rig.source_pos_m()[1] + wall_rig.mics[0].offset_m[1];
@@ -770,8 +772,10 @@ fn seam08_catalog_capture_handles_8k_to_384k_micro_buffers_scproj_json_roundtrip
     );
 
     if let Some(offaxis_idx) = mics.iter().position(|m| m.published_offaxis.is_some()) {
-        let mut off_rig = StudioRig::default();
-        off_rig.room_preset = RoomPreset::Direct;
+        let mut off_rig = StudioRig {
+            room_preset: RoomPreset::Direct,
+            ..StudioRig::default()
+        };
         off_rig.mics[0].catalog_index = offaxis_idx;
         off_rig.mics[0].pattern_override = None;
         off_rig.mics[0].aim.follow_source = false;

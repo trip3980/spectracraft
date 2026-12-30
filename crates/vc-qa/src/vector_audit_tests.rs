@@ -74,7 +74,8 @@ fn kendall_gerzon_scales_allpass_delays_and_guitar_phrase_bandlimits_nyquist() {
     let mut imp_48 = vec![0.0_f64; 4_800];
     imp_48[200] = 1.0;
     let zeros_48 = vec![0.0_f64; 4_800];
-    let side_48 = KendallGerzonEarlyAir::new(48_000.0, 0.40).process_side_coupled(&imp_48, &zeros_48);
+    let side_48 =
+        KendallGerzonEarlyAir::new(48_000.0, 0.40).process_side_coupled(&imp_48, &zeros_48);
 
     let mut imp_384 = vec![0.0_f64; 38_400];
     imp_384[1_600] = 1.0;

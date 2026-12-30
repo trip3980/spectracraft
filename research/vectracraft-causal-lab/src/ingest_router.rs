@@ -115,7 +115,8 @@ pub fn detect_stationary_mains_hum_hz(
     } else {
         signal
     };
-    if active.len() < 4_096 {
+    let min_active = ((0.45 * fs).round() as usize).max(4_096);
+    if active.len() < min_active {
         return None;
     }
     let global_rms = (active
@@ -128,21 +129,26 @@ pub fn detect_stationary_mains_hum_hz(
         return None;
     }
 
-    let skip = ((0.045 * fs).round() as usize).min(active.len() / 6);
+    let skip = ((0.045 * fs).round() as usize).min(active.len() / 8);
     let usable = active.len().saturating_sub(skip);
-    let third = (usable / 3).max(1_024).min(active.len());
-    if skip + third >= active.len() {
+    let min_win = ((0.30 * fs).round() as usize).max(1_024);
+    if usable <= min_win {
         return None;
     }
-    let early_slice = &active[skip..skip + third];
-    let late_slice = &active[active.len() - third..];
-    let elapsed_sec = ((active.len().saturating_sub(skip + third)) as f64 / fs).max(0.05);
+    let slice_len = (usable / 3).max(min_win).min(usable);
+    let early_slice = &active[skip..skip + slice_len];
+    let late_start = active.len() - slice_len;
+    if late_start <= skip {
+        return None;
+    }
+    let late_slice = &active[late_start..];
+    let elapsed_sec = ((late_start - skip) as f64 / fs).max(0.05);
 
     let measure_amp = |seg: &[f64], freq: f64| -> f64 {
         let step = TAU * freq / fs;
         let (ss, cs) = step.sin_cos();
         let (mut c, mut s, mut re, mut im) = (1.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
-        let denom = seg.len().saturating_sub(1).max(1) as f64;
+        let denom = seg.len().max(1) as f64;
         for (i, &val) in seg.iter().enumerate() {
             let w = 0.5 * (1.0 - (TAU * (i as f64) / denom).cos());
             let x = if val.is_finite() { val * w } else { 0.0 };
@@ -150,10 +156,16 @@ pub fn detect_stationary_mains_hum_hz(
             im -= x * s;
             let nc = c * cs - s * ss;
             let ns = s * cs + c * ss;
-            c = nc;
-            s = ns;
+            if (i & 63) == 63 {
+                let inv = (nc * nc + ns * ns).sqrt().max(1.0e-15).recip();
+                c = nc * inv;
+                s = ns * inv;
+            } else {
+                c = nc;
+                s = ns;
+            }
         }
-        4.0 * (re * re + im * im).sqrt() / (seg.len().max(1) as f64)
+        4.0 * (re * re + im * im).sqrt() / denom
     };
 
     for &cand_hz in &[50.0_f64, 60.0, 100.0, 120.0] {

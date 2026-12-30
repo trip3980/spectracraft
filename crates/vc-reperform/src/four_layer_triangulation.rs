@@ -263,7 +263,7 @@ pub fn encode_vcs1_sub_haas_master(
         win_len: WORKBENCH_WIN_LEN as u16,
         hop_len: WORKBENCH_HOP_LEN as u16,
         min_air_bark_idx: 7,
-        total_frames: mono.len() as u32,
+        total_frames: u32::try_from(mono.len()).unwrap_or(u32::MAX),
         mean_f0_hz,
         deterministic_seed,
         frames,
@@ -522,6 +522,9 @@ pub fn solve_four_layer_triangulation(
         1.0
     };
 
+    let body_hi_hz = 440.0_f64.max(1.30 * bin_hz);
+    let body_knee_hz = 280.0_f64.max(0.80 * bin_hz);
+    let body_span_hz = (body_hi_hz - body_knee_hz).max(1.0);
     let mut body_gain_curve = vec![1.0_f64; num_bins];
     for (b, slot) in body_gain_curve
         .iter_mut()
@@ -530,11 +533,11 @@ pub fn solve_four_layer_triangulation(
         .skip(1)
     {
         let fb = (b as f64) * bin_hz;
-        if (40.0..440.0).contains(&fb) {
-            let taper = if fb <= 280.0 {
+        if (40.0..body_hi_hz).contains(&fb) {
+            let taper = if fb <= body_knee_hz {
                 1.0
             } else {
-                0.5 * (1.0 + (PI * (fb - 280.0) / 160.0).cos())
+                0.5 * (1.0 + (PI * (fb - body_knee_hz) / body_span_hz).cos())
             };
             *slot = 1.0 + eff_lambda * taper * (body_warmth_boost - 1.0);
         }
@@ -552,23 +555,25 @@ pub fn solve_four_layer_triangulation(
     }
     let mut raw_sigma2 = vec![1.0e-12_f64; nf];
     let mut win_buf = vec![0.0_f64; WORKBENCH_WIN_LEN];
-    let b_probe_lo = ((6500.0 / bin_hz).ceil() as usize).clamp(2, num_bins - 3);
-    let b_probe_hi = ((15000.0 / bin_hz).floor() as usize).clamp(b_probe_lo + 1, num_bins - 2);
-
-    for (fi, s2_slot) in raw_sigma2.iter_mut().enumerate().take(nf) {
-        let s = fi * WORKBENCH_HOP_LEN;
-        if s + WORKBENCH_WIN_LEN <= xp_raw.len() {
-            for i in 0..WORKBENCH_WIN_LEN {
-                win_buf[i] = xp_raw[s + i] * w_win[i];
-            }
-            let sp = rfft_n(&win_buf, WORKBENCH_WIN_LEN);
-            let mut hf_pwrs = Vec::with_capacity(b_probe_hi - b_probe_lo + 1);
-            for &(re, im) in &sp[b_probe_lo..=b_probe_hi] {
-                hf_pwrs.push(re * re + im * im);
-            }
-            if !hf_pwrs.is_empty() {
-                let med = percentile_sorted(&hf_pwrs, 0.50);
-                *s2_slot = (med / LN_2).max(1.0e-12);
+    let raw_probe_lo = (6500.0 / bin_hz).ceil() as usize;
+    if raw_probe_lo >= 2 && raw_probe_lo < num_bins.saturating_sub(2) {
+        let b_probe_lo = raw_probe_lo;
+        let b_probe_hi = ((15000.0 / bin_hz).floor() as usize).clamp(b_probe_lo + 1, num_bins - 2);
+        for (fi, s2_slot) in raw_sigma2.iter_mut().enumerate().take(nf) {
+            let s = fi * WORKBENCH_HOP_LEN;
+            if s + WORKBENCH_WIN_LEN <= xp_raw.len() {
+                for i in 0..WORKBENCH_WIN_LEN {
+                    win_buf[i] = xp_raw[s + i] * w_win[i];
+                }
+                let sp = rfft_n(&win_buf, WORKBENCH_WIN_LEN);
+                let mut hf_pwrs = Vec::with_capacity(b_probe_hi - b_probe_lo + 1);
+                for &(re, im) in &sp[b_probe_lo..=b_probe_hi] {
+                    hf_pwrs.push(re * re + im * im);
+                }
+                if !hf_pwrs.is_empty() {
+                    let med = percentile_sorted(&hf_pwrs, 0.50);
+                    *s2_slot = (med / LN_2).max(1.0e-12);
+                }
             }
         }
     }
@@ -963,6 +968,10 @@ pub fn solve_four_layer_triangulation(
     let n = original_pcm.len().min(layer4_working_pcm.len());
     layer4_working_pcm.truncate(n);
 
+    let removed_only_delta_pcm: Vec<f64> = (0..n)
+        .map(|i| original_pcm[i] - layer4_working_pcm[i])
+        .collect();
+
     let pk4 = layer4_working_pcm[..n]
         .iter()
         .map(|x| x.abs())
@@ -973,10 +982,6 @@ pub fn solve_four_layer_triangulation(
             *slot *= g_lim;
         }
     }
-
-    let removed_only_delta_pcm: Vec<f64> = (0..n)
-        .map(|i| original_pcm[i] - layer4_working_pcm[i])
-        .collect();
 
     let re_clip4 =
         encode_vcs1_with_optional_room_floor(&layer4_working_pcm, sr, 32, None, 0x4444_0005);

@@ -55,7 +55,7 @@ impl Default for AutopilotModelLadder {
 
 impl AutopilotModelLadder {
     pub fn ordered_unique_gears(&self) -> Vec<String> {
-        let mut out = Vec::with_capacity(3);
+        let mut out = Vec::with_capacity(self.discovered_catalog.len().max(3));
         for candidate in [
             &self.overdrive_economy,
             &self.standard_cruise,
@@ -63,6 +63,11 @@ impl AutopilotModelLadder {
         ] {
             if !candidate.is_empty() && !out.contains(candidate) {
                 out.push(candidate.clone());
+            }
+        }
+        for extra in &self.discovered_catalog {
+            if !extra.is_empty() && !out.contains(extra) {
+                out.push(extra.clone());
             }
         }
         out
@@ -242,6 +247,7 @@ pub(crate) fn now_unix_secs() -> u64 {
 }
 
 /// Official Gemini 4 micro-dollar cost estimator per API call:
+/// - `gemini-helium`:     $0.15 / $0.60 per 1M input / output+thinking tokens
 /// - `gemini-4-hydrogen`: $1.50 / $7.50 per 1M input / output+thinking tokens
 /// - `gemini-4-neon`:     $3.00 / $15.00 per 1M input / output+thinking tokens
 /// - `gemini-4-carbon`:   $4.00 / $20.00 per 1M input / output+thinking tokens
@@ -250,14 +256,16 @@ pub fn estimate_call_cost_usd_micros(
     usage: ApiTokenUsage,
     ladder: &AutopilotModelLadder,
 ) -> u64 {
-    let (in_rate_per_m, out_rate_per_m): (u64, u64) =
-        if model_id == ladder.overdrive_economy || model_id.contains("hydrogen") {
-            (1_500_000, 7_500_000)
-        } else if model_id == ladder.frontier_heavy || model_id.contains("carbon") {
-            (4_000_000, 20_000_000)
-        } else {
-            (3_000_000, 15_000_000)
-        };
+    let lower = model_id.to_ascii_lowercase();
+    let (in_rate_per_m, out_rate_per_m): (u64, u64) = if lower.contains("helium") {
+        (150_000, 600_000)
+    } else if lower.contains("hydrogen") || model_id == ladder.overdrive_economy {
+        (1_500_000, 7_500_000)
+    } else if lower.contains("carbon") || model_id == ladder.frontier_heavy {
+        (4_000_000, 20_000_000)
+    } else {
+        (3_000_000, 15_000_000)
+    };
     let billed_out = usage.output_tokens.saturating_add(usage.thought_tokens);
     let in_micros = usage.prompt_tokens.saturating_mul(in_rate_per_m) / 1_000_000;
     let out_micros = billed_out.saturating_mul(out_rate_per_m) / 1_000_000;
@@ -276,7 +284,9 @@ fn is_permitted_gemini4_trio_model(id: &str) -> bool {
 
 fn model_capability_tier_score(id: &str) -> i32 {
     let lower = id.to_ascii_lowercase();
-    if lower.contains("hydrogen") {
+    if lower.contains("helium") {
+        5
+    } else if lower.contains("hydrogen") {
         10
     } else if lower.contains("neon") {
         50
@@ -303,7 +313,7 @@ pub fn parse_and_rank_models_catalog(catalog_json: &str) -> AutopilotModelLadder
         let nearby = &catalog_json[cursor..window_end];
         if !nearby.contains("generateContent") || !is_permitted_gemini4_trio_model(model_id) {
             continue;
-        }
+        };
         let clean = model_id.trim().to_string();
         if !clean.is_empty() && !candidates.contains(&clean) {
             candidates.push(clean);
@@ -352,11 +362,22 @@ pub fn parse_override_model_ladder(spec: &str) -> Option<AutopilotModelLadder> {
     if items.is_empty() {
         return None;
     }
-    let overdrive_economy = items[0].clone();
-    let standard_cruise = items.get(1).cloned().unwrap_or_else(|| items[0].clone());
-    let frontier_heavy = items
-        .last()
+    let overdrive_economy = items
+        .iter()
+        .find(|m| m.to_ascii_lowercase().contains("hydrogen"))
         .cloned()
+        .unwrap_or_else(|| items[0].clone());
+    let standard_cruise = items
+        .iter()
+        .find(|m| m.to_ascii_lowercase().contains("neon"))
+        .cloned()
+        .or_else(|| items.get(items.len() / 2).cloned())
+        .unwrap_or_else(|| items[0].clone());
+    let frontier_heavy = items
+        .iter()
+        .rfind(|m| m.to_ascii_lowercase().contains("carbon"))
+        .cloned()
+        .or_else(|| items.last().cloned())
         .unwrap_or_else(|| standard_cruise.clone());
     Some(AutopilotModelLadder {
         overdrive_economy,

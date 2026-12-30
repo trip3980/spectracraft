@@ -147,6 +147,10 @@ impl VectraCraftNativeApp {
                             self.error_banner = None;
                             self.status_line =
                                 format!("Loaded {name} (immutable original reference).");
+                            self.hub.toasts.push_toast(
+                                crate::app::ToastSeverity::Success,
+                                format!("Loaded {name}"),
+                            );
                         }
                         Err(stale) => {
                             self.status_line = format!("Ignored stale WAV import: {stale}");
@@ -309,6 +313,10 @@ impl VectraCraftNativeApp {
                             target_label,
                             path.display(),
                             short_sha_prefix(&receipt.wav.sha256, 12)
+                        );
+                        self.hub.toasts.push_toast(
+                            crate::app::ToastSeverity::Success,
+                            format!("Exported {target_label} WAV"),
                         );
                     }
                     Err(err) => self.error_banner = Some(err),
@@ -486,6 +494,55 @@ impl VectraCraftNativeApp {
         }
     }
 
+    /// Routes OS drag-and-drop file/folder drops across native project bundles, zero-handle
+    /// `.dslibrary` / loose WAV folders, clean-room sampler patches, and audio files.
+    pub fn ingest_dropped_host_path(&mut self, path: PathBuf) {
+        if path.is_dir() {
+            if path.join("project.json").is_file() {
+                self.open_project_from_dir(path);
+            } else {
+                self.mount_folder_zero_copy(&path);
+            }
+            return;
+        }
+        let ext = path
+            .extension()
+            .and_then(|s| s.to_str())
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        match ext.as_str() {
+            "dslibrary" => self.mount_dslibrary_archive_zero_copy(&path),
+            "dspreset" | "sfz" | "sf2" | "exs" | "dsproduct" => {
+                let name = path
+                    .file_name()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or("dropped_patch.sfz")
+                    .to_owned();
+                match std::fs::read(&path) {
+                    Ok(bytes) => self.import_sampler_bytes(&name, &bytes),
+                    Err(err) => {
+                        self.error_banner = Some(format!(
+                            "Could not read dropped file {}: {err}",
+                            path.display()
+                        ));
+                        self.request_repaint();
+                    }
+                }
+            }
+            "json"
+                if path
+                    .file_name()
+                    .and_then(|s| s.to_str())
+                    .is_some_and(|n| n.eq_ignore_ascii_case("project.json")) =>
+            {
+                if let Some(parent) = path.parent() {
+                    self.open_project_from_dir(parent.to_path_buf());
+                }
+            }
+            _ => self.open_wav_path(path),
+        }
+    }
+
     pub fn load_builtin_reference(&mut self) {
         if !self.is_clickwrap_eula_accepted() {
             self.error_banner = Some(
@@ -537,6 +594,10 @@ impl VectraCraftNativeApp {
                 self.status_line =
                     "Loaded built-in six-note reference (ready for Stage 1 Dry Regeneration)."
                         .to_owned();
+                self.hub.toasts.push_toast(
+                    crate::app::ToastSeverity::Info,
+                    "Loaded Built-in Six-Note Reference (48 kHz)",
+                );
             }
             Err(err) => {
                 self.error_banner = Some(err);

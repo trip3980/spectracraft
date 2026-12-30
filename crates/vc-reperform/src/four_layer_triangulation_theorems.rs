@@ -79,10 +79,23 @@ pub fn degrade_into_ai_split_stem_fixture(clean: &[f64], sr: u32) -> Vec<f64> {
             0.0
         };
         let env_follow = clean_abs * 0.45 + 0.015;
-        let ai_metallic_shimmer = env_follow
-            * (0.045 * (TAU * 3650.0 * t).sin() * g0
-                + 0.14 * (TAU * 6400.0 * t).cos() * g1
-                + 0.11 * (TAU * 9800.0 * t).sin() * g0);
+        let nyq_guard = 0.48 * fs;
+        let osc_3650 = if 3650.0 < nyq_guard {
+            0.045 * (TAU * 3650.0 * t).sin() * g0
+        } else {
+            0.0
+        };
+        let osc_6400 = if 6400.0 < nyq_guard {
+            0.14 * (TAU * 6400.0 * t).cos() * g1
+        } else {
+            0.0
+        };
+        let osc_9800 = if 9800.0 < nyq_guard {
+            0.11 * (TAU * 9800.0 * t).sin() * g0
+        } else {
+            0.0
+        };
+        let ai_metallic_shimmer = env_follow * (osc_3650 + osc_6400 + osc_9800);
         let sample = x_thin * hole1 * hole2 + ai_metallic_shimmer;
         out.push(if sample.is_finite() {
             sample.clamp(-0.95, 0.95)

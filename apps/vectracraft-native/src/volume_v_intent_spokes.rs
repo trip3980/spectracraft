@@ -618,13 +618,11 @@ impl VectraCraftGpuiApp {
                 .collect();
             (48_000, synth.clone(), synth)
         });
-        let stem = sanitize_sampler_export_stem(
-            self.session.source_name.as_deref(),
-            "VectraCraft_Zone",
-        );
-        let (ds_xml, sfz_txt) =
-            self.hub
-                .build_5layer_sampler_definitions(sr, &left, &right, &stem, 60);
+        let stem =
+            sanitize_sampler_export_stem(self.session.source_name.as_deref(), "VectraCraft_Zone");
+        let (ds_xml, sfz_txt) = self
+            .hub
+            .build_5layer_sampler_definitions(sr, &left, &right, &stem, 60);
         self.status_line = format!(
             "Generated 5-Layer .dspreset ({} B) + .sfz ({} B, CC70..CC74) for {stem}.",
             ds_xml.len(),
@@ -684,8 +682,7 @@ fn sanitize_sampler_export_stem(raw_name: Option<&str>, fallback: &str) -> Strin
     while cleaned.contains("..") {
         cleaned = cleaned.replace("..", "_");
     }
-    let trimmed = cleaned
-        .trim_matches(|ch: char| ch == '.' || ch == '_' || ch.is_whitespace());
+    let trimmed = cleaned.trim_matches(|ch: char| ch == '.' || ch == '_' || ch.is_whitespace());
     if trimmed.is_empty() {
         fallback.to_owned()
     } else {
@@ -720,9 +717,7 @@ mod tests {
         assert!(!traversal.contains('/'));
         assert!(!traversal.contains(".."));
         assert_eq!(
-            export_dir
-                .join(format!("{traversal}_5layer.sfz"))
-                .parent(),
+            export_dir.join(format!("{traversal}_5layer.sfz")).parent(),
             Some(export_dir)
         );
         assert_eq!(

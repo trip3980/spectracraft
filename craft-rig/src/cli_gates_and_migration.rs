@@ -31,6 +31,16 @@ pub const DEFAULT_VERIFY_SLICE_BUDGET_SECS: u64 = 210;
 pub const MID_GATE_CACHE_WIPE_RAM_FLOOR_MIB: f64 = 1700.0;
 
 pub fn gate_scratch_target_dir() -> PathBuf {
+    if let Ok(explicit) = env::var("CARGO_TARGET_DIR") {
+        let trimmed = explicit.trim();
+        if !trimmed.is_empty() {
+            return PathBuf::from(trimmed);
+        }
+    }
+    let var_tmp = Path::new("/var/tmp");
+    if var_tmp.is_dir() {
+        return var_tmp.join("craftrig-gate-target");
+    }
     env::temp_dir().join("craftrig-gate-target")
 }
 

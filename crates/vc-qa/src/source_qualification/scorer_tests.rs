@@ -838,19 +838,16 @@ fn contour_zero_frames_tsv_formula_quoting_ghost_hits_and_polyphonic_false_excit
     );
 
     // 4. Piccolo control at 8 kHz must bandlimit harmonics >= 4 kHz so 3*2637.02 Hz never aliases to 88.94 Hz
-    let pic_8k = synthesize_builtin_control(
-        "builtin:ctrl_woodwind_piccolo_high_register",
-        8_000,
-        20_000,
-    )
-    .expect("piccolo 8 kHz control");
-    let alias_re_im = pic_8k[12_800..16_800]
-        .iter()
-        .enumerate()
-        .fold((0.0_f64, 0.0_f64), |(re, im), (idx, &s)| {
+    let pic_8k =
+        synthesize_builtin_control("builtin:ctrl_woodwind_piccolo_high_register", 8_000, 20_000)
+            .expect("piccolo 8 kHz control");
+    let alias_re_im = pic_8k[12_800..16_800].iter().enumerate().fold(
+        (0.0_f64, 0.0_f64),
+        |(re, im), (idx, &s)| {
             let ang = TAU * 88.94 * (idx as f64) / 8_000.0;
             (re + f64::from(s) * ang.cos(), im - f64::from(s) * ang.sin())
-        });
+        },
+    );
     let alias_amp =
         2.0 * (alias_re_im.0 * alias_re_im.0 + alias_re_im.1 * alias_re_im.1).sqrt() / 4_000.0;
     assert!(

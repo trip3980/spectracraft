@@ -131,7 +131,7 @@ Any packaging, UI, or DAW-interchange work **must** preserve these core guarante
 - **Stage 1 physics unchanged**: Persistent-state physics, additive re-pick, and continuous-bend behavior remain strictly intact.
 - **Zero original PCM in Stage 1–5 outputs**: Regenerated stages never blend original PCM, source phase, or copied residuals into processed outputs.
 - **Blind Before/After reporting isolation**: Before and After analyzers inspect only their own single WAV input; comparison summaries are computed strictly from numeric deltas.
-- **Thin `craft-libs` adapters**: All `17` headless pure-Rust `storytold/craft-libs` crates (`craft-pdf`, `craft-atomic`, `craft-docpath`, `craft-naming`, `craft-audio`, `craft-media`, `craft-sf2`, `craft-sniff`, `craft-zip`, `craft-settings`, etc., pinned to explicit commit `4557d965` in `Cargo.lock`) stay isolated behind explicit workspace feature gates (`multi-codec`) and thin adapters (`report_export.rs`, `settings_store.rs`, `update_manager.rs`).
+- **Thin `craft-libs` adapters**: All `17` headless pure-Rust `storytold/craft-libs` crates (`craft-pdf`, `craft-atomic`, `craft-docpath`, `craft-naming`, `craft-audio`, `craft-media`, `craft-sf2`, `craft-sniff`, `craft-zip`, `craft-settings`, etc., pinned to explicit commit `0b8ec6d6` in `Cargo.lock`) stay isolated behind explicit workspace feature gates (`multi-codec`) and thin adapters (`report_export.rs`, `settings_store.rs`, `update_manager.rs`).
 - **Independent stage bypass & display isolation**: Optional stages (3–5) default to bypassed (bit-identical to dry), and visual navigation/zooming never alters audio or render fingerprints.
 
 ## Workspace Layout

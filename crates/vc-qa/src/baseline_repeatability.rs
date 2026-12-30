@@ -24,8 +24,8 @@ use vc_reperform::reperform::Note;
 
 #[path = "baseline_repeatability_probes.rs"]
 mod baseline_repeatability_probes;
-pub use baseline_repeatability_probes::{build_probe, ProbeSpec};
 use baseline_repeatability_probes::evaluate_probe_accuracy;
+pub use baseline_repeatability_probes::{build_probe, ProbeSpec};
 
 /// Default repository-relative path to the versioned baseline repeatability manifest.
 pub const DEFAULT_MANIFEST_PATH: &str =

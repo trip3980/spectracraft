@@ -7,23 +7,43 @@
 #[cfg(test)]
 mod tests {
     use super::super::{
-        ActiveWorkstationModal, HelpAboutTab, StudioAction, StudioWorkspacePage,
-        VectraCraftNativeApp, safe_wrap_index, sanitize_clamped_f32, sanitize_clamped_f64,
-        short_sha_prefix, view_range_to_frame_bounds,
+        ActiveWorkstationModal, ArtCraftShellPrefsMirror, HelpAboutTab, StudioAction,
+        StudioWorkspacePage, ToastSeverity, VectraCraftNativeApp,
+        collect_filtered_command_palette_rows, mirror_shell_prefs_to_craft_settings_dir,
+        safe_wrap_index, sanitize_clamped_f32, sanitize_clamped_f64, short_sha_prefix,
+        view_range_to_frame_bounds,
     };
     use crate::inspector::format_note_pitch_lineage;
+    use crate::shell_toasts::DEFAULT_TOAST_TTL_MS;
     use crate::theme::StudioThemeMode;
+    use craft_keymap::Platform;
     use egui_kittest::Harness;
     use egui_kittest::kittest::Queryable;
+    use std::sync::atomic::{AtomicU64, Ordering};
     use std::time::{Duration, Instant};
     use vectracraft_mono::app_session::DisplayTake;
     use vectracraft_mono::metrics::compute_artifact_measurement;
     use vectracraft_mono::reperform::NoteSummaryReport;
+    use vectracraft_mono::settings_store::{self, VectraCraftSettings};
     use vx_recorder::RecordTransportPhase;
+
+    fn new_seeded_test_app() -> VectraCraftNativeApp {
+        static TEST_SETTINGS_SEQ: AtomicU64 = AtomicU64::new(1);
+        let seq = TEST_SETTINGS_SEQ.fetch_add(1, Ordering::Relaxed);
+        let dir = std::env::temp_dir().join(format!(
+            "vectracraft-native-settings-{}-{seq}",
+            std::process::id()
+        ));
+        let _ = std::fs::create_dir_all(&dir);
+        let mut seeded = VectraCraftSettings::default();
+        seeded.record_affirmative_eula_assent("egui_kittest_fixture");
+        let _ = settings_store::save_settings(Some(&dir), seeded);
+        VectraCraftNativeApp::new_with_settings_dir(Some(dir))
+    }
 
     #[test]
     fn kittest_renders_artcraft_shell_switches_themes_workspaces_and_white_pages() {
-        let app = VectraCraftNativeApp::new();
+        let app = new_seeded_test_app();
         let mut harness = Harness::builder()
             .with_size(egui::vec2(1360.0, 860.0))
             .build_ui_state(
@@ -126,7 +146,7 @@ mod tests {
 
     #[test]
     fn unified_recorder_signal_bus_law71_hum_cleanse_vxd1_and_living_kits_roundtrip() {
-        let mut app = VectraCraftNativeApp::new();
+        let mut app = new_seeded_test_app();
         assert_eq!(
             app.hub.vx_system_spine_hub.record_transport_phase,
             RecordTransportPhase::Stopped
@@ -188,7 +208,7 @@ mod tests {
 
     #[test]
     fn async_stage1_dry_project_save_close_reopen_and_dirty_guard_roundtrip() {
-        let mut app = VectraCraftNativeApp::new();
+        let mut app = new_seeded_test_app();
         app.load_builtin_reference();
         assert!(app.session.source.is_some());
 
@@ -348,6 +368,89 @@ mod tests {
         assert_eq!(
             view_range_to_frame_bounds([0.0, 1.0], u32::MAX, 1_000_000),
             (0, 384_000)
+        );
+    }
+
+    #[test]
+    fn kittest_storytold_command_palette_search_and_tracked_toast_stack() {
+        assert_eq!(DEFAULT_TOAST_TTL_MS, 4_000);
+        let mut app = new_seeded_test_app();
+        let rev0 = app.hub.toasts.revision();
+        assert_eq!(app.hub.toasts.active_count(), 0);
+
+        // Verify all 56 ShellCommandId commands populate the Storytold craft_keymap search catalog
+        let all_cmds = collect_filtered_command_palette_rows("", Platform::current());
+        assert_eq!(all_cmds.len(), 56);
+        let mic_cmds = collect_filtered_command_palette_rows("972", Platform::current());
+        assert_eq!(mic_cmds.len(), 1);
+        assert_eq!(mic_cmds[0].dotted_id, "capture.mic_locker");
+
+        // Verify ToastQueue deduplicates identical (severity, message) pushes and expires at 4,000 ms
+        let id1 = app.hub.toasts.push_toast(
+            ToastSeverity::Info,
+            "Command Palette: 972-Microphone Locker…",
+        );
+        let id2 = app.hub.toasts.push_toast(
+            ToastSeverity::Info,
+            "Command Palette: 972-Microphone Locker…",
+        );
+        assert_eq!(id1, id2);
+        assert_eq!(app.hub.toasts.active_count(), 1);
+        let rev1 = app.hub.toasts.revision();
+        assert_ne!(rev0, rev1);
+        app.hub.toasts.stamp_and_prune_at_ms(1_000);
+        assert_eq!(app.hub.toasts.active_count(), 1);
+        app.hub.toasts.stamp_and_prune_at_ms(4_999);
+        assert_eq!(app.hub.toasts.active_count(), 1);
+        app.hub.toasts.stamp_and_prune_at_ms(5_000);
+        assert_eq!(app.hub.toasts.active_count(), 0);
+
+        // Verify craft_settings Location::Dir TOML mirror writes config.toml on disk
+        if let Some(dir) = app.settings_dir.clone() {
+            let mirror = ArtCraftShellPrefsMirror {
+                theme: "VX Luxury Gold".to_owned(),
+                left_sidebar_open: true,
+                preferred_sample_rate_hz: 96_000,
+                show_waveform: true,
+                show_spectrogram: true,
+                show_12tet_guides: true,
+            };
+            let toml_path = mirror_shell_prefs_to_craft_settings_dir(&dir, &mirror)
+                .expect("craft_settings TOML mirror must write config.toml");
+            assert!(toml_path.is_file());
+            let raw_toml = std::fs::read_to_string(&toml_path).unwrap_or_default();
+            assert!(raw_toml.contains("96000"));
+        }
+
+        // Load built-in reference and activate A/B bypass so footer renders ⚠ A/B BYPASS ACTIVE (B)
+        app.load_builtin_reference();
+        app.dispatch_studio_action(StudioAction::ToggleLoudnessBypass);
+        assert!(app.hub.bypass.active);
+
+        let mut harness = Harness::builder()
+            .with_size(egui::vec2(1360.0, 860.0))
+            .build_ui_state(
+                |ui, state: &mut VectraCraftNativeApp| {
+                    state.render_ui_frame(ui);
+                },
+                app,
+            );
+        harness.step();
+        harness.step();
+
+        // Click ⚠ A/B BYPASS ACTIVE (B) pill in footer -> turns off A/B bypass
+        harness.get_by_label("⚠ A/B BYPASS ACTIVE (B)").click();
+        harness.step();
+        harness.step();
+        assert!(!harness.state().hub.bypass.active);
+
+        // Click top-bar Commands button -> opens searchable 56-Command Palette
+        harness.get_by_label("Commands").click();
+        harness.step();
+        harness.step();
+        assert_eq!(
+            harness.state().hub.active_modal,
+            Some(ActiveWorkstationModal::ShortcutOverlay)
         );
     }
 }
