@@ -4,19 +4,10 @@
   "fixed_by": "CRAFT-RIG V1.3",
   "status": "fixed",
   "card_ids": [
-    "V4-T1_PEON-HDR_AND_BEZIER-L156",
-    "V4-T1_PEON-JOBS_AND_REFINEMENTS-L32",
-    "V4-T1_PEON-SESSION_CONTROLS_PINS-L386",
-    "V4-T1_PEON-BENCH_RESAMPLE-L273",
-    "V4-T1_PEON-DAW_BRIDGE-L245",
-    "V4-T1_PEON-NOISE_AND_EVENTS-L889",
-    "V4-T1_PEON-PIPELINE-L413",
-    "V4-T1_PEON-RT_STAGE5-L39",
-    "V4-T1_PEON-PARAM_REGISTRY-L56",
-    "V4-T1_PEON-DRY_SYNTHESIS-L728",
-    "V4-T1_PEON-PATCHES_NOTE_SUMMARIES-L53",
-    "V4-T1_PEON-ROOM_BENCH-L73",
-    "V4-T1_PEON-TRANSLATION_LAYER-L177"
+    "V4-T1_PEON-VISUALIZATION-L758",
+    "V4-T1_PEON-VISUALIZATION-L734",
+    "V4-T1_PEON-VOICE_MODEL-L364",
+    "V4-T1_PEON-VOICE_MODEL_SYNTH-L381"
   ],
   "resolution_note": "Verified live source repairs, single-role cartridge splits, and line-budget compliance across all closed ticket cards via CraftRig v1.3 baton reconciliation."
 }

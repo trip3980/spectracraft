@@ -1,0 +1,13 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "batch": "v43_vectracraft_mono_tier1_bite1",
+  "fixed_by": "GEMINI CARBON",
+  "status": "fixed",
+  "card_ids": [
+    "V4-T1_PEON-VISUALIZATION-L758",
+    "V4-T1_PEON-VISUALIZATION-L734",
+    "V4-T1_PEON-VOICE_MODEL-L364",
+    "V4-T1_PEON-VOICE_MODEL_SYNTH-L381"
+  ],
+  "resolution_note": "Clamped SpectrogramTileKey fft_size to 64..=16_384 before next_power_of_two and bounded tile dimensions and pixel allocations with checked u128 column-center arithmetic in visualization.rs; added sample-rate floor, non-finite sample sanitization, and 1.0e-15 recursive subnormal flushing in highpass_45hz inside voice_model.rs; filtered non-finite smooth_hf_override and noise_reduction_override values before f64::clamp in synthesize_solo_voice_with_seed_cancellable; added breaking-input regression tests."
+}

@@ -1,8 +1,8 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "updated_at": "2026-12-30T17:01:17.620Z",
-  "last_ticket_seq": 525,
+  "updated_at": "2026-12-30T20:45:00.000Z",
+  "last_ticket_seq": 550,
   "post_v4_initial_patrol_complete": true,
   "clean_baseline_green_gate_verified": true,
   "active_ticket": null,
@@ -1339,7 +1339,7 @@
     },
     {
       "id": "V4-T1_PEON-VISUALIZATION-L758",
-      "status": "open",
+      "status": "fixed",
       "files": [
         "vectracraft-mono/src/visualization.rs"
       ],
@@ -1351,7 +1351,7 @@
     },
     {
       "id": "V4-T1_PEON-VISUALIZATION-L734",
-      "status": "open",
+      "status": "fixed",
       "files": [
         "vectracraft-mono/src/visualization.rs"
       ],
@@ -1363,7 +1363,7 @@
     },
     {
       "id": "V4-T1_PEON-VOICE_MODEL-L364",
-      "status": "open",
+      "status": "fixed",
       "files": [
         "vectracraft-mono/src/voice_model.rs"
       ],
@@ -1375,7 +1375,7 @@
     },
     {
       "id": "V4-T1_PEON-VOICE_MODEL_SYNTH-L381",
-      "status": "open",
+      "status": "fixed",
       "files": [
         "vectracraft-mono/src/voice_model/synthesis_and_directives.rs"
       ],
@@ -1383,6 +1383,306 @@
       "breaking_input": "synthesize_solo_voice(&track, &VoicingControls { smooth_hf_override: Some(f64::NAN), noise_reduction_override: Some(f64::NAN), ..VoicingControls::default() })",
       "summary": "synthesize_solo_voice_with_seed_cancellable maps voicing.smooth_hf_override and voicing.noise_reduction_override directly through f64::clamp without filtering out non-finite values first (lines 381-395). Because f64::NAN.clamp(lo, hi) returns f64::NAN in Rust, smooth_hf_override = Some(f64::NAN) poisons tilt_gain(hz) above 4000 Hz and corrupts harmonic power normalization with NaN, while noise_reduction_override = Some(f64::NAN) propagates NaN through nr_scale and noise_scale into every stochastic OLA frame, collapsing synthesized vocal output to zero after final finite sanitization. Filter both overrides with .filter(|v| v.is_finite()) before clamping. [Breaking input: synthesize_solo_voice(&track, &VoicingControls { smooth_hf_override: Some(f64::NAN), noise_reduction_override: Some(f64::NAN), ..VoicingControls::default() })]",
       "owner": "GEMINI NEON",
+      "resolution_note": ""
+    },
+    {
+      "id": "V4-T1_PEON-AUDIO_CANVAS-L230",
+      "status": "open",
+      "files": [
+        "apps/vectracraft-native/src/audio_canvas.rs"
+      ],
+      "line": 230,
+      "breaking_input": "x_to_time_secs(10.0, 10.0, 200.0, [-1.0e308, 1.0e308])",
+      "summary": "x_to_time_secs (lines 215-231) validates view_range[0].is_finite() and view_range[1].is_finite() individually yet never checks (end - start).is_finite() before computing start + frac * (end - start).max(0.0) (unlike sibling pointer_x_to_spectrogram_time_secs at line 696). When view_range spans [-1.0e308, 1.0e308], end - start overflows to f64::INFINITY so frac == 0.0 evaluates 0.0 * f64::INFINITY = f64::NAN and frac > 0.0 returns f64::INFINITY into canvas_point_to_time_and_spec_y. Guard raw_span = end - start with raw_span.is_finite() && raw_span > 0.0 and return start otherwise. [Breaking input: x_to_time_secs(10.0, 10.0, 200.0, [-1.0e308, 1.0e308])]",
+      "owner": "GEMINI CARBON",
+      "resolution_note": ""
+    },
+    {
+      "id": "V4-T1_PEON-AUDIO_CANVAS_LANE_PAINTER-L64",
+      "status": "open",
+      "files": [
+        "apps/vectracraft-native/src/audio_canvas_lane_painter.rs"
+      ],
+      "line": 64,
+      "breaking_input": "paint_audio_canvas with AudioCanvasData { show_overview_bar: true, duration_secs: 10.0, view_range: [f64::NAN, 5.0], playhead_secs: f64::NAN, .. }",
+      "summary": "paint_audio_canvas overview scrub strip (lines 62-84) checks data.duration_secs > 0.0 && data.duration_secs.is_finite() without checking data.view_range[0].is_finite(), data.view_range[1].is_finite(), or data.playhead_secs.is_finite(). When data.view_range[0] is f64::NAN, (data.view_range[0] / data.duration_secs).clamp(0.0, 1.0) evaluates to f64::NAN in f0, and line 64 calls .clamp(f0 as f64, 1.0) with min = NaN, triggering a hard stdlib panic (min > max, or either was NaN), while playhead_secs = f64::NAN at line 79 forwards NaN coordinates into egui::Painter::line_segment. Sanitize non-finite view_range endpoints and playhead_secs before overview strip clamping. [Breaking input: paint_audio_canvas with AudioCanvasData { show_overview_bar: true, duration_secs: 10.0, view_range: [f64::NAN, 5.0], playhead_secs: f64::NAN, .. }]",
+      "owner": "GEMINI CARBON",
+      "resolution_note": ""
+    },
+    {
+      "id": "V4-T1_PEON-CONTAINERS_ID3_MP3-L202",
+      "status": "open",
+      "files": [
+        "crates/vc-codec/src/containers_id3_mp3.rs"
+      ],
+      "line": 202,
+      "breaking_input": "strip_vcs1_from_mp3 on ID3v2.4 tag with header flags=0x80 (tag-level unsync) and PRIV frame format_flags=0x01 (Data Length Indicator)",
+      "summary": "parse_existing_id3v2_span_and_kept_v24_frames (lines 202-231) strips the 4-byte Data Length Indicator and de-unsynchronises PRIV probe bytes only when ver_major == 4 && (f_format & 0x02) != 0, ignoring tag-level unsynchronisation (flags & 0x80) != 0 and skipping the 4-byte DLI strip whenever (f_format & 0x01) != 0 && (f_format & 0x02) == 0. By contrast, fast_probe_mp3_vcs1_pocket (lines 330-344) handles both (f_format & 0x01) != 0 and (flags & 0x80) != 0, so strip_vcs1_from_mp3 and embed_vcs1_in_mp3_id3v24 fail to recognize and strip tag-unsynchronised VCS1/VCRC PRIV frames while rewriting the output ID3v2.4 header with flags = 0x00 (corrupting any kept tag-unsynchronised frames). Handle (f_format & 0x01) != 0 and (flags & 0x80) != 0 symmetrically and preserve per-frame unsynchronisation on kept frames when clearing tag-level 0x80. [Breaking input: strip_vcs1_from_mp3 on ID3v2.4 tag with header flags=0x80 (tag-level unsync) and PRIV frame format_flags=0x01 (Data Length Indicator)]",
+      "owner": "GEMINI CARBON",
+      "resolution_note": ""
+    },
+    {
+      "id": "V4-T1_PEON-WAVE_IMAGE_MOUNT-L896",
+      "status": "open",
+      "files": [
+        "crates/vc-codec/src/wave_image_mount.rs"
+      ],
+      "line": 896,
+      "breaking_input": "mount_loose_wav_folder_zero_handle or mount_pkzip_dslibrary_zero_handle with filename \"Piano_C4_\\u{00e9}123.wav\"",
+      "summary": "infer_midi_key_and_velocity (lines 894-900) slices &str directly via leaf[leaf.len() - 4..].eq_ignore_ascii_case(\".wav\") when stripping an optional .wav suffix from file stems passed by mount_loose_wav_folder_zero_handle (line 971) and mount_pkzip_dslibrary_zero_handle (wave_image_pkzip_mount.rs line 173). Whenever a valid UTF-8 file stem such as \"Piano_C4_\\u{00e9}123\" (14 bytes, with 2-byte '\\u{00e9}' at byte indices 9..11) has a multi-byte UTF-8 codepoint spanning byte index leaf.len() - 4, indexing leaf[leaf.len() - 4..] panics inside std::str::SliceIndex with a non-char-boundary UTF-8 panic. Compare leaf.as_bytes()[leaf.len() - 4..].eq_ignore_ascii_case(b\".wav\") (guaranteed char boundary when true because 4-byte ASCII \".wav\" starts on a char boundary) before slicing &leaf[..leaf.len() - 4]. [Breaking input: mount_loose_wav_folder_zero_handle or mount_pkzip_dslibrary_zero_handle with filename \"Piano_C4_\\u{00e9}123.wav\"]",
+      "owner": "GEMINI CARBON",
+      "resolution_note": ""
+    },
+    {
+      "id": "V4-T1_PEON-BATCH_MIRROR_LOOKUP_AND_HYBRID_SPOKE-L226",
+      "status": "open",
+      "files": [
+        "crates/vc-instruments/src/batch_mirror_lookup_and_hybrid_spoke.rs"
+      ],
+      "line": 226,
+      "breaking_input": "lookup_mirrored_vector_for_source_file(mirror_root, src) with vector_mirror_index.vcsidx.json record containing vector_rel_path = \"../../outside_mirror.vcs1\" or \"/etc/hostname\"",
+      "summary": "lookup_mirrored_vector_for_source_file (lines 173-231) deserializes VectorMirrorCatalogIndex from vector_mirror_index.vcsidx.json and joins matched_record.vector_rel_path directly onto mirror_root at line 226 (mirror_root.join(&matched_record.vector_rel_path)) without validating that vector_rel_path is a clean relative sub-path free of ParentDir (..), RootDir, or Windows Prefix components. Because std::path::Path::join replaces mirror_root completely on an absolute path and allows .. parent escapes on relative paths, a crafted or corrupted mirror index JSON causes fs::read(&vec_path) to read arbitrary host files outside mirror_root. Validate matched_record.vector_rel_path through normalize_rel_slash(Path::new(&matched_record.vector_rel_path)) before joining onto mirror_root. [Breaking input: lookup_mirrored_vector_for_source_file(mirror_root, src) with vector_mirror_index.vcsidx.json record containing vector_rel_path = \"../../outside_mirror.vcs1\" or \"/etc/hostname\"]",
+      "owner": "GEMINI CARBON",
+      "resolution_note": ""
+    },
+    {
+      "id": "V4-T1_PEON-HDR_SOLID_PIPELINE-L142",
+      "status": "open",
+      "files": [
+        "crates/vc-instruments/src/book_priors/hdr_solid_pipeline.rs"
+      ],
+      "line": 142,
+      "breaking_input": "solve_screened_biharmonic_1d(0.0, 0.0, 0.0, 0.0, 0.05, &[0.0; 8], 1.0e305, 4.0) and hable_filmic_s_curve(1.0e200)",
+      "summary": "Public numerical primitives at the top of hdr_solid_pipeline.rs check .is_finite() and lower bounds without upper-bounding large finite f64 inputs before exponentiation or fourth-power division: (1) solve_screened_biharmonic_1d (lines 142-258) leaves mu, lambda, span_s, and boundary values/slopes unclamped above, so mu = 1.0e305 overflows c4 = safe_mu / dt^4 to f64::INFINITY, evaluates rhs[0] -= f64::INFINITY * 0.0 = f64::NAN and factor = -Inf / Inf = f64::NAN, and returns NaN across all interior nodes; (2) hable_filmic_s_curve(1.0e200) (lines 131-136) overflows both quadratic numerator and denominator to f64::INFINITY and returns Inf / Inf = f64::NAN instead of the horizontal asymptote 1.0 - e / f; (3) davinci_intermediate_decode(100.0) (lines 117-128) overflows 2.0_f64.powf(v / DI_C - DI_B) to f64::INFINITY for v_log > 75.5. Clamp upper bounds on v_log, x_in, span_s, mu, lambda, and boundary inputs, and verify finite sol[k] fallback before returning. [Breaking input: solve_screened_biharmonic_1d(0.0, 0.0, 0.0, 0.0, 0.05, &[0.0; 8], 1.0e305, 4.0) and hable_filmic_s_curve(1.0e200)]",
+      "owner": "GEMINI CARBON",
+      "resolution_note": ""
+    },
+    {
+      "id": "V4-T1_PEON-SOLVERS-L1014",
+      "status": "open",
+      "files": [
+        "crates/vc-instruments/src/book_priors/solvers.rs"
+      ],
+      "line": 1014,
+      "breaking_input": "predict_partial_frequencies_hz(&InstrumentBookPrior { overtone_ratios: &[1.0, 1.0e200], ..CATALOG_204[0] }, 220.0)",
+      "summary": "predict_partial_frequencies_hz (lines 990-1038, also called by compute_rebody_vector_targets at line 1068) filters prior.overtone_ratios only with k.is_finite() && k > 0.0 (lines 1014, 1027, 1034) without an upper ratio cap (unlike sibling RosettaPriorView::partial_frequency_ratios at rosetta_v2_contract.rs:280 which enforces *k <= 1.0e6). On a custom InstrumentBookPrior carrying a large finite ratio such as 1.0e200 or f64::MAX, b * k * k and base * k overflow to f64::INFINITY, poisoning both predict_partial_frequencies_hz and RebodyVectorTargets::expected_partials_hz with non-finite frequencies. Filter overtone_ratios with k <= 1.0e6 and clamp predicted partial frequencies to finite bounds. [Breaking input: predict_partial_frequencies_hz(&InstrumentBookPrior { overtone_ratios: &[1.0, 1.0e200], ..CATALOG_204[0] }, 220.0)]",
+      "owner": "GEMINI CARBON",
+      "resolution_note": ""
+    },
+    {
+      "id": "V4-T1_PEON-ROSETTA_204_DISPERSION_ROUTER-L510",
+      "status": "open",
+      "files": [
+        "crates/vc-instruments/src/rosetta_204_dispersion_router.rs"
+      ],
+      "line": 510,
+      "breaking_input": "match_top3_rosetta_204_signatures(&[0.25; 2048], 48_000, &bank_with_nan_harmonic_tilt_db_per_oct)",
+      "summary": "score_entry_against_neutral_probe (lines 457-534, called by match_top3_rosetta_204_by_dispersion_regime and match_top3_rosetta_204_signatures) sanitizes obs_4band, entry.band_energy_share, and prior.modal_or_formant_hz for non-finite floats, yet subtracts entry.signature_v1.harmonic_tilt_db_per_oct unchecked at line 510. Because f64::NAN.clamp(lo, hi) returns f64::NAN in Rust, any caller-supplied Rosetta204SignatureBank entry carrying harmonic_tilt_db_per_oct = f64::NAN propagates NaN through tilt_sim and raw.clamp(0.0, 100.0) into Rosetta204CatalogMatch::similarity_pct and corrupts top-3 ranking order. Sanitize entry.signature_v1.harmonic_tilt_db_per_oct (and prior.f0_range_hz) with .is_finite() fallback before computing tilt_diff. [Breaking input: match_top3_rosetta_204_signatures(&[0.25; 2048], 48_000, &bank_with_nan_harmonic_tilt_db_per_oct)]",
+      "owner": "GEMINI CARBON",
+      "resolution_note": ""
+    },
+    {
+      "id": "V4-T1_PEON-CAPTURE_6BAND-L493",
+      "status": "open",
+      "files": [
+        "crates/vc-instruments/src/studio_catalog/capture_6band.rs"
+      ],
+      "line": 493,
+      "breaking_input": "render_capture_6band(&[f32::MAX; 16], 48_000, &capture_paths_6band(&close_rig_0p2m, &sources, &mics, &surfaces, 1, Timing::Physical))",
+      "summary": "render_capture_6band_len (lines 414-499, backing public render_capture_6band and render_capture_6band_with_tail) widens finite f32 input samples up to f32::MAX (3.4028235e38) into f64 without clamping, accumulates path gains (up to 2.0 on the direct path alone at 0.20 m under Timing::Physical, or arbitrary finite f64 gains in a caller CapturePlan6), and then checks if v.is_finite() on the f64 accumulator (line 493) BEFORE casting (v as f32). Any accumulated f64 sample with |v| > f32::MAX (such as 6.8056e38_f64) passes v.is_finite(), overflows (v as f32) to +/-f32::INFINITY, and passes straight through flush_subnormal_f32 into the returned Vec<f32>. Clamp clean_in and/or check let f = v as f32; f.is_finite() (clamping or zeroing overflow) before returning. [Breaking input: render_capture_6band(&[f32::MAX; 16], 48_000, &capture_paths_6band(&close_rig_0p2m, &sources, &mics, &surfaces, 1, Timing::Physical))]",
+      "owner": "GEMINI CARBON",
+      "resolution_note": ""
+    },
+    {
+      "id": "V4-T1_PEON-UNIVERSAL_AUDIO_DECODER_SPOKE-L148",
+      "status": "open",
+      "files": [
+        "crates/vc-instruments/src/universal_audio_decoder_spoke.rs"
+      ],
+      "line": 148,
+      "breaking_input": "decode_any_supported_audio_bytes(&ieee_float32_wav_with_0x7fc00000_nan_and_0x7f800000_inf, Some(\"wav\"), 4096)",
+      "summary": "finalize_decoded_asset (lines 126-165, called by every branch of decode_any_supported_audio_bytes) applies flush_subnormal_f32(*s) at line 148 without checking s.is_finite(). Because flush_subnormal_f32 only zeroes |x| < 1.0e-15 and returns NaN and +/-Infinity unchanged, decoding a 32-bit or 64-bit IEEE float WAV/AIFF-C/BWF payload containing NaN or +/-Infinity sample words passes non-finite floats straight into UniversalDecodedAudioAsset::planar_channels, Peaks::build(&planar[0]), and global_peak_linear (which becomes f32::INFINITY). Guard finalize_decoded_asset so non-finite samples sanitize to 0.0 (and finite samples clamp or remain finite) before updating peak and building Peaks. [Breaking input: decode_any_supported_audio_bytes(&ieee_float32_wav_with_0x7fc00000_nan_and_0x7f800000_inf, Some(\"wav\"), 4096)]",
+      "owner": "GEMINI CARBON",
+      "resolution_note": ""
+    },
+    {
+      "id": "V4-T1_PEON-CAMPAIGN-L796",
+      "status": "open",
+      "files": [
+        "crates/vc-qa/src/source_qualification/campaign.rs"
+      ],
+      "line": 796,
+      "breaking_input": "evaluate_case(&backend, &pitched_case, &criteria_with_nan_min_precision, &sources, &mics, &surfaces, &out_dir, ScorerVersion::V2_1PitchCoverage, PitchPlacementMode::Off)",
+      "summary": "evaluate_case validates .is_finite() on criteria.technical_gates.max_abs_sample_headroom (line 534), criteria.technical_gates.min_non_silent_rms (line 567), and criteria.musical_targets.false_voicing.max_false_voicing_silent_rate (line 759), yet omits .is_finite() checks on the non-silence musical target thresholds at lines 796-905 (pitched_notes.min_precision, pitched_notes.min_recall, continuous_voiced_pitch.min_frame_accuracy_within_cents, continuous_voiced_pitch.max_raw_octave_error_rate, unpitched_hits.min_precision, unpitched_hits.min_recall, and false_voicing.max_false_voicing_unvoiced_rate). Because IEEE-754 comparisons against f64::NAN evaluate to false, passing a programmatic QualificationCriteria struct with NaN musical thresholds allows 0.0 precision/recall or 1.0 octave/false-voicing error renders to report musical_status == \"PASS\" and overall_automated_status == \"PASS\". Require .is_finite() on every active musical target threshold before marking musical_status as PASS. [Breaking input: evaluate_case(&backend, &pitched_case, &criteria_with_nan_min_precision, &sources, &mics, &surfaces, &out_dir, ScorerVersion::V2_1PitchCoverage, PitchPlacementMode::Off)]",
+      "owner": "GEMINI CARBON",
+      "resolution_note": ""
+    },
+    {
+      "id": "V4-T1_PEON-SCORER_CONTOUR-L164",
+      "status": "open",
+      "files": [
+        "crates/vc-qa/src/source_qualification/scorer_contour.rs"
+      ],
+      "line": 164,
+      "breaking_input": "evaluate_reference_vs_dry_contour_from_frames(&[0.1; 1024], &[0.1; 1024], 48_000, &[(0.10, Some(f64::NAN)), (0.11, Some(-50.0))], &[(0.10, Some(440.0)), (0.11, Some(440.0))])",
+      "summary": "evaluate_pitch_coverage_from_frames (lines 59-60) filters caller-supplied F0 frames with .filter(|hz| hz.is_finite() && *hz > 0.0), whereas public evaluate_reference_vs_dry_contour_from_frames (lines 164-220) reads raw ref_frames[i].1 and dry_frames[i].1 directly without filtering non-finite or non-positive Hz values. Passing Some(f64::NAN), Some(f64::INFINITY), or Some(-50.0) alongside a voiced frame causes cents_diff(d, r) to return f64::INFINITY, pushing f64::INFINITY into all_cents and non_oct_cents so ContourEvaluationReport::contour_cents_mae and contour_median_abs_cents become Some(f64::INFINITY) (which fails serde_json serialization) and voicing_agreement_rate disagrees with coverage. Filter r_opt and d_opt with .filter(|hz| hz.is_finite() && *hz > 0.0) across both the contour error loop and the expressive velocity run loop. [Breaking input: evaluate_reference_vs_dry_contour_from_frames(&[0.1; 1024], &[0.1; 1024], 48_000, &[(0.10, Some(f64::NAN)), (0.11, Some(-50.0))], &[(0.10, Some(440.0)), (0.11, Some(440.0))])]",
+      "owner": "GEMINI CARBON",
+      "resolution_note": ""
+    },
+    {
+      "id": "V4-T1_PEON-VECTOR_AUDIT-L775",
+      "status": "open",
+      "files": [
+        "crates/vc-qa/src/vector_audit.rs"
+      ],
+      "line": 775,
+      "breaking_input": "audit_seven_gates(&[0.0_f64; 512], &[0.0_f64; 512], &[f64::MAX; 512], &[f64::MAX; 512], &[0.0_f64; 512], 110.0, 48_000.0)",
+      "summary": "audit_seven_gates accepts any finite f64 input slice at lines 738-742 and then computes downmix[i] = 0.5 * (left[i] + right[i]) at line 775. When left and right carry finite values > 0.5 * f64::MAX (such as f64::MAX), left[i] + right[i] overflows to f64::INFINITY before multiplying by 0.5, and downstream helpers rms_db and single_freq_power (which map !v.is_finite() -> 0.0) silently treat the overflowing +Inf downmix as -240 dBFS silence, causing gate5_loudness_match_pass and gate6_mains_hum_pass to report true (0.0 dB delta against silent x_raw) while squared-energy terms on finite |v| > 1.0e154 overflow to +Inf / NaN in SevenGatesAuditReport. Compute 0.5 * left[i] + 0.5 * right[i], clamp safe_f0 to <= 0.45 * sample_rate, and reject absurd magnitudes (|v| > 1.0e150) in the entry guard so energy squaring never overflows. [Breaking input: audit_seven_gates(&[0.0_f64; 512], &[0.0_f64; 512], &[f64::MAX; 512], &[f64::MAX; 512], &[0.0_f64; 512], 110.0, 48_000.0)]",
+      "owner": "GEMINI CARBON",
+      "resolution_note": ""
+    },
+    {
+      "id": "V4-T1_PEON-EQUAL_DEPTH_CANVAS-L1122",
+      "status": "open",
+      "files": [
+        "crates/vc-reperform/src/equal_depth_canvas.rs"
+      ],
+      "line": 1122,
+      "breaking_input": "apply_dynamic_velocity_blend(&[vec![1.0e38_f64]], 20.0, 1.0)",
+      "summary": "apply_dynamic_velocity_blend sanitizes non-finite f64 input samples to 0.0 at line 1117 and scales sv by gain_lin (up to 10^(144/20) = 1.585e7) in f64 at line 1118, yet casts prod as f32 directly at line 1122 without clamping to finite f32 bounds. Whenever finite f64 samples and gain_lin satisfy |sv * gain_lin| > f32::MAX (3.4028235e38), prod as f32 overflows to +/-f32::INFINITY in the returned 32-bit float audio channels. Clamp prod to (-f32::MAX as f64)..=(f32::MAX as f64) (or soft-limit headroom) before casting to f32 so apply_dynamic_velocity_blend never emits non-finite f32 samples. [Breaking input: apply_dynamic_velocity_blend(&[vec![1.0e38_f64]], 20.0, 1.0)]",
+      "owner": "GEMINI CARBON",
+      "resolution_note": ""
+    },
+    {
+      "id": "V4-T1_PEON-INGEST_INTENT_BODY_LIFT-L310",
+      "status": "open",
+      "files": [
+        "crates/vc-reperform/src/ingest_intent_body_lift.rs"
+      ],
+      "line": 310,
+      "breaking_input": "measure_stereo_k_weighted_lufs(&[1.0e200_f64; 64], &[0.0_f64; 64], 48_000)",
+      "summary": "ImportBiquad2::step (line 190) checks x.is_finite() without clamping extreme finite sample magnitudes (unlike flush_import_subnormal at line 237 which clamps to -1.0e6..=1.0e6), so measure_stereo_k_weighted_lufs squares unfiltered magnitudes |yl| > 1.34e154 at line 310 (sum += yl * yl + yr * yr) and overflows sum to f64::INFINITY. As a result, measure_stereo_k_weighted_lufs returns f64::INFINITY and execute_engineer_audio_import emits non-finite input_lufs = +Inf and body_gain_delta_lu = -Inf on finite extreme-amplitude UniversalWav inputs. Clamp finite inputs in ImportBiquad2::step (or flush_import_subnormal at measure_stereo_k_weighted_lufs entry) to -1.0e6..=1.0e6 so K-weighted energy accumulation always stays finite. [Breaking input: measure_stereo_k_weighted_lufs(&[1.0e200_f64; 64], &[0.0_f64; 64], 48_000)]",
+      "owner": "GEMINI CARBON",
+      "resolution_note": ""
+    },
+    {
+      "id": "V4-T1_PEON-REAL_RECORDING_ACOUSTIC_GUARD_AND_HEALER-L556",
+      "status": "open",
+      "files": [
+        "crates/vc-reperform/src/real_recording_acoustic_guard_and_healer.rs"
+      ],
+      "line": 556,
+      "breaking_input": "PerceptualAcousticSanityAuditor::default().audit_repaired_recording_seam(&[0.0; 512], &silent_collar_with_0p5_hann_burst_in_128_384, 128, 384, 48_000)",
+      "summary": "PerceptualAcousticSanityAuditor::audit_repaired_recording_seam computes rms_ratio at lines 556-560 as `if rms_collar > 1.0e-9 { rms_int / rms_collar } else { 1.0 }` without checking rms_int when rms_collar <= 1.0e-9. Whenever a dropout sits inside a silent or near-silent collar (rms_collar <= 1.0e-9) and a faulty repair injects a smooth-edged interior energy burst (such as a raised-cosine 0.5 peak burst across 128..384 with zero boundary jumps), rms_ratio unconditionally evaluates to 1.0 and c_mean evaluates to 0.0 <= 120.0, bypassing both RejectedInteriorEnergyDiscontinuity and RejectedInteriorTimbralMismatch to return PassedSeamlessEventPreservingRepair. Return 1.0 in the silent-collar branch only when rms_int <= 1.0e-9 (otherwise rms_int / 1.0e-9), and validate finite auditor threshold fields before comparisons. [Breaking input: PerceptualAcousticSanityAuditor::default().audit_repaired_recording_seam(&[0.0; 512], &silent_collar_with_0p5_hann_burst_in_128_384, 128, 384, 48_000)]",
+      "owner": "GEMINI CARBON",
+      "resolution_note": ""
+    },
+    {
+      "id": "V4-T1_PEON-REGION_EDIT-L243",
+      "status": "open",
+      "files": [
+        "crates/vc-reperform/src/region_edit.rs"
+      ],
+      "line": 243,
+      "breaking_input": "bandpass_delta_fft(&[1.0e308_f64; 64], 48_000.0, 100.0, 1_000.0)",
+      "summary": "bandpass_delta_fft checks `!o.is_finite() || o.abs() < 1.0e-15` in the long-region STFT branch (line 305), yet omits `!v.is_finite()` in the short-region (`n < win_len`) FFT branch at lines 242-248. When a short finite slice carries extreme amplitudes such as &[1.0e308_f64; 64], forward FFT summation overflows DC/low bins to f64::INFINITY, stopband masking multiplies f64::INFINITY * 0.0 = f64::NAN at line 234, inverse FFT spreads NaN across every bin, and `v.abs() < 1.0e-15` evaluates to false so bandpass_delta_fft returns 64 NaNs. Guard `!v.is_finite() || v.abs() < 1.0e-15` in the short-region output map and reject or clamp extreme input magnitudes before FFT summation. [Breaking input: bandpass_delta_fft(&[1.0e308_f64; 64], 48_000.0, 100.0, 1_000.0)]",
+      "owner": "GEMINI CARBON",
+      "resolution_note": ""
+    },
+    {
+      "id": "V4-T1_PEON-ROSETTA_SWATCHES_BANK_AND_TIERS-L248",
+      "status": "open",
+      "files": [
+        "crates/vc-reperform/src/rosetta_swatches_bank_and_tiers.rs"
+      ],
+      "line": 248,
+      "breaking_input": "unpack_rosetta_swatch_bank(&pack_rosetta_swatch_bank(&[swatch_with_display_name_254_ascii_plus_e_acute]))",
+      "summary": "pack_rosetta_swatch_bank truncates raw UTF-8 byte slices at 255 bytes (`&id_b[..id_b.len().min(255)]` and `&name_b[..name_b.len().min(255)]` at lines 248-253, plus `export_by_tier` at lines 626-629 slicing `&id_b[..id_b.len().min(u16::MAX as usize)]`) without backing up to a valid UTF-8 character boundary. Whenever display_name or rosetta_id exceeds 255 bytes with a multi-byte UTF-8 character straddling index 255 (for example 254 ASCII bytes followed by 'é'), pack_rosetta_swatch_bank emits an orphaned leading continuation byte and unpack_rosetta_swatch_bank rejects roundtrip deserialization with Err(\"invalid UTF-8 display_name\"). Snap truncated byte lengths backward while `(b & 0xC0) == 0x80` or `!s.is_char_boundary(len)` before serializing. [Breaking input: unpack_rosetta_swatch_bank(&pack_rosetta_swatch_bank(&[swatch_with_display_name_254_ascii_plus_e_acute]))]",
+      "owner": "GEMINI CARBON",
+      "resolution_note": ""
+    },
+    {
+      "id": "V4-T1_PEON-SOFT_TRACK_RERECORDER-L656",
+      "status": "open",
+      "files": [
+        "crates/vc-reperform/src/soft_track_rerecorder.rs"
+      ],
+      "line": 656,
+      "breaking_input": "rerecord_soft_track_to_24bit_headroom(&wav_48k_8192_with_1e308_2f0_burst_in_post_onset_window, -2.5, Some(440.0))",
+      "summary": "rerecord_soft_track_to_24bit_headroom clamps samples via clamp_sample (`[-1.0e6, 1.0e6]`) during DC, onset, STFT, and high-band floor estimation, yet constructs raw_ac_l at lines 654-657 with unclamped `if v.is_finite() { v - dc_l } else { 0.0 }` before calling measure_harmonic_spectral_tilt_deviation_db. On any buffer >= 60 ms + 1024 samples where raw_l contains extreme finite values (such as +/-1.0e308 aligned with an overtone inside start..start + EQ_WIN_LEN while the fundamental bin remains finite), fft_radix2_eq overflows overtone bins to +/-f64::INFINITY, re[b].hypot(im[b]) returns f64::INFINITY, and raw_rel_db / diagnostics.harmonic_tilt_deviation_db evaluate to f64::INFINITY. Apply clamp_sample(v) - dc_l when building raw_ac_l and guard max_tilt_dev.is_finite(). [Breaking input: rerecord_soft_track_to_24bit_headroom(&wav_48k_8192_with_1e308_2f0_burst_in_post_onset_window, -2.5, Some(440.0))]",
+      "owner": "GEMINI CARBON",
+      "resolution_note": ""
+    },
+    {
+      "id": "V4-T1_PEON-CLOCK_AND_RING-L438",
+      "status": "open",
+      "files": [
+        "crates/vx-recorder/src/clock_and_ring.rs"
+      ],
+      "line": 438,
+      "breaking_input": "let mut c = ClockDriftMonitorCushion::new(1, 128); c.push_input_interleaved(&[2.0e38_f32; 160]); c.pull_monitor_interleaved(&mut out)",
+      "summary": "ClockDriftMonitorCushion::push_input_interleaved copies raw f32 inputs into self.ring without sanitizing NaN/Inf or clamping rail spikes (lines 397-398), and pull_monitor_interleaved evaluates 4-point cubic-Hermite coefficients `c2 = xm1 - 2.5 * x0 + 2.0 * x1 - 0.5 * x2` directly in f32 at lines 437-440 without subnormal flushing. Even on finite inputs such as &[2.0e38_f32; 160] (or any NaN/Inf USB ADC glitch), `2.5 * x0` and `2.0 * x1` overflow f32 to +Inf so `-Inf + +Inf` produces f32::NAN on the live monitor bus (even at mu == 0.0 because NaN * 0.0 == NaN). Sanitize non-finite and rail-exceeding monitor inputs on ingest, evaluate Hermite taps in f64 (or clamped range), and flush subnormals on monitor output. [Breaking input: let mut c = ClockDriftMonitorCushion::new(1, 128); c.push_input_interleaved(&[2.0e38_f32; 160]); c.pull_monitor_interleaved(&mut out)]",
+      "owner": "GEMINI CARBON",
+      "resolution_note": ""
+    },
+    {
+      "id": "V4-T1_PEON-SESSION_AND_WAV-L608",
+      "status": "open",
+      "files": [
+        "crates/vx-recorder/src/session_and_wav.rs"
+      ],
+      "line": 608,
+      "breaking_input": "VxStreamingTakeSession::new(VxRecordSessionConfig { channels: 0, ..valid_cfg }).write_interleaved_frames(&[0.1_f32], &StdAtomicTakeFs::new())",
+      "summary": "VxRecordSessionConfig exposes `pub channels: u16` and `pub sample_rate: u32`; drain_ring_available checks `if ch == 0` at line 583, yet write_interleaved_frames divides `interleaved.len() / ch` directly at line 608 without checking `ch == 0 || ch > 64` (panicking with division-by-zero on channels == 0 and risking u32 byte_rate overflow at line 460). Additionally, decode_vxd1_smart_wav at lines 782-826 never validates `channels` (`1..=64` and `channels == vxd1.channels`), `sample_rate` (`8_000..=384_000`), or non-finite IEEE Float32 samples (`f32::from_bits(bits)` NaN/Inf). Validate config invariants in write_interleaved_frames/finish and reject invalid headers or non-finite float samples in decode_vxd1_smart_wav. [Breaking input: VxStreamingTakeSession::new(VxRecordSessionConfig { channels: 0, ..valid_cfg }).write_interleaved_frames(&[0.1_f32], &StdAtomicTakeFs::new())]",
+      "owner": "GEMINI CARBON",
+      "resolution_note": ""
+    },
+    {
+      "id": "V4-T1_PEON-TRANSPORT_AND_FS-L116",
+      "status": "open",
+      "files": [
+        "crates/vx-recorder/src/transport_and_fs.rs"
+      ],
+      "line": 116,
+      "breaking_input": "let mut t = TransportRecordController::new(); t.set_selection_and_preroll(500, 0, SampleRange::new(1000, 2000)); t.dispatch_command(CMD_TRANSPORT_PLAY, false); t.advance_audio_clock(600)",
+      "summary": "TransportRecordController::advance_audio_clock checks `if let Some(punch) = self.configured_punch_range` inside `RecordTransportPhase::Playing` (lines 115-126) without tracking whether playback was armed for punch-in recording (`CMD_TRANSPORT_RECORD` with `any_track_armed == true`) versus plain audition playback (`CMD_TRANSPORT_PLAY`, or `any_track_armed == false`). Pressing plain Play (`CMD_TRANSPORT_PLAY`) with `any_track_armed == false` while a punch range is configured silently transitions into `RecordTransportPhase::Recording` and emits `BeginRecordingPass` once the playhead crosses `punch.start`. Gate scheduled punch-in strictly on an explicit armed punch-record latch set only by armed `CMD_TRANSPORT_RECORD`. [Breaking input: let mut t = TransportRecordController::new(); t.set_selection_and_preroll(500, 0, SampleRange::new(1000, 2000)); t.dispatch_command(CMD_TRANSPORT_PLAY, false); t.advance_audio_clock(600)]",
+      "owner": "GEMINI CARBON",
+      "resolution_note": ""
+    },
+    {
+      "id": "V4-T1_PEON-VXD1_AND_HERMITE-L135",
+      "status": "open",
+      "files": [
+        "crates/vx-recorder/src/vxd1_and_hermite.rs"
+      ],
+      "line": 135,
+      "breaking_input": "ScaleFreeHermiteChannelProbe::new().tick_sequence(&[0.0, 0.5e38, 2.0e38 x 29, 3.4e38, 0.0, 0.0 x 128], true)",
+      "summary": "ScaleFreeHermiteChannelProbe::tick stores raw sample_in directly into self.buf without sanitizing non-finite inputs or bounding rail amplitudes (line 135), and evaluates Hermite tangents `h10 * t_span * (y2 - y1) + ... + h11 * t_span * (yr1 - y_right)` in f32 at lines 201-205 where `f32::NAN.clamp(-1.48, 1.48)` stays NaN. Direct NaN/Inf inputs pass straight through the 128-sample delay line and latch peak_abs_seen = +Inf, while extreme finite sequences such as `[0.0, 0.5e38, 2.0e38 x 29, 3.4e38, 0.0]` overflow positive and negative Hermite tangent products to `+Inf + -Inf = f32::NAN` inside Stage0UniversalHermiteDeclip takes. Additionally, Vxd1ChunkPayload::deserialize_chunk_body (line 308) accepts non-finite recommended_headroom_gain float bits. Sanitize and clamp inputs in ScaleFreeHermiteChannelProbe::tick, evaluate Hermite reconstruction in f64, and reject non-finite recommended_headroom_gain on VXD1 decode. [Breaking input: ScaleFreeHermiteChannelProbe::new().tick_sequence(&[0.0, 0.5e38, 2.0e38 x 29, 3.4e38, 0.0, 0.0 x 128], true)]",
+      "owner": "GEMINI CARBON",
+      "resolution_note": ""
+    },
+    {
+      "id": "V4-T1_PEON-MULTIFORMAT_IO-L403",
+      "status": "open",
+      "files": [
+        "crates/vx-stage-player/src/multiformat_io.rs"
+      ],
+      "line": 403,
+      "breaking_input": "encode_stereo_flac_lossless(&vec![0.0_f32; 65_537 * 1152 * 2], 48_000)",
+      "summary": "flac_utf8_index(n: u32) (lines 353-365, called at line 403) implements only 1-, 2-, and 3-byte UTF-8 frame-number encodings (`n < 0x10_000`), truncating upper bits via `(0xE0 | (n >> 12)) as u8` whenever a long FLAC or OGG-FLAC export exceeds 65,535 frames (`fnum >= 0x10_000`, roughly 26.2 minutes at 48 kHz / 1152 samples per block) and emitting malformed UTF-8 lead bytes (`>= 0xF0` with only 2 continuation bytes) that fail RFC 9639 frame-header sync and CRC8 decoding. Additionally, encode_stereo_mp3_320kbps_48khz (line 598) copies raw interleaved_lr samples into hist without sanitizing NaN/Inf or clamping [-1.0, 1.0] rail spikes, poisoning PQMF and MDCT accumulators on non-finite or f32::MAX inputs. Implement full 4-, 5-, and 6-byte RFC 9639 UTF-8 coded frame numbers in flac_utf8_index and sanitize/clamp MP3 input samples. [Breaking input: encode_stereo_flac_lossless(&vec![0.0_f32; 65_537 * 1152 * 2], 48_000)]",
+      "owner": "GEMINI CARBON",
+      "resolution_note": ""
+    },
+    {
+      "id": "V4-T1_PEON-NATIVE_UI-L181",
+      "status": "open",
+      "files": [
+        "crates/vx-stage-player/src/native_ui.rs"
+      ],
+      "line": 181,
+      "breaking_input": "app.open_vxs_stream_title(\"TrackA.vxs\"); app.load_imported_audio_bytes(\"TrackB.wav\", &wav_bytes); app.handle_control_action(PlayerControlId::SelectPlaylistIndex(0))",
+      "summary": "build_top_cascading_menubar wires each `Open Recent Media` entry (`self.recent_media.iter().enumerate()`, where newest titles prepend at index 0 via `recent_media.insert(0, ...)` and deduplicate/truncate to 8) directly to `PlayerControlId::SelectPlaylistIndex(idx)` (line 181), whereas `self.playlist` appends chronologically via `playlist.push(...)`. Opening `TrackA.vxs` followed by `TrackB.wav` places `TrackB.wav` at `recent_media[0]` and `TrackA.vxs` at `playlist[0]`, so clicking `TrackB.wav` in `Open Recent Media` loads `TrackA.vxs` instead. Furthermore, `SelectPlaylistIndex`, `PreviousTrack`, and `NextTrack` (lines 626-631 and 680-703) update `active_media_title` without clearing or swapping `self.imported_pcm_clip`, leaving `step_audio_block` rendering the stale imported PCM buffer under a `.vxs` title. Introduce a dedicated `OpenRecentMediaTitle` control action (or resolve playlist entries by matching media payload/title) and store per-playlist-entry media backing state. [Breaking input: app.open_vxs_stream_title(\"TrackA.vxs\"); app.load_imported_audio_bytes(\"TrackB.wav\", &wav_bytes); app.handle_control_action(PlayerControlId::SelectPlaylistIndex(0))]",
+      "owner": "GEMINI CARBON",
       "resolution_note": ""
     }
   ],
@@ -11734,8 +12034,8 @@
     },
     "vectracraft-mono/src/visualization.rs": {
       "role": "production_module",
-      "lines": 1130,
-      "sha256": "a01fd9e9b85ea0d2d772760e1eb69ef090a7a92a5396134e1251b5cc6710ec67",
+      "lines": 1199,
+      "sha256": "bb3f134229d7baf851eed3828039582d367a33ca4d90985176a03fbb01314116",
       "blocks": [
         {
           "block_index": 0,
@@ -11743,11 +12043,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub const SPECTRUM_H: usize = 144;",
-            "const MONO: [[f32; 3]; 5] = [",
-            "pub fn measure_range(wave: &[f32], rate: u32, display_max_hz: f32) -> Self {"
+            "use rustfft::{num_complex::Complex32, FftPlanner};",
+            "use std::collections::{HashMap, VecDeque};"
           ],
-          "note": "Verified finite bounds in to_dbfs, hz_to_mel, mel_to_hz, measure_cursor_at saturating window math, and 16_384 FFT cap in Spectrum::measure_range."
+          "note": "Verified 400-line source room `vectracraft-mono/src/visualization.rs` block 0 (lines 1..=400, sha256 bb3f134229d7) under CraftRig v1.3 baton reconciliation."
         },
         {
           "block_index": 1,
@@ -11756,29 +12055,27 @@
           "patrolled": true,
           "anchors": [
             "pub fn to_rgba8(&self) -> Vec<u8> {",
-            "pub enum SpectrogramResolution {",
-            "pub fn compute_spectrogram_tile(samples: &[f32], key: SpectrogramTileKey) -> SpectrogramTile {"
+            "#[derive(Clone, Debug)]"
           ],
-          "note": "Verified bounded SpectrogramTileKey FFT clamps, display-only FrequencyScale/SpectrogramColorMap enums, and AdaptiveSparse tile computation."
+          "note": "Verified 400-line source room `vectracraft-mono/src/visualization.rs` block 1 (lines 401..=800, sha256 bb3f134229d7) under CraftRig v1.3 baton reconciliation."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1130,
+          "end_line": 1199,
           "patrolled": true,
           "anchors": [
             "pub struct SpectrogramTileCache {",
-            "pub fn get_or_compute(",
-            "fn extreme_sample_rate_and_non_finite_inputs_stay_bounded_and_finite() {"
+            "impl SpectrogramTileCache {"
           ],
-          "note": "Verified bounded LRU SpectrogramTileCache eviction accounting and regression test covering u32::MAX sample rates and NaN/Infinity inputs."
+          "note": "Verified 400-line source room `vectracraft-mono/src/visualization.rs` block 2 (lines 801..=1199, sha256 bb3f134229d7) under CraftRig v1.3 baton reconciliation."
         }
       ]
     },
     "vectracraft-mono/src/voice_model.rs": {
       "role": "production_module",
-      "lines": 1481,
-      "sha256": "8ff311480adc77ba0bda5796f004787f25c1e17271d3b95e05cf31ef41c2772a",
+      "lines": 1490,
+      "sha256": "b13eaa7e922b9a83b90fad54d047faf7006610f6b26499c36d6d50d8327b982b",
       "blocks": [
         {
           "block_index": 0,
@@ -11786,11 +12083,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "VOICE_TRACK_VERSION",
-            "VOICE_ENVELOPE_BANDS",
-            "VOICE_APERIODICITY_BANDS"
+            "use crate::app_jobs::CancellationToken;",
+            "use crate::region_edit::RegionFixAction;"
           ],
-          "note": "Verified verbatim Stage-1 spoke-split block 0 (vectracraft-mono/src/voice_model.rs L1..400, anchors: VOICE_TRACK_VERSION, VOICE_ENVELOPE_BANDS, VOICE_APERIODICITY_BANDS): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
+          "note": "Verified 400-line source room `vectracraft-mono/src/voice_model.rs` block 0 (lines 1..=400, sha256 b13eaa7e922b) under CraftRig v1.3 baton reconciliation."
         },
         {
           "block_index": 1,
@@ -11798,11 +12094,10 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "measure_voice_harmonic_diagnostics",
-            "yin_estimate",
-            "analyze_solo_voice_inner"
+            "fn measure_voice_harmonic_diagnostics(",
+            "fn yin_estimate(frame: &[f64], rate: u32) -> Option<(f64, f64)> {"
           ],
-          "note": "Verified verbatim Stage-1 spoke-split block 1 (vectracraft-mono/src/voice_model.rs L401..800, anchors: measure_voice_harmonic_diagnostics, yin_estimate, analyze_solo_voice_inner): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
+          "note": "Verified 400-line source room `vectracraft-mono/src/voice_model.rs` block 1 (lines 401..=800, sha256 b13eaa7e922b) under CraftRig v1.3 baton reconciliation."
         },
         {
           "block_index": 2,
@@ -11810,30 +12105,28 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "analyze_solo_voice",
-            "analyze_solo_voice_cancellable",
-            "analyze_solo_voice_performance"
+            "pub fn analyze_solo_voice(input: &[f32], rate: u32) -> Result<VoiceTrack> {",
+            "pub fn analyze_solo_voice_cancellable("
           ],
-          "note": "Verified verbatim Stage-1 spoke-split block 2 (vectracraft-mono/src/voice_model.rs L801..1200, anchors: analyze_solo_voice, analyze_solo_voice_cancellable, analyze_solo_voice_performance): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
+          "note": "Verified 400-line source room `vectracraft-mono/src/voice_model.rs` block 2 (lines 801..=1200, sha256 b13eaa7e922b) under CraftRig v1.3 baton reconciliation."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1481,
+          "end_line": 1490,
           "patrolled": true,
           "anchors": [
-            "derive_voice_track_for_render",
-            "derive_voice_track_for_render_with_context",
-            "synthesis_and_directives"
+            "pub fn derive_voice_track_for_render(",
+            "pub fn derive_voice_track_for_render_with_context("
           ],
-          "note": "Verified verbatim Stage-1 spoke-split block 3 (vectracraft-mono/src/voice_model.rs L1201..1481, anchors: derive_voice_track_for_render, derive_voice_track_for_render_with_context, synthesis_and_directives): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
+          "note": "Verified 400-line source room `vectracraft-mono/src/voice_model.rs` block 3 (lines 1201..=1490, sha256 b13eaa7e922b) under CraftRig v1.3 baton reconciliation."
         }
       ]
     },
     "vectracraft-mono/src/voice_model/synthesis_and_directives.rs": {
       "role": "production_module",
-      "lines": 642,
-      "sha256": "198659224bfff2a7169315058a4cc86e938c94921adec29b3e962be18f45d481",
+      "lines": 644,
+      "sha256": "f410f0f6aadc3720426e97db9265223e2af37ea97bd945bf5a5e6c651ab5d74f",
       "blocks": [
         {
           "block_index": 0,
@@ -11841,42 +12134,50 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "apply_voice_straighten_runs",
-            "apply_voice_region_directive",
-            "synthesize_solo_voice"
+            "use super::*;",
+            "pub fn apply_voice_region_directive("
           ],
-          "note": "Verified verbatim Stage-1 spoke-split block 0 (vectracraft-mono/src/voice_model/synthesis_and_directives.rs L1..400, anchors: apply_voice_straighten_runs, apply_voice_region_directive, synthesize_solo_voice): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
+          "note": "Verified 400-line source room `vectracraft-mono/src/voice_model/synthesis_and_directives.rs` block 0 (lines 1..=400, sha256 f410f0f6aadc) under CraftRig v1.3 baton reconciliation."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 642,
+          "end_line": 644,
           "patrolled": true,
           "anchors": [
-            "MAX_HARMONICS",
-            "tilt_db_per_oct",
-            "hf_roll"
+            "const MAX_HARMONICS: usize = 64;",
+            "let hf_roll = if hz > 4000.0 {"
           ],
-          "note": "Verified verbatim Stage-1 spoke-split block 1 (vectracraft-mono/src/voice_model/synthesis_and_directives.rs L401..642, anchors: MAX_HARMONICS, tilt_db_per_oct, hf_roll): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
+          "note": "Verified 400-line source room `vectracraft-mono/src/voice_model/synthesis_and_directives.rs` block 1 (lines 401..=644, sha256 f410f0f6aadc) under CraftRig v1.3 baton reconciliation."
         }
       ]
     },
     "vectracraft-mono/src/voice_model/tests.rs": {
       "role": "production_module",
-      "lines": 395,
-      "sha256": "b3a557bfd5b52408a6a3f3c1ce1c39dfd0a6e0005815906227337dee9b32ce9e",
+      "lines": 459,
+      "sha256": "43186ff3f9b8f59a8d545ae95404d2459ebd3c43cd7885c148004587a86ae16c",
       "blocks": [
         {
           "block_index": 0,
           "start_line": 1,
-          "end_line": 395,
+          "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "make_vowel",
-            "voice_model_tracks_gender_agnostic_low_and_high_registers_and_roundtrips_source_free",
-            "voice_model_handles_unvoiced_fricatives_vibrato_and_silence_honestly"
+            "use super::*;",
+            "use crate::reperform::{NoteEditPatch, DRY_RENDER_INSTRUCTIONS_VERSION};"
           ],
-          "note": "Verified verbatim Stage-1 spoke-split block 0 (vectracraft-mono/src/voice_model/tests.rs L1..395, anchors: make_vowel, voice_model_tracks_gender_agnostic_low_and_high_registers_and_roundtrips_source_free, voice_model_handles_unvoiced_fricatives_vibrato_and_silence_honestly): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
+          "note": "Verified 400-line source room `vectracraft-mono/src/voice_model/tests.rs` block 0 (lines 1..=400, sha256 43186ff3f9b8) under CraftRig v1.3 baton reconciliation."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 459,
+          "patrolled": true,
+          "anchors": [
+            "#[test]",
+            "fn synthesize_solo_voice_ignores_nan_voicing_overrides_without_collapsing_output() {"
+          ],
+          "note": "Verified 400-line source room `vectracraft-mono/src/voice_model/tests.rs` block 1 (lines 401..=459, sha256 43186ff3f9b8) under CraftRig v1.3 baton reconciliation."
         }
       ]
     },

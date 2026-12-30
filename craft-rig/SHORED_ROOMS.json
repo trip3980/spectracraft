@@ -9,7 +9,7 @@
 
   ],
   "certified_sound_files": [
-    {"path": "vectracraft-mono/src/voice_model.rs", "tier": "CERTIFIED_STATELESS_OR_BORDERLINE_SOUND", "total_lines": 1481, "prod_lines": 1479, "inline_test_lines": 2, "mut_self_count": 0, "downstream_caller_files": 32, "public_signature_sha256": "653af277330bf0b001d2d67713b8e51fa179678dea45a1d795b7d986cb562ddf"},
+    {"path": "vectracraft-mono/src/voice_model.rs", "tier": "CERTIFIED_STATELESS_OR_BORDERLINE_SOUND", "total_lines": 1490, "prod_lines": 1488, "inline_test_lines": 2, "mut_self_count": 0, "downstream_caller_files": 32, "public_signature_sha256": "653af277330bf0b001d2d67713b8e51fa179678dea45a1d795b7d986cb562ddf"},
     {"path": "vectracraft-mono/tests/audio_engineering_suite.rs", "tier": "CERTIFIED_ZERO_LOAD_TEST_SUITE", "total_lines": 1480, "prod_lines": 0, "inline_test_lines": 1480, "mut_self_count": 0, "downstream_caller_files": 0, "public_signature_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},
     {"path": "vectracraft-mono/src/reperform/pitched_analyzer.rs", "tier": "CERTIFIED_STATELESS_OR_BORDERLINE_SOUND", "total_lines": 1443, "prod_lines": 1443, "inline_test_lines": 0, "mut_self_count": 0, "downstream_caller_files": 1, "public_signature_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},
     {"path": "research/vectracraft-causal-lab/tests/rosetta_204_multirate_stress.rs", "tier": "CERTIFIED_ZERO_LOAD_TEST_SUITE", "total_lines": 1413, "prod_lines": 0, "inline_test_lines": 1413, "mut_self_count": 0, "downstream_caller_files": 0, "public_signature_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},

@@ -393,3 +393,67 @@ fn a04_a15_voice_note_gain_straighten_and_cancellation_are_effective() {
     )
     .is_err());
 }
+
+#[test]
+fn highpass_45hz_flushes_subnormals_on_silence_tail_and_recovers_from_nan() {
+    let rate = 48_000_u32;
+    let mut signal = make_vowel(rate, 0.35, 220.0, 0.0, 0.0);
+    signal.resize(signal.len() + (rate as usize) * 3, 0.0_f32);
+
+    let filtered = highpass_45hz(&signal, rate);
+    assert_eq!(filtered.len(), signal.len());
+    assert!(
+        filtered
+            .iter()
+            .all(|&y| y.is_finite() && (y == 0.0 || y.abs() >= 1.0e-15)),
+        "highpass_45hz must flush recursive decay below 1.0e-15 to exact zero"
+    );
+    assert_eq!(filtered.last().copied(), Some(0.0));
+
+    let track = analyze_solo_voice(&signal, rate).unwrap();
+    assert!(track
+        .frames
+        .iter()
+        .any(|fr| fr.state == VoiceFrameState::Voiced));
+
+    let mut spiked = make_vowel(rate, 0.45, 220.0, 0.0, 0.0);
+    spiked[1_200] = f32::NAN;
+    spiked[1_201] = f32::INFINITY;
+    let spiked_filtered = highpass_45hz(&spiked, rate);
+    assert!(spiked_filtered.iter().all(|y| y.is_finite()));
+    assert!(
+        spiked_filtered[2_000..].iter().any(|&y| y.abs() > 0.05),
+        "trailing highpass_45hz output must recover after a non-finite input spike"
+    );
+    assert!(analyze_solo_voice(&spiked, rate).is_err());
+}
+
+#[test]
+fn synthesize_solo_voice_ignores_nan_voicing_overrides_without_collapsing_output() {
+    let rate = 48_000_u32;
+    let signal = make_vowel(rate, 0.6, 240.0, 4.0, 25.0);
+    let track = analyze_solo_voice(&signal, rate).unwrap();
+
+    let default_pcm = synthesize_solo_voice(&track, &VoicingControls::default()).unwrap();
+    let nan_override_pcm = synthesize_solo_voice(
+        &track,
+        &VoicingControls {
+            smooth_hf_override: Some(f64::NAN),
+            noise_reduction_override: Some(f64::NAN),
+            ..VoicingControls::default()
+        },
+    )
+    .unwrap();
+
+    assert_eq!(default_pcm, nan_override_pcm);
+    let rms = (nan_override_pcm
+        .iter()
+        .map(|&s| f64::from(s) * f64::from(s))
+        .sum::<f64>()
+        / nan_override_pcm.len() as f64)
+        .sqrt();
+    assert!(
+        rms > 0.02,
+        "synthesized vocal output with NaN voicing overrides must stay audible, got rms={rms}"
+    );
+}

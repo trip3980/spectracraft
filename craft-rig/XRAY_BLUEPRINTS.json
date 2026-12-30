@@ -14,7 +14,7 @@
     {"path": "vectracraft-mono/src/measured_harmonics.rs", "pronoun_comment_lines": [407, 780], "undocumented_pub_items": 0},
     {"path": "vectracraft-mono/src/pipeline.rs", "pronoun_comment_lines": [243, 294], "undocumented_pub_items": 0},
     {"path": "vectracraft-mono/src/reperform/pitched_analyzer.rs", "pronoun_comment_lines": [404, 637], "undocumented_pub_items": 0},
-    {"path": "vectracraft-mono/src/visualization.rs", "pronoun_comment_lines": [888], "undocumented_pub_items": 29},
+    {"path": "vectracraft-mono/src/visualization.rs", "pronoun_comment_lines": [917], "undocumented_pub_items": 29},
     {"path": "vectracraft-mono/src/session_ledger.rs", "pronoun_comment_lines": [670], "undocumented_pub_items": 26},
     {"path": "vectracraft-mono/src/app_session.rs", "pronoun_comment_lines": [209], "undocumented_pub_items": 25},
     {"path": "crates/vc-reperform/src/rosetta_swatches.rs", "pronoun_comment_lines": [1055], "undocumented_pub_items": 24},

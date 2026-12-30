@@ -380,6 +380,7 @@ pub fn synthesize_solo_voice_with_seed_cancellable(
     };
     let smooth_hf_db = voicing
         .smooth_hf_override
+        .filter(|s| s.is_finite())
         .map(|s| -6.0 * s.clamp(0.0, 1.0))
         .unwrap_or(0.0);
     let char_noise_scale = match voicing.character_target {
@@ -390,6 +391,7 @@ pub fn synthesize_solo_voice_with_seed_cancellable(
     };
     let nr_scale = voicing
         .noise_reduction_override
+        .filter(|r| r.is_finite())
         .map(|r| (1.0 - r.clamp(0.0, 0.9)).clamp(0.1, 1.0))
         .unwrap_or(1.0);
     let noise_scale = char_noise_scale * nr_scale;

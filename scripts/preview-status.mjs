@@ -72,7 +72,8 @@ const explicitHost = process.env.HOST ? process.env.HOST.trim() : '';
 const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
-  'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'",
+  'Content-Security-Policy':
+    "default-src 'none'; script-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'",
 };
 
 function sendResponse(req, res, statusCode, headers, bodyBuffer) {

@@ -362,15 +362,24 @@ fn aperiodicity_band_index(hz: f64) -> usize {
 
 /// First-order high-pass filter at 45 Hz to strip DC/rumble without affecting 60 Hz+ voice F0.
 fn highpass_45hz(input: &[f32], rate: u32) -> Vec<f64> {
-    let dt = 1.0 / f64::from(rate);
+    let dt = 1.0 / f64::from(rate.max(1));
     let rc = 1.0 / (TAU * 45.0);
     let alpha = rc / (rc + dt);
     let mut out = Vec::with_capacity(input.len());
     let mut prev_x = 0.0_f64;
     let mut prev_y = 0.0_f64;
     for &sample in input {
-        let x = f64::from(sample);
-        let y = alpha * (prev_y + x - prev_x);
+        let x = if sample.is_finite() {
+            f64::from(sample)
+        } else {
+            0.0
+        };
+        let raw_y = alpha * (prev_y + x - prev_x);
+        let y = if raw_y.is_finite() && raw_y.abs() >= 1.0e-15 {
+            raw_y
+        } else {
+            0.0
+        };
         out.push(y);
         prev_x = x;
         prev_y = y;

@@ -644,6 +644,25 @@ impl SpectrogramTileKey {
     }
 }
 
+/// Upper per-axis dimension ceiling for a single spectrogram tile.
+pub const MAX_SPECTROGRAM_TILE_DIM: u32 = 4096;
+/// Upper total-pixel budget (`1,048,576` pixels = `4 MiB` RGBA) for a single spectrogram tile.
+pub const MAX_SPECTROGRAM_TILE_PIXELS: usize = 1_048_576;
+
+fn clamped_spectrogram_tile_dims(key: &SpectrogramTileKey) -> (usize, usize, usize) {
+    let mut width = key.width.clamp(1, MAX_SPECTROGRAM_TILE_DIM) as usize;
+    let mut height = key.height.clamp(1, MAX_SPECTROGRAM_TILE_DIM) as usize;
+    if width
+        .checked_mul(height)
+        .is_none_or(|px| px > MAX_SPECTROGRAM_TILE_PIXELS)
+    {
+        width = width.min(1024);
+        height = (MAX_SPECTROGRAM_TILE_PIXELS / width.max(1)).clamp(1, height);
+    }
+    let pixels = width.checked_mul(height).unwrap_or(1);
+    (width, height, pixels)
+}
+
 /// Immutable cached spectrogram tile ready for GPU upload or direct canvas painting.
 #[derive(Clone, Debug)]
 pub struct SpectrogramTile {
@@ -655,7 +674,10 @@ pub struct SpectrogramTile {
 
 impl SpectrogramTile {
     pub fn approx_bytes(&self) -> usize {
-        self.dbfs.len() * std::mem::size_of::<f32>() + self.rgba.len()
+        self.dbfs
+            .len()
+            .saturating_mul(std::mem::size_of::<f32>())
+            .saturating_add(self.rgba.len())
     }
 }
 
@@ -667,8 +689,7 @@ fn fill_fft_grid(
     n: usize,
 ) -> Vec<f32> {
     let sample_rate = key.sample_rate;
-    let width = key.width.max(1) as usize;
-    let height = key.height.max(1) as usize;
+    let (width, height, pixels) = clamped_spectrogram_tile_dims(key);
     let max_hz = key.max_hz();
     let scale = key.scale;
     let floor_db = key.floor_db();
@@ -692,15 +713,19 @@ fn fill_fft_grid(
         })
         .collect();
 
-    let mut dbfs = vec![floor_db; width * height];
+    let mut dbfs = vec![floor_db; pixels];
     let fft = FftPlanner::<f32>::new().plan_fft_forward(n);
     let mut block = vec![Complex32::default(); n];
     let mut scratch = vec![Complex32::default(); fft.get_inplace_scratch_len()];
+    let denom = (2_u128 * (width as u128)).max(1);
 
     for col in 0..width {
-        let center = start + ((2 * col + 1) * slice_len) / (2 * width);
+        let numer = (2_u128 * (col as u128) + 1).saturating_mul(slice_len as u128);
+        let offset = usize::try_from(numer / denom).unwrap_or(slice_len);
+        let center = start.saturating_add(offset);
         for (k, v) in block.iter_mut().enumerate() {
-            let x = (center + k)
+            let x = center
+                .saturating_add(k)
                 .checked_sub(n / 2)
                 .and_then(|i| samples.get(i))
                 .copied()
@@ -731,8 +756,8 @@ fn fill_fft_grid(
 /// Uses the same Hann-window amplitude normalization and above-Nyquist `NaN` contract as `Spectrum`,
 /// with optional multi-resolution band fusion and sparse peak ridge sharpening (`AdaptiveSparse`).
 pub fn compute_spectrogram_tile(samples: &[f32], key: SpectrogramTileKey) -> SpectrogramTile {
-    let width = key.width.max(1) as usize;
-    let height = key.height.max(1) as usize;
+    let (width, height, pixels) = clamped_spectrogram_tile_dims(&key);
+    let rgba_cap = pixels.checked_mul(4).unwrap_or(4);
     let nyquist_hz = key.sample_rate as f32 * 0.5;
     let max_hz = key.max_hz();
     let floor_db = key.floor_db();
@@ -741,10 +766,10 @@ pub fn compute_spectrogram_tile(samples: &[f32], key: SpectrogramTileKey) -> Spe
     let slice_len = end.saturating_sub(start);
 
     if slice_len == 0 || key.sample_rate == 0 {
-        let dbfs = vec![floor_db; width * height];
-        let mut rgba = Vec::with_capacity(width * height * 4);
+        let dbfs = vec![floor_db; pixels];
+        let mut rgba = Vec::with_capacity(rgba_cap);
         let [r, g, b] = spectrum_color_rgb_mapped(floor_db, floor_db, key.color_map);
-        for _ in 0..(width * height) {
+        for _ in 0..pixels {
             rgba.extend_from_slice(&[r, g, b, 255]);
         }
         return SpectrogramTile {
@@ -755,7 +780,11 @@ pub fn compute_spectrogram_tile(samples: &[f32], key: SpectrogramTileKey) -> Spe
         };
     }
 
-    let n = key.fft_size.next_power_of_two().clamp(64, 16_384);
+    let n = key
+        .fft_size
+        .clamp(64, 16_384)
+        .next_power_of_two()
+        .clamp(64, 16_384);
     let mut dbfs = fill_fft_grid(samples, start, slice_len, &key, n);
 
     if key.resolution == SpectrogramResolution::AdaptiveSparse {
@@ -812,7 +841,7 @@ pub fn compute_spectrogram_tile(samples: &[f32], key: SpectrogramTileKey) -> Spe
         }
     }
 
-    let mut rgba = Vec::with_capacity(width * height * 4);
+    let mut rgba = Vec::with_capacity(rgba_cap);
     for &db in &dbfs {
         let [r, g, b] = spectrum_color_rgb_mapped(db, floor_db, key.color_map);
         rgba.extend_from_slice(&[r, g, b, 255]);
@@ -1126,5 +1155,45 @@ mod tests {
         assert!(cur_nan.window_rms_dbfs.is_finite());
         assert!(cur_nan.window_peak_dbfs.is_finite());
         assert!(cur_nan.freq_hz.is_none());
+    }
+
+    #[test]
+    fn oversized_fft_and_tile_dimensions_clamp_without_overflow_or_oom() {
+        let base_key = SpectrogramTileKey {
+            artifact_id: 1,
+            sample_rate: 48_000,
+            channel: 0,
+            frame_start: 0,
+            frame_end: 256,
+            fft_size: 256,
+            width: 4,
+            height: 4,
+            max_hz_milli: 12_000_000,
+            floor_db_deci: -900,
+            scale: FrequencyScale::Linear,
+            color_map: SpectrogramColorMap::SpectraDark,
+            resolution: SpectrogramResolution::Balanced,
+        };
+        let tile_fft_max = compute_spectrogram_tile(
+            &[0.5_f32; 256],
+            SpectrogramTileKey {
+                fft_size: usize::MAX,
+                ..base_key
+            },
+        );
+        assert_eq!(tile_fft_max.dbfs.len(), 16);
+        assert_eq!(tile_fft_max.rgba.len(), 64);
+
+        let tile_dim_max = compute_spectrogram_tile(
+            &[0.5_f32; 64],
+            SpectrogramTileKey {
+                frame_end: 64,
+                width: u32::MAX,
+                height: u32::MAX,
+                ..base_key
+            },
+        );
+        assert_eq!(tile_dim_max.dbfs.len(), MAX_SPECTROGRAM_TILE_PIXELS);
+        assert_eq!(tile_dim_max.rgba.len(), MAX_SPECTROGRAM_TILE_PIXELS * 4);
     }
 }
