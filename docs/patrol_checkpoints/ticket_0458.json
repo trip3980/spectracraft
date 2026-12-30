@@ -1,0 +1,54 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "c980e51ce7ada2dd",
+  "block_reports": [
+    {
+      "file": "crates/vc-instruments/src/book_priors/catalog_banks/bowed_strings.rs",
+      "file_sha256": "cca877c4a67559824422d1db1524d0a40d8ef3e9044e83687670f0326bb803aa",
+      "block_index": 0,
+      "verified_anchors": [
+        "BOWED_STRING_BANK",
+        "stradivari_1715_titian_violin",
+        "indian_35_sympathetic_sarangi"
+      ],
+      "audit_note": "Verified all 22 BowedStrings priors in BOWED_STRING_BANK including Cremonese violin, viola, cello, contrabass, pizzicato upright, viol, erhu, and sarangi modal frequency invariants.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/book_priors/catalog_banks/brass.rs",
+      "file_sha256": "a6f146ea05b3891599d1397ffc6ae85476f4d4688f0a19adebb62193f2ff8142",
+      "block_index": 0,
+      "verified_anchors": [
+        "BRASS_BANK",
+        "bach_stradivarius_180s37_bb_trumpet",
+        "york_style_6_4_cc_contrabass_tuba"
+      ],
+      "audit_note": "Verified all 22 BrassInstruments priors in BRASS_BANK across Myers brassiness parameters, flare cutoffs, muted Harmon modes, trombones, horns, euphonium, cimbasso, and tubas.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/book_priors/catalog_banks/electric_strings.rs",
+      "file_sha256": "e03f53b6b8d9b49c5655768114125264f4f1ce7fd2ccb64e38752eaa8e229029",
+      "block_index": 0,
+      "verified_anchors": [
+        "ELECTRIC_STRING_BANK",
+        "fender_strat_vintage_neck_alnico5",
+        "rickenbacker_4001_horseshoe_bass"
+      ],
+      "audit_note": "Verified all 26 ElectricGuitarsAndBasses priors in ELECTRIC_STRING_BANK for Zollner/Lemme RLC resonance peaks, loaded Q values, dual-pickup comb notches, and Fletcher stiffness bounds.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/book_priors/catalog_banks/electromechanical_keys.rs",
+      "file_sha256": "c9476f2f3d17072fd149bef03060517dc29c8b9aac13209bdae1301cf15a5450",
+      "block_index": 0,
+      "verified_anchors": [
+        "ELECTROMECH_KEY_BANK",
+        "fender_rhodes_mark_i_stage_73",
+        "concert_free_reed_accordion"
+      ],
+      "audit_note": "Verified all 20 ElectromechanicalAndPipeKeys priors in ELECTROMECH_KEY_BANK covering Rhodes/Wurlitzer cantilever modes, CP-80, celesta, harpsichords, clavichord, Topfer pipe organs, and Hammond B-3.",
+      "findings": []
+    }
+  ]
+}

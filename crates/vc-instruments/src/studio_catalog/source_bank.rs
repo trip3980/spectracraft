@@ -9,9 +9,13 @@ pub(super) fn load_sharded_bank_json(
     bank_dir: &std::path::Path,
     array_key: &str,
 ) -> Option<String> {
+    const MAX_SHARDED_BANK_ENTRIES: usize = 16_384;
     let index_raw = std::fs::read_to_string(bank_dir.join("INDEX.json")).ok()?;
     let index_val: serde_json::Value = serde_json::from_str(&index_raw).ok()?;
     let total = usize::try_from(index_val.get("total_entries")?.as_u64()?).ok()?;
+    if total == 0 || total > MAX_SHARDED_BANK_ENTRIES {
+        return None;
+    }
     let shards = index_val.get("shards")?.as_array()?;
     let mut slots: Vec<Option<serde_json::Value>> = vec![None; total];
     for sh in shards {
@@ -389,4 +393,33 @@ pub fn source_catalog() -> Vec<SourceEntry> {
     SOURCE_CATALOG_CACHE
         .get_or_init(|| parse_source_catalog_json(SOURCE_PROFILES_JSON).unwrap_or_default())
         .clone()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn load_sharded_bank_json_rejects_unbounded_or_zero_total_entries_without_oom() {
+        let dir =
+            std::env::temp_dir().join(format!("vc_source_bank_oom_guard_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+
+        std::fs::write(
+            dir.join("INDEX.json"),
+            r#"{"total_entries": 4294967295, "shards": []}"#,
+        )
+        .unwrap();
+        assert!(load_sharded_bank_json(&dir, "sources").is_none());
+
+        std::fs::write(
+            dir.join("INDEX.json"),
+            r#"{"total_entries": 0, "shards": []}"#,
+        )
+        .unwrap();
+        assert!(load_sharded_bank_json(&dir, "sources").is_none());
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

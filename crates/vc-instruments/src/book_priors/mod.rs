@@ -571,7 +571,7 @@ pub fn synthesize_swatch_for_book_prior(
     };
     let tilt = (-8.5 + 0.45 * bloom).clamp(-14.0, -3.5);
     let raw_decay = if book.decay_fast_slow_db_per_s.1.is_finite() {
-        book.decay_fast_slow_db_per_s.1
+        -book.decay_fast_slow_db_per_s.1.abs()
     } else {
         -8.0
     };
@@ -669,5 +669,20 @@ mod tests {
                 .iter()
                 .all(|v| v.is_finite()));
         }
+    }
+
+    #[test]
+    fn synthesize_swatch_for_book_prior_honors_positive_slow_decay_magnitudes() {
+        let mut slow_prior = CATALOG_204[0];
+        slow_prior.decay_fast_slow_db_per_s = (6.0, 2.5);
+        let mut fast_prior = slow_prior;
+        fast_prior.decay_fast_slow_db_per_s = (40.0, 32.0);
+
+        let sw_slow = synthesize_swatch_for_book_prior(&slow_prior, 48_000);
+        let sw_fast = synthesize_swatch_for_book_prior(&fast_prior, 48_000);
+        assert_ne!(
+            sw_slow.vcs1_bytes, sw_fast.vcs1_bytes,
+            "Distinct positive decay_fast_slow_db_per_s.1 magnitudes must not collapse to -2.0 dB/s"
+        );
     }
 }

@@ -1,0 +1,54 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "3d4987a6ea61cef8",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-native/src/app_menus_and_strips.rs",
+      "file_sha256": "4f0e67131624c6def56c18cb139e381c26951995038224816b493fbcf59c7274",
+      "block_index": 0,
+      "verified_anchors": [
+        "render_hamburger_quick_settings_button",
+        "execute_shell_command",
+        "render_artcraft_top_chrome"
+      ],
+      "audit_note": "Verified stateless ArtCraft hamburger quick-settings renderer, grouped menu progressive disclosure gating requires_loaded_clip against duration_secs > 0.0, and exhaustive ShellCommandId dispatch across all 51 workstation commands without unwrap or panics.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/app_menus_and_strips.rs",
+      "file_sha256": "4f0e67131624c6def56c18cb139e381c26951995038224816b493fbcf59c7274",
+      "block_index": 1,
+      "verified_anchors": [
+        "render_cursor_and_take_strip",
+        "toggle_compare_original_and_dry",
+        "last_audition_request"
+      ],
+      "audit_note": "Verified four-take DisplayTake selector strip, Split Compare toggle, Zoom/Fit timeline controls, and optional cursor frequency and RMS dBFS readout formatting without unsafe code or unwraps.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/app.rs",
+      "file_sha256": "724d34b45ec3631fb99de97ef9a29f5b4b1000967e407ccf044c6c09cf2605a1",
+      "block_index": 0,
+      "verified_anchors": [
+        "sanitize_clamped_f32",
+        "view_range_to_frame_bounds",
+        "VectraCraftNativeApp"
+      ],
+      "audit_note": "Verified Law-10 central hub re-exports, UTF-8 safe short_sha_prefix truncation, i128 safe_wrap_index arithmetic, 8k-384k view_range_to_frame_bounds clamping on non-finite ranges, and sanitized workspace settings initialization.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/app.rs",
+      "file_sha256": "724d34b45ec3631fb99de97ef9a29f5b4b1000967e407ccf044c6c09cf2605a1",
+      "block_index": 1,
+      "verified_anchors": [
+        "dispatch_studio_action",
+        "poll_keyboard_shortcuts",
+        "render_ui_frame"
+      ],
+      "audit_note": "Verified deterministic worker bridge shutdown handle draining, keyboard shortcut guard when egui_wants_keyboard_input holds focus, 33ms active playback repaint pacing, and clean Drop teardown.",
+      "findings": []
+    }
+  ]
+}

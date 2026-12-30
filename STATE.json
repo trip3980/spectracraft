@@ -119,7 +119,7 @@
         "crates/vc-instruments/src/book_priors/hdr_solid_pipeline.rs"
       ],
       "verified_sha256_map": {
-        "crates/vc-instruments/src/book_priors/hdr_solid_pipeline.rs": "20fdf5cced48fe5f642ebfdf4c1844ffb88b7af7315533acbccea250b4e1392b"
+        "crates/vc-instruments/src/book_priors/hdr_solid_pipeline.rs": "a89c82d3d0122334b91b85c9ce6524f9b797a74bda9d1801809f3c4d355e72c7"
       },
       "proof_test_symbols": [
         "book_priors::hdr_solid_pipeline::tests::subnormal_silence_decay_384khz_and_four_distribution_passivity_hold",
@@ -249,7 +249,7 @@
         "crates/vc-instruments/src/studio_catalog.rs"
       ],
       "verified_sha256_map": {
-        "crates/vc-instruments/src/book_priors/studio_pipeline.rs": "221b9c34c9a9d6f84ded6341503eb357c7510e6c0585687bb85b38e8a5cdd1e3",
+        "crates/vc-instruments/src/book_priors/studio_pipeline.rs": "a28bd82ea0cb9a53233522dd1aa6d10024d8a901fd1f0d5fffc567bb44f7b742",
         "crates/vc-instruments/src/acoustics_physics.rs": "2955031db54f1befe362e7d1d558457db1fa49ec603a73e9c8ece5514de0d68a",
         "crates/vc-instruments/src/studio_catalog.rs": "b6df3e7d31200bb2638d8488115cb2a7775a759ebfd10478fc33b25728e7129e"
       },
@@ -299,7 +299,7 @@
         "research/vectracraft-causal-lab/src/scvec_v2_engine.rs"
       ],
       "verified_sha256_map": {
-        "crates/vc-instruments/src/book_priors/mod.rs": "c0931cf154ed6b89c363ad700e2fc6edd8b6060726c8940d506a390a0bd5dd12",
+        "crates/vc-instruments/src/book_priors/mod.rs": "75e515a10fe8506038e2b6f5c69bd8cd46997e428d1ecfb51f15500542022a25",
         "crates/vc-instruments/src/book_priors/rosetta_v2_contract.rs": "d51da26cabe70a2e43cc1dcaaea015eb4ae6878cb7fa2bdf5c51bf332b38eb35",
         "crates/vc-reperform/src/lib.rs": "2b320fa93512b19c47b561c8c31ae01b28171244172ffb73bba54a3b94370aa5",
         "crates/vc-reperform/src/rosetta_v2_contract.rs": "7e7bdcd8b21652ca18077ac8361bdbd964eb314fe5c3c5898252b7305ff6981c",
@@ -515,18 +515,18 @@
         "crates/vc-instruments/src/acoustics_physics.rs": "2955031db54f1befe362e7d1d558457db1fa49ec603a73e9c8ece5514de0d68a",
         "crates/vc-instruments/src/acoustics_physics/tests.rs": "f43eabee5fa1d22a6c1da1ac6d31c45197ec87e486efb890ad1dd176f0e858b9",
         "crates/vc-instruments/src/reference_profiles.rs": "1e86a9012e4a1ed06e4478c7341cc7ad3a624518217e3ce29450a8eb3e431c75",
-        "crates/vc-instruments/src/shape_profile.rs": "feb1ab313310975d200cf27b8d804142f292d2e93a32d25d088e6ed76dae0160",
-        "crates/vc-instruments/src/rosetta_204_signature_bank.rs": "9b64288485d6dce270dc68de387bccc8cc12ba91080a07fbc37d3d8c9722923a",
+        "crates/vc-instruments/src/shape_profile.rs": "13a77e31927e6a99d0fd659be1e850c6a0411f034ff028e08234b943f7d25f18",
+        "crates/vc-instruments/src/rosetta_204_signature_bank.rs": "5b2fe8c538eced01c230e3d0479ea969316d82d4b473c448b7bb39c01facca1c",
         "crates/vc-instruments/src/studio_catalog.rs": "b6df3e7d31200bb2638d8488115cb2a7775a759ebfd10478fc33b25728e7129e",
-        "crates/vc-instruments/src/studio_catalog/tests.rs": "d525e8c69250e905936610971a178e0fff00f32d5398c4d94ac3c16adb9b660b",
-        "crates/vc-instruments/src/book_priors/mod.rs": "c0931cf154ed6b89c363ad700e2fc6edd8b6060726c8940d506a390a0bd5dd12",
+        "crates/vc-instruments/src/studio_catalog/tests.rs": "72fcbc8c3c768c3b49fe7ebf01281fa450a1e8cf2c70732648cc27bcbda54a15",
+        "crates/vc-instruments/src/book_priors/mod.rs": "75e515a10fe8506038e2b6f5c69bd8cd46997e428d1ecfb51f15500542022a25",
         "crates/vc-instruments/src/book_priors/rosetta_v2_contract.rs": "d51da26cabe70a2e43cc1dcaaea015eb4ae6878cb7fa2bdf5c51bf332b38eb35",
-        "crates/vc-instruments/src/book_priors/hdr_solid_pipeline.rs": "20fdf5cced48fe5f642ebfdf4c1844ffb88b7af7315533acbccea250b4e1392b",
-        "crates/vc-instruments/src/book_priors/hdr_solid_pipeline/pipeline_impl.rs": "d6829c827dd3ce8f5f5572e71d3cdd9e9017f984ee3ad3bd9a7a95340e6032bb",
-        "crates/vc-instruments/src/book_priors/hdr_solid_pipeline/tests.rs": "aa6e8add5d4f5c3794e375440502adf9a38c3ad583a2e46564effbe4b03cffa5",
-        "crates/vc-instruments/src/codec_and_library_autodiscovery.rs": "e365bdec1233db43f936a17300b19428d79b4ac02c0951601af87ddb77fe1c60",
-        "crates/vc-instruments/src/library_autodiscovery_spokes.rs": "6317e5b17e180253ec261d1622477b860f45325e809ec3899f0fe41df0d10e76",
-        "crates/vc-instruments/src/non_destructive_batch_mirror.rs": "6e78849495aa0114c71b0807bc5c5b8f72a0e4d6a15a7d4fe1192fa0e8456202"
+        "crates/vc-instruments/src/book_priors/hdr_solid_pipeline.rs": "a89c82d3d0122334b91b85c9ce6524f9b797a74bda9d1801809f3c4d355e72c7",
+        "crates/vc-instruments/src/book_priors/hdr_solid_pipeline/pipeline_impl.rs": "c8adab912de40fdb1b7b8da063bcfa2f91ebbcafbdd9b00cbee6cf04e68b9765",
+        "crates/vc-instruments/src/book_priors/hdr_solid_pipeline/tests.rs": "b6a871a8e7dea8567e4a6d6ae7a5210d6b717d8fc3700df339a697ccf4f069dd",
+        "crates/vc-instruments/src/codec_and_library_autodiscovery.rs": "c167472a13fb95b34e598fad906ab2a0850e44e1e04da4f612638e44e5597be5",
+        "crates/vc-instruments/src/library_autodiscovery_spokes.rs": "c87fcf17193e5ea9b60d092e2ab84c11e11588ddbf08d8d13e56ae2babea5aca",
+        "crates/vc-instruments/src/non_destructive_batch_mirror.rs": "3fed010a81df19f81b4ce4dc1210ff8def64818f090b936f3c186e64142095b9"
       },
       "proof_test_symbols": [
         "tests::performance_cues_summary_sanitizes_non_finite_hop_extreme_rates_and_corrupt_note_bounds",

@@ -777,26 +777,21 @@ pub fn run_non_destructive_batch_mirror(
             }
         };
 
+        let clean_f32 = |x: f32| {
+            if x.is_finite() && x.abs() >= 1.0e-15 {
+                x
+            } else {
+                0.0
+            }
+        };
         let raw_l_f32: Vec<f32> = decoded.planar_channels[0]
             .iter()
-            .map(|&x| {
-                if x.is_finite() && x.abs() >= 1.0e-15 {
-                    x
-                } else {
-                    0.0
-                }
-            })
+            .map(|&x| clean_f32(x))
             .collect();
         let raw_r_f32: Vec<f32> = if decoded.planar_channels.len() > 1 {
             decoded.planar_channels[1]
                 .iter()
-                .map(|&x| {
-                    if x.is_finite() && x.abs() >= 1.0e-15 {
-                        x
-                    } else {
-                        0.0
-                    }
-                })
+                .map(|&x| clean_f32(x))
                 .collect()
         } else {
             raw_l_f32.clone()
@@ -863,19 +858,27 @@ pub fn run_non_destructive_batch_mirror(
             IngestPolicy::default(),
         );
 
+        let clean_f64_to_f32 = |v: f64| {
+            let f = v as f32;
+            if f.is_finite() && f.abs() >= 1.0e-15 {
+                f
+            } else {
+                0.0
+            }
+        };
         let healed_l_f32: Vec<f32> = import_res
             .healed_pre_lift_left
             .iter()
-            .map(|&v| if v.is_finite() { v as f32 } else { 0.0 })
+            .map(|&v| clean_f64_to_f32(v))
             .collect();
         let healed_r_f32: Vec<f32> = import_res
             .healed_pre_lift_right
             .iter()
-            .map(|&v| if v.is_finite() { v as f32 } else { 0.0 })
+            .map(|&v| clean_f64_to_f32(v))
             .collect();
         let carrier_l_f32: Vec<f32> = import_res.wav.ch_data[0]
             .iter()
-            .map(|&v| if v.is_finite() { v as f32 } else { 0.0 })
+            .map(|&v| clean_f64_to_f32(v))
             .collect();
         let carrier_r_f32: Vec<f32> = import_res
             .wav
@@ -883,7 +886,7 @@ pub fn run_non_destructive_batch_mirror(
             .get(1)
             .unwrap_or(&import_res.wav.ch_data[0])
             .iter()
-            .map(|&v| if v.is_finite() { v as f32 } else { 0.0 })
+            .map(|&v| clean_f64_to_f32(v))
             .collect();
 
         let mut sig_mask = SIG_ARCHIVAL_SOURCE_BASELINE
@@ -1156,10 +1159,11 @@ pub fn lookup_vector_in_consolidated_vcpack_vault(
     let rec = index
         .records
         .into_iter()
-        .find(|r| {
-            let path_ok = source_rel_path.is_some_and(|p| r.source_rel_path == p);
-            let crc_ok = pcm24_crc32.is_some_and(|c| r.pcm24_crc32 == c);
-            path_ok || crc_ok
+        .find(|r| match (source_rel_path, pcm24_crc32) {
+            (Some(p), Some(c)) => r.source_rel_path == p && r.pcm24_crc32 == c,
+            (Some(p), None) => r.source_rel_path == p,
+            (None, Some(c)) => r.pcm24_crc32 == c,
+            (None, None) => false,
         })
         .ok_or_else(|| "Requested track not found in consolidated .vcpack vault".to_owned())?;
 
@@ -1350,6 +1354,12 @@ mod tests {
             vault_rec.vector_rel_path,
             "Keys/Steinway/Grand_Vel_012.vcs1"
         );
+        assert!(lookup_vector_in_consolidated_vcpack_vault(
+            &vault_path,
+            Some("Drums/Kick.wav"),
+            Some(vault_rec.pcm24_crc32),
+        )
+        .is_err());
 
         // 3. Mode 3: 6-Container Hybrid Dual-Codec Attach (including WAV + MP3 ID3v2.4 PRIV) + Strip
         let mut hybrid_cfg = cfg.clone();

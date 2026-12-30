@@ -745,4 +745,52 @@ fn seam08_catalog_capture_handles_8k_to_384k_micro_buffers_scproj_json_roundtrip
     assert!(Directivity::Measured1d(&INF_PRESSURE_POLAR)
         .pressure(0.5)
         .is_none());
+
+    // 5. Wall-adjacent source dist < 0.20 fallback stays inside room, vertical point_at_source
+    //    preserves [-89, 89] tilt clamp, disabled mic mutes paths, and off-axis order-0 applies 6-band HF rolloff.
+    let mut wall_rig = StudioRig::default();
+    wall_rig.dimensions_m = [3.0, 3.0, 3.0];
+    wall_rig.source_offset_m = [0.0, 1.35, 0.0];
+    wall_rig.mics[0].offset_m = [0.0, 0.0, 0.0];
+    wall_rig.clamp_all();
+    let world_y = wall_rig.source_pos_m()[1] + wall_rig.mics[0].offset_m[1];
+    assert!(
+        (0.10..=2.90).contains(&world_y),
+        "clamped mic world_y {world_y} escaped [0.10, 2.90] room bounds"
+    );
+
+    let mut vert_rig = StudioRig::default();
+    vert_rig.mics[0].offset_m = [0.0, 0.0, 0.50];
+    vert_rig.mics[0].aim.follow_source = true;
+    vert_rig.clamp_all();
+    assert!(
+        (-89.0..=89.0).contains(&vert_rig.mics[0].aim.tilt_x_deg),
+        "vertical follow_source tilt {} escaped [-89, 89]",
+        vert_rig.mics[0].aim.tilt_x_deg
+    );
+
+    if let Some(offaxis_idx) = mics.iter().position(|m| m.published_offaxis.is_some()) {
+        let mut off_rig = StudioRig::default();
+        off_rig.room_preset = RoomPreset::Direct;
+        off_rig.mics[0].catalog_index = offaxis_idx;
+        off_rig.mics[0].pattern_override = None;
+        off_rig.mics[0].aim.follow_source = false;
+        off_rig.mics[0].aim.heading_z_deg = 90.0;
+        let off_plan =
+            capture_paths_6band(&off_rig, &sources, &mics, &surfaces, 0, Timing::AlignDirect);
+        assert!(
+            off_plan.paths[0].band_gains[5].abs() < off_plan.paths[0].band_gains[0].abs(),
+            "90-deg off-axis direct path must roll off 4 kHz relative to 125 Hz: {:?}",
+            off_plan.paths[0].band_gains
+        );
+
+        off_rig.mics[0].enabled = false;
+        let muted_plan =
+            capture_paths_6band(&off_rig, &sources, &mics, &surfaces, 2, Timing::AlignDirect);
+        assert_eq!(muted_plan.direct_pickup_gain, 0.0);
+        assert!(muted_plan
+            .paths
+            .iter()
+            .all(|p| p.band_gains.iter().all(|&g| g == 0.0)));
+    }
 }

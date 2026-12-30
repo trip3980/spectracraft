@@ -477,7 +477,19 @@ fn score_entry_against_neutral_probe(
     let l1_band: f64 = obs_4band
         .iter()
         .zip(entry.band_energy_share.iter())
-        .map(|(a, b)| (a - b).abs())
+        .map(|(&a, &b)| {
+            let safe_a = if a.is_finite() {
+                a.clamp(0.0, 1.0)
+            } else {
+                0.25
+            };
+            let safe_b = if b.is_finite() {
+                b.clamp(0.0, 1.0)
+            } else {
+                0.25
+            };
+            (safe_a - safe_b).abs()
+        })
         .sum();
     let band_sim = (100.0 * (1.0 - 0.5 * l1_band)).clamp(0.0, 100.0);
 
@@ -781,5 +793,25 @@ mod tests {
             avg_scanned < 135.0,
             "Two-stage dispersion router must prune unrelated regimes (< 135/204 priors), scanned {avg_scanned:.1}"
         );
+    }
+
+    #[test]
+    fn dispersion_router_sanitizes_non_finite_obs_4band_without_nan_similarity() {
+        let bank = materialize_rosetta_204_signature_bank();
+        let pcm = synth_test_specimen(&CATALOG_204[0], 48_000, 220.0);
+        let (top3, scanned) = match_top3_rosetta_204_by_dispersion_regime(
+            &pcm,
+            48_000,
+            &[f64::NAN, f64::INFINITY, f64::NEG_INFINITY, 0.25],
+            &bank,
+        );
+        assert_eq!(top3.len(), 3);
+        assert!(scanned >= 3);
+        for m in &top3 {
+            assert!(m.similarity_pct.is_finite());
+            assert!((0.0..=100.0).contains(&m.similarity_pct));
+        }
+        assert!(top3[0].similarity_pct >= top3[1].similarity_pct);
+        assert!(top3[1].similarity_pct >= top3[2].similarity_pct);
     }
 }

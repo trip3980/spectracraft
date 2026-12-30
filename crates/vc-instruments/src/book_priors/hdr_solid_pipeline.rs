@@ -569,6 +569,25 @@ impl VisualBloomEnvelopePyramid {
             let p = clean_peak(col.removed_air_peak);
             return (p, p);
         }
+        match sliders.pro_solo_stem {
+            SoloVectorStem::PluckDetail => {
+                let p = clean_peak(col.pluck_peak);
+                return (p, p);
+            }
+            SoloVectorStem::DryStrings => {
+                let p = clean_peak(col.dry_peak);
+                return (p, p);
+            }
+            SoloVectorStem::WoodenBody => {
+                let p = clean_peak(col.wood_bloom_peak);
+                return (p, p);
+            }
+            SoloVectorStem::StageDepth => {
+                let p = clean_peak(col.stage_depth_peak);
+                return (p, p);
+            }
+            SoloVectorStem::FullMix | SoloVectorStem::RemovedAir => {}
+        }
         let s_full = if sliders.fullness_and_depth_0_to_1.is_finite() {
             sliders.fullness_and_depth_0_to_1.clamp(0.0, 1.0)
         } else {

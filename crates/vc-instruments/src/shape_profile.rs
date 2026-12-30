@@ -151,8 +151,11 @@ fn compute_spectral_envelope(samples: &[f32], rate: u32) -> SpectralEnvelopeShap
         };
     }
 
-    let n = 2048_usize;
-    let hop = 512_usize;
+    let safe_rate = rate.clamp(8_000, 384_000);
+    let n = ((2048_u64 * u64::from(safe_rate)).div_ceil(48_000) as usize)
+        .next_power_of_two()
+        .clamp(2048, 16_384);
+    let hop = n / 4;
     let fft = FftPlanner::<f64>::new().plan_fft_forward(n);
     let win: Vec<f64> = (0..n)
         .map(|i| 0.5 - 0.5 * (TAU * i as f64 / n as f64).cos())
@@ -173,7 +176,6 @@ fn compute_spectral_envelope(samples: &[f32], rate: u32) -> SpectralEnvelopeShap
         (2828.4, 5656.9),
     ];
 
-    let safe_rate = rate.clamp(8_000, 384_000);
     let mut buf = vec![Complex::new(0.0_f64, 0.0_f64); n];
     let bin_hz = f64::from(safe_rate) / n as f64;
 
@@ -277,11 +279,16 @@ pub fn extract_reference_shape<P: PerformanceCuesView>(
     } else {
         rate.clamp(8_000, 384_000)
     };
-    let cues_json = serde_json::to_vec(perf)?;
-    let shape_sha256 = digest::sha256(&cues_json);
     let summary = perf.summary();
     let notes = perf.notes();
     let evidence = perf.frame_evidence();
+    let shape_sha256 = match serde_json::to_vec(perf) {
+        Ok(cues_json) => digest::sha256(&cues_json),
+        Err(_) => {
+            let fallback = format!("{summary:?}|{notes:?}|{evidence:?}");
+            digest::sha256(fallback.as_bytes())
+        }
+    };
 
     // 1. Pitch trajectory & bends (never clamped to published instrument range)
     let mut all_note_medians = Vec::with_capacity(notes.len());
@@ -1022,5 +1029,18 @@ mod tests {
             assert!(out.attack_and_decay.sustain_ratio.is_finite());
             assert!(out.transitions.continuity_ratio.is_finite());
         }
+
+        let mut nan_perf = perf.clone();
+        nan_perf.notes[0].hz.push(f64::NAN);
+        let sine_125_384k: Vec<f32> = (0..16_384)
+            .map(|i| (0.5 * (TAU * 125.0 * (i as f64) / 384_000.0).sin()) as f32)
+            .collect();
+        let shape_384k =
+            extract_reference_shape(&sine_125_384k, 384_000, &nan_perf, None).expect("NaN cue ok");
+        assert!(
+            shape_384k.spectral_envelope.band_relative_db[0] > -1.0,
+            "125 Hz sine at 384 kHz must resolve in Band 0, got {}",
+            shape_384k.spectral_envelope.band_relative_db[0]
+        );
     }
 }

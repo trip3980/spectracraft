@@ -1,0 +1,53 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "afeb2044d59d8a9b",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-native/src/shell_menu_and_help_catalog.rs",
+      "file_sha256": "cc4f975b66d4dffca95faa3e859d69d1f54973b736195556ed78bcd047ad8b77",
+      "block_index": 1,
+      "verified_anchors": [
+        "ReconstructSynthesizeStage1",
+        "Export7ContainerDualCodec",
+        "menu_entries_for_index"
+      ],
+      "audit_note": "Verified Reconstruct, Note & Chord, Region, Capture, Export, Tools, and Help menu entries and menu_entries_for_index filter iterator with accurate requires_loaded_clip progressive disclosure flags.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/book_priors/catalog_204.rs",
+      "file_sha256": "b440ea3be5af161b00b351fd1c24b3a1c353e765a1d20b6fb17467b2373d58f2",
+      "block_index": 0,
+      "verified_anchors": [
+        "BankedPriorAddress",
+        "assemble_canonical_204",
+        "encode_banked_wire_u16"
+      ],
+      "audit_note": "Verified compile-time assemble_canonical_204 stitching across nine family banks, O(1) family_bank_slice dispatch, backward-compatible VCS1MSB1 u16 wire token encoding/decoding, and monotonic catalog invariant tests.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/book_priors/catalog_204.rs",
+      "file_sha256": "b440ea3be5af161b00b351fd1c24b3a1c353e765a1d20b6fb17467b2373d58f2",
+      "block_index": 1,
+      "verified_anchors": [
+        "all_138_legacy_studio_catalog_sources_bridge_accurately_without_collisions",
+        "public_solvers_resist_plus_minus_infinity_nan_zero_and_negative_inputs"
+      ],
+      "audit_note": "Verified collision-free legacy studio catalog bridging across all 138 source profiles and non-finite NaN/Inf/zero/negative input resilience across piano, vocal, pickup, and organ solvers.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/book_priors/catalog_banks/acoustic_plucked_strings.rs",
+      "file_sha256": "66770d4cdc29d9b23c777b51d3cc6165de6170ffa3df255b7d7363c96bc71b45",
+      "block_index": 0,
+      "verified_anchors": [
+        "PLUCKED_STRING_BANK",
+        "torres_1888_se114_classical",
+        "chinese_21string_concert_guzheng"
+      ],
+      "audit_note": "Verified all 28 AcousticAndWorldPluckedStrings priors in PLUCKED_STRING_BANK for ascending modal frequencies, valid StiffStringFletcher coefficients, and strictly positive fast/slow decay bounds.",
+      "findings": []
+    }
+  ]
+}

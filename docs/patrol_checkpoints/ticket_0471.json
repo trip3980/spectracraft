@@ -1,0 +1,30 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "ebe884b19acf2d18",
+  "block_reports": [
+    {
+      "file": "crates/vc-instruments/src/studio_catalog/source_bank.rs",
+      "file_sha256": "c4e1026c8bdd415f8fa6994af7d0705aab4ed5f9b5493990c60b82f038557fab",
+      "block_index": 0,
+      "verified_anchors": [
+        "MAX_SHARDED_BANK_ENTRIES",
+        "load_sharded_bank_json",
+        "parse_source_catalog_json"
+      ],
+      "audit_note": "Verified MAX_SHARDED_BANK_ENTRIES = 16_384 allocation bound in load_sharded_bank_json and offline 138-source catalog parsing.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/studio_catalog/source_bank.rs",
+      "file_sha256": "c4e1026c8bdd415f8fa6994af7d0705aab4ed5f9b5493990c60b82f038557fab",
+      "block_index": 1,
+      "verified_anchors": [
+        "load_sharded_bank_json_rejects_unbounded_or_zero_total_entries_without_oom",
+        "total_entries",
+        "load_sharded_bank_json"
+      ],
+      "audit_note": "Verified OOM-guard regression test rejecting zero and 4,294,967,295 total_entries in sharded INDEX.json.",
+      "findings": []
+    }
+  ]
+}

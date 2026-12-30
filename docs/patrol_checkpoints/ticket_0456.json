@@ -1,0 +1,54 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "ef7ac53bbc10bd40",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-native/src/help_about.rs",
+      "file_sha256": "09815cb329eb414afce4b8fc20cecd941b3b8ff195c4c6df37e48182b4df97dc",
+      "block_index": 0,
+      "verified_anchors": [
+        "parse_embedded_whitepaper_sections",
+        "render_help_about_modal",
+        "help_cards_for_tab_index"
+      ],
+      "audit_note": "Verified CRLF-safe whitepaper section parser, declarative help_cards_for_tab_index(0..=3) rendering, Storytold ArtCraft and VCSAL-1.0 provenance badges, and UTF-8 safe chapter quick-jump chips.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/main.rs",
+      "file_sha256": "8e8fad6c380180ea45dd4b61808354a49daec905918bc769b562abc913a647f0",
+      "block_index": 0,
+      "verified_anchors": [
+        "parse_launch_args",
+        "build_vx_window_icon",
+        "BridgeShutdownHandle"
+      ],
+      "audit_note": "Verified CLI launch argument parser, fallible embedded 192x192 VX emblem RGBA icon decode without unwrap, eframe viewport creation, and deterministic worker thread join on shutdown.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/shell_help_cards_catalog.rs",
+      "file_sha256": "6a95c88802f5048e83853ce3d93bdce94ba0351da781eae5babe56fe7be69d30",
+      "block_index": 0,
+      "verified_anchors": [
+        "HamburgerQuickSettingSpec",
+        "HAMBURGER_QUICK_SETTINGS_SPECS",
+        "SHELL_HELP_CARDS"
+      ],
+      "audit_note": "Verified PureDataBank hamburger quick-settings drawer entries and eight declarative Studio Guide help cards routed through ShellCommandId without mutable state or unsafe code.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/shell_menu_and_help_catalog.rs",
+      "file_sha256": "cc4f975b66d4dffca95faa3e859d69d1f54973b736195556ed78bcd047ad8b77",
+      "block_index": 0,
+      "verified_anchors": [
+        "ARTCRAFT_MACOS_TRAFFIC_LIGHT_INSET_PX",
+        "ShellCommandId",
+        "SHELL_MENU_CATALOG"
+      ],
+      "audit_note": "Verified 76px macOS traffic-light inset helper, frozen 51-variant ShellCommandId command spine, and grouped progressive-disclosure File, Edit, View, and Audio menu catalog entries.",
+      "findings": []
+    }
+  ]
+}

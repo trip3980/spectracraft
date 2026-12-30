@@ -1,0 +1,14 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "batch": "v42_vc_instruments_tier1_bite3",
+  "fixed_by": "GEMINI CARBON",
+  "status": "fixed",
+  "card_ids": [
+    "V4-T1_PEON-NON_DESTRUCTIVE_BATCH_MIRROR-L869",
+    "V4-T1_PEON-ROSETTA_204_SIGNATURE_BANK-L436",
+    "V4-T1_PEON-SHAPE_PROFILE-L178",
+    "V4-T1_PEON-CAPTURE_6BAND-L87",
+    "V4-T1_PEON-RIG_AND_ROOM-L643"
+  ],
+  "resolution_note": "Flushed f32 subnormals across healed/carrier batch mirror buffers and enforced conjunction when both path and CRC are supplied in lookup_vector_in_consolidated_vcpack_vault, selected peak-energy window in match_top3_rosetta_204_signatures so leading silence does not zero 4-band shares, scaled compute_spectral_envelope FFT length up to 16384 at 384 kHz and guarded non-finite cue digests in extract_reference_shape, applied 6-band off-axis attenuation on order-0 direct capture and honored MicSlot::enabled, and kept wall-adjacent dist < 0.20 fallback inside room bounds with [-89, 89] tilt clamp."
+}

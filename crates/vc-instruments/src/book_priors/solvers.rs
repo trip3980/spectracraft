@@ -537,11 +537,16 @@ pub fn lookup_piano_note_for_model(
             best_dist = d;
         }
     }
-    let a4_ratio = scale.concert_a4_hz / 440.0;
-    let semitone_shift = f64::from(midi_note) - f64::from(best.midi_note);
-    best.f0_hz = best.f0_hz * a4_ratio * 2.0_f64.powf(semitone_shift / 12.0);
+    let a4_safe = if scale.concert_a4_hz.is_finite() && scale.concert_a4_hz > 0.0 {
+        scale.concert_a4_hz
+    } else {
+        440.0
+    };
+    let target_railsback_cents = scale.model_railsback_cents(midi_note);
+    let f_et = a4_safe * 2.0_f64.powf((f64::from(midi_note) - 69.0) / 12.0);
+    best.f0_hz = f_et * 2.0_f64.powf(target_railsback_cents / 1200.0);
     best.inharmonicity_b = scale.predicted_inharmonicity_b(midi_note);
-    best.railsback_cents = scale.model_railsback_cents(midi_note);
+    best.railsback_cents = target_railsback_cents;
     let scale_sustain = (211.0 / scale.scale_length_cm).clamp(0.68, 1.65);
     best.decay_fast_db_per_s *= scale_sustain.sqrt();
     best.decay_slow_db_per_s *= scale_sustain;
@@ -675,7 +680,15 @@ pub fn render_piano_dry_strings(
                 let fk_s = fk_base * 2.0_f64.powf(safe_dc / 1200.0);
                 tri_sum += safe_w * (2.0 * PI * fk_s * t + 0.17 * k + 0.41 * safe_dc).sin();
             }
-            *out_s += gain_k * env * tri_sum;
+            let contrib = gain_k * env * tri_sum;
+            if contrib.is_finite() && contrib.abs() >= 1.0e-15 {
+                *out_s += contrib;
+            }
+        }
+    }
+    for out_s in out_buffer.iter_mut() {
+        if !out_s.is_finite() || out_s.abs() < 1.0e-15 {
+            *out_s = 0.0;
         }
     }
 }

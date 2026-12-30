@@ -1,0 +1,54 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "321ab6324a43128e",
+  "block_reports": [
+    {
+      "file": "crates/vc-instruments/src/rosetta_204_dispersion_router.rs",
+      "file_sha256": "81380871c9b01cdcffe177589debffd9cbe552e27a37252c6bbbccef3009616c",
+      "block_index": 0,
+      "verified_anchors": [
+        "PhysicalExcitationRegime",
+        "extract_pitch_invariant_digest_probe",
+        "rank_excitation_regimes_for_probe"
+      ],
+      "audit_note": "Verified neutral pitch-invariant digest probe extraction, autocorrelation sub-octave prevention, and excitation regime ranking.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/rosetta_204_dispersion_router.rs",
+      "file_sha256": "81380871c9b01cdcffe177589debffd9cbe552e27a37252c6bbbccef3009616c",
+      "block_index": 1,
+      "verified_anchors": [
+        "score_entry_against_neutral_probe",
+        "match_top3_rosetta_204_by_dispersion_regime",
+        "dispersion_router_sanitizes_non_finite_obs_4band_without_nan_similarity"
+      ],
+      "audit_note": "Verified non-finite obs_4band and entry.band_energy_share sanitization in score_entry_against_neutral_probe and two-stage routing tests.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/rosetta_204_dispersion_router.rs",
+      "file_sha256": "81380871c9b01cdcffe177589debffd9cbe552e27a37252c6bbbccef3009616c",
+      "block_index": 2,
+      "verified_anchors": [
+        "synth_test_specimen",
+        "match_top3_rosetta_204_by_dispersion_regime",
+        "similarity_pct"
+      ],
+      "audit_note": "Verified finite monotonic Top-3 similarity_pct assertions under non-finite obs_4band inputs.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/rosetta_204_signature_bank.rs",
+      "file_sha256": "5b2fe8c538eced01c230e3d0479ea969316d82d4b473c448b7bb39c01facca1c",
+      "block_index": 0,
+      "verified_anchors": [
+        "EXPECTED_ROSETTA_204_RSB2_CRC32",
+        "derive_rosetta_signature_for_prior",
+        "materialize_rosetta_204_signature_bank"
+      ],
+      "audit_note": "Verified deterministic RSB2 17,960-byte signature bank materialization and IEEE CRC-32 digest.",
+      "findings": []
+    }
+  ]
+}

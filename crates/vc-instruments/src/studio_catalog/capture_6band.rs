@@ -81,6 +81,13 @@ pub fn capture_paths_6band(
     // and preserves physical acoustic propagation delay `dist / c`.
     // Under explicit `Timing::AlignDirect` monitoring, direct arrival is sample-aligned and
     // level-matched for instant audition comparisons.
+    let active_mic_entry = mics.get(slot.catalog_index);
+    let published_offaxis = if slot.pattern_override.is_none() {
+        active_mic_entry.and_then(|m| m.published_offaxis.as_ref())
+    } else {
+        None
+    };
+
     let dir_s2m = [off[0] / dist, off[1] / dist, off[2] / dist];
     let src_direct = src_rad.gain(dir_s2m[1]);
     let cos_mic_direct = -(dir_s2m[0] * aim[0] + dir_s2m[1] * aim[1] + dir_s2m[2] * aim[2]);
@@ -90,16 +97,41 @@ pub fn capture_paths_6band(
         Timing::AlignDirect => 1.0,
     };
     let direct_gain = (src_direct * mic_direct * direct_distance_scale).clamp(-2.0, 2.0);
+    let mic_direct_6band = published_offaxis
+        .and_then(|tbl| {
+            crate::acoustics_physics::offaxis_6band_pressure(tbl, cos_mic_direct, mic_pat)
+        })
+        .unwrap_or([mic_direct; 6]);
+    let direct_band_gains: [f64; 6] = std::array::from_fn(|b| {
+        (src_direct * mic_direct_6band[b] * direct_distance_scale).clamp(-2.0, 2.0)
+    });
 
     let direct_delay = match timing {
         Timing::AlignDirect => 0.0,
         Timing::Physical => direct_arrival_s,
     };
 
+    if !slot.enabled {
+        return CapturePlan6 {
+            speed_of_sound_mps: c,
+            distance_m: dist,
+            direct_arrival_s,
+            direct_pickup_gain: 0.0,
+            first_reflection_s: None,
+            last_path_s: direct_delay,
+            six_band_drr_db: [None; 6],
+            paths: vec![CapturePath6 {
+                order: 0,
+                delay_s: direct_delay,
+                band_gains: [0.0; 6],
+            }],
+        };
+    }
+
     let mut paths = vec![CapturePath6 {
         order: 0,
         delay_s: direct_delay,
-        band_gains: [direct_gain; 6],
+        band_gains: direct_band_gains,
     }];
 
     // Fetch 6-face pressure reflectances [6 faces][6 bands]
@@ -122,13 +154,6 @@ pub fn capture_paths_6band(
     let mut first_refl = f64::INFINITY;
     let mut last_path = direct_delay;
     let order_lim = max_order.clamp(0, 5);
-
-    let active_mic_entry = mics.get(slot.catalog_index);
-    let published_offaxis = if slot.pattern_override.is_none() {
-        active_mic_entry.and_then(|m| m.published_offaxis.as_ref())
-    } else {
-        None
-    };
 
     if any_reflective && order_lim > 0 {
         for ix in -order_lim..=order_lim {
@@ -266,8 +291,8 @@ pub fn capture_paths_6band(
         }
     }
 
-    let direct_sq = direct_gain.abs().max(1e-6).powi(2);
     let six_band_drr_db = std::array::from_fn(|b| {
+        let direct_sq = direct_band_gains[b].abs().max(1e-6).powi(2);
         (refl_energy[b] > 1e-18).then(|| 10.0 * (direct_sq / refl_energy[b]).log10())
     });
 

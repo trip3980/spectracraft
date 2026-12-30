@@ -164,7 +164,7 @@ impl MicAim {
         if len < 1e-6 {
             return;
         }
-        self.tilt_x_deg = to_src[2].atan2(horiz).to_degrees().clamp(-90., 90.);
+        self.tilt_x_deg = to_src[2].atan2(horiz).to_degrees().clamp(-89., 89.);
         if horiz > 1e-6 {
             self.heading_z_deg = to_src[0].atan2(-to_src[1]).to_degrees();
         }
@@ -641,7 +641,18 @@ impl StudioRig {
                 (mic.offset_m[0].powi(2) + mic.offset_m[1].powi(2) + mic.offset_m[2].powi(2))
                     .sqrt();
             if dist < 0.20 {
-                mic.offset_m = [0.0, 0.20, 0.0];
+                let plus_y_room = size[1] - src[1] - 0.10;
+                let minus_y_room = src[1] - 0.10;
+                let fallback_y = if plus_y_room >= 0.20 {
+                    0.20
+                } else if minus_y_room >= 0.20 {
+                    -0.20
+                } else if plus_y_room >= minus_y_room {
+                    plus_y_room.max(0.0)
+                } else {
+                    -minus_y_room.max(0.0)
+                };
+                mic.offset_m = [0.0, fallback_y, 0.0];
             }
             mic.aim.heading_z_deg = if mic.aim.heading_z_deg.is_finite() {
                 let wrapped = (mic.aim.heading_z_deg + 180.0).rem_euclid(360.0) - 180.0;
@@ -665,6 +676,7 @@ impl StudioRig {
             };
             if mic.aim.follow_source {
                 mic.aim.point_at_source(mic.offset_m);
+                mic.aim.tilt_x_deg = mic.aim.tilt_x_deg.clamp(-89.0, 89.0);
             }
         }
     }

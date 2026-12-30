@@ -412,8 +412,30 @@ pub fn match_top3_rosetta_204_signatures(
     bank: &Rosetta204SignatureBank,
 ) -> Vec<Rosetta204CatalogMatch> {
     let safe_sr = sample_rate.clamp(8_000, 384_000);
-    let slice = if mono_pcm.len() >= BANK_WIN_N {
-        &mono_pcm[..BANK_WIN_N]
+    let slice = if mono_pcm.len() > BANK_WIN_N {
+        let hop = (BANK_WIN_N / 2).max(1);
+        let mut best_start = 0_usize;
+        let mut best_energy = -1.0_f64;
+        let mut start = 0_usize;
+        while start + BANK_WIN_N <= mono_pcm.len() {
+            let energy: f64 = mono_pcm[start..start + BANK_WIN_N]
+                .iter()
+                .map(|&v| {
+                    if v.is_finite() {
+                        let c = v.clamp(-1.0e6, 1.0e6);
+                        c * c
+                    } else {
+                        0.0
+                    }
+                })
+                .sum();
+            if energy > best_energy {
+                best_energy = energy;
+                best_start = start;
+            }
+            start += hop;
+        }
+        &mono_pcm[best_start..best_start + BANK_WIN_N]
     } else {
         mono_pcm
     };
@@ -666,5 +688,23 @@ mod tests {
             assert!(healed.healed_left.iter().all(|v| v.is_finite()));
             assert!(healed.healed_right.iter().all(|v| v.is_finite()));
         }
+
+        let mut leading_silence_note = vec![0.0_f64; 2_048];
+        for i in 0..4_096_usize {
+            let t = (i as f64) / 48_000.0;
+            let s = 0.6 * ((TAU * 440.0 * t).sin() + 0.55 * (TAU * 880.0 * t).sin());
+            leading_silence_note.push(s);
+        }
+        let silent_head_shares =
+            measure_4band_energy_shares(&leading_silence_note[..BANK_WIN_N], 48_000);
+        assert_eq!(silent_head_shares, [0.0; 4]);
+        let padded_matches =
+            match_top3_rosetta_204_signatures(&leading_silence_note, 48_000, &bank);
+        assert_eq!(padded_matches.len(), 3);
+        assert!(
+            padded_matches[0].band_energy_share[2] > 0.50 && padded_matches[0].similarity_pct > 75.0,
+            "Peak-energy window must skip leading 2,048 zero samples and match active midrange harmonic prior: {:?}",
+            padded_matches[0]
+        );
     }
 }

@@ -428,6 +428,10 @@ pub fn set_library_opt_in_decision(
 pub fn approve_all_pending_libraries(ledger: &mut DiscoveryStateLedger) -> usize {
     let mut approved = 0_usize;
     for record in ledger.libraries.values_mut() {
+        if record.kind == DiscoveredLibraryKind::EncryptedDecentSamplerProduct {
+            record.opt_in_state = LibraryOptInState::DrmProtectedUnsupported;
+            continue;
+        }
         if matches!(
             record.opt_in_state,
             LibraryOptInState::PendingUserOptIn | LibraryOptInState::UpdatedOnDiskPendingOptIn
@@ -679,8 +683,17 @@ pub fn ingest_opted_in_libraries_into_catalog(
         if record.opt_in_state != LibraryOptInState::ApprovedAndIngested {
             continue;
         }
-        let entry = ingest_one_approved_library(record, &mut catalog, &vocab, &rosetta_bank)?;
-        catalog.entries.push(entry);
+        if record.kind == DiscoveredLibraryKind::EncryptedDecentSamplerProduct {
+            record.opt_in_state = LibraryOptInState::DrmProtectedUnsupported;
+            record.ingested_zone_count = 0;
+            continue;
+        }
+        match ingest_one_approved_library(record, &mut catalog, &vocab, &rosetta_bank) {
+            Ok(entry) => catalog.entries.push(entry),
+            Err(_) => {
+                record.ingested_zone_count = 0;
+            }
+        }
     }
     Ok(catalog)
 }
@@ -1033,5 +1046,59 @@ mod tests {
             .planar_channels
             .iter()
             .all(|ch| ch.len() == 3 && ch.iter().all(|s| s.is_finite() && !s.is_subnormal())));
+
+        let headroom = finalize_decoded_asset(
+            "Float32Headroom",
+            None,
+            48_000,
+            vec![vec![1.414_f32, -1.25_f32]],
+            None,
+        )
+        .expect("headroom float samples preserved");
+        assert!((headroom.planar_channels[0][0] - 1.414_f32).abs() < 1.0e-5);
+        assert!((headroom.global_peak_linear - 1.414_f32).abs() < 1.0e-5);
+    }
+
+    #[test]
+    fn approve_all_pending_excludes_dsproduct_and_ingest_isolates_corrupt_sibling_records() {
+        let dir = make_temp_dir("isolate_batch");
+        let lib_root = dir.join("Libraries");
+        fs::create_dir_all(&lib_root).unwrap();
+
+        let sf2_bytes = build_minimal_sf2_bytes("Valid Grand");
+        fs::write(lib_root.join("ValidGrand.sf2"), &sf2_bytes).unwrap();
+        fs::write(lib_root.join("EncryptedPack.dsproduct"), b"DRM_BLOB").unwrap();
+        let broken_sf2_path = lib_root.join("CorruptBank.sf2");
+        fs::write(&broken_sf2_path, b"NOT_A_VALID_RIFF_SF2").unwrap();
+
+        let cfg = AutoDiscoveryScanConfig {
+            library_roots: vec![lib_root.clone()],
+            host_codec_roots: Vec::new(),
+            max_depth: 3,
+            max_entries: 500,
+            run_codec_self_tests: false,
+        };
+        let mut ledger = DiscoveryStateLedger::default();
+        let _ = scan_codecs_and_sample_libraries_fast(&cfg, &mut ledger);
+
+        for rec in ledger.libraries.values_mut() {
+            if rec.kind == DiscoveredLibraryKind::EncryptedDecentSamplerProduct {
+                rec.opt_in_state = LibraryOptInState::PendingUserOptIn;
+            }
+        }
+
+        let approved = approve_all_pending_libraries(&mut ledger);
+        assert_eq!(approved, 2);
+        assert!(ledger.libraries.values().all(|rec| {
+            rec.kind != DiscoveredLibraryKind::EncryptedDecentSamplerProduct
+                || rec.opt_in_state == LibraryOptInState::DrmProtectedUnsupported
+        }));
+
+        let catalog = ingest_opted_in_libraries_into_catalog(&mut ledger)
+            .expect("corrupt sibling record must not abort valid library ingestion");
+        assert_eq!(catalog.entries.len(), 1);
+        assert_eq!(catalog.entries[0].display_name, "Valid Grand");
+
+        let _ = fs::remove_dir_all(&dir);
     }
 }

@@ -253,7 +253,7 @@ fn flush_subnormal_f32(sample: f32) -> f32 {
     if !sample.is_finite() || sample.abs() < DISCOVERY_SUBNORMAL_FLOOR {
         0.0
     } else {
-        sample.clamp(-1.0, 1.0)
+        sample
     }
 }
 

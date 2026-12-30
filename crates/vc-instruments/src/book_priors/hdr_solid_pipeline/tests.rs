@@ -563,7 +563,76 @@ fn hdr_peeler_pyramid_and_mixer_survive_usize_max_window_mismatched_stems_and_na
     );
     assert_eq!(graded.len(), input_f32.len());
     assert_eq!(trash.len(), input_f32.len());
-    assert!(graded.iter().all(|v| v.is_finite()));
-    assert!(trash.iter().all(|v| v.is_finite()));
+    assert!(graded.iter().all(|v| v.is_finite() && !v.is_subnormal()));
+    assert!(trash.iter().all(|v| v.is_finite() && !v.is_subnormal()));
     assert!(telem.trash_bin_rms_dbfs.is_finite());
+
+    let subnormal_in = vec![1.0e-40_f32; 64];
+    let (sub_graded, sub_trash, _) = AcousticHdrSolidPipeline::solidify_and_grade_mono(
+        &subnormal_in,
+        48_000,
+        &crate::book_priors::CATALOG_204[0],
+        &[],
+        &HdrSolidGradingControls::default(),
+    );
+    assert!(sub_graded
+        .iter()
+        .all(|v| v.is_finite() && !v.is_subnormal()));
+    assert!(sub_trash.iter().all(|v| v.is_finite() && !v.is_subnormal()));
+}
+
+#[test]
+fn visual_bloom_solo_stems_and_piano_railsback_lookup_match_physical_invariants() {
+    let pyr = VisualBloomEnvelopePyramid {
+        columns: vec![VisualBloomColumn {
+            dry_peak: 0.41,
+            halo_peak: 0.12,
+            pluck_peak: 0.27,
+            wood_bloom_peak: 0.33,
+            stage_depth_peak: 0.19,
+            removed_air_peak: 0.08,
+        }],
+    };
+    for (stem, expected) in [
+        (SoloVectorStem::PluckDetail, 0.27_f32),
+        (SoloVectorStem::DryStrings, 0.41_f32),
+        (SoloVectorStem::WoodenBody, 0.33_f32),
+        (SoloVectorStem::StageDepth, 0.19_f32),
+        (SoloVectorStem::RemovedAir, 0.08_f32),
+    ] {
+        let sliders = RealtimeSliderParams {
+            pro_solo_stem: stem,
+            ..RealtimeSliderParams::default()
+        };
+        let (dry, total) = pyr.evaluate_column_envelope(0, &sliders);
+        assert!((dry - expected).abs() < 1.0e-6);
+        assert!((total - expected).abs() < 1.0e-6);
+    }
+
+    let scale = crate::book_priors::PianoScaleParameters::for_model(
+        crate::book_priors::PianoModelPreset::SteinwayModelB211Uiowa,
+    );
+    for midi in [21_u8, 60, 108] {
+        let note = crate::book_priors::lookup_piano_note_for_model(
+            midi,
+            crate::book_priors::PianoModelPreset::SteinwayModelB211Uiowa,
+        );
+        let f_et = scale.concert_a4_hz * 2.0_f64.powf((f64::from(midi) - 69.0) / 12.0);
+        let actual_cents = 1200.0 * (note.f0_hz / f_et).log2();
+        assert!(
+            (actual_cents - note.railsback_cents).abs() < 1.0e-6,
+            "MIDI {midi} f0_hz cents {actual_cents} diverged from railsback_cents {}",
+            note.railsback_cents
+        );
+    }
+
+    let c8 = crate::book_priors::lookup_piano_note_for_model(
+        108,
+        crate::book_priors::PianoModelPreset::SteinwayModelB211Uiowa,
+    );
+    let mut dry_buf = vec![0.0_f64; 8_192];
+    crate::book_priors::render_piano_dry_strings(&c8, &scale, 0.5, 0.0, 48_000.0, &mut dry_buf);
+    assert!(dry_buf
+        .iter()
+        .all(|v| v.is_finite() && (*v == 0.0 || v.abs() >= 1.0e-15)));
 }

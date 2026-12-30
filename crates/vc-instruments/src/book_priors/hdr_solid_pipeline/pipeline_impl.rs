@@ -108,7 +108,7 @@ impl AcousticHdrSolidPipeline {
         if controls.solo_discarded_trash_bin {
             let trash_f32: Vec<f32> = trash_bin
                 .iter()
-                .map(|&v| v.clamp(-2.0, 2.0) as f32)
+                .map(|&v| flush_subnormal_f32(v.clamp(-2.0, 2.0) as f32))
                 .collect();
             return (
                 trash_f32.clone(),
@@ -431,13 +431,15 @@ impl AcousticHdrSolidPipeline {
                 prev_free_e = None;
             }
             let mute_gate = (1.0 - pm).powf(1.35);
-            let y = (g_samp + 0.055 * body_depth * mute_gate * body_vel).clamp(-2.0, 2.0) as f32;
-            out_f32.push(if y.is_finite() { y } else { 0.0 });
+            let y = flush_subnormal_f32(
+                (g_samp + 0.055 * body_depth * mute_gate * body_vel).clamp(-2.0, 2.0) as f32,
+            );
+            out_f32.push(y);
         }
 
         let trash_f32: Vec<f32> = trash_bin
             .iter()
-            .map(|&v| v.clamp(-2.0, 2.0) as f32)
+            .map(|&v| flush_subnormal_f32(v.clamp(-2.0, 2.0) as f32))
             .collect();
         (
             out_f32,

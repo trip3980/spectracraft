@@ -1,0 +1,54 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "85084aff6a866104",
+  "block_reports": [
+    {
+      "file": "crates/vc-instruments/src/rosetta_204_signature_bank.rs",
+      "file_sha256": "5b2fe8c538eced01c230e3d0479ea969316d82d4b473c448b7bb39c01facca1c",
+      "block_index": 1,
+      "verified_anchors": [
+        "match_top3_rosetta_204_signatures",
+        "heal_stereo_with_rosetta_204_catalog",
+        "rosetta_204_matcher_and_healer_survive_1e200_overflow_nan_priors_and_extreme_rates"
+      ],
+      "audit_note": "Verified peak-energy BANK_WIN_N window selection skipping leading silence in match_top3_rosetta_204_signatures and 4-band healer tests.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/shape_profile.rs",
+      "file_sha256": "13a77e31927e6a99d0fd659be1e850c6a0411f034ff028e08234b943f7d25f18",
+      "block_index": 0,
+      "verified_anchors": [
+        "compute_spectral_envelope",
+        "extract_reference_shape",
+        "PitchTrajectoryShape"
+      ],
+      "audit_note": "Verified sample-rate-scaled FFT window up to 16,384 at 384 kHz and deterministic fallback SHA-256 digest when cues contain non-finite floats.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/shape_profile.rs",
+      "file_sha256": "13a77e31927e6a99d0fd659be1e850c6a0411f034ff028e08234b943f7d25f18",
+      "block_index": 1,
+      "verified_anchors": [
+        "HarmonicNoiseShape",
+        "AttackDecayShape",
+        "UncertaintySummary"
+      ],
+      "audit_note": "Verified single-source bleed caution detection, attack-decay median estimation, and uncertainty flag accounting.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/shape_profile.rs",
+      "file_sha256": "13a77e31927e6a99d0fd659be1e850c6a0411f034ff028e08234b943f7d25f18",
+      "block_index": 2,
+      "verified_anchors": [
+        "noisy_ambiguous_audio_preserves_uncertainty_instead_of_inventing_notes",
+        "extract_reference_shape_survives_poisoned_cues_extreme_rates_and_f32_max_samples",
+        "sine_125_384k"
+      ],
+      "audit_note": "Verified noise uncertainty preservation, poisoned cue resilience, and 125 Hz octave-band resolution at 384 kHz.",
+      "findings": []
+    }
+  ]
+}

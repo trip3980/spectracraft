@@ -1,0 +1,61 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "6dd297ea6ec68af5",
+  "block_reports": [
+    {
+      "file": "crates/vc-instruments/src/rosetta_204_dispersion_router.rs",
+      "file_sha256": "6a8e124f9eafc60475703ca75a87829edfc06d807b779164dcddc0a082f40a28",
+      "block_index": 0,
+      "verified_anchors": [
+        "PhysicalExcitationRegime",
+        "quadrature_tone_energy",
+        "extract_pitch_invariant_digest_probe"
+      ],
+      "audit_note": "Verified six-regime physical excitation classification, pitch-locked Hann quadrature tone energy projection, 8k-384k sample-rate clamping, and sub-octave-resistant autocorrelation pitch discovery.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/rosetta_204_dispersion_router.rs",
+      "file_sha256": "6a8e124f9eafc60475703ca75a87829edfc06d807b779164dcddc0a082f40a28",
+      "block_index": 1,
+      "verified_anchors": [
+        "score_entry_against_neutral_probe",
+        "match_top3_rosetta_204_by_dispersion_regime",
+        "resolve_outgest_cartridge_by_wire_u16"
+      ],
+      "audit_note": "Verified two-stage dispersion regime pruning, Bank-0 and Bank 1..254 outgest wire resolution, and identified non-finite obs_4band propagation inside score_entry_against_neutral_probe.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 477,
+          "breaking_input": "match_top3_rosetta_204_by_dispersion_regime(&pcm, 48_000, &[f64::NAN, 0.25, 0.25, 0.25], &bank)",
+          "summary": "Non-finite obs_4band element propagates NaN through f64::clamp into Rosetta204CatalogMatch.similarity_pct and breaks total-order Top-3 sorting"
+        }
+      ]
+    },
+    {
+      "file": "crates/vc-instruments/src/rosetta_204_signature_bank.rs",
+      "file_sha256": "9b64288485d6dce270dc68de387bccc8cc12ba91080a07fbc37d3d8c9722923a",
+      "block_index": 0,
+      "verified_anchors": [
+        "EXPECTED_ROSETTA_204_RSB2_CRC32",
+        "derive_rosetta_signature_for_prior",
+        "materialize_rosetta_204_signature_bank"
+      ],
+      "audit_note": "Verified frozen RSB2 magic header and IEEE CRC-32 0x963BDB25 digest, radix-2 FFT 4-band share extraction, and NaN/Inf-guarded 88-byte signature synthesis across all 204 priors.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/rosetta_204_signature_bank.rs",
+      "file_sha256": "9b64288485d6dce270dc68de387bccc8cc12ba91080a07fbc37d3d8c9722923a",
+      "block_index": 1,
+      "verified_anchors": [
+        "match_top3_rosetta_204_signatures",
+        "heal_stereo_with_rosetta_204_catalog",
+        "rosetta_204_matcher_and_healer_survive_1e200_overflow_nan_priors_and_extreme_rates"
+      ],
+      "audit_note": "Verified dispersion-router delegation in match_top3_rosetta_204_signatures, clip_rail and sample_rate sanitization in heal_stereo_with_rosetta_204_catalog, and +6 dB 4-band healer SNR test.",
+      "findings": []
+    }
+  ]
+}

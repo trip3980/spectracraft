@@ -351,14 +351,17 @@ pub fn render_way_out_three_stage_studio(
     let mics = mic_catalog();
     let surfaces = surface_catalog();
 
+    let mut clamped_rig = cfg.studio_rig.clone();
+    clamped_rig.clamp_all();
+
     let resolved_prior = resolve_stage1_prior_for_rig(
         cfg.explicit_book_prior_id.as_deref(),
-        &cfg.studio_rig,
+        &clamped_rig,
         &sources,
     );
     let prior_id = resolved_prior.map(|p| p.id);
 
-    let slot = cfg.studio_rig.active_mic();
+    let slot = clamped_rig.active_mic();
     let mic_entry = mics.get(slot.catalog_index);
     let mic_label = mic_entry.map_or_else(
         || slot.label.clone(),
@@ -423,8 +426,6 @@ pub fn render_way_out_three_stage_studio(
         };
     }
 
-    let mut clamped_rig = cfg.studio_rig.clone();
-    clamped_rig.clamp_all();
     let order = cfg.max_reflection_order.clamp(0, 3);
     let plan = capture_paths_6band(
         &clamped_rig,
@@ -456,7 +457,7 @@ pub fn render_way_out_three_stage_studio(
 
     let extra_tail_s = fdn_opt
         .as_ref()
-        .map_or(0.0, |fdn| fdn.recommended_tail_seconds(-60.0, 2.0));
+        .map_or(0.0, |fdn| fdn.recommended_tail_seconds(60.0, 2.0));
 
     let mut stage2_audio = render_capture_6band_with_tail(&clean_input, rate, &plan, extra_tail_s);
 
@@ -837,6 +838,7 @@ mod tests {
             .all(|v| v.is_finite()));
         let healed_rep =
             render_way_out_three_stage_studio(&[0.25, -0.20, 0.10], 48_000, &poisoned_cfg);
+        assert!(!healed_rep.resolved_stage3_mic_label.is_empty());
         assert!(healed_rep
             .audio_mono
             .iter()

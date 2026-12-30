@@ -1,0 +1,63 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "d86d054b1c43b096",
+  "block_reports": [
+    {
+      "file": "crates/vc-instruments/src/studio_catalog.rs",
+      "file_sha256": "b6df3e7d31200bb2638d8488115cb2a7775a759ebfd10478fc33b25728e7129e",
+      "block_index": 1,
+      "verified_anchors": [
+        "WoodwindFlute",
+        "VoiceEnsemble",
+        "model_type_hint",
+        "render_capture_6band_with_tail"
+      ],
+      "audit_note": "Verified instrument family routing across WoodwindFlute through VoiceEnsemble, model_type_hint lookup, and 6-band capture tail rendering invariants.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/studio_catalog/embedded_blobs.rs",
+      "file_sha256": "05209287e2d4273766533c5e282021b98b8b68ea146ceb5c5fb87e45106ce775",
+      "block_index": 0,
+      "verified_anchors": [
+        "SOURCE_PROFILES_JSON",
+        "MIC_ARCHIVE_JSON",
+        "ACOUSTIC_MATERIALS_JSON"
+      ],
+      "audit_note": "Verified compile-time embedded JSON blobs for source profiles, microphone archive, and acoustic materials.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/studio_catalog/mic_bank.rs",
+      "file_sha256": "0f099eed6f014fda3133bfc78a2a132e504628cef914a2cb8ad09ba821d44211",
+      "block_index": 0,
+      "verified_anchors": [
+        "MicRendererProfile",
+        "PublishedOffaxisTable",
+        "MIC_CATALOG_CACHE",
+        "mic_catalog"
+      ],
+      "audit_note": "Verified MicRendererProfile off-axis polar interpolation, lazy OnceLock MIC_CATALOG_CACHE initialization, and fallback embedded archive loading.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/studio_catalog/source_bank.rs",
+      "file_sha256": "02202a6cbde3c7888675d4871f1a013169b7c636aa36d3afed4cc48d6a89cc3c",
+      "block_index": 0,
+      "verified_anchors": [
+        "load_sharded_bank_json",
+        "parse_source_catalog_json",
+        "load_source_catalog_from_disk_or_embedded"
+      ],
+      "audit_note": "Verified sharded bank JSON assembly and fallback catalog parsing; identified unbounded vec![None; total] allocation on untrusted INDEX.json total_entries.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 16,
+          "breaking_input": "INDEX.json containing {\"total_entries\": 4294967295, \"shards\": []}",
+          "summary": "load_sharded_bank_json allocates vec![None; total] directly from untrusted INDEX.json total_entries without an upper bound, triggering multi-GiB OOM abort on 4 GiB containers"
+        }
+      ]
+    }
+  ]
+}
