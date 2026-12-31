@@ -158,37 +158,37 @@
 
     <section class="thermo-box" aria-label="Master Progress to 100 Percent Clean">
       <div class="thermo-head">
-        <span><strong>Master Progress to 100% Zero-Debt Clean:</strong> 69.5% (674 / 675 verified units)</span>
-        <span><strong>Est. 1-Hour (&lt;4 GiB) Shifts Remaining:</strong> <code>1 shift(s)</code></span>
+        <span><strong>Master Progress to 100% Zero-Debt Clean:</strong> 52.9% (673 / 710 verified units)</span>
+        <span><strong>Est. 1-Hour (&lt;4 GiB) Shifts Remaining:</strong> <code>16 shift(s)</code></span>
       </div>
-      <div class="thermo-track"><div class="thermo-fill" style="width:69.5%"></div></div>
+      <div class="thermo-track"><div class="thermo-fill" style="width:52.9%"></div></div>
       <div class="thermo-sub">
-        Remaining Backlog: <code>1</code> total items (<code>0</code> files &gt;1200L, <code>0</code> twin-drift pairs, <code>0</code> open tickets) &bull;
+        Remaining Backlog: <code>37</code> total items (<code>0</code> files &gt;1200L, <code>0</code> twin-drift pairs, <code>33</code> open tickets) &bull;
         Historical <code>docs/patrol_checkpoints/</code> receipts reconciled: <code>316 sealed</code> &bull;
-        Next Continuous Assignment: <code>Run full native compile &amp; test seal (native GUI deferred or unsealed)</code>
+        Next Continuous Assignment: <code>Phase 2: Clear 33 open FLEET_BATON ticket(s) &amp; 2 unread 400L room(s)</code>
       </div>
     </section>
 
     <section class="seal-banner">
       <div>
-        <div class="seal-title">PARTIAL HEADLESS SEAL (NATIVE GUI DEFERRED — NOT FULL GREEN) &bull; Tier: <code>SANDBOX_HEADLESS_AND_CONTRACT_SEAL</code></div>
-        <div class="seal-sub">Headless steps passed, while native GUI manifests remain deferred: [&quot;apps/vectracraft-native/Cargo.toml&quot;]</div>
+        <div class="seal-title">PENDING FULL SEAL &bull; Tier: <code>SANDBOX_HEADLESS_AND_CONTRACT_SEAL</code></div>
+        <div class="seal-sub">workspace seal Merkle f5336220c58f differs from last verified compile seal 30dc17472251</div>
       </div>
       <div>
-        <code>seal=30dc17472251f9a4</code> &bull; <code>tree=38cb0444af390c25</code>
+        <code>seal=f5336220c58fbb94</code> &bull; <code>tree=e24aa85a1187df1c</code>
       </div>
     </section>
 
     <section class="grid">
       <div class="card">
         <div class="card-label">Crates Hardened at HEAD</div>
-        <div class="card-val">17 / 17</div>
-        <div class="card-sub">Next queued: <code>ALL_HARDENED_AT_HEAD</code></div>
+        <div class="card-val">16 / 17</div>
+        <div class="card-sub">Next queued: <code>vectracraft-mono</code></div>
       </div>
       <div class="card">
         <div class="card-label">Patrol &amp; Defect Queues</div>
-        <div class="card-val">0 open</div>
-        <div class="card-sub">Unread 400L rooms: 0 (E=0, M=0, H=0)</div>
+        <div class="card-val">33 open</div>
+        <div class="card-sub">Unread 400L rooms: 2 (E=30, M=3, H=0)</div>
       </div>
       <div class="card">
         <div class="card-label">Discipline &amp; UI Contracts</div>
@@ -198,18 +198,18 @@
       <div class="card">
         <div class="card-label">Rust Source &amp; Sandbox RAM</div>
         <div class="card-val">393 files</div>
-        <div class="card-sub">227707 lines &bull; RAM 2179/4096 MiB (Shmem 1542 MiB)</div>
+        <div class="card-sub">227708 lines &bull; RAM 2177/4096 MiB (Shmem 1543 MiB)</div>
       </div>
     </section>
 
     <section class="rec-banner" aria-label="Recommended Next Stage">
-      <div class="rec-title">&#9733; Recommended Next Stage: <code>[Slot 2]</code> &mdash; All 17/17 Crates Hardened &amp; 0 Oversized Files — Run Fresh 8-Room Clipboard Walk (or `[6]` New R&amp;D)</div>
-      <div class="rec-why"><strong>Why:</strong> All 17/17 target crates are hardened and sealed green at HEAD with zero open tickets and zero &gt;1,200L files; run a fresh 8-room clipboard audit or `[6]` new R&amp;D feature.</div>
+      <div class="rec-title">&#9733; Recommended Next Stage: <code>[Slot 1]</code> &mdash; Patrol All 2 Unread / Modified 400-Line Room(s)</div>
+      <div class="rec-why"><strong>Why:</strong> 2 modified or unpatrolled 400-line room(s) lack proof-of-reading anchors at HEAD; complete room patrol before sealing.</div>
     </section>
 
     <section class="upkeep-strip">
-      <strong>Clipboard Walk [Slot 2]:</strong> <code>WALK COMPLETE (757 rooms)</code> (scope=<code>ALL</code>, logged=80) &nbsp;&bull;&nbsp;
-      <strong>Shopkeeper One-Aisle Shift [Slot 3]:</strong> <code>0 stateful monolith peels pending | Easy&lt;=0 | Tidy&lt;=0</code>
+      <strong>Clipboard Walk [Slot 2]:</strong> <code>WALK ACTIVE (440 / 757 rooms)</code> (scope=<code>ALL</code>, logged=33) &nbsp;&bull;&nbsp;
+      <strong>Shopkeeper One-Aisle Shift [Slot 3]:</strong> <code>0 stateful monolith peels pending | Easy&lt;=3 | Tidy&lt;=0</code>
     </section>
 
     <table>
@@ -234,7 +234,7 @@
 <tr><td><code>crates/vx-recorder</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>4b9e453938c410a7</code></td></tr>
 <tr><td><code>crates/vx-universal-capture</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>a743a59ef0c48206</code></td></tr>
 <tr><td><code>crates/vx-universal-driver</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>9694147d26382a4f</code></td></tr>
-<tr><td><code>vectracraft-mono</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>2e9043c782a5ef5c</code></td></tr>
+<tr><td><code>vectracraft-mono</code></td><td><span class="pill" style="background:#1e3a8a;color:#93c5fd">QUEUED NEXT</span></td><td><code>2ba6ce7f0d33fc6e</code></td></tr>
 <tr><td><code>apps/vectracraft-native</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>051f2b3b0b7a8d1d</code></td></tr>
 <tr><td><code>src-tauri</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>83f006aff7e24d35</code></td></tr>
 <tr><td><code>research/vectracraft-causal-lab</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>1bba65384c3d5e7f</code></td></tr>

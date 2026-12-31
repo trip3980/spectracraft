@@ -1,8 +1,8 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "updated_at": "2026-12-31T02:20:30.055Z",
-  "last_ticket_seq": 605,
+  "updated_at": "2026-12-31T06:48:27.031Z",
+  "last_ticket_seq": 638,
   "post_v4_initial_patrol_complete": true,
   "clean_baseline_green_gate_verified": true,
   "active_ticket": null,
@@ -2335,6 +2335,341 @@
       "breaking_input": "head -n 1 vectracraft-mono/tests/reperform.rs // missing SPDX VCSAL-1.0 header",
       "summary": "vectracraft-mono/tests/reperform.rs omits the mandatory // SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0 header, and acoustic_fundamental_regressions.rs (1,317 lines, 53,999 bytes) and audio_engineering_suite.rs (1,481 lines, 59,963 bytes) exceed the 1,200-line file cap and 46,080-byte viewer cliff. Add the VCSAL-1.0 SPDX header to reperform.rs and split the two over-budget integration test files <= 1,200 lines. [Breaking input: head -n 1 vectracraft-mono/tests/reperform.rs // missing SPDX VCSAL-1.0 header]",
       "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-STEP_TARGET_MIDI_I16_OVERFLOW-L370",
+      "status": "open",
+      "files": [
+        "apps/vectracraft-native/src/app_reconstruct_and_canvas.rs"
+      ],
+      "line": 370,
+      "breaking_input": "app.step_selected_note_target_midi(i16::MAX) on note with base_midi=69",
+      "summary": "step_selected_note_target_midi adds i16::from(base_midi) + delta_semi without saturation before clamping to 12..=115, causing a debug arithmetic-overflow panic and release wrap-around to MIDI 12 when delta_semi=i16::MAX. Replace with i16::from(base_midi).saturating_add(delta_semi).clamp(12, 115) as u8. [Breaking input: app.step_selected_note_target_midi(i16::MAX) on note with base_midi=69]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-APPLY_PREVIEW_SKIPS_DIRTY_FLAG-L303",
+      "status": "open",
+      "files": [
+        "apps/vectracraft-native/src/app_reconstruct_and_canvas.rs"
+      ],
+      "line": 303,
+      "breaking_input": "save_project -> trigger_candidate_preview -> apply_candidate_preview_action() -> request_close_session_guarded()",
+      "summary": "apply_candidate_preview_action commits a Candidate Preview into Stage 1 Dry without calling mark_workstation_dirty, unlike JobOutcome::DryReady, RegionEditReady, and PostDryReady. Closing or quitting immediately after committing a preview silently discards the new Stage 1 Dry revision without an unsaved-changes guard. Call self.mark_workstation_dirty(\"Stage 1 Dry Preview Commit\") on Ok(dry). [Breaking input: save_project -> trigger_candidate_preview -> apply_candidate_preview_action() -> request_close_session_guarded()]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-DAW_EXPORT_BYPASSES_EULA_GATE-L86",
+      "status": "open",
+      "files": [
+        "apps/vectracraft-native/src/app_report_and_daw_export.rs"
+      ],
+      "line": 86,
+      "breaking_input": "app.trigger_export_daw_dialog() when is_clickwrap_eula_accepted() == false",
+      "summary": "trigger_export_daw_dialog exports dry, capture, and Law-29 vector stem WAV files without checking self.is_clickwrap_eula_accepted(), bypassing the mandatory VCSAL-1.0 clickwrap gate enforced by trigger_export_dialog in app_io_and_outcomes.rs:684. Guard trigger_export_daw_dialog (and trigger_export_report_dialog) with the same is_clickwrap_eula_accepted() check before opening host_dialogs. [Breaking input: app.trigger_export_daw_dialog() when is_clickwrap_eula_accepted() == false]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-PIN_REMOVE_AND_SLIDER_COMMIT_SKIP_DIRTY-L1018",
+      "status": "open",
+      "files": [
+        "apps/vectracraft-native/src/app_stage_and_display.rs"
+      ],
+      "line": 1018,
+      "breaking_input": "save_project -> remove_vector_region_pin(\"P1\") or commit_realtime_slider_scrub() -> request_close_session_guarded()",
+      "summary": "remove_vector_region_pin (line 1018), apply_realtime_slider_update (line 933), and commit_realtime_slider_scrub (line 962) mutate committed Dry audio without calling self.mark_workstation_dirty(...), allowing close-session or quit guards to silently drop audio revisions with no unsaved-changes prompt. Call mark_workstation_dirty whenever those mutators produce a new Dry artifact. [Breaking input: save_project -> remove_vector_region_pin(\"P1\") or commit_realtime_slider_scrub() -> request_close_session_guarded()]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-ZOOMED_SELECTION_OVERLAY_VANISHES-L215",
+      "status": "open",
+      "files": [
+        "apps/vectracraft-native/src/audio_canvas_lane_painter.rs"
+      ],
+      "line": 215,
+      "breaking_input": "paint_audio_canvas with selection=Some([1.0, 4.0]) and zoomed view_range=[1.5, 3.5]",
+      "summary": "paint_audio_canvas passes raw selection endpoints directly to time_secs_to_frac, which returns None for timestamps outside view_range. Whenever either endpoint of a selection is zoomed or panned off-screen, the entire selection highlight and 2-D harmonic thread box disappear. Intersect [s_lo, s_hi] with [view_range[0], view_range[1]] and paint the clamped visible span whenever vis_hi > vis_lo. [Breaking input: paint_audio_canvas with selection=Some([1.0, 4.0]) and zoomed view_range=[1.5, 3.5]]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-SLIDER_KEYBOARD_EDIT_NEVER_COMMITS-L82",
+      "status": "open",
+      "files": [
+        "apps/vectracraft-native/src/inspector.rs",
+        "apps/vectracraft-native/src/inspector_pro_spokes.rs"
+      ],
+      "line": 82,
+      "breaking_input": "Click Fullness & Depth slider value box, type 80, press Enter (resp.changed()=true, resp.dragged()=false, resp.drag_stopped()=false)",
+      "summary": "artcraft_slider_row returns drag_stopped=false on keyboard numeric edits, arrow-key nudges, and wheel steps because egui::Response::drag_stopped only fires on pointer drags; inspector_pro_spokes then calls begin_realtime_slider_scrub and scrub_realtime_* without ever calling commit_realtime_slider_scrub, leaving active_slider_scrub stuck open with no Undo commit and no overview visual refresh. [Breaking input: Click Fullness & Depth slider value box, type 80, press Enter (resp.changed()=true, resp.dragged()=false, resp.drag_stopped()=false)]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-TOAST_STACK_NEVER_SCHEDULES_EXPIRY_REPAINT-L185",
+      "status": "open",
+      "files": [
+        "apps/vectracraft-native/src/shell_toasts.rs"
+      ],
+      "line": 185,
+      "breaking_input": "Push a non-blocking toast while playback and background jobs are idle, then stop pointer/keyboard input for > 5 seconds",
+      "summary": "render_shell_toast_stack stamps DEFAULT_TOAST_TTL_MS (4000 ms) on queued toast cards without calling ctx.request_repaint_after for the earliest remaining expiry; because app.rs only schedules periodic repaints while playback or background work is active, idle toast cards stay frozen on screen indefinitely instead of auto-expiring after 4 seconds. [Breaking input: Push a non-blocking toast while playback and background jobs are idle, then stop pointer/keyboard input for > 5 seconds]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-HUM_CLEANSE_AND_SPEAKER_DRIVER_NOOP_ON_STALE_STEREO-L277",
+      "status": "open",
+      "files": [
+        "apps/vectracraft-native/src/vx_system_spine_hub.rs"
+      ],
+      "line": 277,
+      "breaking_input": "Populate active_carrier_stereo from a 4096-frame stereo take, load a different 48000-frame mono WAV with 60 Hz hum, then invoke apply_xlr_hiz_hum_and_whine_cleanse or apply_speaker_driver_translation_preview",
+      "summary": "apply_xlr_hiz_hum_and_whine_cleanse (L251-287) and apply_speaker_driver_translation_preview (L399-435) take the stereo branch whenever active_carrier_stereo is non-empty without checking left.len() == current_art.samples.len() && *st_sr == current_art.sample_rate; on frame-count mismatch both functions process the stale stereo carrier and fall back to current_art.samples.to_vec(), publishing completely unprocessed audio while labeling the clip cleansed/translated. [Breaking input: Populate active_carrier_stereo from a 4096-frame stereo take, load a different 48000-frame mono WAV with 60 Hz hum, then invoke apply_xlr_hiz_hum_and_whine_cleanse or apply_speaker_driver_translation_preview]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-CONCERT_PA_50HZ_SERVO_TEST_INJECTS_120HZ_RIPPLE-L716",
+      "status": "open",
+      "files": [
+        "apps/vectracraft-native/src/vx_system_spine_hub.rs"
+      ],
+      "line": 716,
+      "breaking_input": "Set pa_mains_hz_mode = 50 (EU/UK/AU touring grid) and invoke run_concert_pa_servo_and_touring_wire_verification()",
+      "summary": "run_concert_pa_servo_and_touring_wire_verification configures cfg.pa_mains_hz_mode = 50 (servo tracking 100 Hz and 200 Hz harmonics) yet hardcodes 120.0 Hz and 240.0 Hz PSU ripple in lines 716-717 instead of 2.0 * mains_hz and 4.0 * mains_hz, causing 50 Hz touring verification to report near-zero hum suppression instead of > 30 dB. [Breaking input: Set pa_mains_hz_mode = 50 (EU/UK/AU touring grid) and invoke run_concert_pa_servo_and_touring_wire_verification()]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-PREFERENCES_SAVE_DROPS_THEME_AND_LANE_TOGGLES-L196",
+      "status": "open",
+      "files": [
+        "apps/vectracraft-native/src/workstation_panels_actions_core.rs",
+        "apps/vectracraft-native/src/workstation_modals_core.rs"
+      ],
+      "line": 196,
+      "breaking_input": "Open Preferences modal, select VX Luxury Gold theme and toggle Show 12-TET Octave Guide Lines or Show Waveform Lane, then click Save Preferences",
+      "summary": "apply_and_save_preferences saves prefs_draft without syncing self.theme_mode into clean.artcraft.theme and never propagates snap.settings.workspace.{show_waveform, show_spectrogram, show_piano_roll_overlay} onto self.session.display; saving Preferences leaves live canvas lanes and 12-TET guides unchanged and drops the selected theme from persisted VectraCraftSettings. [Breaking input: Open Preferences modal, select VX Luxury Gold theme and toggle Show 12-TET Octave Guide Lines or Show Waveform Lane, then click Save Preferences]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-UPDATE_BUSY_DEADLOCK_ON_FULL_UTILITY_QUEUE-L273",
+      "status": "open",
+      "files": [
+        "apps/vectracraft-native/src/workstation_panels_actions_core.rs"
+      ],
+      "line": 273,
+      "breaking_input": "Fill the bounded bridge utility queue (MAX_QUEUED_UTILITY_JOBS) with active exports, then invoke trigger_update_check(false) or stage_update_download_later()",
+      "summary": "trigger_update_check (L264-278) and stage_update_download_later (L304-319) set self.hub.update_busy = true and discard the Result of self.bridge.submit_utility_job with let _ = ...; when the bounded utility queue rejects the job as full, no UtilityOutcome ever returns and self.hub.update_busy remains permanently true for the rest of the session. [Breaking input: Fill the bounded bridge utility queue (MAX_QUEUED_UTILITY_JOBS) with active exports, then invoke trigger_update_check(false) or stage_update_download_later()]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-BATCH_RUNNING_DEADLOCK_ON_FULL_UTILITY_QUEUE-L537",
+      "status": "open",
+      "files": [
+        "apps/vectracraft-native/src/workstation_panels_actions_core.rs"
+      ],
+      "line": 537,
+      "breaking_input": "Fill the bounded bridge utility queue (MAX_QUEUED_UTILITY_JOBS), then invoke enqueue_current_take_and_run_batch()",
+      "summary": "enqueue_current_take_and_run_batch sets self.hub.batch_running = true at line 533 and discards self.bridge.submit_utility_job(...) with let _ = ... at line 537; when the bounded utility queue is full and rejects the submission, BatchRowCompleted never arrives and self.hub.batch_running remains permanently true for the rest of the session. [Breaking input: Fill the bounded bridge utility queue (MAX_QUEUED_UTILITY_JOBS), then invoke enqueue_current_take_and_run_batch()]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-NATURE_PACK_DROP_ENV_MISSING_SUBNORMAL_FLUSH-L558",
+      "status": "open",
+      "files": [
+        "crates/vc-codec/src/auto_label_ucs.rs"
+      ],
+      "line": 558,
+      "breaking_input": "synthesize_infinite_nature_pack(&pack_with_event_rate_0_2, 10.0, 48_000) where drop_env decays exp(-t/0.0045) for > 3.2 s between sparse droplets",
+      "summary": "synthesize_infinite_nature_pack multiplies recursive droplet envelope drop_env *= drop_decay at line 558 without flushing |drop_env| < 1.0e-15 to 0.0; between sparse droplets (> 3.2 s at 48 kHz), drop_env decays into IEEE-754 subnormal range (< 2.225e-308), violating the repository subnormal-flush invariant in recursive DSP loops. [Breaking input: synthesize_infinite_nature_pack(&pack_with_event_rate_0_2, 10.0, 48_000) where drop_env decays exp(-t/0.0045) for > 3.2 s between sparse droplets]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-BW64_REEMBED_APPENDS_TRAILING_CHUNKS_AS_PCM-L35",
+      "status": "open",
+      "files": [
+        "crates/vc-codec/src/containers_strip_and_reuse.rs"
+      ],
+      "line": 35,
+      "breaking_input": "let bw64 = write_dual_codec_bw64(&vec![0_i16; 128], 48_000, 1, b\"OLD_VCS1_POCKET\"); embed_vcs1_in_riff_or_promote_bw64(&bw64, b\"NEW_VCS1_POCKET\")",
+      "summary": "embed_vcs1_in_riff_or_promote_bw64 skips the RIFF branch on existing BW64 inputs and falls into the chunk loop without parsing ds64, treating the 0xFFFF_FFFF data size sentinel literally so every trailing chunk after data (prior vcs1, vcrc, bext, iXML, LIST) gets swallowed into raw_pcm and encoded as 16-bit audio samples. [Breaking input: let bw64 = write_dual_codec_bw64(&vec![0_i16; 128], 48_000, 1, b\"OLD_VCS1_POCKET\"); embed_vcs1_in_riff_or_promote_bw64(&bw64, b\"NEW_VCS1_POCKET\")]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-SPLICER_RMS_ENV_MISSING_SUBNORMAL_FLUSH-L932",
+      "status": "open",
+      "files": [
+        "crates/vc-codec/src/full_song_band_splicer.rs"
+      ],
+      "line": 932,
+      "breaking_input": "let mut s = FullSongStreamingSplicer::new(384_000, 32_768); s.push_stereo_chunk(&vec![0.5_f32; 512], &vec![0.5_f32; 512], &mut |_| {}); let z = vec![0.0_f32; 32_768]; for _ in 0..42 { s.push_stereo_chunk(&z, &z, &mut |_| {}); }",
+      "summary": "FullSongStreamingSplicer::process_hop updates acc.running_rms_env = 0.75 * acc.running_rms_env + 0.25 * hop_rms without a subnormal flush (|x| < 1.0e-15 -> 0.0), so any band silent for ~2,465 hops (~28.6 s at 44.1 kHz or ~3.3 s at 384 kHz) drifts into IEEE-754 f64 subnormals in violation of the recursive DSP subnormal-flush invariant. [Breaking input: let mut s = FullSongStreamingSplicer::new(384_000, 32_768); s.push_stereo_chunk(&vec![0.5_f32; 512], &vec![0.5_f32; 512], &mut |_| {}); let z = vec![0.0_f32; 32_768]; for _ in 0..42 { s.push_stereo_chunk(&z, &z, &mut |_| {}); }]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-FM_LOWERING_CLAMP_INJECTS_PHANTOM_HARMONIC-L976",
+      "status": "open",
+      "files": [
+        "crates/vc-codec/src/sampler_bridge_clean_room.rs"
+      ],
+      "line": 976,
+      "breaking_input": "lower_fm_operator_pair_to_vcs1_harmonics(10, 2.0, 8)",
+      "summary": "lower_fm_operator_pair_to_vcs1_harmonics clamps mod_to_carrier_ratio to capped_harmonics + 1 instead of capped_harmonics + 2, so any ratio exceeding max_harmonics + 1 evaluates k_signed = 1 - r = -max_harmonics at n = -1 and injects a phantom +J_1(beta) sideband into harms[max_harmonics - 1] (and corrupts the fundamental harms[0] when max_harmonics == 1). [Breaking input: lower_fm_operator_pair_to_vcs1_harmonics(10, 2.0, 8)]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-SF2_GEN58_SENTINEL_CORRUPTS_ROOT_MIDI_TO_127-L338",
+      "status": "open",
+      "files": [
+        "crates/vc-codec/src/sampler_bridge_clean_room.rs"
+      ],
+      "line": 338,
+      "breaking_input": "import_clean_room_sf2_sfbk(&sf2_with_igen_oper58_0xFFFF_and_shdr_pitch_60)",
+      "summary": "import_clean_room_sf2_sfbk decodes SoundFont 2 generator 58 (overridingRootKey) as Some((amt & 0x7F) as u8) without checking amt <= 127, so the standard SF2 sentinel -1 (0xFFFF, meaning use shdr.orig_pitch) masks to MIDI key 127 and transposes the zone by up to 5.5 octaves. [Breaking input: import_clean_room_sf2_sfbk(&sf2_with_igen_oper58_0xFFFF_and_shdr_pitch_60)]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-DSPRESET_PASSTHROUGH_PREFIX_MATCH_CORRUPTS_XML-L186",
+      "status": "open",
+      "files": [
+        "crates/vc-codec/src/sampler_bridge_dspreset.rs"
+      ],
+      "line": 186,
+      "breaking_input": "import_and_validate_dspreset(\"<DecentSampler><ui><midiCC number=\\\"1\\\"/></ui><midi><cc number=\\\"7\\\"/></midi><groups><group><sample path=\\\"a.wav\\\" rootNote=\\\"60\\\"/></group></groups></DecentSampler>\", &DsEngineVocabulary::default_embedded())",
+      "summary": "import_and_validate_dspreset scans passthrough_blocks via xml.find(&format!(\"<{blk_name}\")) instead of find_xml_open_tag, so prefix-sharing tags such as <midiCC/> inside <ui> match <midi and slice malformed unbalanced XML across </ui> into passthrough_blocks and subsequent export_schema_verified_dspreset output. [Breaking input: import_and_validate_dspreset(\"<DecentSampler><ui><midiCC number=\\\"1\\\"/></ui><midi><cc number=\\\"7\\\"/></midi><groups><group><sample path=\\\"a.wav\\\" rootNote=\\\"60\\\"/></group></groups></DecentSampler>\", &DsEngineVocabulary::default_embedded())]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-PREPARED_TUBE_PHASE_DISCONTINUITY_AT_KNOT0-L94",
+      "status": "open",
+      "files": [
+        "crates/vc-codec/src/stream_decoder.rs"
+      ],
+      "line": 94,
+      "breaking_input": "VcStreamDecoder::open(scene_with_tube_start_tick_and_knot0_at_28_224_000_freq_441hz, 48_000).decode_stereo_interleaved_f32(&mut buf)",
+      "summary": "PreparedTube::new initializes knot_unwrapped_phase[0] to 0.0 while PreparedTube::phase_at_tick returns TAU * f0 * (tick / MASTER_TICKS_PER_SEC) whenever tick <= knots[0].tick; for any TonalTubePrimitive with knots[0].tick > 0 (such as a second note starting at 0.5 s = 28_224_000 ticks at 441.0 Hz), the 32-sample block at t0 == knots[0].tick renders with phase 220.5 * TAU (PI mod TAU) and the very next 32-sample block drops that offset to 0.0, causing an instantaneous 180-degree polarity flip and hard click 32 samples after note onset. [Breaking input: VcStreamDecoder::open(scene_with_tube_start_tick_and_knot0_at_28_224_000_freq_441hz, 48_000).decode_stereo_interleaved_f32(&mut buf)]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-SUB_OCTAVE_HALF_PHASE_BRANCH_CUT_CANCELLATION-L836",
+      "status": "open",
+      "files": [
+        "crates/vc-instruments/src/book_priors/hdr_solid_pipeline.rs"
+      ],
+      "line": 836,
+      "breaking_input": "steady 125.0 Hz or 150.0 Hz cosine (amp=0.45) at 48 kHz passed to prepare_realtime_vector_stems_mono where 104..=265 Hz sub-octave synthesis uses p_sub = 0.5 * atom.phase_rad",
+      "summary": "synthesize_100pct_concert_frames halves the [-pi, +pi]-wrapped atom.phase_rad (p_sub = 0.5 * atom.phase_rad) when synthesizing the 0.5*freq_hz sub-octave wood harmonic. Whenever the fundamental crosses a 2*pi wrap between overlapping frames (e.g. every hop at 125 Hz or 150 Hz at 48 kHz with 8 ms hop), half-angle division shifts sub-octave phase by pi radians (180-degree polarity inversion), causing destructive overlap-add cancellation and frame-rate amplitude modulation. Fix by anchoring sub-octave phase continuously across frames instead of halving a wrapped atan2 angle. [Breaking input: steady 125.0 Hz or 150.0 Hz cosine (amp=0.45) at 48 kHz passed to prepare_realtime_vector_stems_mono where 104..=265 Hz sub-octave synthesis uses p_sub = 0.5 * atom.phase_rad]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-HDR_PIPELINE_ENVELOPE_IIRS_MISSING_SUBNORMAL_FLUSH-L346",
+      "status": "open",
+      "files": [
+        "crates/vc-instruments/src/book_priors/hdr_solid_pipeline/pipeline_impl.rs"
+      ],
+      "line": 346,
+      "breaking_input": "solidify_and_grade_mono or prepare_realtime_vector_stems_mono fed a short impulse followed by >= 2.5 s of 0.0 digital silence at 8 kHz (or >= 15 s at 48 kHz)",
+      "summary": "Recursive one-pole IIR state accumulators state_b, sq_20, sq_90, and pm_smooth in solidify_and_grade_mono (lines 346, 401-402, 413) and prepare_realtime_vector_stems_mono (lines 607, 653-654, 665) omit flush_subnormal_f64 (|x| < 1.0e-15 -> 0.0), allowing recursive filter states to decay into IEEE-754 f64 subnormals during silent tails or sustained notes. Apply flush_subnormal_f64 on each recursive state update. [Breaking input: solidify_and_grade_mono or prepare_realtime_vector_stems_mono fed a short impulse followed by >= 2.5 s of 0.0 digital silence at 8 kHz (or >= 15 s at 48 kHz)]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-INGEST_APPROVED_LIBRARIES_DUPLICATES_VIRTUAL_MOUNT_ZONES-L231",
+      "status": "open",
+      "files": [
+        "apps/vectracraft-native/src/volume_v_spokes.rs",
+        "crates/vc-instruments/src/library_autodiscovery_spokes.rs"
+      ],
+      "line": 231,
+      "breaking_input": "Call ingest_approved_libraries() twice after approving a MultiCodecSampleFolder containing 2 WAV files; self.virtual_mount.zones grows from 2 to 4 duplicate entries",
+      "summary": "ingest_approved_libraries calls ingest_opted_in_libraries_into_catalog, which rebuilds every zone across all previously approved libraries on each invocation, and unconditionally pushes every returned zone onto self.virtual_mount.zones without deduplicating or replacing prior catalog zones, causing unbounded duplicate zone accumulation across repeated ingests. [Breaking input: Call ingest_approved_libraries() twice after approving a MultiCodecSampleFolder containing 2 WAV files; self.virtual_mount.zones grows from 2 to 4 duplicate entries]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-PROBE_FOLDER_MULTI_CODEC_FOLLOWS_SYMLINKS-L633",
+      "status": "open",
+      "files": [
+        "crates/vc-instruments/src/library_autodiscovery_spokes.rs"
+      ],
+      "line": 633,
+      "breaking_input": "Place a symlink named fake_sample.wav targeting an external regular file inside an approved MultiCodecSampleFolder alongside one real WAV and call ingest_opted_in_libraries_into_catalog; probe_folder_multi_codec_samples follows the symlink via Path::is_file and reads the external target via fs::read",
+      "summary": "probe_folder_multi_codec_samples filters directory entries via Path::is_file instead of fs::symlink_metadata, following symbolic links in contradiction to the symlink-safe scanner contract in scan_directory_bounded, and then reads the symlink target via unbounded fs::read at line 658. [Breaking input: Place a symlink named fake_sample.wav targeting an external regular file inside an approved MultiCodecSampleFolder alongside one real WAV and call ingest_opted_in_libraries_into_catalog; probe_folder_multi_codec_samples follows the symlink via Path::is_file and reads the external target via fs::read]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-DIGEST_PROBE_FIXED_OFFSET_BLIND_TO_LEADING_SILENCE-L247",
+      "status": "open",
+      "files": [
+        "crates/vc-instruments/src/rosetta_204_dispersion_router.rs"
+      ],
+      "line": 247,
+      "breaking_input": "Pass a 48 kHz 440 Hz plucked-string buffer with 2,048 samples of leading silence (42.7 ms) to extract_pitch_invariant_digest_probe; frame clean[128..1152] is all zeros, returning periodicity_confidence = 0.0 and estimated_f0_hz = 1600.0 Hz",
+      "summary": "extract_pitch_invariant_digest_probe slices a fixed analysis frame at offset 128 and caps input scanning to the first 16,384 samples instead of locating active audio onset or peak energy; any recording with >= 1,152 samples of leading silence (24 ms at 48 kHz) produces an all-zero analysis frame (periodicity_confidence = 0.0, bogus estimated_f0_hz = 1600.0 Hz, and early_to_late_decay_db = -12.0 dB misclassifying impulsive instruments as sustained), and >= 16,384 samples of leading silence returns valid_signal = false. [Breaking input: Pass a 48 kHz 440 Hz plucked-string buffer with 2,048 samples of leading silence (42.7 ms) to extract_pitch_invariant_digest_probe; frame clean[128..1152] is all zeros, returning periodicity_confidence = 0.0 and estimated_f0_hz = 1600.0 Hz]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-DIGEST_PROBE_FIXED_1024_WINDOW_BLOCKS_LOW_F0_AT_HIGH_SR-L260",
+      "status": "open",
+      "files": [
+        "crates/vc-instruments/src/rosetta_204_dispersion_router.rs"
+      ],
+      "line": 260,
+      "breaking_input": "Pass a 440 Hz harmonic tone at sample_rate = 384_000 Hz (16,384 samples) to extract_pitch_invariant_digest_probe; true period is 873 samples > max_lag 512, forcing estimated_f0_hz >= 750.0 Hz and missing all true harmonics",
+      "summary": "extract_pitch_invariant_digest_probe caps win_n to 1,024 samples regardless of sample_rate (up to 384,000 Hz), clamping autocorrelation max_lag to win_n / 2 = 512 samples and imposing a hard fundamental-frequency floor of fs / 512 (187.5 Hz at 96 kHz, 375 Hz at 192 kHz, and 750 Hz at 384 kHz), making standard midrange and bass pitch detection and pitch-locked harmonic quadrature impossible at high sample rates. [Breaking input: Pass a 440 Hz harmonic tone at sample_rate = 384_000 Hz (16,384 samples) to extract_pitch_invariant_digest_probe; true period is 873 samples > max_lag 512, forcing estimated_f0_hz >= 750.0 Hz and missing all true harmonics]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-RENDER_CAPTURE_DIRECT_PATH_DROPS_6BAND_OFFAXIS_GAINS-L452",
+      "status": "open",
+      "files": [
+        "crates/vc-instruments/src/studio_catalog/capture_6band.rs"
+      ],
+      "line": 452,
+      "breaking_input": "follow_source = false with any microphone carrying published_offaxis polar data aimed at 90 degrees off-axis",
+      "summary": "capture_paths_6band computes frequency-dependent 6-band off-axis attenuation in direct_band_gains for all 667 microphones carrying published_offaxis polar tables, storing [g0..g5] on the order == 0 direct path. However, render_capture_6band_len sets direct_flat = path.order == 0 at line 452 and renders clean_in[src_i] * g[0] at line 466 without checking whether bands g[1..6] match g[0], silently discarding the 250..4000 Hz bands and applying the 125 Hz gain g[0] across the full spectrum. [Breaking input: follow_source = false with any microphone carrying published_offaxis polar data aimed at 90 degrees off-axis]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-ORPHANED_UNCOMPILED_BASELINE_REPEATABILITY_RUNNER_SPOKE-L1",
+      "status": "open",
+      "files": [
+        "crates/vc-qa/src/baseline_repeatability_runner.rs",
+        "crates/vc-qa/src/baseline_repeatability.rs"
+      ],
+      "line": 1,
+      "breaking_input": "Edit or syntax-break crates/vc-qa/src/baseline_repeatability_runner.rs and run cargo test -p vc-qa; compilation passes because no module imports baseline_repeatability_runner.rs",
+      "summary": "crates/vc-qa/src/baseline_repeatability_runner.rs (351 lines) is an orphaned, uncompiled duplicate of run_tier2_for_slot and run_repeat_baseline_with_backend already defined inline at crates/vc-qa/src/baseline_repeatability.rs:485..818. Zero mod declarations anywhere in crates/vc-qa reference baseline_repeatability_runner.rs, leaving a diverged copy with older path-resolution logic that rustc never type-checks or links. Wire baseline_repeatability_runner.rs cleanly from baseline_repeatability.rs or delete the uncompiled duplicate. [Breaking input: Edit or syntax-break crates/vc-qa/src/baseline_repeatability_runner.rs and run cargo test -p vc-qa; compilation passes because no module imports baseline_repeatability_runner.rs]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-INSPECTOR_PRO_DISPLAYS_SILENT_ARTIFACT_AS_ZERO_DBFS-L325",
+      "status": "open",
+      "files": [
+        "apps/vectracraft-native/src/inspector_pro_spokes.rs",
+        "crates/vc-qa/src/metrics_artifact_measure.rs"
+      ],
+      "line": 325,
+      "breaking_input": "Load or render a digital silence PCM buffer (all 0.0 samples) and inspect the OBSERVATIONAL TELEMETRY card in the Vector Studio inspector",
+      "summary": "compute_artifact_measurement in crates/vc-qa/src/metrics_artifact_measure.rs returns sample_peak_dbfs = None, rms_dbfs = None, and crest_factor_db = None for digital silence (MeasurementValidity::Silent, peak_lin <= 1e-9 or rms_lin <= 1e-12). However, apps/vectracraft-native/src/inspector_pro_spokes.rs:325-331 maps None via unwrap_or(0.0), displaying Peak 0.00 dBFS | RMS 0.00 dBFS | Crest 0.00 dB (full-scale clipping readout) for silent buffers instead of -inf dBFS or N/A. [Breaking input: Load or render a digital silence PCM buffer (all 0.0 samples) and inspect the OBSERVATIONAL TELEMETRY card in the Vector Studio inspector]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-SPLICE_4BAND_ROOM_PEEL_SNR_UNSCALED_FOR_WIN_N-L482",
+      "status": "open",
+      "files": [
+        "crates/vc-reperform/src/ingest_intent_body_lift.rs"
+      ],
+      "line": 482,
+      "breaking_input": "splice_stereo_4_speaker_bands(384_000, &noise_minus_90dbfs, &noise_minus_90dbfs, true) vs 48_000 Hz",
+      "summary": "splice_stereo_4_speaker_bands scales FFT window length win_n from 1024 at 48 kHz up to 8192 at 384 kHz, but compares raw unnormalized FFT bin power p_mid against hardcoded 2.5e-7 without normalizing by win_n / 1024.0; identical -90 dBFS broadband room hiss yields 8x (+9 dB) higher p_mid at 384 kHz and bypasses passive room-floor peeling (snr >= 3.0 sets w = 1.0) [Breaking input: splice_stereo_4_speaker_bands(384_000, &noise_minus_90dbfs, &noise_minus_90dbfs, true) vs 48_000 Hz]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-TOURING_LOW_LATENCY_HOP_PEAK_LATCH-L573-638",
+      "status": "open",
+      "files": [
+        "crates/vx-universal-driver/src/dsp_stages.rs"
+      ],
+      "line": 573,
+      "breaking_input": "VxUniversalDriverConfig::concert_touring_pa_default(96_000) receives a 1.50 sample impulse on tick_stereo() followed by 0.10 steady tone",
+      "summary": "In VxUniversalDriverState::tick_stereo, touring_low_latency_mode bypasses process_mid_side_cola_hop() so hop_peak_cur, hop_peak_prev1, and hop_peak_prev2 never reset or rotate after recording a frame peak above dac_safe_ceiling. Once any loud transient enters under concert_touring_pa_default or PoweredStageWedgeAndPaCabinet65Hz, pipe_max permanently stays pinned to that historical peak and ceiling_gain_smooth locks at attenuated gain down to 0.50 (-6 dB) for all subsequent quiet audio. Rotate or decay the 3-hop peak window on an explicit sample counter even when touring_low_latency_mode is enabled. [Breaking input: VxUniversalDriverConfig::concert_touring_pa_default(96_000) receives a 1.50 sample impulse on tick_stereo() followed by 0.10 steady tone]",
+      "owner": "GEMINI NEON"
     }
   ],
   "tier2_structural_queue": [
@@ -2452,6 +2787,43 @@
       "line": 1210,
       "breaking_input": "wc -l crates/vc-reperform/src/region_edit.rs -> 1251 lines (> 1200 ceiling)",
       "summary": "Module crates/vc-reperform/src/region_edit.rs spans 1,251 lines, exceeding the 1,200-line module ceiling; split anchor-locked touch-ups or unit tests into a dedicated spoke. [Breaking input: wc -l crates/vc-reperform/src/region_edit.rs -> 1251 lines (> 1200 ceiling)]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T2_STRUCTURAL-SPECTROGRAM_NYQUIST_Y_AXIS_MISMATCH-L416",
+      "status": "open",
+      "files": [
+        "apps/vectracraft-native/src/audio_canvas_lane_painter.rs",
+        "apps/vectracraft-native/src/audio_canvas.rs",
+        "apps/vectracraft-native/src/app_reconstruct_and_canvas.rs"
+      ],
+      "line": 416,
+      "breaking_input": "8 kHz WAV (nyquist_hz=4000.0) with display_max_hz=12000.0, FrequencyScale::Linear, 1046.5 Hz Bezier knot + piano-roll overlay",
+      "summary": "When display_max_hz exceeds nyquist_hz (such as 8 kHz or 16 kHz audio at default 12 kHz ceiling), piano-roll 12-TET guide lines (audio_canvas_lane_painter.rs:416) and cursor hover Hz (app_reconstruct_and_canvas.rs:680) map Y coordinates against max_vis_hz = min(display_max_hz, nyquist_hz), while Bezier pitch strokes, knots, handles, and pointer inverse mapping (audio_canvas_lane_painter.rs:436; audio_canvas.rs:582,662,752) map against safe_display_max_hz (12000 Hz), causing vertical misalignment of pitch spines versus guides and cursor readouts. Unify all spectrogram overlay and hit-test mappings onto the exact tile ceiling used by the spectrogram renderer. [Breaking input: 8 kHz WAV (nyquist_hz=4000.0) with display_max_hz=12000.0, FrequencyScale::Linear, 1046.5 Hz Bezier knot + piano-roll overlay]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T2_STRUCTURAL-STALE_MULTI_SIGNAL_BUNDLE_LEAKS_ACROSS_WAVS-L44",
+      "status": "open",
+      "files": [
+        "apps/vectracraft-native/src/volume_v_intent_spokes.rs",
+        "apps/vectracraft-native/src/app_io_and_outcomes.rs"
+      ],
+      "line": 44,
+      "breaking_input": "Run run_engineer_intent_body_lift_import on quiet clipped WAV A (lift=1.0), then open different quiet clipped WAV B and run run_engineer_intent_body_lift_import again",
+      "summary": "WorkstationHubState::active_multi_signal_bundle is never cleared on WAV load or session close and execute_intent_import_and_build_bundle unconditionally passes active_multi_signal_bundle as PriorCodecSignalState for any incoming UniversalWav; WAV B inherits WAV A already_upward_body_lift=1.0 and already_healed_faults=true, silently skipping fault healing and upward body lift on WAV B. [Breaking input: Run run_engineer_intent_body_lift_import on quiet clipped WAV A (lift=1.0), then open different quiet clipped WAV B and run run_engineer_intent_body_lift_import again]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T2_STRUCTURAL-STALE_EQUAL_DEPTH_RESULT_EXPORTS_PRIOR_WAV-L413",
+      "status": "open",
+      "files": [
+        "apps/vectracraft-native/src/workstation_panels_actions_mount.rs",
+        "apps/vectracraft-native/src/app_io_and_outcomes.rs"
+      ],
+      "line": 413,
+      "breaking_input": "Run run_equal_depth_studio_rerecord() on WAV A, open WAV B, then click Take B or invoke export_locked_two_take_ab_to_path",
+      "summary": "WorkstationHubState::equal_depth_raw_wav and equal_depth_result are never cleared when opening a new WAV or closing a session; after re-recording WAV A, loading WAV B and clicking Take B or exporting a Locked Two-Take A/B WAV silently plays and exports stale WAV A audio under WAV B filename. [Breaking input: Run run_equal_depth_studio_rerecord() on WAV A, open WAV B, then click Take B or invoke export_locked_two_take_ab_to_path]",
       "owner": "GEMINI NEON"
     }
   ],
