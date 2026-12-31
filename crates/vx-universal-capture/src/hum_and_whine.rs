@@ -118,7 +118,17 @@ impl VxPhaseLockedHumCanceler {
 
     #[inline]
     pub(crate) fn clamp_phasor(a: &mut f32, b: &mut f32) {
+        if !a.is_finite() || !b.is_finite() {
+            *a = 0.0;
+            *b = 0.0;
+            return;
+        }
         let mag_sq = (*a) * (*a) + (*b) * (*b);
+        if !mag_sq.is_finite() {
+            *a = 0.0;
+            *b = 0.0;
+            return;
+        }
         let lim_sq = VX_HUM_MAX_HARMONIC_AMP * VX_HUM_MAX_HARMONIC_AMP;
         if mag_sq > lim_sq {
             let scale = VX_HUM_MAX_HARMONIC_AMP / vx_cap_sqrt_f32(mag_sq);

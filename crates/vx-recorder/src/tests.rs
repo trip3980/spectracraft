@@ -466,3 +466,109 @@ fn test_10_craft_history_40_entry_bounded_undo_redo_stack() {
     let redone = hist.redo().unwrap_or_else(|| panic!("missing redo entry"));
     assert_eq!(redone.pass_label, "Record Pass 44");
 }
+
+#[test]
+fn test_11_cushion_hermite_session_wav_and_punch_latch_guards() {
+    // 1. ClockDriftMonitorCushion stays finite on 2.0e38 and NaN/Inf inputs
+    let mut cushion = ClockDriftMonitorCushion::new(1, 128);
+    cushion.push_input_interleaved(&[2.0e38_f32; 160]);
+    cushion.push_input_interleaved(&[f32::NAN, f32::INFINITY, f32::NEG_INFINITY, 1.0e-30]);
+    let mut mon_out = [0.0_f32; 64];
+    cushion.pull_monitor_interleaved(&mut mon_out);
+    assert!(mon_out.iter().all(|v| v.is_finite()));
+
+    // 2. ScaleFreeHermiteChannelProbe stays finite on extreme rail sequences and VXD1 rejects NaN gain
+    let mut probe = ScaleFreeHermiteChannelProbe::new();
+    let mut seq = Vec::with_capacity(165);
+    seq.push(0.0_f32);
+    seq.push(0.5e38_f32);
+    seq.extend(std::iter::repeat_n(2.0e38_f32, 29));
+    seq.push(3.4e38_f32);
+    seq.push(0.0_f32);
+    seq.push(f32::NAN);
+    seq.extend(std::iter::repeat_n(0.0_f32, 130));
+    for s in seq {
+        let y = probe.tick(s, true);
+        assert!(y.is_finite());
+    }
+    assert!(probe.peak_abs_seen().is_finite());
+
+    let mut bad_vxd1 = Vxd1ChunkPayload {
+        format_version: VXD1_FORMAT_VERSION,
+        channels: 1,
+        sample_rate: 48_000,
+        total_frames: 256,
+        hop_frames: 256,
+        content_kind: VxRecordedContentKind::PolyphonicInstrumentsOrMusic,
+        declip_applied_stage0: false,
+        clipped_plateau_count: 0,
+        recommended_headroom_gain: f32::NAN,
+        hop_weights: Vec::new(),
+        peak_buckets_per_channel: vec![Vec::new()],
+        crc32: 0,
+    };
+    let bad_vxd1_bytes = bad_vxd1.serialize_chunk_body();
+    assert!(matches!(
+        Vxd1ChunkPayload::deserialize_chunk_body(&bad_vxd1_bytes),
+        Err(VxRecordError::MalformedWavContainer(_))
+    ));
+    bad_vxd1.recommended_headroom_gain = 1.0;
+    assert!(Vxd1ChunkPayload::deserialize_chunk_body(&bad_vxd1.serialize_chunk_body()).is_ok());
+
+    // 3. VxStreamingTakeSession rejects channels == 0 without division-by-zero panic,
+    // and decode_vxd1_smart_wav rejects non-finite Float32 samples.
+    let dir = temp_test_dir("session_guards");
+    let valid_cfg = VxRecordSessionConfig::new(&dir, 1, "Guard", 1, 48_000, 1)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let mut zero_ch_cfg = valid_cfg.clone();
+    zero_ch_cfg.channels = 0;
+    let std_fs = StdAtomicTakeFs::new();
+    let mut bad_session = VxStreamingTakeSession::new(zero_ch_cfg);
+    assert_eq!(
+        bad_session.write_interleaved_frames(&[0.1_f32], &std_fs),
+        Err(VxRecordError::InvalidChannelCount(0))
+    );
+
+    let mut float_cfg = valid_cfg;
+    float_cfg.bit_depth = RecordBitDepth::Float32Le;
+    let mut ok_session = VxStreamingTakeSession::new(float_cfg);
+    ok_session
+        .write_interleaved_frames(&[0.25_f32; 64], &std_fs)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let committed = ok_session.finish(&std_fs).unwrap_or_else(|e| panic!("{e}"));
+    let mut wav_bytes = fs::read(&committed[0].file_path).unwrap_or_else(|e| panic!("{e}"));
+    // Corrupt first Float32 sample inside the `data` chunk (offset 44..48) to f32::NAN
+    wav_bytes[44..48].copy_from_slice(&f32::NAN.to_bits().to_le_bytes());
+    assert!(matches!(
+        decode_vxd1_smart_wav(&wav_bytes),
+        Err(VxRecordError::MalformedWavContainer(_))
+    ));
+    let _ = fs::remove_dir_all(&dir);
+
+    // 4. TransportRecordController only enters scheduled punch-in on armed CMD_TRANSPORT_RECORD
+    let mut t = TransportRecordController::new();
+    t.set_selection_and_preroll(500, 0, SampleRange::new(1000, 2000));
+    let play_eff = t.dispatch_command(CMD_TRANSPORT_PLAY, false);
+    assert_eq!(
+        play_eff,
+        TransportTransitionEffect::BeginPlaybackOnly { start_frame: 500 }
+    );
+    assert_eq!(t.advance_audio_clock(600), None);
+    assert!(!t.snapshot().is_recording);
+
+    t.dispatch_command(CMD_TRANSPORT_STOP, false);
+    t.set_selection_and_preroll(500, 0, SampleRange::new(1000, 2000));
+    let rec_eff = t.dispatch_command(CMD_TRANSPORT_RECORD, true);
+    assert_eq!(
+        rec_eff,
+        TransportTransitionEffect::BeginPlaybackOnly { start_frame: 500 }
+    );
+    assert!(matches!(
+        t.advance_audio_clock(600),
+        Some(TransportTransitionEffect::BeginRecordingPass {
+            start_frame: 1000,
+            ..
+        })
+    ));
+    assert!(t.snapshot().is_recording);
+}

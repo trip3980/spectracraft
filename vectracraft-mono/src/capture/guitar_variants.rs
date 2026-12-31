@@ -157,17 +157,17 @@ impl Biquad {
         let y = self.b0 * x + self.z1;
         let z1 = self.b1 * x - self.a1 * y + self.z2;
         let z2 = self.b2 * x - self.a2 * y;
-        self.z1 = if !z1.is_finite() || z1.abs() < 1e-30 {
+        self.z1 = if !z1.is_finite() || z1.abs() < 1.0e-15 {
             0.0
         } else {
             z1
         };
-        self.z2 = if !z2.is_finite() || z2.abs() < 1e-30 {
+        self.z2 = if !z2.is_finite() || z2.abs() < 1.0e-15 {
             0.0
         } else {
             z2
         };
-        if !y.is_finite() || y.abs() < 1e-30 {
+        if !y.is_finite() || y.abs() < 1.0e-15 {
             0.0
         } else {
             y
@@ -177,7 +177,7 @@ impl Biquad {
 
 #[inline]
 fn clean_f32(v: f32) -> f32 {
-    if v.is_finite() && v.abs() >= f32::MIN_POSITIVE {
+    if v.is_finite() && f64::from(v).abs() >= 1.0e-15 {
         v
     } else {
         0.0
@@ -223,7 +223,7 @@ pub(super) fn apply_mic_profile(
     use crate::studio_catalog::MicRendererProfile;
     let fs = f64::from(rate);
     let mut filters = match profile {
-        MicRendererProfile::FlatIdeal => return input.to_vec(),
+        MicRendererProfile::FlatIdeal => return input.iter().copied().map(clean_f32).collect(),
         MicRendererProfile::DynamicSm7Class => vec![
             Biquad::highpass(fs, 55., 0.707),
             Biquad::peaking(fs, 200., 0.9, 1.2),
@@ -370,7 +370,7 @@ pub fn render_analog_circuit(dry: &[f32], rate: u32) -> Vec<f32> {
             let abs_x = (x_filt * drive).abs();
             let coeff = if abs_x > sag_env { attack_a } else { release_a };
             sag_env = coeff * sag_env + (1.0 - coeff) * abs_x;
-            if sag_env < 1e-30 {
+            if !sag_env.is_finite() || sag_env < 1.0e-15 {
                 sag_env = 0.0;
             }
             // Supply sag softly pulls gain down on strong transients (up to ~22%).

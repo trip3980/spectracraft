@@ -496,10 +496,18 @@ impl VxUniversalCaptureState {
             }
         }
 
-        let effective_cleanup =
-            (self.config.auto_speech_cleanup_amount.clamp(0.0, 0.92)) * self.live_speech_blend;
-        let effective_wind =
-            (self.config.speech_wind_rumble_guard.clamp(0.0, 1.0)) * self.live_speech_blend;
+        let clean_cfg = if self.config.auto_speech_cleanup_amount.is_finite() {
+            self.config.auto_speech_cleanup_amount.clamp(0.0, 0.92)
+        } else {
+            0.0
+        };
+        let wind_cfg = if self.config.speech_wind_rumble_guard.is_finite() {
+            self.config.speech_wind_rumble_guard.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        let effective_cleanup = clean_cfg * self.live_speech_blend;
+        let effective_wind = wind_cfg * self.live_speech_blend;
 
         if effective_cleanup <= 1.0e-4 && effective_wind <= 1.0e-4 {
             for k in 0..VX_CAP_FFT_LEN {

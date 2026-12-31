@@ -417,7 +417,22 @@ impl AppSession {
         self.set_source_index(members[next_pos].0);
     }
 
-    pub fn set_voicing(&mut self, voicing: VoicingControls) {
+    pub fn set_voicing(&mut self, mut voicing: VoicingControls) {
+        voicing.profile_guidance_strength = if voicing.profile_guidance_strength.is_finite() {
+            voicing.profile_guidance_strength.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        voicing.noise_reduction_override = voicing
+            .noise_reduction_override
+            .filter(|v| v.is_finite())
+            .map(|v| v.clamp(0.0, 1.0));
+        voicing.smooth_hf_override = voicing
+            .smooth_hf_override
+            .filter(|v| v.is_finite())
+            .map(|v| v.clamp(0.0, 1.0));
+        voicing.pitch_interpretation = voicing.pitch_interpretation.validated();
+        voicing.render_seed_override = voicing.render_seed_override.map(|s| s.max(1));
         if self.voicing == voicing {
             self.reconstruct_draft_voicing = voicing;
             return;
@@ -544,7 +559,27 @@ impl AppSession {
         Ok(())
     }
 
-    pub fn set_plugin_slot(&mut self, plugin_slot: PluginSlotConfig) {
+    pub fn set_plugin_slot(&mut self, mut plugin_slot: PluginSlotConfig) {
+        plugin_slot.eq_low_db = if plugin_slot.eq_low_db.is_finite() {
+            plugin_slot.eq_low_db.clamp(-6.0, 6.0)
+        } else {
+            0.0
+        };
+        plugin_slot.eq_high_db = if plugin_slot.eq_high_db.is_finite() {
+            plugin_slot.eq_high_db.clamp(-6.0, 6.0)
+        } else {
+            0.0
+        };
+        plugin_slot.amount = if plugin_slot.amount.is_finite() {
+            plugin_slot.amount.clamp(0.0, 1.0)
+        } else {
+            0.45
+        };
+        plugin_slot.ceiling_dbfs = if plugin_slot.ceiling_dbfs.is_finite() {
+            plugin_slot.ceiling_dbfs.clamp(-6.0, -0.1)
+        } else {
+            -1.0
+        };
         if self.plugin_slot == plugin_slot {
             return;
         }
@@ -595,7 +630,77 @@ impl AppSession {
         }
     }
 
-    pub fn set_region_edit_draft(&mut self, draft: DryRegionEdit) {
+    pub fn set_region_edit_draft(&mut self, mut draft: DryRegionEdit) {
+        draft.id = draft
+            .id
+            .chars()
+            .filter(|c| !c.is_control())
+            .collect::<String>()
+            .trim()
+            .chars()
+            .take(64)
+            .collect();
+        draft.kind = draft
+            .kind
+            .chars()
+            .filter(|c| !c.is_control())
+            .collect::<String>()
+            .trim()
+            .chars()
+            .take(32)
+            .collect();
+        if draft.kind.is_empty() {
+            draft.kind = "range".to_owned();
+        }
+        draft.note = draft
+            .note
+            .chars()
+            .filter(|c| !c.is_control())
+            .take(512)
+            .collect();
+        let raw_s0 = if draft.start_s.is_finite() {
+            draft.start_s.max(0.0)
+        } else {
+            0.0
+        };
+        let raw_s1 = if draft.end_s.is_finite() {
+            draft.end_s.max(0.0)
+        } else {
+            raw_s0
+        };
+        draft.start_s = raw_s0.min(raw_s1);
+        draft.end_s = raw_s0.max(raw_s1);
+        match (draft.min_hz, draft.max_hz) {
+            (Some(lo), Some(hi)) if lo.is_finite() && hi.is_finite() => {
+                let flo = lo.min(hi).max(0.0);
+                let fhi = lo.max(hi).max(flo + 1.0);
+                draft.min_hz = Some(flo);
+                draft.max_hz = Some(fhi);
+            }
+            (Some(lo), None) if lo.is_finite() => {
+                draft.min_hz = Some(lo.max(0.0));
+                draft.max_hz = None;
+            }
+            (None, Some(hi)) if hi.is_finite() && hi > 0.0 => {
+                draft.min_hz = None;
+                draft.max_hz = Some(hi);
+            }
+            _ => {
+                draft.min_hz = None;
+                draft.max_hz = None;
+            }
+        }
+        draft.strength = if draft.strength.is_finite() {
+            draft.strength.clamp(0.0, 1.0)
+        } else {
+            0.5
+        };
+        draft.crossfade_ms = if draft.crossfade_ms.is_finite() {
+            draft.crossfade_ms.clamp(4.0, 60.0)
+        } else {
+            12.0
+        };
+        draft.pass_step = draft.pass_step.clamp(1, 8);
         self.region_edit_draft = draft;
     }
 

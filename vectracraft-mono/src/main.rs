@@ -1,7 +1,28 @@
 // SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::Path;
 use vectracraft_mono::{analyze_with_texture, load_wav, render_wav, Model, Result};
+
+fn read_bounded_regular_json<T: serde::de::DeserializeOwned>(
+    path: &Path,
+    limit: u64,
+    too_large_msg: &str,
+) -> Result<T> {
+    let file = std::fs::File::open(path)?;
+    let meta = file.metadata()?;
+    if !meta.is_file() {
+        return Err("Expected a regular JSON file, not a pipe, device, or directory".into());
+    }
+    if meta.len() > limit {
+        return Err(too_large_msg.into());
+    }
+    let mut bytes = Vec::with_capacity((meta.len() as usize).min(1024 * 1024));
+    file.take(limit.saturating_add(1)).read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > limit {
+        return Err(too_large_msg.into());
+    }
+    Ok(serde_json::from_slice(&bytes)?)
+}
 
 fn write_bytes_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
     if let Some(parent) = path.parent() {
@@ -58,9 +79,8 @@ fn run() -> Result<()> {
             vectracraft_mono::qa::write_new(Path::new(output),&serde_json::to_vec_pretty(&packet)?)?;
         }
         [action,input,output] if action=="render-harmonic" => {
-            let file=std::fs::File::open(input)?;
-            if file.metadata()?.len()>64*1024*1024{return Err("Packet too large".into());}
-            let packet=serde_json::from_reader(std::io::BufReader::new(file))?;
+            let packet: vectracraft_mono::harmonic::Packet =
+                read_bounded_regular_json(Path::new(input), 64 * 1024 * 1024, "Packet too large")?;
             let samples=vectracraft_mono::harmonic::render(&packet,734,false,false)?.mix();
             vectracraft_mono::write_wav(packet.rate,&samples,Path::new(output))?;
         }
@@ -70,9 +90,11 @@ fn run() -> Result<()> {
             vectracraft_mono::qa::write_new(Path::new(output),&serde_json::to_vec_pretty(&packet)?)?;
         }
         [action,input,output] if action=="render-layers" => {
-            let file=std::fs::File::open(input)?;
-            if file.metadata()?.len()>64*1024*1024 {return Err("Layer packet too large".into());}
-            let packet:vectracraft_mono::edge::Packet=serde_json::from_reader(std::io::BufReader::new(file))?;
+            let packet: vectracraft_mono::edge::Packet = read_bounded_regular_json(
+                Path::new(input),
+                64 * 1024 * 1024,
+                "Layer packet too large",
+            )?;
             let rendered=vectracraft_mono::workspace::render(&packet,734)?;
             let gain=rendered.headroom(&[]);
             std::fs::create_dir(output)?;
@@ -113,17 +135,21 @@ fn run() -> Result<()> {
         }
         [action,input,output] if action=="render-dry-guitar" => {
             use vectracraft_mono::reperform::Performance;
-            let file=std::fs::File::open(input)?;
-            if file.metadata()?.len()>16*1024*1024 { return Err("Cue file is too large".into()); }
-            let performance: Performance=serde_json::from_reader(std::io::BufReader::new(file))?;
+            let performance: Performance = read_bounded_regular_json(
+                Path::new(input),
+                16 * 1024 * 1024,
+                "Cue file is too large",
+            )?;
             performance.validate_source_free_packet()?;
             performance.write_dry_wav(Path::new(output))?;
         }
         [action,input,source_idx,output] if action=="render-dry-source" => {
             use vectracraft_mono::{reperform::Performance, studio_catalog};
-            let file=std::fs::File::open(input)?;
-            if file.metadata()?.len()>16*1024*1024 { return Err("Cue file is too large".into()); }
-            let performance: Performance=serde_json::from_reader(std::io::BufReader::new(file))?;
+            let performance: Performance = read_bounded_regular_json(
+                Path::new(input),
+                16 * 1024 * 1024,
+                "Cue file is too large",
+            )?;
             performance.validate_source_free_packet()?;
             let sources=studio_catalog::load_source_catalog_from_disk_or_embedded();
             let idx: usize = source_idx.to_string_lossy().parse()?;
@@ -131,9 +157,11 @@ fn run() -> Result<()> {
             performance.write_dry_wav_for_source(src, Path::new(output))?;
         }
         [action,input,output] if action=="render" => {
-            let f=std::fs::File::open(input)?;
-            if f.metadata()?.len()>32*1024*1024 { return Err("Feature file is too large".into()); }
-            let model: Model=serde_json::from_reader(std::io::BufReader::new(f))?;
+            let model: Model = read_bounded_regular_json(
+                Path::new(input),
+                32 * 1024 * 1024,
+                "Feature file is too large",
+            )?;
             let gain=render_wav(&model,12345,Path::new(output))?;
             println!("Export gain: {gain:.6}; render seed: 12345");
         }
@@ -210,4 +238,28 @@ fn run() -> Result<()> {
         _ => return Err("Usage: vectracraft-cli harvest-swatches --input-dir <DIR> --out <RSB1_PATH> | harvest-swatches --bootstrap-204 --out <RSB1_PATH> | analyze-layers|analyze-layers-faint INPUT.wav PACKET.json | render-layers PACKET.json NEW_DIR | analyze-harmonic|analyze-flute INPUT.wav PACKET.json | render-harmonic PACKET.json OUTPUT.wav | analyze-guitar-legacy INPUT.wav CUES.json | analyze|analyze-texture INPUT.wav FEATURES.json | render FEATURES.json OUTPUT.wav | analyze-guitar INPUT.wav CUES.json | render-dry-guitar CUES.json OUTPUT.wav | rebuild-dry-guitar INPUT.wav OUTPUT.wav | export-guitar-variants INPUT.wav CUES.json NEW_DIR all|VARIANT[,VARIANT...] | measure-attacks INPUT.wav ATTACKS.json | repair-gap INPUT.wav OUTPUT.wav START_FRAME END_FRAME | capture|capture-tail INPUT.wav OUTPUT.wav ROOM MIC X Y Z".into()),
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn read_bounded_regular_json_rejects_directories_and_non_regular_paths() {
+        let dir_err =
+            read_bounded_regular_json::<serde_json::Value>(Path::new("."), 1024, "Too large");
+        assert!(dir_err.is_err());
+        #[cfg(unix)]
+        {
+            let dev_zero = Path::new("/dev/zero");
+            if dev_zero.exists() {
+                assert!(read_bounded_regular_json::<serde_json::Value>(
+                    dev_zero,
+                    1024,
+                    "Too large",
+                )
+                .is_err());
+            }
+        }
+    }
 }

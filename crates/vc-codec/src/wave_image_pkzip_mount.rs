@@ -463,5 +463,16 @@ mod tests {
             res_bad.is_err(),
             "STORE entry with mismatched compressed and uncompressed sizes must be rejected"
         );
+
+        // Multi-byte UTF-8 stem where 2-byte 'é' straddles stem.len() - 4 ("Piano_C4_é123")
+        let utf8_dir = tmp_dir.join("vc_loose_mount_utf8_boundary_test");
+        let _ = std::fs::remove_dir_all(&utf8_dir);
+        std::fs::create_dir_all(&utf8_dir).expect("create temp loose wav dir");
+        let utf8_wav = utf8_dir.join("Piano_C4_\u{00e9}123.wav");
+        std::fs::write(&utf8_wav, &wav_bytes).expect("write utf8 wav");
+        let (loose_zones, _) =
+            mount_loose_wav_folder_zero_handle(&utf8_dir).expect("mount multibyte utf8 wav stem");
+        let _ = std::fs::remove_dir_all(&utf8_dir);
+        assert_eq!(loose_zones.len(), 1);
     }
 }

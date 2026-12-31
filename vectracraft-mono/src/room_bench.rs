@@ -15,18 +15,29 @@ fn geometry() -> ([f64; 3], [f64; 3], [f64; 3]) {
     )
 }
 pub fn convolve(x: &[f64], h: &[f64]) -> Vec<f64> {
+    const MAX_CONVOLVE_FFT_LEN: usize = 1 << 24;
     if x.is_empty() || h.is_empty() {
         return Vec::new();
     }
-    let len = x.len() + h.len() - 1;
-    let n = len.next_power_of_two();
+    let Some(sum_len) = x.len().checked_add(h.len()) else {
+        return Vec::new();
+    };
+    let Some(len) = sum_len.checked_sub(1) else {
+        return Vec::new();
+    };
+    let Some(n) = len.checked_next_power_of_two() else {
+        return Vec::new();
+    };
+    if n > MAX_CONVOLVE_FFT_LEN {
+        return Vec::new();
+    }
     let mut a = vec![Complex::new(0., 0.); n];
     let mut b = a.clone();
-    for (a, x) in a.iter_mut().zip(x) {
-        a.re = *x;
+    for (a, &xv) in a.iter_mut().zip(x) {
+        a.re = if xv.is_finite() { xv } else { 0.0 };
     }
-    for (b, h) in b.iter_mut().zip(h) {
-        b.re = *h;
+    for (b, &hv) in b.iter_mut().zip(h) {
+        b.re = if hv.is_finite() { hv } else { 0.0 };
     }
     let mut planner = FftPlanner::new();
     let forward = planner.plan_fft_forward(n);
@@ -36,19 +47,38 @@ pub fn convolve(x: &[f64], h: &[f64]) -> Vec<f64> {
         *a *= b;
     }
     planner.plan_fft_inverse(n).process(&mut a);
-    a[..len].iter().map(|v| v.re / n as f64).collect()
+    a[..len]
+        .iter()
+        .map(|v| {
+            let s = v.re / n as f64;
+            if s.is_finite() && s.abs() >= 1.0e-15 {
+                s
+            } else {
+                0.0
+            }
+        })
+        .collect()
 }
 pub fn meter(x: &[f64], rate: u32) -> Result<(f64, f64)> {
-    if rate < 1_000 {
+    if !(1_000..=384_000).contains(&rate) {
         return Err("Unsupported sample rate for loudness meter".into());
     }
+    if x.is_empty() {
+        return Err("Empty input for loudness meter".into());
+    }
+    if x.iter().any(|v| !v.is_finite()) {
+        return Err("Non-finite sample in loudness meter input".into());
+    }
     let mut m = craft_audio_dsp::loudness::LoudnessMeter::new(f64::from(rate), 1);
-    let mono_f32: Vec<f32> = x.iter().map(|&v| v as f32).collect();
+    let mono_f32: Vec<f32> = x
+        .iter()
+        .map(|&v| (v.clamp(-f64::from(f32::MAX), f64::from(f32::MAX))) as f32)
+        .collect();
     m.process_interleaved(&mono_f32);
     m.end_program();
     let l = m.integrated();
     let peak = m.true_peak_dbtp();
-    if !l.is_finite() {
+    if !l.is_finite() || !peak.is_finite() {
         return Err("No gated loudness for silent/short input".into());
     }
     Ok((l, peak))
@@ -674,5 +704,9 @@ mod tests {
         let (m, q) = meter(&x.iter().map(|v| v * 0.5).collect::<Vec<_>>(), 44100).unwrap();
         assert!((l - m - 6.0205999).abs() < 1e-5);
         assert!((p - q - 6.0205999).abs() < 1e-5);
+        assert!(meter(&[f64::NAN; 48_000], 48_000).is_err());
+        assert!(meter(&[f64::INFINITY; 48_000], 48_000).is_err());
+        let clean = convolve(&[f64::NAN, 1.0], &[1.0, f64::INFINITY]);
+        assert!(clean.iter().all(|v| v.is_finite()));
     }
 }

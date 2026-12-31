@@ -632,7 +632,7 @@ pub fn synthesize_solo_voice_with_seed_cancellable(
             0.0
         };
         let combined = harmonic_out[i] + stoch;
-        let sample = if combined.is_finite() {
+        let sample = if combined.is_finite() && combined.abs() >= 1.0e-15 {
             combined.clamp(-2.0, 2.0) as f32
         } else {
             0.0

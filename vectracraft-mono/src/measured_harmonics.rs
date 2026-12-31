@@ -728,6 +728,9 @@ impl Calibrated4BandShaper {
         let w_unit = splitmix64_next(rng_state) * 3.0_f64.sqrt();
         for b in 0..3 {
             self.prev_lp[b] += self.a[b] * (w_unit - self.prev_lp[b]);
+            if !self.prev_lp[b].is_finite() || self.prev_lp[b].abs() < 1.0e-15 {
+                self.prev_lp[b] = 0.0;
+            }
         }
         let bands = [
             self.prev_lp[0],

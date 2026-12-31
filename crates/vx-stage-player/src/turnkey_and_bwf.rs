@@ -408,7 +408,12 @@ where
 
         let mut out_idx = 0usize;
         for &s in &float_buf[..sample_count] {
-            let q = (s.clamp(-1.0, 1.0) * 8_388_607.0).round() as i32;
+            let clean = if !s.is_finite() || f64::from(s).abs() < 1.0e-15 {
+                0.0
+            } else {
+                s.clamp(-1.0, 1.0)
+            };
+            let q = (clean * 8_388_607.0).round() as i32;
             let le = q.to_le_bytes();
             pcm24_buf[out_idx] = le[0];
             pcm24_buf[out_idx + 1] = le[1];

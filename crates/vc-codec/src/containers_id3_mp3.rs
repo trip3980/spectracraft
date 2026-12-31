@@ -199,15 +199,16 @@ fn parse_existing_id3v2_span_and_kept_v24_frames(
         }
         let f_data = &body[f_start..f_end];
 
-        let decoded_probe = if ver_major == 4 && (f_format & 0x02) != 0 {
-            let slice = if (f_format & 0x01) != 0 && f_data.len() >= 4 {
-                &f_data[4..]
-            } else {
-                f_data
-            };
-            deunsynchronise_id3v24_payload(slice)
+        let has_dli = ver_major == 4 && (f_format & 0x01) != 0;
+        if has_dli && f_data.len() < 4 {
+            return Err(CodecError::InvalidContainer);
+        }
+        let payload_slice = if has_dli { &f_data[4..] } else { f_data };
+        let is_unsynced = (flags & 0x80) != 0 || (ver_major == 4 && (f_format & 0x02) != 0);
+        let decoded_probe = if is_unsynced {
+            deunsynchronise_id3v24_payload(payload_slice)
         } else {
-            f_data.to_vec()
+            payload_slice.to_vec()
         };
 
         let is_our_priv = fid == b"PRIV"
@@ -215,20 +216,30 @@ fn parse_existing_id3v2_span_and_kept_v24_frames(
                 || decoded_probe.starts_with(VCS1_MP3_CRC_PRIV_OWNER));
 
         if !is_our_priv {
-            let v24_sz = u32::try_from(f_data.len())
+            let kept_payload: &[u8] = if ver_major == 3 && (flags & 0x80) != 0 {
+                decoded_probe.as_slice()
+            } else {
+                f_data
+            };
+            let v24_sz = u32::try_from(kept_payload.len())
                 .ok()
                 .and_then(|n| encode_id3v24_synchsafe_u28(n).ok())
                 .ok_or(CodecError::InvalidContainer)?;
             kept_v24_frames.extend_from_slice(fid);
             kept_v24_frames.extend_from_slice(&v24_sz);
             if ver_major == 4 {
+                let out_format = if (flags & 0x80) != 0 {
+                    f_format | 0x02
+                } else {
+                    f_format
+                };
                 kept_v24_frames.push(f_status);
-                kept_v24_frames.push(f_format);
+                kept_v24_frames.push(out_format);
             } else {
                 kept_v24_frames.push(0x00);
                 kept_v24_frames.push(0x00);
             }
-            kept_v24_frames.extend_from_slice(f_data);
+            kept_v24_frames.extend_from_slice(kept_payload);
         }
         pos = f_end;
     }

@@ -1001,5 +1001,16 @@ mod tests {
         assert!(rep.brightness_excess_db.is_finite());
         assert!(rep.phase_coherence_drop.is_finite());
         assert!(rep.master_match_after_pct.is_finite());
+
+        assert!(
+            (pearson_correlation(&[1.0e100, -1.0e100], &[1.0e100, -1.0e100]) - 1.0).abs() < 1.0e-9
+        );
+        let loud_tone: Vec<f64> = (0..4096)
+            .map(|i| 1.0e150 * (TAU * 220.0 * (i as f64) / 48_000.0).sin())
+            .collect();
+        let loud_f0 = blind_discover_f0_hz(&loud_tone, 48_000);
+        assert!(loud_f0.is_finite() && (loud_f0 - 220.0).abs() < 5.0);
+        let loud_clip = encode_vcs1_with_optional_room_floor(&loud_tone, 48_000, 8, None, 11);
+        assert!(loud_clip.mean_f0_hz.is_finite());
     }
 }

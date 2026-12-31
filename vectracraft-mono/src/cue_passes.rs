@@ -67,7 +67,7 @@ fn invert(z: &[Vec<Complex<f64>>], samples: usize) -> Vec<f64> {
     (0..samples)
         .map(|i| {
             let v = y[i + WIN / 2] / den[i + WIN / 2].max(1e-10);
-            if v.is_finite() && v.abs() >= 1.0e-18 {
+            if v.is_finite() && v.abs() >= 1.0e-15 {
                 v
             } else {
                 0.0
@@ -402,6 +402,10 @@ mod tests {
             for &v in &s[6_000..] {
                 assert!(v.is_finite());
                 assert!(!v.is_subnormal(), "unexpected f64 subnormal {v:e}");
+                assert!(
+                    v == 0.0 || v.abs() >= 1.0e-15,
+                    "unexpected sub-threshold residual {v:e}"
+                );
                 assert!(
                     !(v as f32).is_subnormal(),
                     "unexpected f32 subnormal {:e}",

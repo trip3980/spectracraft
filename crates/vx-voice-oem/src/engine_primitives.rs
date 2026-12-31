@@ -235,7 +235,7 @@ pub fn count_clipped_plateaus(samples: &[f32]) -> u32 {
     for &s in samples {
         let _ = probe.tick(s);
     }
-    for _ in 0..VX_UNIVERSAL_DECLIP_LOOKAHEAD_SAMPLES.min(samples.len()) {
+    for _ in 0..VX_UNIVERSAL_DECLIP_LOOKAHEAD_SAMPLES {
         let _ = probe.tick(0.0);
     }
     probe.repaired_plateau_count()
@@ -259,15 +259,21 @@ pub fn declip_mono_latency_aligned(mono_in: &[f32], ceiling: f32) -> (Vec<f32>, 
     };
     let mut dec = VxUniversalHermiteDeclipper::new();
     let mut out = Vec::with_capacity(mono_in.len());
+    let mut tick_idx = 0usize;
 
-    for (idx, &s) in mono_in.iter().enumerate() {
+    for &s in mono_in {
         let y = dec.tick(s);
-        if idx >= VX_UNIVERSAL_DECLIP_LOOKAHEAD_SAMPLES {
+        if tick_idx >= VX_UNIVERSAL_DECLIP_LOOKAHEAD_SAMPLES {
             out.push(y);
         }
+        tick_idx += 1;
     }
-    for _ in 0..VX_UNIVERSAL_DECLIP_LOOKAHEAD_SAMPLES.min(mono_in.len()) {
-        out.push(dec.tick(0.0));
+    for _ in 0..VX_UNIVERSAL_DECLIP_LOOKAHEAD_SAMPLES {
+        let y = dec.tick(0.0);
+        if tick_idx >= VX_UNIVERSAL_DECLIP_LOOKAHEAD_SAMPLES {
+            out.push(y);
+        }
+        tick_idx += 1;
     }
 
     let mut max_abs = 0.0f32;
@@ -322,17 +328,24 @@ pub fn declip_stereo_interleaved_latency_aligned(
     let mut dec_r = VxUniversalHermiteDeclipper::new();
     let mut out = Vec::with_capacity(frames * 2);
 
+    let mut tick_idx = 0usize;
     for idx in 0..frames {
         let yl = dec_l.tick(stereo_in[idx * 2]);
         let yr = dec_r.tick(stereo_in[idx * 2 + 1]);
-        if idx >= VX_UNIVERSAL_DECLIP_LOOKAHEAD_SAMPLES {
+        if tick_idx >= VX_UNIVERSAL_DECLIP_LOOKAHEAD_SAMPLES {
             out.push(yl);
             out.push(yr);
         }
+        tick_idx += 1;
     }
-    for _ in 0..VX_UNIVERSAL_DECLIP_LOOKAHEAD_SAMPLES.min(frames) {
-        out.push(dec_l.tick(0.0));
-        out.push(dec_r.tick(0.0));
+    for _ in 0..VX_UNIVERSAL_DECLIP_LOOKAHEAD_SAMPLES {
+        let yl = dec_l.tick(0.0);
+        let yr = dec_r.tick(0.0);
+        if tick_idx >= VX_UNIVERSAL_DECLIP_LOOKAHEAD_SAMPLES {
+            out.push(yl);
+            out.push(yr);
+        }
+        tick_idx += 1;
     }
 
     let total_repairs = dec_l
@@ -597,6 +610,9 @@ pub fn analyze_audio_clip_for_engine_routing(
     let mut probe_declip = VxUniversalHermiteDeclipper::new();
     for &s in samples {
         let _ = probe_declip.tick(s);
+    }
+    for _ in 0..VX_UNIVERSAL_DECLIP_LOOKAHEAD_SAMPLES {
+        let _ = probe_declip.tick(0.0);
     }
     let has_clipping = probe_declip.repaired_plateau_count() > 0;
 
@@ -1024,5 +1040,37 @@ mod tests {
         );
         assert!(!rep_tone.allow_vocal_stroke_rescue);
         assert_eq!(rep_tone.detected_class.badge_label(), "SIGNALING TONE");
+    }
+
+    #[test]
+    fn short_sub_128_frame_buffers_flush_full_lookahead_without_zero_wipe() {
+        let mut short_sine = [0.0_f32; 64];
+        for (n, slot) in short_sine.iter_mut().enumerate() {
+            *slot = 0.75 * (2.0 * PI * 750.0 * ((n + 4) as f32) / 48_000.0).sin();
+        }
+        let (out_m, rep_m) = declip_mono_latency_aligned(&short_sine, 0.985);
+        assert_eq!(out_m.len(), 64);
+        assert_eq!(rep_m.repaired_plateaus, 0);
+        for (a, b) in short_sine.iter().zip(out_m.iter()) {
+            assert!((a - b).abs() < 1.0e-7);
+        }
+
+        let short_plateau = [0.75_f32; 64];
+        assert_eq!(count_clipped_plateaus(&short_plateau), 1);
+        let (out_p, rep_p) = declip_mono_latency_aligned(&short_plateau, 0.985);
+        assert_eq!(out_p.len(), 64);
+        assert_eq!(rep_p.repaired_plateaus, 1);
+        assert!(out_p[32] > 0.75);
+
+        let mut short_stereo = Vec::with_capacity(128);
+        for &s in &short_sine {
+            short_stereo.push(s);
+            short_stereo.push(-0.6 * s);
+        }
+        let (out_s, rep_s) = declip_stereo_interleaved_latency_aligned(&short_stereo, 0.985);
+        assert_eq!(out_s.len(), 128);
+        assert_eq!(rep_s.repaired_plateaus, 0);
+        assert!((out_s[0] - short_sine[0]).abs() < 1.0e-7);
+        assert!((out_s[1] + 0.6 * short_sine[0]).abs() < 1.0e-7);
     }
 }

@@ -199,3 +199,46 @@ fn pixel_plugin_dag_rejects_cycles_invalidates_downstream_only_and_sums_pdc()
     assert!(rpc.contains(r#""method":"queue.submit""#));
     Ok(())
 }
+
+#[test]
+fn non_finite_inputs_and_extreme_landmark_frame_indices_stay_finite_and_panic_free() {
+    let (s_nan, y_nan) = solve_causal_monotone_bezier(
+        0.0,
+        0.3,
+        0.7,
+        1.0,
+        f64::NAN,
+        f64::NAN,
+        f64::INFINITY,
+        1.0,
+        0.5,
+    );
+    assert!(s_nan.is_finite() && (0.0..=1.0).contains(&s_nan));
+    assert!(y_nan.is_finite());
+
+    let (_, y_start_nan) =
+        solve_causal_monotone_bezier(0.0, 0.3, 0.7, 1.0, f64::NAN, 0.0, 0.0, 1.0, 0.0);
+    assert_eq!(y_start_nan, 0.0);
+
+    let law = compute_resonator_timewarp_law(f64::NAN, f64::INFINITY);
+    assert!(law.damping_scale.is_finite() && law.coherent_sustain_gain.is_finite());
+
+    let readout = DualPitchReadout::from_continuous_midi(f64::NAN, f64::NAN);
+    assert!(readout.frequency_hz.is_finite() && readout.cents_offset.is_finite());
+
+    let center = estimate_vibrato_preserving_pitch_center_midi(&[f64::NAN, 60.0], &[1.0, 1.0]);
+    assert_eq!(center, Ok(60.0));
+    assert_eq!(
+        estimate_vibrato_preserving_pitch_center_midi(&[f64::NAN], &[1.0]),
+        Err(SpineError::InvalidFrequencyHz)
+    );
+
+    assert!(extract_acoustic_constellation_landmarks(&[0.5_f64; 1024], 0.0).is_empty());
+    assert!(extract_acoustic_constellation_landmarks(&[0.5_f64; 1024], f64::INFINITY).is_empty());
+    let _ = extract_acoustic_constellation_landmarks(&[f64::NAN; 4096], 48_000.0);
+
+    let (offset_sec, best_votes, runner_up) =
+        relink_subclip_by_landmarks(&[(0, 7)], &[(usize::MAX / 2 + 1, 7)]);
+    assert!(offset_sec.is_finite() && offset_sec < 0.0);
+    assert_eq!((best_votes, runner_up), (1, 0));
+}

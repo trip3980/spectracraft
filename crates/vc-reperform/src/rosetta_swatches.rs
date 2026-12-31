@@ -149,17 +149,48 @@ pub fn pearson_correlation(a: &[f64], b: &[f64]) -> f64 {
     if n == 0 {
         return 0.0;
     }
-    let ma = a[..n].iter().sum::<f64>() / (n as f64);
-    let mb = b[..n].iter().sum::<f64>() / (n as f64);
+    let mut pk_a = 0.0_f64;
+    let mut pk_b = 0.0_f64;
+    for i in 0..n {
+        if a[i].is_finite() {
+            pk_a = pk_a.max(a[i].abs());
+        }
+        if b[i].is_finite() {
+            pk_b = pk_b.max(b[i].abs());
+        }
+    }
+    if pk_a <= 0.0 || pk_b <= 0.0 {
+        return 0.0;
+    }
+    let inv_a = 1.0 / pk_a;
+    let inv_b = 1.0 / pk_b;
+    let mut sum_a = 0.0_f64;
+    let mut sum_b = 0.0_f64;
+    for i in 0..n {
+        if a[i].is_finite() {
+            sum_a += a[i] * inv_a;
+        }
+        if b[i].is_finite() {
+            sum_b += b[i] * inv_b;
+        }
+    }
+    let ma = sum_a / (n as f64);
+    let mb = sum_b / (n as f64);
     let (mut num, mut da, mut db) = (0.0_f64, 0.0_f64, 0.0_f64);
     for i in 0..n {
-        let xa = a[i] - ma;
-        let xb = b[i] - mb;
+        let sa = if a[i].is_finite() { a[i] * inv_a } else { ma };
+        let sb = if b[i].is_finite() { b[i] * inv_b } else { mb };
+        let xa = sa - ma;
+        let xb = sb - mb;
         num += xa * xb;
         da += xa * xa;
         db += xb * xb;
     }
-    let corr = num / (da * db).sqrt().max(1.0e-15);
+    let denom = da.sqrt() * db.sqrt();
+    if denom <= 1.0e-15 || !denom.is_finite() {
+        return 0.0;
+    }
+    let corr = num / denom;
     if corr.is_finite() {
         corr.clamp(-1.0, 1.0)
     } else {
@@ -414,6 +445,15 @@ pub fn blind_discover_f0_hz(sig: &[f64], sr: u32) -> f64 {
     if win < 256 {
         return 220.0;
     }
+    let sig_peak = sig
+        .iter()
+        .copied()
+        .filter(|x| x.is_finite())
+        .fold(0.0_f64, |acc, x| acc.max(x.abs()));
+    if sig_peak <= 0.0 {
+        return 220.0;
+    }
+    let inv_peak = 1.0 / sig_peak;
     let skip = if sig.len() > win + 2048 { 1536 } else { 0 };
     let mut best_off = skip;
     let mut best_e = -1.0_f64;
@@ -421,7 +461,14 @@ pub fn blind_discover_f0_hz(sig: &[f64], sr: u32) -> f64 {
     while off + win <= sig.len() {
         let e: f64 = sig[off..off + win]
             .iter()
-            .map(|&x| if x.is_finite() { x * x } else { 0.0 })
+            .map(|&x| {
+                if x.is_finite() {
+                    let sx = x * inv_peak;
+                    sx * sx
+                } else {
+                    0.0
+                }
+            })
             .sum();
         if e.is_finite() && e > best_e {
             best_e = e;
@@ -431,7 +478,7 @@ pub fn blind_discover_f0_hz(sig: &[f64], sr: u32) -> f64 {
     }
     let clean_slice: Vec<f64> = sig[best_off..best_off + win]
         .iter()
-        .map(|&x| if x.is_finite() { x } else { 0.0 })
+        .map(|&x| if x.is_finite() { x * inv_peak } else { 0.0 })
         .collect();
     let slice = clean_slice.as_slice();
 
@@ -476,7 +523,12 @@ pub fn blind_discover_f0_hz(sig: &[f64], sr: u32) -> f64 {
             e0 += slice[i] * slice[i];
             e1 += slice[i + lag] * slice[i + lag];
         }
-        let c = num / (e0 * e1).sqrt().max(1.0e-15);
+        let denom = e0.sqrt() * e1.sqrt();
+        let c = if denom > 1.0e-15 && denom.is_finite() {
+            num / denom
+        } else {
+            0.0
+        };
         corrs[lag] = c;
         if c > max_corr {
             max_corr = c;
@@ -524,7 +576,11 @@ pub fn estimate_pre_onset_bark_floor(pre_silence: &[f64], sr: u32) -> [f64; 10] 
     while off + SWATCH_WIN_LEN <= pre_silence.len() {
         for i in 0..SWATCH_WIN_LEN {
             let s = pre_silence[off + i];
-            win_buf[i] = if s.is_finite() { s * w[i] } else { 0.0 };
+            win_buf[i] = if s.is_finite() {
+                s.clamp(-1.0e6, 1.0e6) * w[i]
+            } else {
+                0.0
+            };
         }
         let spec = rfft_n(&win_buf, SWATCH_WIN_LEN);
         for bi in 0..10 {
@@ -567,7 +623,11 @@ pub fn encode_vcs1_with_optional_room_floor(
     let pad = SWATCH_WIN_LEN;
     let mut xp = vec![0.0_f64; mono.len() + 2 * pad];
     for (dst, &src) in xp[pad..pad + mono.len()].iter_mut().zip(mono.iter()) {
-        *dst = if src.is_finite() { src } else { 0.0 };
+        *dst = if src.is_finite() {
+            src.clamp(-1.0e6, 1.0e6)
+        } else {
+            0.0
+        };
     }
     let nf = (xp.len() - SWATCH_WIN_LEN) / SWATCH_HOP_LEN + 1;
 

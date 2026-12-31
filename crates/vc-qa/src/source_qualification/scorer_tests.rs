@@ -888,3 +888,35 @@ fn contour_zero_frames_tsv_formula_quoting_ghost_hits_and_polyphonic_false_excit
     assert_eq!(res_poly.false_excitation_frames, 1);
     assert_eq!(res_poly.spurious_pitch_frames, 1);
 }
+
+#[test]
+fn contour_from_frames_filters_non_finite_and_non_positive_f0_values() {
+    let ref_pcm = [0.1_f32; 1024];
+    let dry_pcm = [0.1_f32; 1024];
+    let ref_frames = [
+        (0.10, Some(f64::NAN)),
+        (0.11, Some(-50.0)),
+        (0.12, Some(f64::INFINITY)),
+        (0.13, Some(440.0)),
+    ];
+    let dry_frames = [
+        (0.10, Some(440.0)),
+        (0.11, Some(440.0)),
+        (0.12, Some(440.0)),
+        (0.13, Some(440.0)),
+    ];
+    let rep = evaluate_reference_vs_dry_contour_from_frames(
+        &ref_pcm,
+        &dry_pcm,
+        48_000,
+        &ref_frames,
+        &dry_frames,
+    );
+    assert_eq!(rep.jointly_voiced_frames, 1);
+    assert_eq!(rep.contour_cents_mae, Some(0.0));
+    assert_eq!(rep.contour_median_abs_cents, Some(0.0));
+    assert!(
+        serde_json::to_string(&rep).is_ok(),
+        "contour evaluation report must serialize cleanly to JSON"
+    );
+}

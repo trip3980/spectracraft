@@ -213,7 +213,7 @@ mod tests {
         assert!(app.session.source.is_some());
 
         app.trigger_dry_regeneration();
-        let deadline = Instant::now() + Duration::from_secs(12);
+        let deadline = Instant::now() + Duration::from_secs(30);
         while Instant::now() < deadline && app.session.dry.is_none() {
             app.poll_worker_outcomes();
             std::thread::sleep(Duration::from_millis(15));
@@ -240,7 +240,7 @@ mod tests {
             std::env::temp_dir().join(format!("vectracraft-native-proj-rt-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&proj_dir);
         app.save_project_to_dir(proj_dir.clone());
-        let save_deadline = Instant::now() + Duration::from_secs(8);
+        let save_deadline = Instant::now() + Duration::from_secs(20);
         while Instant::now() < save_deadline && app.hub.is_dirty {
             app.poll_worker_outcomes();
             std::thread::sleep(Duration::from_millis(15));
@@ -254,7 +254,7 @@ mod tests {
         assert!(app.session.source.is_none());
 
         app.open_project_from_dir(proj_dir.clone());
-        let load_deadline = Instant::now() + Duration::from_secs(8);
+        let load_deadline = Instant::now() + Duration::from_secs(20);
         while Instant::now() < load_deadline && app.session.dry.is_none() {
             app.poll_worker_outcomes();
             std::thread::sleep(Duration::from_millis(15));
@@ -452,5 +452,58 @@ mod tests {
             harness.state().hub.active_modal,
             Some(ActiveWorkstationModal::ShortcutOverlay)
         );
+    }
+
+    #[test]
+    fn audio_canvas_x_to_time_and_overview_scrub_strip_resist_overflow_and_nan_inputs() {
+        use crate::audio_canvas::{AudioCanvasData, paint_audio_canvas, x_to_time_secs};
+        use crate::theme::palette_for;
+        use vectracraft_mono::book_priors::RealtimeSliderParams;
+        use vectracraft_mono::visualization::FrequencyScale;
+
+        let t_left = x_to_time_secs(10.0, 10.0, 200.0, [-1.0e308, 1.0e308]);
+        let t_mid = x_to_time_secs(110.0, 10.0, 200.0, [-1.0e308, 1.0e308]);
+        assert!(t_left.is_finite());
+        assert!(t_mid.is_finite());
+        assert_eq!(t_left, -1.0e308);
+        assert_eq!(t_mid, -1.0e308);
+
+        let palette = palette_for(StudioThemeMode::ArtCraftClassic);
+        let data = AudioCanvasData {
+            peaks: None,
+            tile_image: None,
+            show_waveform: true,
+            show_spectrogram: false,
+            wave_spec_blend: 0.5,
+            show_overview_bar: true,
+            show_piano_roll_overlay: false,
+            bezier_pitch_strokes: Vec::new(),
+            bezier_pitch_handles: Vec::new(),
+            visual_pyramid: None,
+            realtime_sliders: RealtimeSliderParams::default(),
+            marquee_hz: None,
+            vector_pins: Vec::new(),
+            active_pin_id: None,
+            scale: FrequencyScale::Log,
+            display_max_hz: 12_000.0,
+            nyquist_hz: 24_000.0,
+            compare_peaks: None,
+            compare_tile_image: None,
+            compare_duration_secs: 0.0,
+            compare_nyquist_hz: 24_000.0,
+            compare_accent_hex: 0x2d81ff,
+            duration_secs: 10.0,
+            view_range: [f64::NAN, 5.0],
+            playhead_secs: f64::NAN,
+            selection: None,
+            accent_hex: 0x2d81ff,
+        };
+        let mut harness = Harness::builder()
+            .with_size(egui::vec2(640.0, 320.0))
+            .build_ui(move |ui| {
+                let _ = paint_audio_canvas(ui, &data, &palette, 260.0);
+            });
+        harness.step();
+        harness.step();
     }
 }

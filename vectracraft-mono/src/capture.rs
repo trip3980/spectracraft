@@ -291,11 +291,23 @@ fn plan_to_prediction(plan: &crate::studio_catalog::CapturePlan6) -> StudioPredi
     let mut sum_inv = 0.0_f64;
     let mut count = 0usize;
     for d in plan.six_band_drr_db.into_iter().flatten() {
-        sum_inv += 10.0_f64.powf(-d / 10.0);
-        count += 1;
+        if !d.is_finite() {
+            continue;
+        }
+        let term = 10.0_f64.powf((-d / 10.0).clamp(-30.0, 30.0));
+        if term.is_finite() {
+            sum_inv += term;
+            count += 1;
+        }
     }
-    let reflected_path_db =
-        (count > 0 && sum_inv > 0.0).then(|| (10.0 * (sum_inv / count as f64).log10()) as f32);
+    let reflected_path_db = (count > 0 && sum_inv.is_finite() && sum_inv > 0.0).then(|| {
+        let db = 10.0 * (sum_inv / count as f64).log10();
+        if db.is_finite() {
+            db as f32
+        } else {
+            0.0
+        }
+    });
     StudioPrediction {
         speed_of_sound_mps: plan.speed_of_sound_mps,
         distance_m: plan.distance_m as f32,
@@ -445,12 +457,30 @@ impl Default for CaptureTailStatus {
 
 fn trailing_window_peak(buf: &[f32], window: usize) -> f32 {
     let start = buf.len().saturating_sub(window.max(1));
-    buf[start..]
-        .iter()
-        .copied()
-        .filter(|s| s.is_finite())
-        .map(f32::abs)
-        .fold(0.0_f32, f32::max)
+    let mut peak = 0.0_f32;
+    for &s in &buf[start..] {
+        if !s.is_finite() {
+            return f32::INFINITY;
+        }
+        peak = peak.max(s.abs());
+    }
+    peak
+}
+
+#[inline]
+fn add_late_f32(dst: &mut f32, late: f64) {
+    let base = if dst.is_finite() {
+        f64::from(*dst)
+    } else {
+        0.0
+    };
+    let add = if late.is_finite() { late } else { 0.0 };
+    let sum = base + add;
+    *dst = if !sum.is_finite() || sum.abs() < 1.0e-15 {
+        0.0
+    } else {
+        sum.clamp(-f64::from(f32::MAX), f64::from(f32::MAX)) as f32
+    };
 }
 
 fn trim_silent_tail(buf: &mut Vec<f32>, min_len: usize, threshold_lin: f32) {
@@ -564,9 +594,7 @@ pub fn render_studio_rig_with_timing_order_and_status(
                 0.0
             };
             let late = fdn.tick(clean) * fdn_scale;
-            if late.is_finite() {
-                *dst += late as f32;
-            }
+            add_late_f32(dst, late);
         }
         fdn_residual_peak = fdn.residual_peak() * fdn_scale;
     }
@@ -764,12 +792,8 @@ pub fn render_studio_rig_stereo_with_timing_and_status(
                 0.0
             };
             let [late_l, late_r] = fdn.tick_stereo(clean);
-            if late_l.is_finite() {
-                left[i] += (late_l * fdn_scale) as f32;
-            }
-            if late_r.is_finite() {
-                right[i] += (late_r * fdn_scale) as f32;
-            }
+            add_late_f32(&mut left[i], late_l * fdn_scale);
+            add_late_f32(&mut right[i], late_r * fdn_scale);
         }
         fdn_residual_peak = fdn.residual_peak() * fdn_scale;
     }

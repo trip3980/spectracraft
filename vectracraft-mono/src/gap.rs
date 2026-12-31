@@ -108,11 +108,11 @@ pub fn fill(
     known_loss: bool,
 ) -> (Vec<f32>, &'static str) {
     let decline = |why| (audio.to_vec(), why);
-    if !(8000..=96000).contains(&rate)
+    if !(8000..=384000).contains(&rate)
         || !(1..=2).contains(&channels)
         || !audio.len().is_multiple_of(channels)
     {
-        return decline("requires interleaved mono/stereo at 8–96 kHz");
+        return decline("requires interleaved mono/stereo at 8–384 kHz");
     }
     let n = end.saturating_sub(start);
     let fs = rate as f64;
@@ -123,7 +123,7 @@ pub fn fill(
     {
         return decline("needs an explicitly identified 0.25–4 ms loss");
     }
-    let p = ((0.0015 * fs).round() as usize).min(96);
+    let p = ((0.0015 * fs).round() as usize).clamp(8, 192);
     let context = (0.048 * fs).round() as usize;
     if start < context || end > audio.len() / channels || context > audio.len() / channels - end {
         return decline("insufficient context");
@@ -349,6 +349,21 @@ mod tests {
             assert_eq!(fill(&[0.; 16], 48000, 1, s, e, true).0, vec![0.; 16]);
         }
         assert_eq!(fill(&[0.; 16], 48000, 0, 1, 2, true).0, vec![0.; 16]);
+    }
+    #[test]
+    fn high_sample_rate_192khz_gap_is_filled_cleanly() {
+        let rate = 192_000_u32;
+        let len = 40_000_usize;
+        let clean: Vec<f32> = (0..len)
+            .map(|i| 0.25 * (std::f64::consts::TAU * 1200.0 * i as f64 / rate as f64).sin() as f32)
+            .collect();
+        let start = 20_000_usize;
+        let end = start + 192;
+        let mut broken = clean.clone();
+        broken[start..end].fill(0.0);
+        let (repaired, status) = fill(&broken, rate, 1, start, end, true);
+        assert_eq!(status, "filled");
+        assert!(repaired.iter().all(|v| v.is_finite()));
     }
 }
 

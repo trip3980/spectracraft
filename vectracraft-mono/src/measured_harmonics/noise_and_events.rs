@@ -343,14 +343,26 @@ pub fn render_blind_bundle(
     enable_texture: bool,
 ) -> std::result::Result<Vec<f32>, String> {
     bundle.validate()?;
-    let mut out = vec![0.0_f32; bundle.total_samples];
+    let mut out_f64 = vec![0.0_f64; bundle.total_samples];
     for ev in &bundle.events {
         let ev_pcm =
             render_dynamic_performance(ev, bundle.total_samples, enable_texture, false, 1.0)?;
-        for (dst, src) in out.iter_mut().zip(ev_pcm.iter()) {
-            *dst += *src;
+        for (dst, &src) in out_f64.iter_mut().zip(ev_pcm.iter()) {
+            if src.is_finite() {
+                *dst += f64::from(src);
+            }
         }
     }
+    let out = out_f64
+        .into_iter()
+        .map(|v| {
+            if !v.is_finite() || v.abs() < 1.0e-15 {
+                0.0_f32
+            } else {
+                v.clamp(-f64::from(f32::MAX), f64::from(f32::MAX)) as f32
+            }
+        })
+        .collect();
     Ok(out)
 }
 
@@ -886,15 +898,10 @@ pub fn render_dynamic_performance(
         } else {
             edge * target_rms * sqrt2 * tone
         };
-        let sample_f32 = if val.is_finite() {
+        *sample_out = if !val.is_finite() || val.abs() < 1.0e-15 {
+            0.0
+        } else {
             val.clamp(-f64::from(f32::MAX), f64::from(f32::MAX)) as f32
-        } else {
-            0.0
-        };
-        *sample_out = if !sample_f32.is_finite() || sample_f32.abs() < f32::MIN_POSITIVE {
-            0.0
-        } else {
-            sample_f32
         };
     }
 

@@ -357,3 +357,155 @@ fn a05_a07_two_phase_restore_rejects_corrupted_disk_revision_before_mutating_sta
 
     let _ = std::fs::remove_dir_all(&root);
 }
+
+#[test]
+fn wave4_rehydrate_enforces_max_sessions_rejects_mismatched_ids_and_validates_job_tokens() {
+    let root = std::env::temp_dir().join(format!("sc_tauri_w4_rehyd_{}", next_uid("t")));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).unwrap();
+
+    // Persist 12 valid sessions plus 1 session whose manifest id mismatches the directory name.
+    for idx in 0..12 {
+        let sid = format!("sess-{idx:02}");
+        let work_dir = root.join(&sid);
+        let verify_dir = work_dir.join("verify");
+        std::fs::create_dir_all(&verify_dir).unwrap();
+        let src = work_dir.join("source.wav");
+        let dry = verify_dir.join("dry-candidate.wav");
+        let cues = verify_dir.join("cues.json");
+        std::fs::write(&src, b"RIFF").unwrap();
+        std::fs::write(&dry, b"RIFF").unwrap();
+        std::fs::write(&cues, br#"{"notes":[]}"#).unwrap();
+        let rec = new_tauri_session_record(
+            sid,
+            format!("Session {idx}"),
+            false,
+            src,
+            verify_dir,
+            work_dir,
+            dry,
+            cues,
+        );
+        rec.persist_manifest().unwrap();
+    }
+    let spoof_dir = root.join("spoof-folder");
+    let spoof_verify = spoof_dir.join("verify");
+    std::fs::create_dir_all(&spoof_verify).unwrap();
+    let spoof_rec = new_tauri_session_record(
+        "real-other-id".into(),
+        "Spoof".into(),
+        false,
+        spoof_dir.join("source.wav"),
+        spoof_verify.clone(),
+        spoof_dir.clone(),
+        spoof_verify.join("dry-candidate.wav"),
+        spoof_verify.join("cues.json"),
+    );
+    std::fs::write(spoof_dir.join("source.wav"), b"RIFF").unwrap();
+    std::fs::write(spoof_verify.join("dry-candidate.wav"), b"RIFF").unwrap();
+    std::fs::write(spoof_verify.join("cues.json"), br#"{"notes":[]}"#).unwrap();
+    spoof_rec.persist_manifest().unwrap();
+
+    let mut state = TauriAppState::with_dirs(root.clone(), None);
+    assert!(state.sessions.len() <= MAX_SESSIONS);
+    assert!(!state.sessions.contains_key("real-other-id"));
+    assert!(!state.sessions.contains_key("spoof-folder"));
+
+    let long_job = "j".repeat(MAX_JOB_ID_LEN + 1);
+    assert_eq!(
+        state.register_job_token(Some(&long_job)).unwrap_err().code,
+        "INVALID_ARGUMENT"
+    );
+    assert_eq!(
+        state
+            .register_job_token(Some("job\nctrl"))
+            .unwrap_err()
+            .code,
+        "INVALID_ARGUMENT"
+    );
+    let _tok = state.register_job_token(Some("dup-job")).unwrap().unwrap();
+    assert_eq!(
+        state.register_job_token(Some("dup-job")).unwrap_err().code,
+        "INVALID_ARGUMENT"
+    );
+    state.finish_job_token(Some("dup-job"));
+    assert!(state.register_job_token(Some("dup-job")).unwrap().is_some());
+
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn wave4_rig_parser_rejects_unknown_room_preset_and_oversized_or_non_string_mic_labels() {
+    let sources = studio_catalog::load_source_catalog_from_disk_or_embedded();
+    let mics = studio_catalog::mic_catalog();
+    let surfaces = studio_catalog::surface_catalog();
+
+    let bad_preset = serde_json::json!({ "room_preset": "invalid_preset" });
+    assert_eq!(
+        parse_studio_rig_config(&bad_preset, &sources, &mics, &surfaces)
+            .unwrap_err()
+            .code,
+        "INVALID_ARGUMENT"
+    );
+
+    let bomb_label = serde_json::json!({
+        "mics": [{ "label": "\u{0000}".repeat(100_000), "catalog_index": 0 }]
+    });
+    assert_eq!(
+        parse_studio_rig_config(&bomb_label, &sources, &mics, &surfaces)
+            .unwrap_err()
+            .code,
+        "INVALID_ARGUMENT"
+    );
+
+    let non_string_label = serde_json::json!({
+        "mics": [{ "label": 12345, "catalog_index": 0 }]
+    });
+    assert_eq!(
+        parse_studio_rig_config(&non_string_label, &sources, &mics, &surfaces)
+            .unwrap_err()
+            .code,
+        "INVALID_ARGUMENT"
+    );
+
+    let ctrl_label = serde_json::json!({
+        "room_preset": "direct",
+        "mics": [{ "label": "  Mic\u{0007}One\n ", "catalog_index": 0 }]
+    });
+    let parsed = parse_studio_rig_config(&ctrl_label, &sources, &mics, &surfaces).unwrap();
+    assert_eq!(parsed.mics[0].label, "MicOne");
+}
+
+#[test]
+fn wave4_bounded_text_read_and_mounted_libs_lru_eviction_enforce_caps() {
+    let root = std::env::temp_dir().join(format!("sc_tauri_w4_lru_{}", next_uid("t")));
+    let _ = std::fs::remove_dir_all(&root);
+    let mounted_root = root.join("mounted-libs");
+    std::fs::create_dir_all(&mounted_root).unwrap();
+
+    for idx in 0..16 {
+        let dir = mounted_root.join(format!("lib-{idx:02}"));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("bank.sclib"), vec![b'A'; 1024]).unwrap();
+    }
+    evict_mounted_libs_lru(&mounted_root, "lib-15", MAX_MOUNTED_LIBS, 4096);
+    let remaining: Vec<String> = std::fs::read_dir(&mounted_root)
+        .unwrap()
+        .flatten()
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .collect();
+    assert!(remaining.len() <= 4);
+    assert!(remaining.iter().any(|name| name == "lib-15"));
+
+    let big_file = root.join("oversized.md");
+    std::fs::write(&big_file, vec![b'x'; 2048]).unwrap();
+    assert!(read_bounded_regular_file_to_string(&big_file, 1024).is_err());
+    assert_eq!(
+        read_bounded_regular_file_to_string(&big_file, 4096)
+            .unwrap()
+            .len(),
+        2048
+    );
+
+    let _ = std::fs::remove_dir_all(&root);
+}

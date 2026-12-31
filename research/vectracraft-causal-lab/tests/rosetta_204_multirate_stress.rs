@@ -16,13 +16,11 @@ use vectracraft_causal_lab::scvec_v2_engine::{
     SCVEC_MAGIC, SCVEC_SCHEMA_VERSION,
 };
 
-#[allow(dead_code)]
 const STUDIO_RATES_FULL: [u32; 12] = [
     8_000, 11_025, 16_000, 22_050, 32_000, 44_100, 48_000, 88_200, 96_000, 176_400, 192_000,
     384_000,
 ];
 
-#[allow(dead_code)]
 const STRESS_OUTGEST_RATES: [u32; 7] = [8_000, 22_050, 44_100, 48_000, 96_000, 192_000, 384_000];
 
 const HARMONIC_1_TO_8: &[f64] = &[1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0];
@@ -259,7 +257,6 @@ struct FamilyTelemetry {
     subnormals: usize,
 }
 
-#[allow(dead_code)]
 fn run_family_multirate_stress(
     label: &str,
     priors: &[RosettaPriorView<'static>],

@@ -145,7 +145,8 @@ pub(crate) fn finalize_decoded_asset(
     for ch in &mut planar {
         ch.truncate(frames);
         for s in ch.iter_mut() {
-            *s = flush_subnormal_f32(*s);
+            let finite = if s.is_finite() { *s } else { 0.0 };
+            *s = flush_subnormal_f32(finite);
             peak = peak.max(s.abs());
         }
     }
@@ -184,5 +185,32 @@ mod tests {
             .expect("capped DSD decode succeeds");
         assert_eq!(dsd_capped.channels, 1);
         assert!(dsd_capped.frames <= 1_024);
+    }
+
+    #[test]
+    fn decode_ieee_float32_wav_sanitizes_nan_and_infinity_samples() {
+        let raw_words: [u32; 4] = [0x7FC0_0000, 0x7F80_0000, 0xFF80_0000, 0.5_f32.to_bits()];
+        let data_bytes: Vec<u8> = raw_words.iter().flat_map(|w| w.to_le_bytes()).collect();
+        let riff_size = 4_u32 + (8 + 16) + (8 + data_bytes.len() as u32);
+        let mut wav = Vec::with_capacity(8 + riff_size as usize);
+        wav.extend_from_slice(b"RIFF");
+        wav.extend_from_slice(&riff_size.to_le_bytes());
+        wav.extend_from_slice(b"WAVEfmt ");
+        wav.extend_from_slice(&16_u32.to_le_bytes());
+        wav.extend_from_slice(&3_u16.to_le_bytes()); // WAVE_FORMAT_IEEE_FLOAT
+        wav.extend_from_slice(&1_u16.to_le_bytes());
+        wav.extend_from_slice(&48_000_u32.to_le_bytes());
+        wav.extend_from_slice(&(48_000_u32 * 4).to_le_bytes());
+        wav.extend_from_slice(&4_u16.to_le_bytes());
+        wav.extend_from_slice(&32_u16.to_le_bytes());
+        wav.extend_from_slice(b"data");
+        wav.extend_from_slice(&(data_bytes.len() as u32).to_le_bytes());
+        wav.extend_from_slice(&data_bytes);
+
+        let decoded = decode_any_supported_audio_bytes(&wav, Some("wav"), 4_096)
+            .expect("IEEE Float32 WAV decode succeeds");
+        assert!(decoded.global_peak_linear.is_finite());
+        assert!((decoded.global_peak_linear - 0.5).abs() < 1.0e-6);
+        assert!(decoded.planar_channels[0].iter().all(|s| s.is_finite()));
     }
 }

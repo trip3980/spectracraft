@@ -326,6 +326,9 @@ impl PerceptualAcousticSanityAuditor {
         let fs = f64::from(sample_rate.clamp(8_000, 384_000));
         if !nominal_f0_hz.is_finite()
             || nominal_f0_hz <= 0.0
+            || !self.max_decay_centroid_rise_hz.is_finite()
+            || !self.max_decay_centroid_slope_hz_per_s.is_finite()
+            || !self.min_upper_harmonic_energy_ratio.is_finite()
             || samples.len() < (0.12 * fs) as usize
             || samples.iter().any(|x| !x.is_finite())
         {
@@ -489,6 +492,8 @@ impl PerceptualAcousticSanityAuditor {
             || gap_start < 16
             || gap_start >= gap_end
             || gap_end > n - 16
+            || !self.max_seam_derivative_ratio.is_finite()
+            || self.max_seam_derivative_ratio < 0.0
             || repaired.iter().any(|x| !x.is_finite())
         {
             return RepairSeamVerdict::RejectedInvalidBuffer;
@@ -549,14 +554,23 @@ impl PerceptualAcousticSanityAuditor {
         }
 
         let rms = |s: &[f64]| -> f64 {
-            (s.iter().map(|&x| x * x).sum::<f64>() / (s.len().max(1) as f64)).sqrt()
+            (s.iter()
+                .map(|&x| {
+                    let c = x.clamp(-1.0e6, 1.0e6);
+                    c * c
+                })
+                .sum::<f64>()
+                / (s.len().max(1) as f64))
+                .sqrt()
         };
         let rms_collar = 0.5 * (rms(left_collar) + rms(right_collar));
         let rms_int = rms(interior);
         let rms_ratio = if rms_collar > 1.0e-9 {
             rms_int / rms_collar
-        } else {
+        } else if rms_int <= 1.0e-9 {
             1.0
+        } else {
+            rms_int / 1.0e-9
         };
         if !(0.56..=1.55).contains(&rms_ratio) {
             return RepairSeamVerdict::RejectedInteriorEnergyDiscontinuity {

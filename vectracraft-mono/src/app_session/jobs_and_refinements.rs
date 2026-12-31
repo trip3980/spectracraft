@@ -492,7 +492,18 @@ impl AppSession {
         self.evidence_capability = Some(reperform::source_analysis_capability(
             self.current_source_entry(),
         ));
-        self.dry_excerpt_span = Some([0, arc.frames]);
+        let prev_start = self.dry_excerpt_span.map(|[s0, _]| s0).unwrap_or(0);
+        let max_end = self
+            .source
+            .as_ref()
+            .map(|s| s.frames)
+            .unwrap_or(prev_start.saturating_add(arc.frames));
+        let start = if prev_start.saturating_add(arc.frames) <= max_end {
+            prev_start
+        } else {
+            0
+        };
+        self.dry_excerpt_span = Some([start, start.saturating_add(arc.frames)]);
         self.dry_producing_config = Some(DryProducingConfig {
             source_idx: self.selected_source_idx,
             source_id: self.current_source_entry().id.clone(),
@@ -535,13 +546,23 @@ impl AppSession {
             ));
         }
 
+        let perf_has_analyzed_evidence = |perf: &Performance| {
+            !perf.notes.is_empty() || !perf.frame_evidence.is_empty() || perf.voice_track.is_some()
+        };
         let (existing_evidence, render_instructions) = if self.evidence_capability
             == Some(needed_cap)
             && self.dry_excerpt_span == Some(excerpt_span)
+            && self
+                .performance
+                .as_deref()
+                .is_some_and(perf_has_analyzed_evidence)
         {
             (self.performance.clone(), self.render_instructions.clone())
         } else if let Some(cand) = &self.candidate_preview {
-            if cand.evidence_capability == needed_cap && cand.excerpt_span == excerpt_span {
+            if perf_has_analyzed_evidence(&cand.performance)
+                && cand.evidence_capability == needed_cap
+                && cand.excerpt_span == excerpt_span
+            {
                 (Some(cand.performance.clone()), None)
             } else {
                 (None, None)

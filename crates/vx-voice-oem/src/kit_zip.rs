@@ -72,7 +72,13 @@ fn validate_safe_relative_zip_path(path: &str) -> Result<(), VxKitZipError> {
     if path.is_empty() {
         return Err(VxKitZipError::EmptyEntryPath);
     }
-    if path.starts_with('/') || path.starts_with('\\') || path.contains('\\') || path.contains("..")
+    if path.starts_with('/')
+        || path.starts_with('\\')
+        || path.contains('\\')
+        || path.contains(':')
+        || path.contains("..")
+        || path.bytes().any(|b| b < 0x20 || b == 0x7F)
+        || path.split('/').any(|seg| seg.is_empty() || seg == ".")
     {
         return Err(VxKitZipError::UnsafeEntryPath);
     }
@@ -244,6 +250,10 @@ pub fn parse_and_verify_pkzip_entries(
             zip_bytes[pos + 3],
         ]);
         if sig != 0x0403_4B50 {
+            return Err(VxKitZipError::MalformedZipHeader);
+        }
+        let method = u16::from_le_bytes([zip_bytes[pos + 8], zip_bytes[pos + 9]]);
+        if method != 0 {
             return Err(VxKitZipError::MalformedZipHeader);
         }
         let expected_crc = u32::from_le_bytes([

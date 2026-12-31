@@ -160,9 +160,10 @@ pub fn evaluate_reference_vs_dry_contour_from_frames(
     let mut non_oct_cents: Vec<f64> = Vec::new();
     let mut all_cents: Vec<f64> = Vec::new();
 
+    let valid_hz = |opt: Option<f64>| opt.filter(|hz| hz.is_finite() && *hz > 0.0);
     for i in 0..len {
-        let r_opt = ref_frames[i].1;
-        let d_opt = dry_frames[i].1;
+        let r_opt = valid_hz(ref_frames[i].1);
+        let d_opt = valid_hz(dry_frames[i].1);
         if r_opt.is_some() == d_opt.is_some() {
             agree_voicing += 1;
         }
@@ -185,18 +186,25 @@ pub fn evaluate_reference_vs_dry_contour_from_frames(
     let mut vel_dry = Vec::new();
     let mut idx = 0usize;
     while idx < len {
-        if ref_frames[idx].1.is_none() || dry_frames[idx].1.is_none() {
+        if valid_hz(ref_frames[idx].1).is_none() || valid_hz(dry_frames[idx].1).is_none() {
             idx += 1;
             continue;
         }
         let start = idx;
-        while idx < len && ref_frames[idx].1.is_some() && dry_frames[idx].1.is_some() {
+        while idx < len
+            && valid_hz(ref_frames[idx].1).is_some()
+            && valid_hz(dry_frames[idx].1).is_some()
+        {
             idx += 1;
         }
         let end = idx;
         if end - start >= 6 {
-            let r_run: Vec<f64> = (start..end).filter_map(|k| ref_frames[k].1).collect();
-            let d_run: Vec<f64> = (start..end).filter_map(|k| dry_frames[k].1).collect();
+            let r_run: Vec<f64> = (start..end)
+                .filter_map(|k| valid_hz(ref_frames[k].1))
+                .collect();
+            let d_run: Vec<f64> = (start..end)
+                .filter_map(|k| valid_hz(dry_frames[k].1))
+                .collect();
             let run_len = r_run.len().min(d_run.len());
             if run_len >= 6 {
                 let r_min = r_run[..run_len]

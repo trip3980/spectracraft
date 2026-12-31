@@ -25,9 +25,13 @@ impl BiquadState {
 
     #[inline]
     fn tick(&mut self, x0: f64, b0: f64, b1: f64, b2: f64, a1: f64, a2: f64) -> f64 {
-        let x_safe = if x0.is_finite() { x0 } else { 0.0 };
+        let x_safe = if x0.is_finite() && x0.abs() >= 1.0e-15 {
+            x0
+        } else {
+            0.0
+        };
         let raw_y0 = b0 * x_safe + b1 * self.x1 + b2 * self.x2 - a1 * self.y1 - a2 * self.y2;
-        let y0 = if !raw_y0.is_finite() || raw_y0.abs() < 1e-15 {
+        let y0 = if !raw_y0.is_finite() || raw_y0.abs() < 1.0e-15 {
             0.0
         } else {
             raw_y0.clamp(-f64::from(f32::MAX), f64::from(f32::MAX))
@@ -42,11 +46,11 @@ impl BiquadState {
 
 #[inline]
 fn flush_subnormal_f32(x: f64) -> f32 {
-    if !x.is_finite() {
+    if !x.is_finite() || x.abs() < 1.0e-15 {
         return 0.0;
     }
     let y = x.clamp(-f64::from(f32::MAX), f64::from(f32::MAX)) as f32;
-    if !y.is_finite() || y.abs() < f32::MIN_POSITIVE {
+    if !y.is_finite() || f64::from(y).abs() < 1.0e-15 {
         0.0
     } else {
         y
@@ -346,8 +350,18 @@ impl RealtimeStage5Processor {
             let ring_len = lim_l.delay_ring.len().min(lim_r.delay_ring.len()).max(1);
 
             for (dst_l, dst_r) in left.iter_mut().zip(right.iter_mut()) {
-                let driven_l = f64::from(*dst_l) * drive;
-                let driven_r = f64::from(*dst_r) * drive;
+                let raw_l = f64::from(*dst_l) * drive;
+                let raw_r = f64::from(*dst_r) * drive;
+                let driven_l = if raw_l.is_finite() && raw_l.abs() >= 1.0e-15 {
+                    raw_l
+                } else {
+                    0.0
+                };
+                let driven_r = if raw_r.is_finite() && raw_r.abs() >= 1.0e-15 {
+                    raw_r
+                } else {
+                    0.0
+                };
 
                 lim_l.sinc_hist.copy_within(1..8, 0);
                 lim_l.sinc_hist[7] = driven_l;
@@ -361,6 +375,9 @@ impl RealtimeStage5Processor {
                         .sum();
                     pk_l = pk_l.max(y.abs());
                 }
+                if !pk_l.is_finite() || pk_l < 1.0e-15 {
+                    pk_l = 0.0;
+                }
 
                 lim_r.sinc_hist.copy_within(1..8, 0);
                 lim_r.sinc_hist[7] = driven_r;
@@ -373,6 +390,9 @@ impl RealtimeStage5Processor {
                         .map(|(&h, &wt)| h * wt)
                         .sum();
                     pk_r = pk_r.max(y.abs());
+                }
+                if !pk_r.is_finite() || pk_r < 1.0e-15 {
+                    pk_r = 0.0;
                 }
 
                 let delayed_l = lim_l.delay_ring[lim_l.pos];
@@ -452,6 +472,9 @@ impl RealtimeStage5Processor {
                 let low_c = shelf_coeffs(fs, 160.0, low_db, false);
                 let high_c = shelf_coeffs(fs, 4500.0, high_db, true);
                 if low_c.is_none() && high_c.is_none() {
+                    for dst in buf.iter_mut() {
+                        *dst = flush_subnormal_f32(f64::from(*dst));
+                    }
                     return;
                 }
                 for dst in buf.iter_mut() {
@@ -530,7 +553,12 @@ impl RealtimeStage5Processor {
                 let lim = &mut self.limiter[ch];
                 let ring_len = lim.delay_ring.len();
                 for dst in buf.iter_mut() {
-                    let driven = f64::from(*dst) * drive;
+                    let raw = f64::from(*dst) * drive;
+                    let driven = if raw.is_finite() && raw.abs() >= 1.0e-15 {
+                        raw
+                    } else {
+                        0.0
+                    };
                     // Shift 8-tap sinc history without heap allocation
                     lim.sinc_hist.copy_within(1..8, 0);
                     lim.sinc_hist[7] = driven;
@@ -543,6 +571,9 @@ impl RealtimeStage5Processor {
                             .map(|(&h, &wt)| h * wt)
                             .sum();
                         pk = pk.max(y.abs());
+                    }
+                    if !pk.is_finite() || pk < 1.0e-15 {
+                        pk = 0.0;
                     }
                     let delayed_sample = lim.delay_ring[lim.pos];
                     lim.delay_ring[lim.pos] = driven;

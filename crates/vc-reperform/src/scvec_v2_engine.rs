@@ -739,7 +739,7 @@ pub fn ingest_with_rosetta_prior(
                 && s_idx < samples.len()
                 && samples[s_idx].is_finite()
             {
-                samples[s_idx]
+                samples[s_idx].clamp(-1.0e6, 1.0e6)
             } else {
                 0.0
             };
@@ -788,7 +788,7 @@ pub fn ingest_with_rosetta_prior(
                 && s_idx < samples.len()
                 && samples[s_idx].is_finite()
             {
-                samples[s_idx]
+                samples[s_idx].clamp(-1.0e6, 1.0e6)
             } else {
                 0.0
             };

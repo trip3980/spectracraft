@@ -26,12 +26,14 @@ use cli_gates_and_migration::{
     execute_finalize_egui_migration, execute_fmt_workspace, execute_full_compile_and_ci_gates,
     gate_scratch_target_dir, verify_and_record_crate_hardened,
 };
-use craft_rig::brand_migrator::reseal_workspace_hash_chains;
 use craft_rig::cli_v10_stations::{
     try_dispatch_early_maintenance_cmd, try_dispatch_v10_station_subcommand,
 };
 use craft_rig::cli_v11_cartridges::try_dispatch_v11_cartridge_subcommand;
 use craft_rig::cli_v12_intake_and_qol::try_dispatch_v12_intake_and_qol_subcommand;
+use craft_rig::cli_v13_telemetry_and_cassette::{
+    run_passive_shift_entry_sweep, try_dispatch_v13_telemetry_and_cassette_subcommand,
+};
 use craft_rig::config_and_json::{
     CraftRigRepoConfig, LiveBatonSnapshot, SEAL_TIER_FULL_NATIVE, VerificationGateReceipt,
     check_release_seal_freshness_with_policy, compute_per_crate_merkle_digests,
@@ -46,9 +48,7 @@ use craft_rig::cruncher_and_scheduler::{
     decide_priority_stage, evaluate_marathon_pacing_v09, mint_machine_green_witness_v06,
     optimal_tier_batch_size, recommend_next_stage_v08,
 };
-use craft_rig::discipline_compiler::{
-    audit_workspace_against_discipline, discover_discipline_archaeology,
-};
+use craft_rig::discipline_compiler::audit_workspace_against_discipline;
 use craft_rig::lexer_and_tidy::{
     audit_spoke_ceilings_and_sideways_web, scan_workspace_dead_code_candidates,
     verify_ui_doorknobs_balanced,
@@ -174,24 +174,17 @@ fn main() -> ExitCode {
     if let Some(code) = try_dispatch_v11_cartridge_subcommand(cmd, &args[2..], &repo_root, &cfg) {
         return code;
     }
+    run_passive_shift_entry_sweep(&repo_root, &cfg, cmd);
+
     if let Some(code) =
         try_dispatch_v12_intake_and_qol_subcommand(cmd, &args[2..], &repo_root, &cfg)
     {
         return code;
     }
-
-    if cmd == "autopilot-shift" {
-        return match craft_rig::autopilot_runner::run_cli_autopilot_shift(
-            &repo_root,
-            &cfg,
-            &args[2..],
-        ) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(e) => {
-                eprintln!("autopilot-shift error: {e}");
-                ExitCode::from(1)
-            }
-        };
+    if let Some(code) =
+        try_dispatch_v13_telemetry_and_cassette_subcommand(cmd, &args[2..], &repo_root, &cfg)
+    {
+        return code;
     }
 
     if cmd == "finalize-egui-migration" {
@@ -210,70 +203,12 @@ fn main() -> ExitCode {
         }
     }
 
-    if cmd == "lock-oracle" {
-        match write_oracle_lock_file(&repo_root, &cfg.oracle_anchor_files) {
-            Ok(sha) => {
-                println!("CRAFT-RIG v0.9 ORACLE LOCKED: {sha}");
-                return ExitCode::SUCCESS;
-            }
-            Err(e) => {
-                eprintln!("lock-oracle failed: {e}");
-                return ExitCode::from(1);
-            }
-        }
-    }
-
-    if cmd == "reseal-hashes" {
-        let mono_dir = args
-            .windows(2)
-            .find(|w| w[0] == "--mono-dir")
-            .map(|w| w[1].as_str())
-            .unwrap_or(cfg.source_manifest_crate_dir.as_str());
-        let baseline_rel = if !cfg.repeatability_baseline_rel.is_empty() {
-            cfg.repeatability_baseline_rel.clone()
-        } else {
-            format!("{mono_dir}/source-qualification/baseline-repeatability-v1.json")
-        };
-        match reseal_workspace_hash_chains(
-            &repo_root,
-            mono_dir,
-            &baseline_rel,
-            &cfg.state_ratchet_rel,
-        ) {
-            Ok((sm_cnt, st_cnt)) => {
-                let oracle_sha = write_oracle_lock_file(&repo_root, &cfg.oracle_anchor_files)
-                    .unwrap_or_default();
-                println!(
-                    "CRAFT-RIG v0.9 RESEAL-HASHES GREEN: SOURCE-SHA256.json entries={sm_cnt} | STATE.json hashes={st_cnt} | oracle_lock={}",
-                    &oracle_sha[..16.min(oracle_sha.len())]
-                );
-                return ExitCode::SUCCESS;
-            }
-            Err(e) => {
-                eprintln!("reseal-hashes error: {e}");
-                return ExitCode::from(1);
-            }
-        }
-    }
-
     if cmd == "session-start" {
         let started = reset_session_clock();
         println!(
-            "CRAFT-RIG v0.9 CONTINUOUS 1-HOUR (< 4 GiB RAM) SHIFT CLOCK STARTED at epoch={started} (target = {} minutes; use `CARGO_BUILD_JOBS=1`, chain `craft-rig next-bite` until ~47m, then seal `verify-green` + `session-report`!)",
+            "CRAFT-RIG v1.4 CONTINUOUS 1-HOUR (< 4 GiB RAM) SHIFT CLOCK STARTED at epoch={started} (target = {} minutes; use `/var/tmp` target + `CARGO_BUILD_JOBS=1`, chain `craft-rig next-bite` until ~47m, then seal `verify-green` + `session-report`!)",
             target_secs / 60
         );
-        return ExitCode::SUCCESS;
-    }
-
-    if cmd == "discover-discipline" {
-        let disc = discover_discipline_archaeology(&repo_root);
-        println!(
-            "CRAFT-RIG ARCHAEOLOGICAL DISCIPLINE SCAN : {} — {}",
-            disc.inferred_cartridge.profile_id, disc.inferred_cartridge.philosophy_summary
-        );
-        for q in &disc.socratic_calibration_questions {
-            println!("  * {q}");
-        }
         return ExitCode::SUCCESS;
     }
 

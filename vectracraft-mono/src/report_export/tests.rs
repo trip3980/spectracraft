@@ -3,7 +3,7 @@
 use super::*;
 
 #[test]
-fn craft_libs_pins_are_explicit_non_floating_and_exclude_egui_craft_ui() {
+fn craft_libs_pins_are_explicit_non_floating_and_keep_mono_headless() {
     assert!(!CRAFT_LIBS_PINS.is_empty());
     for pin in CRAFT_LIBS_PINS {
         assert_eq!(pin.git, CRAFT_LIBS_REPO);
@@ -15,7 +15,7 @@ fn craft_libs_pins_are_explicit_non_floating_and_exclude_egui_craft_ui() {
         assert!(!pin.symbols_used.is_empty());
         assert!(
             !pin.crate_name.starts_with("craft-ui") && pin.crate_name != "craft-window",
-            "craft-ui / craft-window (egui) must never be pinned; VectraCraft desktop uses GPUI"
+            "craft-ui / craft-window must stay excluded from headless vectracraft-mono"
         );
     }
     let status = check_craft_libs_status(false);
@@ -24,6 +24,10 @@ fn craft_libs_pins_are_explicit_non_floating_and_exclude_egui_craft_ui() {
     assert_eq!(
         status["isolation_module"],
         "vectracraft-mono/src/report_export.rs"
+    );
+    let guardrail = status["ui_framework_guardrail"].as_str().unwrap_or("");
+    assert!(
+        guardrail.contains("apps/vectracraft-native") && !guardrail.contains("vectracraft-gpui")
     );
 }
 
@@ -81,8 +85,11 @@ fn craft_naming_and_docpath_helpers_reject_hostile_inputs() {
 
 #[test]
 fn export_report_pdf_sanitizes_non_finite_plot_values_without_corrupt_tokens() {
-    assert_eq!(magma_rgb(f32::NAN), magma_rgb(0.0));
-    assert_eq!(diverging_diff_rgb(f32::NAN, f32::NAN), [24, 28, 36]);
+    assert_eq!(pdf_export::magma_rgb(f32::NAN), pdf_export::magma_rgb(0.0));
+    assert_eq!(
+        pdf_export::diverging_diff_rgb(f32::NAN, f32::NAN),
+        [24, 28, 36]
+    );
 
     let rate = 48_000_u32;
     let tone: Vec<f32> = (0..4_800)

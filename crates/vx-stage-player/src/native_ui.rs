@@ -50,6 +50,7 @@ pub struct NativeVxPlayerApp<S: ByteSource> {
     pub clickwrap_eula_accepted: bool,
     pub imported_pcm_clip: Option<SimpleImportedPcmClip>,
     pub active_media_title: Option<String>,
+    playlist_clips: Vec<Option<SimpleImportedPcmClip>>,
 }
 
 impl<S: ByteSource> NativeVxPlayerApp<S> {
@@ -89,6 +90,7 @@ impl<S: ByteSource> NativeVxPlayerApp<S> {
             clickwrap_eula_accepted: true,
             imported_pcm_clip: None,
             active_media_title: None,
+            playlist_clips: Vec::new(),
         }
     }
 
@@ -105,15 +107,16 @@ impl<S: ByteSource> NativeVxPlayerApp<S> {
         self.media_loaded = true;
         self.imported_pcm_clip = None;
         self.active_media_title = Some(title.to_string());
-        if !self.recent_media.iter().any(|x| x == title) {
-            self.recent_media.insert(0, title.to_string());
-            self.recent_media.truncate(8);
-        }
+        self.recent_media.retain(|x| x != title);
+        self.recent_media.insert(0, title.to_string());
+        self.recent_media.truncate(8);
+        self.playlist_clips.resize(self.playlist.len(), None);
         self.playlist.push(PlaylistEntry {
             title: title.to_string(),
             duration_seconds: dur_sec,
             format_label: String::from("VX-Stage (.vxs)"),
         });
+        self.playlist_clips.push(None);
         self.current_playlist_index = Some(self.playlist.len() - 1);
     }
 
@@ -129,13 +132,14 @@ impl<S: ByteSource> NativeVxPlayerApp<S> {
                 let summary = clip.summary;
                 let dur_sec =
                     (summary.total_frames / (summary.sample_rate_hz.max(1) as u64)) as u32;
+                self.recent_media.retain(|x| x != file_title);
+                self.recent_media.insert(0, file_title.to_string());
+                self.recent_media.truncate(8);
+                self.playlist_clips.resize(self.playlist.len(), None);
+                self.playlist_clips.push(Some(clip.clone()));
                 self.imported_pcm_clip = Some(clip);
                 self.media_loaded = true;
                 self.active_media_title = Some(file_title.to_string());
-                if !self.recent_media.iter().any(|x| x == file_title) {
-                    self.recent_media.insert(0, file_title.to_string());
-                    self.recent_media.truncate(8);
-                }
                 self.playlist.push(PlaylistEntry {
                     title: file_title.to_string(),
                     duration_seconds: dur_sec,
@@ -150,6 +154,23 @@ impl<S: ByteSource> NativeVxPlayerApp<S> {
                 Ok(summary)
             }
         }
+    }
+
+    fn activate_playlist_index(&mut self, idx: usize) -> Result<(), PlayerError> {
+        if let Some(entry) = self.playlist.get(idx) {
+            self.current_playlist_index = Some(idx);
+            self.active_media_title = Some(entry.title.clone());
+            self.media_loaded = true;
+            self.realtime_declip.reset();
+            if let Some(mut clip) = self.playlist_clips.get(idx).cloned().flatten() {
+                clip.cursor_frame = 0;
+                self.imported_pcm_clip = Some(clip);
+            } else {
+                self.imported_pcm_clip = None;
+                self.player.seek_to_flicks(0)?;
+            }
+        }
+        Ok(())
     }
 
     fn refresh_transport_sync(&mut self) {
@@ -178,8 +199,8 @@ impl<S: ByteSource> NativeVxPlayerApp<S> {
                 .map(|(idx, name)| CascadingMenuEntry::Action {
                     label: name.clone(),
                     shortcut: None,
-                    control_id: PlayerControlId::SelectPlaylistIndex(idx),
-                    checked: false,
+                    control_id: PlayerControlId::SelectRecentMediaIndex(idx),
+                    checked: self.active_media_title.as_deref() == Some(name.as_str()),
                 })
                 .collect();
             list.push(CascadingMenuEntry::Separator);
@@ -572,31 +593,37 @@ impl<S: ByteSource> NativeVxPlayerApp<S> {
     }
 
     pub fn handle_control_action(&mut self, action: PlayerControlId) -> Result<(), PlayerError> {
+        if !matches!(
+            action,
+            PlayerControlId::ToggleTopMenu(_)
+                | PlayerControlId::ToggleCascadingSubmenu(_)
+                | PlayerControlId::CycleLoopMode
+                | PlayerControlId::ToggleShuffle
+                | PlayerControlId::FormFactor(_)
+        ) {
+            self.open_top_menu = None;
+            self.open_submenu = None;
+        }
         match action {
             PlayerControlId::ToggleTopMenu(cat) => {
-                if self.open_top_menu == Some(cat) {
-                    self.open_top_menu = None;
-                    self.open_submenu = None;
+                self.open_top_menu = if self.open_top_menu == Some(cat) {
+                    None
                 } else {
-                    self.open_top_menu = Some(cat);
-                    self.open_submenu = None;
-                }
+                    Some(cat)
+                };
+                self.open_submenu = None;
             }
             PlayerControlId::ToggleCascadingSubmenu(sub) => {
-                if self.open_submenu == Some(sub) {
-                    self.open_submenu = None;
+                self.open_submenu = if self.open_submenu == Some(sub) {
+                    None
                 } else {
-                    self.open_submenu = Some(sub);
-                }
+                    Some(sub)
+                };
             }
             PlayerControlId::CloseMenusAndModals => {
-                self.open_top_menu = None;
-                self.open_submenu = None;
                 self.active_modal = None;
             }
             PlayerControlId::OpenModal(dlg) => {
-                self.open_top_menu = None;
-                self.open_submenu = None;
                 self.active_modal = Some(dlg);
             }
             PlayerControlId::OpenFileDialog
@@ -605,13 +632,8 @@ impl<S: ByteSource> NativeVxPlayerApp<S> {
             | PlayerControlId::SendToEncoderCraft
             | PlayerControlId::ExportAudioFormat(_)
             | PlayerControlId::CycleAbLoop
-            | PlayerControlId::ScrubSeekBar => {
-                self.open_top_menu = None;
-                self.open_submenu = None;
-            }
+            | PlayerControlId::ScrubSeekBar => {}
             PlayerControlId::CloseLoadedMedia => {
-                self.open_top_menu = None;
-                self.open_submenu = None;
                 self.playing = false;
                 self.media_loaded = false;
                 self.imported_pcm_clip = None;
@@ -621,52 +643,41 @@ impl<S: ByteSource> NativeVxPlayerApp<S> {
                 self.player.seek_to_flicks(0)?;
             }
             PlayerControlId::SelectPlaylistIndex(idx) => {
-                self.open_top_menu = None;
-                self.open_submenu = None;
-                if let Some(entry) = self.playlist.get(idx) {
-                    self.current_playlist_index = Some(idx);
-                    self.active_media_title = Some(entry.title.clone());
-                    self.media_loaded = true;
-                    self.realtime_declip.reset();
+                self.activate_playlist_index(idx)?;
+            }
+            PlayerControlId::SelectRecentMediaIndex(recent_idx) => {
+                if let Some(target_title) = self.recent_media.get(recent_idx).cloned()
+                    && let Some(pl_idx) =
+                        self.playlist.iter().rposition(|e| e.title == target_title)
+                {
+                    self.activate_playlist_index(pl_idx)?;
                 }
             }
             PlayerControlId::ClearRecentMedia => {
-                self.open_top_menu = None;
-                self.open_submenu = None;
                 self.recent_media.clear();
             }
             PlayerControlId::SetPlaybackSpeed(sp) => {
-                self.open_top_menu = None;
-                self.open_submenu = None;
                 self.speed_preset = sp;
                 self.refresh_transport_sync();
             }
             PlayerControlId::JumpForward10s => {
-                self.open_top_menu = None;
-                self.open_submenu = None;
                 let cur = self.player.playhead_flicks();
                 self.realtime_declip.reset();
                 self.player
                     .seek_to_flicks(cur.saturating_add(10 * FLICKS_PER_SECOND))?;
             }
             PlayerControlId::JumpBackward10s => {
-                self.open_top_menu = None;
-                self.open_submenu = None;
                 let cur = self.player.playhead_flicks();
                 self.realtime_declip.reset();
                 self.player
                     .seek_to_flicks(cur.saturating_sub(10 * FLICKS_PER_SECOND))?;
             }
             PlayerControlId::PlayPauseToggle => {
-                self.open_top_menu = None;
-                self.open_submenu = None;
                 if self.media_loaded {
                     self.playing = !self.playing;
                 }
             }
             PlayerControlId::StopTransport => {
-                self.open_top_menu = None;
-                self.open_submenu = None;
                 self.playing = false;
                 if let Some(clip) = &mut self.imported_pcm_clip {
                     clip.cursor_frame = 0;
@@ -675,89 +686,53 @@ impl<S: ByteSource> NativeVxPlayerApp<S> {
                 self.player.seek_to_flicks(0)?;
             }
             PlayerControlId::PreviousTrack => {
-                self.open_top_menu = None;
-                self.open_submenu = None;
                 if let Some(cur) = self.current_playlist_index
                     && cur > 0
                 {
-                    let prev = cur - 1;
-                    if let Some(entry) = self.playlist.get(prev) {
-                        self.current_playlist_index = Some(prev);
-                        self.active_media_title = Some(entry.title.clone());
-                        self.realtime_declip.reset();
-                    }
+                    self.activate_playlist_index(cur - 1)?;
                 }
             }
             PlayerControlId::NextTrack => {
-                self.open_top_menu = None;
-                self.open_submenu = None;
                 if let Some(cur) = self.current_playlist_index
                     && cur + 1 < self.playlist.len()
                 {
-                    let nxt = cur + 1;
-                    if let Some(entry) = self.playlist.get(nxt) {
-                        self.current_playlist_index = Some(nxt);
-                        self.active_media_title = Some(entry.title.clone());
-                        self.realtime_declip.reset();
-                    }
+                    self.activate_playlist_index(cur + 1)?;
                 }
             }
             PlayerControlId::SelectLanguageDub(slot) => {
-                self.open_top_menu = None;
-                self.open_submenu = None;
                 self.realtime_declip.reset();
                 self.player.set_language_slot(slot as usize)?;
             }
             PlayerControlId::SelectRoomLayout(layout) => {
-                self.open_top_menu = None;
-                self.open_submenu = None;
                 self.realtime_declip.reset();
                 self.player.set_speaker_layout(layout);
             }
             PlayerControlId::SetVisualizationMode(vm) => {
-                self.open_top_menu = None;
-                self.open_submenu = None;
                 self.vis_mode = vm;
             }
             PlayerControlId::VolumeUp => {
-                self.open_top_menu = None;
-                self.open_submenu = None;
                 self.volume_gain = (self.volume_gain + 0.05).min(1.25);
                 self.muted = false;
             }
             PlayerControlId::VolumeDown => {
-                self.open_top_menu = None;
-                self.open_submenu = None;
                 self.volume_gain = (self.volume_gain - 0.05).max(0.0);
             }
             PlayerControlId::ToggleMute => {
-                self.open_top_menu = None;
-                self.open_submenu = None;
                 self.muted = !self.muted;
             }
             PlayerControlId::ToggleUniversalHermiteDeclip => {
-                self.open_top_menu = None;
-                self.open_submenu = None;
                 self.realtime_declip.toggle();
             }
             PlayerControlId::ToggleDockedPlaylist => {
-                self.open_top_menu = None;
-                self.open_submenu = None;
                 self.docked_playlist_open = !self.docked_playlist_open;
             }
             PlayerControlId::ToggleAdvancedControls => {
-                self.open_top_menu = None;
-                self.open_submenu = None;
                 self.advanced_controls_open = !self.advanced_controls_open;
             }
             PlayerControlId::ToggleStatusBar => {
-                self.open_top_menu = None;
-                self.open_submenu = None;
                 self.status_bar_visible = !self.status_bar_visible;
             }
             PlayerControlId::ToggleSpatialSpeakerField => {
-                self.open_top_menu = None;
-                self.open_submenu = None;
                 self.spatial_field_open = !self.spatial_field_open;
             }
             PlayerControlId::CycleLoopMode => {

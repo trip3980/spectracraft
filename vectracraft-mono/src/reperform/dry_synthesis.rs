@@ -593,7 +593,7 @@ impl Performance {
                 let air = if breath_amt > 0.0 || t <= 0.012 {
                     let white = next_centered_white_noise(&mut noise_state);
                     lp_noise = lp_noise * 0.65 + white * 0.35;
-                    if lp_noise.abs() < 1.0e-30 {
+                    if lp_noise.abs() < 1.0e-15 {
                         lp_noise = 0.0;
                     }
                     let onset_boost = 1.0 + 1.5 * (-t / 0.045).exp();

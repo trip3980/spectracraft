@@ -182,3 +182,13 @@ fn live_pll_chases_projector_drift_with_zero_pitch_warble() -> Result<(), SyncEr
     assert_eq!(last_state.acoustic_pitch_ratio, 1.0);
     Ok(())
 }
+
+#[test]
+fn ltc_rejects_out_of_range_sample_rates_and_invalid_bcd_nibbles() {
+    assert!(LtcBiphaseEncoder::new(u32::MAX).is_err());
+    assert!(LtcBiphaseEncoder::new(4_000).is_err());
+    assert!(LtcBiphaseDecoder::new(u32::MAX).is_err());
+    assert!(SmpteTimecode::decode_ltc_80bit(0x0F).is_err());
+    assert!(SmpteTimecode::decode_ltc_80bit(0x0A << 16).is_err());
+    assert!(SmpteTimecode::decode_ltc_80bit((3u128 << 8) | 2u128).is_err());
+}

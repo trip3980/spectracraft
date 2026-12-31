@@ -130,13 +130,23 @@ impl ScaleFreeHermiteChannelProbe {
     }
 
     pub fn tick(&mut self, sample_in: f32, apply_in_place_repair: bool) -> f32 {
+        let clean_in = if !sample_in.is_finite() || sample_in.abs() < 1.0e-15 {
+            0.0_f32
+        } else {
+            sample_in.clamp(-16.0, 16.0)
+        };
         let oldest = self.write_idx;
-        let out = self.buf[oldest];
-        self.buf[oldest] = sample_in;
+        let raw_out = self.buf[oldest];
+        let out = if !raw_out.is_finite() || raw_out.abs() < 1.0e-15 {
+            0.0_f32
+        } else {
+            raw_out
+        };
+        self.buf[oldest] = clean_in;
         self.write_idx = (self.write_idx + 1) % VX_REC_DECLIP_LOOKAHEAD_FRAMES;
 
         let abs_out = out.abs();
-        if abs_out > self.peak_abs_seen {
+        if abs_out.is_finite() && abs_out > self.peak_abs_seen {
             self.peak_abs_seen = abs_out;
         }
 
@@ -150,14 +160,19 @@ impl ScaleFreeHermiteChannelProbe {
             |offset: usize| -> f32 { self.buf[(base + offset) % VX_REC_DECLIP_LOOKAHEAD_FRAMES] };
         let y2 = at(2);
         let rail_abs = y2.abs();
-        if rail_abs < 0.88 {
+        if !rail_abs.is_finite() || rail_abs < 0.88 {
             return out;
         }
         let sign = y2.signum();
+        let rail_f64 = f64::from(rail_abs);
+        let sign_f64 = f64::from(sign);
         let mut span = 1_usize;
         while 2 + span < VX_REC_DECLIP_LOOKAHEAD_FRAMES - 3 {
             let yk = at(2 + span);
-            if yk.signum() != sign || (yk.abs() - rail_abs).abs() > 0.012 * rail_abs {
+            if !yk.is_finite()
+                || yk.signum() != sign
+                || (f64::from(yk.abs()) - rail_f64).abs() > 0.012 * rail_f64
+            {
                 break;
             }
             span += 1;
@@ -165,44 +180,50 @@ impl ScaleFreeHermiteChannelProbe {
         if !(3..=96).contains(&span) {
             return out;
         }
-        let y0 = at(0);
-        let y1 = at(1);
+        let y0 = f64::from(at(0));
+        let y1 = f64::from(at(1));
+        let y2_f64 = f64::from(y2);
         let right_edge = 2 + span - 1;
-        let y_right = at(right_edge);
-        let yr1 = at(right_edge + 1);
-        let yr2 = at(right_edge + 2);
+        let y_right = f64::from(at(right_edge));
+        let yr1 = f64::from(at(right_edge + 1));
+        let yr2 = f64::from(at(right_edge + 2));
 
         // Require genuine entry and exit slopes marching toward and away from the clipped rail.
-        let m0 = y2 - y0;
+        let m0 = y2_f64 - y0;
         let m1 = yr2 - y_right;
-        if sign * m0 <= 0.004 * rail_abs || sign * m1 >= -0.004 * rail_abs {
+        if sign_f64 * m0 <= 0.004 * rail_f64 || sign_f64 * m1 >= -0.004 * rail_f64 {
             return out;
         }
         // Corner kink gate prevents false triggers on smooth low-frequency sine crests.
-        let corner_kink = (y2 - 2.0 * y1 + y0).abs() + (yr2 - 2.0 * yr1 + y_right).abs();
-        if corner_kink < 0.008 * rail_abs {
+        let corner_kink = (y2_f64 - 2.0 * y1 + y0).abs() + (yr2 - 2.0 * yr1 + y_right).abs();
+        if corner_kink < 0.008 * rail_f64 {
             return out;
         }
 
         self.repaired_plateaus = self.repaired_plateaus.saturating_add(1);
-        let t_span = (span + 1) as f32;
-        let arch_peak = rail_abs + (0.125 * t_span * (m0 - m1).abs()).min(0.48 * rail_abs);
-        if arch_peak > self.peak_abs_seen {
+        let t_span = (span + 1) as f64;
+        let arch_peak = (rail_f64 + (0.125 * t_span * (m0 - m1).abs()).min(0.48 * rail_f64))
+            .clamp(0.0, 24.0) as f32;
+        if arch_peak.is_finite() && arch_peak > self.peak_abs_seen {
             self.peak_abs_seen = arch_peak;
         }
 
         if apply_in_place_repair {
             for k in 0..span {
-                let u = ((k + 1) as f32) / t_span;
+                let u = ((k + 1) as f64) / t_span;
                 let h00 = 2.0 * u * u * u - 3.0 * u * u + 1.0;
                 let h10 = u * u * u - 2.0 * u * u + u;
                 let h01 = -2.0 * u * u * u + 3.0 * u * u;
                 let h11 = u * u * u - u * u;
-                let reconstructed = (h00 * y1
-                    + h10 * t_span * (y2 - y1)
+                let rec_f64 = h00 * y1
+                    + h10 * t_span * (y2_f64 - y1)
                     + h01 * yr1
-                    + h11 * t_span * (yr1 - y_right))
-                    .clamp(-1.48, 1.48);
+                    + h11 * t_span * (yr1 - y_right);
+                let reconstructed = if !rec_f64.is_finite() || rec_f64.abs() < 1.0e-15 {
+                    0.0_f32
+                } else {
+                    rec_f64.clamp(-1.48, 1.48) as f32
+                };
                 let idx = (base + 2 + k) % VX_REC_DECLIP_LOOKAHEAD_FRAMES;
                 self.buf[idx] = reconstructed;
             }
@@ -306,6 +327,11 @@ impl Vxd1ChunkPayload {
         let declip_applied_stage0 = bytes[19] != 0;
         let clipped_plateau_count = read_u32_le(bytes, 20)?;
         let recommended_headroom_gain = f32::from_bits(read_u32_le(bytes, 24)?);
+        if !recommended_headroom_gain.is_finite() || recommended_headroom_gain < 0.0 {
+            return Err(VxRecordError::MalformedWavContainer(String::from(
+                "non-finite or negative VXD1 recommended_headroom_gain",
+            )));
+        }
         let hop_count = read_u32_le(bytes, 28)? as usize;
         let bucket_count = read_u32_le(bytes, 32)? as usize;
 

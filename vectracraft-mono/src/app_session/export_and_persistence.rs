@@ -229,6 +229,8 @@ impl AppSession {
             && doc.dry_sha256.is_some()
         {
             self.vector_region_pins = validated_pins;
+        } else {
+            self.vector_region_pins.clear();
         }
         self.selection = doc.selection;
         self.marquee_hz = doc.marquee_hz;

@@ -161,6 +161,10 @@ fn bandpass_delta_fft_guards_invalid_rate_and_non_finite_inputs() {
     assert!(bandpass_delta_fft(&bad, 48_000.0, 100.0, 1_000.0)
         .iter()
         .all(|&v| v == 0.0));
+    let extreme_short = [1.0e308_f64; 64];
+    let extreme_out = bandpass_delta_fft(&extreme_short, 48_000.0, 100.0, 1_000.0);
+    assert_eq!(extreme_out.len(), 64);
+    assert!(extreme_out.iter().all(|v| v.is_finite()));
 }
 
 #[test]

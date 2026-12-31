@@ -531,6 +531,13 @@ impl SmpteTimecode {
     /// Unpacks an 80-bit `SMPTE ST 12-1 / ST 12-3` LTC word back into `SmpteTimecode` + PAL/HFR metadata.
     pub fn decode_ltc_80bit(word: u128) -> Result<(Self, u8, bool), SyncError> {
         let f_units = (word & 0x0F) as u8;
+        if f_units > 9 {
+            return Err(SyncError::InvalidTimecodeField {
+                field: "frame_units_bcd",
+                value: f_units as u32,
+                max: 9,
+            });
+        }
         let f_tens = ((word >> 8) & 0x03) as u8;
         let super_frame = f_tens * 10 + f_units;
 
@@ -538,14 +545,35 @@ impl SmpteTimecode {
         let color_frame = ((word >> 11) & 1) != 0;
 
         let s_units = ((word >> 16) & 0x0F) as u8;
+        if s_units > 9 {
+            return Err(SyncError::InvalidTimecodeField {
+                field: "seconds_units_bcd",
+                value: s_units as u32,
+                max: 9,
+            });
+        }
         let s_tens = ((word >> 24) & 0x07) as u8;
         let seconds = s_tens * 10 + s_units;
 
         let m_units = ((word >> 32) & 0x0F) as u8;
+        if m_units > 9 {
+            return Err(SyncError::InvalidTimecodeField {
+                field: "minutes_units_bcd",
+                value: m_units as u32,
+                max: 9,
+            });
+        }
         let m_tens = ((word >> 40) & 0x07) as u8;
         let minutes = m_tens * 10 + m_units;
 
         let h_units = ((word >> 48) & 0x0F) as u8;
+        if h_units > 9 {
+            return Err(SyncError::InvalidTimecodeField {
+                field: "hours_units_bcd",
+                value: h_units as u32,
+                max: 9,
+            });
+        }
         let h_tens = ((word >> 56) & 0x03) as u8;
         let hours = h_tens * 10 + h_units;
 
@@ -588,6 +616,21 @@ impl SmpteTimecode {
             _ => 8,
         };
         let is_pal = ((bg8 >> 2) & 1) != 0;
+        let max_super_frame: u8 = if is_pal { 25 } else { 30 };
+        if super_frame >= max_super_frame {
+            return Err(SyncError::InvalidTimecodeField {
+                field: "frame",
+                value: super_frame as u32,
+                max: (max_super_frame - 1) as u32,
+            });
+        }
+        if sub_frame >= mult {
+            return Err(SyncError::InvalidTimecodeField {
+                field: "sub_frame",
+                value: sub_frame as u32,
+                max: (mult - 1) as u32,
+            });
+        }
         let full_frame = super_frame.saturating_mul(mult).saturating_add(sub_frame);
 
         Ok((
@@ -607,7 +650,7 @@ impl SmpteTimecode {
 }
 
 /// Generates a band-softened Bi-Phase Mark (Manchester) audio waveform (`f32`) for a sequence
-/// of SMPTE LTC frames at any audio sample rate (`44.1 kHz`, `48 kHz`, `96 kHz`, `192 kHz`).
+/// of SMPTE LTC frames at any studio audio sample rate (`8 kHz ..= 384 kHz`).
 pub struct LtcBiphaseEncoder {
     sample_rate_hz: f64,
     phase_accum_bits: f64,
@@ -618,6 +661,13 @@ impl LtcBiphaseEncoder {
     pub fn new(sample_rate_hz: u32) -> Result<Self, SyncError> {
         if sample_rate_hz == 0 {
             return Err(SyncError::ZeroSampleRate);
+        }
+        if !(8_000..=384_000).contains(&sample_rate_hz) {
+            return Err(SyncError::InvalidTimecodeField {
+                field: "sample_rate_hz",
+                value: sample_rate_hz,
+                max: 384_000,
+            });
         }
         Ok(Self {
             sample_rate_hz: sample_rate_hz as f64,
@@ -706,6 +756,13 @@ impl LtcBiphaseDecoder {
     pub fn new(sample_rate_hz: u32) -> Result<Self, SyncError> {
         if sample_rate_hz == 0 {
             return Err(SyncError::ZeroSampleRate);
+        }
+        if !(8_000..=384_000).contains(&sample_rate_hz) {
+            return Err(SyncError::InvalidTimecodeField {
+                field: "sample_rate_hz",
+                value: sample_rate_hz,
+                max: 384_000,
+            });
         }
         // Initial guess ~24 fps -> 80 * 24 = 1920 bits/sec
         let init_bit = (sample_rate_hz as f64) / 1920.0;
@@ -1112,183 +1169,8 @@ impl VxStageSyncClock {
     }
 }
 
-/// Variable-Frame-Rate (`VFR`) & Dynamic HFR (`24 <-> 48 <-> 60 <-> 120 <-> 240 fps`) PTS Table Mapper.
-pub struct VfrPtsTimeline {
-    pts_flicks: Vec<u64>,
-}
-
-impl VfrPtsTimeline {
-    pub fn from_pts_flicks(pts_flicks: Vec<u64>) -> Result<Self, SyncError> {
-        if pts_flicks.is_empty() {
-            return Err(SyncError::EmptyPtsTable);
-        }
-        for i in 1..pts_flicks.len() {
-            if pts_flicks[i] < pts_flicks[i - 1] {
-                return Err(SyncError::NonMonotonicPts {
-                    index: i,
-                    prev_flicks: pts_flicks[i - 1],
-                    next_flicks: pts_flicks[i],
-                });
-            }
-        }
-        Ok(Self { pts_flicks })
-    }
-
-    /// Binary-searches the active video frame index and instantaneous frame rate at any `Flicks` timestamp.
-    pub fn frame_at_flicks(&self, query_flicks: u64) -> (usize, f64) {
-        let idx = match self.pts_flicks.binary_search(&query_flicks) {
-            Ok(exact) => exact,
-            Err(ins) => ins.saturating_sub(1),
-        };
-        let clamped_idx = idx.min(self.pts_flicks.len().saturating_sub(1));
-        let inst_fps = if clamped_idx + 1 < self.pts_flicks.len() {
-            let dt = self.pts_flicks[clamped_idx + 1].saturating_sub(self.pts_flicks[clamped_idx]);
-            if dt > 0 {
-                (FLICKS_PER_SECOND as f64) / (dt as f64)
-            } else {
-                0.0
-            }
-        } else if clamped_idx > 0 {
-            let dt = self.pts_flicks[clamped_idx].saturating_sub(self.pts_flicks[clamped_idx - 1]);
-            if dt > 0 {
-                (FLICKS_PER_SECOND as f64) / (dt as f64)
-            } else {
-                0.0
-            }
-        } else {
-            24.0
-        };
-        (clamped_idx, inst_fps)
-    }
-}
-
-// ============================================================================
-// SELF-VERIFICATION ENTRY POINT
-// ============================================================================
-
-/// Runs the end-to-end deterministic self-verification suite across all 21 frame and refresh rates
-/// without panicking (returns typed `SyncError::SelfVerificationInvariant` on any failure).
-pub fn run_sync_self_verification() -> Result<(), SyncError> {
-    // 1. Verify exact zero-remainder Flicks divisibility across all 21 cinema, PAL, HFR, and 120Hz/240Hz TV rates
-    for &rate in FrameRateSpec::ALL_KNOWN {
-        let num_128 = (FLICKS_PER_SECOND as u128) * (rate.den as u128);
-        if !(num_128).is_multiple_of(rate.num as u128) {
-            return Err(SyncError::SelfVerificationInvariant(
-                "non-zero Flicks remainder on known frame rate",
-            ));
-        }
-    }
-
-    // 2. End-to-end SMPTE LTC bi-phase Manchester audio encode -> decode across PAL 25, PAL 50,
-    //    23.976, 24, 29.97 DF, 30, 60, and ST 12-3 120 fps!
-    let test_rates = [
-        FrameRateSpec::FILM_23_976,
-        FrameRateSpec::DCI_24,
-        FrameRateSpec::PAL_25,
-        FrameRateSpec::NTSC_29_97_DF,
-        FrameRateSpec::BROADCAST_30,
-        FrameRateSpec::PAL_HFR_50,
-        FrameRateSpec::HFR_60,
-        FrameRateSpec::TV_HFR_120,
-    ];
-    for &rate in &test_rates {
-        let fs = 96_000u32;
-        let mut enc = LtcBiphaseEncoder::new(fs)?;
-        let mut dec = LtcBiphaseDecoder::new(fs)?;
-        let mut pcm = Vec::new();
-        let start_frame = 108_000u64; // Past 1-hour mark to exercise Drop-Frame & PAL flags!
-        for offset in 0..16 {
-            let mut tc = SmpteTimecode::from_total_frames(start_frame + offset, rate)?;
-            tc.user_payload_24 = 0x5A_C3_1F;
-            enc.encode_frame(&tc, rate, &mut pcm)?;
-        }
-        let events = dec.push_samples(&pcm);
-        if events.len() < 14 {
-            return Err(SyncError::SelfVerificationInvariant(
-                "fewer than 14 LTC frames decoded across 16-frame burst",
-            ));
-        }
-        let last = &events[events.len() - 1];
-        if last.detected_rate != Some(rate) {
-            return Err(SyncError::SelfVerificationInvariant(
-                "LTC automatic rate detector mismatch",
-            ));
-        }
-        if last.timecode.user_payload_24 != 0x5A_C3_1F {
-            return Err(SyncError::SelfVerificationInvariant(
-                "24-bit production user payload mismatch",
-            ));
-        }
-    }
-
-    // 3. Verify Modern 120 Hz & 240 Hz TV Cadence + PAL 25p QMS-VRR Negotiation
-    let two_hours = 7_200 * FLICKS_PER_SECOND;
-    let plan_24_on_240 = negotiate_display_sync(
-        two_hours,
-        Some(172_800),
-        FrameRateSpec::DCI_24,
-        two_hours,
-        Some(172_800),
-        FrameRateSpec::TV_240,
-        true,
-        85,
-        true,
-    )?;
-    if plan_24_on_240.cadence
-        != (TvRefreshCadence::ExactIntegerPulldown {
-            repeats_per_frame: 10,
-        })
-        || plan_24_on_240.speed_strategy != TimelineSpeedStrategy::KeepWallClockUnity
-    {
-        return Err(SyncError::SelfVerificationInvariant(
-            "24p on 240Hz cadence negotiation mismatch",
-        ));
-    }
-
-    let plan_48_on_240 = negotiate_display_sync(
-        two_hours,
-        Some(345_600),
-        FrameRateSpec::DCI_HFR_48,
-        two_hours,
-        Some(345_600),
-        FrameRateSpec::TV_240,
-        false,
-        0,
-        false,
-    )?;
-    if plan_48_on_240.cadence
-        != (TvRefreshCadence::ExactIntegerPulldown {
-            repeats_per_frame: 5,
-        })
-    {
-        return Err(SyncError::SelfVerificationInvariant(
-            "48p on 240Hz cadence negotiation mismatch",
-        ));
-    }
-
-    let plan_pal_on_240_vrr = negotiate_display_sync(
-        two_hours,
-        Some(180_000),
-        FrameRateSpec::PAL_25,
-        two_hours,
-        Some(180_000),
-        FrameRateSpec::TV_240,
-        true,
-        40,
-        false,
-    )?;
-    if plan_pal_on_240_vrr.cadence
-        != (TvRefreshCadence::RecommendQmsVrrTarget {
-            optimal_vrr_hz: FrameRateSpec::PAL_VRR_200,
-        })
-    {
-        return Err(SyncError::SelfVerificationInvariant(
-            "PAL 25p on 240Hz QMS-VRR negotiation mismatch",
-        ));
-    }
-
-    Ok(())
-}
+mod vfr_and_self_verify;
+pub use vfr_and_self_verify::{VfrPtsTimeline, run_sync_self_verification};
 
 #[cfg(test)]
 mod tests;

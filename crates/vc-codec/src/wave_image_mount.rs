@@ -893,11 +893,12 @@ pub fn build_mixed_pkzip_dslibrary(entries: &[(&str, &[u8], bool)]) -> Vec<u8> {
 
 fn infer_midi_key_and_velocity(stem: &str) -> (u8, u8, u8) {
     let leaf = stem.rsplit(['/', '\\']).next().unwrap_or(stem);
-    let clean_stem = if leaf.len() > 4 && leaf[leaf.len() - 4..].eq_ignore_ascii_case(".wav") {
-        &leaf[..leaf.len() - 4]
-    } else {
-        leaf
-    };
+    let clean_stem =
+        if leaf.len() > 4 && leaf.as_bytes()[leaf.len() - 4..].eq_ignore_ascii_case(b".wav") {
+            &leaf[..leaf.len() - 4]
+        } else {
+            leaf
+        };
     let (vel_lo, vel_hi) = if clean_stem.contains(".pp.")
         || clean_stem.contains("_pp_")
         || clean_stem.ends_with("_pp")

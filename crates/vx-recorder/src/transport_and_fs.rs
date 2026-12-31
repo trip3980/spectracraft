@@ -68,6 +68,7 @@ pub struct TransportRecordController {
     pub(crate) selection_start_frame: u64,
     pub(crate) pre_roll_frames: u64,
     pub(crate) configured_punch_range: Option<SampleRange>,
+    pub(crate) armed_for_punch_record: bool,
     pub(crate) last_hint: Option<String>,
 }
 
@@ -85,6 +86,7 @@ impl TransportRecordController {
             selection_start_frame: 0,
             pre_roll_frames: 0,
             configured_punch_range: None,
+            armed_for_punch_record: false,
             last_hint: None,
         }
     }
@@ -112,16 +114,19 @@ impl TransportRecordController {
             RecordTransportPhase::Playing => {
                 let prev = self.playhead_frame;
                 self.playhead_frame = self.playhead_frame.saturating_add(frames);
-                if let Some(punch) = self.configured_punch_range {
-                    if prev < punch.start && self.playhead_frame >= punch.start {
-                        self.phase = RecordTransportPhase::Recording {
-                            take_start_frame: punch.start,
-                            punch_range: Some(punch),
-                        };
-                        return Some(TransportTransitionEffect::BeginRecordingPass {
-                            start_frame: punch.start,
-                            punch_range: Some(punch),
-                        });
+                if self.armed_for_punch_record {
+                    if let Some(punch) = self.configured_punch_range {
+                        if prev < punch.start && self.playhead_frame >= punch.start {
+                            self.armed_for_punch_record = false;
+                            self.phase = RecordTransportPhase::Recording {
+                                take_start_frame: punch.start,
+                                punch_range: Some(punch),
+                            };
+                            return Some(TransportTransitionEffect::BeginRecordingPass {
+                                start_frame: punch.start,
+                                punch_range: Some(punch),
+                            });
+                        }
                     }
                 }
                 None
@@ -135,6 +140,7 @@ impl TransportRecordController {
                     if self.playhead_frame >= punch.end {
                         // Automatic punch-out at `punch.end` keeps playback rolling (`#1265`)!
                         self.configured_punch_range = None;
+                        self.armed_for_punch_record = false;
                         self.phase = RecordTransportPhase::Playing;
                         let end_pos = punch.end.max(take_start_frame);
                         let captured_range = SampleRange {
@@ -199,6 +205,7 @@ impl TransportRecordController {
                 }
                 RecordTransportPhase::RecordReady => {
                     self.phase = RecordTransportPhase::Stopped;
+                    self.armed_for_punch_record = false;
                     self.last_hint = None;
                     TransportTransitionEffect::CancelRecordReady
                 }
@@ -213,6 +220,7 @@ impl TransportRecordController {
             CMD_TRANSPORT_RECORD => match self.phase {
                 RecordTransportPhase::Stopped | RecordTransportPhase::RecordReady => {
                     if !any_track_armed {
+                        self.armed_for_punch_record = false;
                         let msg = String::from(
                             "No audio track is record-enabled (R); arm a track first.",
                         );
@@ -233,10 +241,12 @@ impl TransportRecordController {
                                     .configured_punch_range
                                     .map_or(SampleRange::MAX_POSITION, |p| p.end),
                             });
+                            self.armed_for_punch_record = true;
                             self.phase = RecordTransportPhase::Playing;
                             self.last_hint = None;
                             TransportTransitionEffect::BeginPlaybackOnly { start_frame: start }
                         } else {
+                            self.armed_for_punch_record = false;
                             self.phase = RecordTransportPhase::Recording {
                                 take_start_frame: start,
                                 punch_range: self.configured_punch_range,
@@ -274,6 +284,7 @@ impl TransportRecordController {
                         .selection_start_frame
                         .saturating_sub(self.pre_roll_frames);
                     self.playhead_frame = start;
+                    self.armed_for_punch_record = false;
                     self.phase = RecordTransportPhase::Playing;
                     self.last_hint = None;
                     TransportTransitionEffect::BeginPlaybackOnly { start_frame: start }
@@ -301,15 +312,18 @@ impl TransportRecordController {
 
             CMD_TRANSPORT_STOP => match self.phase {
                 RecordTransportPhase::Stopped => {
+                    self.armed_for_punch_record = false;
                     TransportTransitionEffect::NoOpWithHint(String::from("Already stopped."))
                 }
                 RecordTransportPhase::RecordReady => {
                     self.phase = RecordTransportPhase::Stopped;
+                    self.armed_for_punch_record = false;
                     self.last_hint = None;
                     TransportTransitionEffect::CancelRecordReady
                 }
                 RecordTransportPhase::Playing => {
                     self.phase = RecordTransportPhase::Stopped;
+                    self.armed_for_punch_record = false;
                     self.last_hint = None;
                     TransportTransitionEffect::StopPlaybackOnly
                 }
@@ -321,6 +335,7 @@ impl TransportRecordController {
                         end: self.playhead_frame.max(take_start_frame),
                     };
                     self.phase = RecordTransportPhase::Stopped;
+                    self.armed_for_punch_record = false;
                     self.last_hint = None;
                     TransportTransitionEffect::SealTakeAndStop { captured_range }
                 }
@@ -342,6 +357,7 @@ impl TransportRecordController {
             TransportTransitionEffect::NoOpWithHint(msg)
         } else {
             let start = self.playhead_frame;
+            self.armed_for_punch_record = false;
             self.phase = RecordTransportPhase::Recording {
                 take_start_frame: start,
                 punch_range: None,
@@ -363,6 +379,7 @@ impl TransportRecordController {
             end: self.playhead_frame.max(take_start_frame),
         };
         self.configured_punch_range = None;
+        self.armed_for_punch_record = false;
         self.phase = RecordTransportPhase::Playing;
         self.last_hint = None;
         TransportTransitionEffect::SealTakeAndKeepPlaying { captured_range }

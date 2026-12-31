@@ -188,7 +188,7 @@ pub fn bandpass_delta_fft(delta: &[f64], rate: f64, flo: f64, fhi: f64) -> Vec<f
         || rate <= 0.0
         || !flo.is_finite()
         || !fhi.is_finite()
-        || delta.iter().any(|v| !v.is_finite())
+        || delta.iter().any(|v| !v.is_finite() || v.abs() > 1.0e150)
     {
         return vec![0.0; n];
     }
@@ -240,7 +240,7 @@ pub fn bandpass_delta_fft(delta: &[f64], rate: f64, flo: f64, fhi: f64) -> Vec<f
             .take(n)
             .map(|c| {
                 let v = c.re * inv_len;
-                if v.abs() < 1.0e-15 {
+                if !v.is_finite() || v.abs() < 1.0e-15 {
                     0.0
                 } else {
                     v

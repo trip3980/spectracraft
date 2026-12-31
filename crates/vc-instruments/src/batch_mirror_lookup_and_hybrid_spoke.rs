@@ -223,7 +223,20 @@ pub fn lookup_mirrored_vector_for_source_file(
         )
     })?;
 
-    let vec_path = mirror_root.join(&matched_record.vector_rel_path);
+    let clean_vec_rel = normalize_rel_slash(Path::new(&matched_record.vector_rel_path))
+        .filter(|rel_str| {
+            !rel_str.is_empty()
+                && Path::new(rel_str)
+                    .components()
+                    .all(|comp| matches!(comp, std::path::Component::Normal(_)))
+        })
+        .ok_or_else(|| {
+            format!(
+                "Rejected unsafe vector_rel_path in mirror index: {}",
+                matched_record.vector_rel_path
+            )
+        })?;
+    let vec_path = mirror_root.join(&clean_vec_rel);
     let vec_bytes = fs::read(&vec_path).map_err(|e| format!("read {}: {e}", vec_path.display()))?;
     let decoded = decode_any_vcs1_pocket_bytes(&vec_bytes)
         .map_err(|e| format!("decode mirrored vector {}: {e:?}", vec_path.display()))?;

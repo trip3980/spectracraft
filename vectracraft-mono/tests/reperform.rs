@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
 use serde_json::json;
 use vectracraft_mono::reperform::Performance;
 

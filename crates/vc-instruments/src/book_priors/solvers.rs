@@ -1011,8 +1011,8 @@ pub fn predict_partial_frequencies_hz(prior: &InstrumentBookPrior, f0_hz: f64) -
             prior
                 .overtone_ratios
                 .iter()
-                .filter(|&&k| k.is_finite() && k > 0.0)
-                .map(|&k| base * k * (1.0 + b_key * k * k).sqrt())
+                .filter(|&&k| k.is_finite() && k > 0.0 && k <= 1.0e6)
+                .map(|&k| (base * k * (1.0 + b_key * k * k).sqrt()).min(1.0e11))
                 .collect()
         }
         PhysicalDispersionLaw::StiffStringFletcher(b_mid) => {
@@ -1024,15 +1024,15 @@ pub fn predict_partial_frequencies_hz(prior: &InstrumentBookPrior, f0_hz: f64) -
             prior
                 .overtone_ratios
                 .iter()
-                .filter(|&&k| k.is_finite() && k > 0.0)
-                .map(|&k| base * k * (1.0 + b_safe * k * k).sqrt())
+                .filter(|&&k| k.is_finite() && k > 0.0 && k <= 1.0e6)
+                .map(|&k| (base * k * (1.0 + b_safe * k * k).sqrt()).min(1.0e11))
                 .collect()
         }
         _ => prior
             .overtone_ratios
             .iter()
-            .filter(|&&r| r.is_finite() && r > 0.0)
-            .map(|&r| base * r)
+            .filter(|&&r| r.is_finite() && r > 0.0 && r <= 1.0e6)
+            .map(|&r| (base * r).min(1.0e11))
             .collect(),
     }
 }

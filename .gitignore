@@ -59,6 +59,7 @@ __pycache__/
 **/__pycache__/
 *.pyc
 .aistudio/
+craft-rig/.runtime-telemetry/
 .playwright-cli/
 public/assets/aistudio/
 community-showcase-out/

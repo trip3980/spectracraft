@@ -187,7 +187,7 @@ impl ImportBiquad2 {
 
     #[inline]
     fn step(&mut self, x: f64) -> f64 {
-        let clean_x = if x.is_finite() { x } else { 0.0 };
+        let clean_x = flush_import_subnormal(x);
         let y = self.b0 * clean_x + self.z1;
         let n1 = self.b1 * clean_x - self.a1 * y + self.z2;
         let n2 = self.b2 * clean_x - self.a2 * y;
@@ -1151,6 +1151,8 @@ mod tests {
         assert!(hp.step(0.5).is_finite());
         let mut hs = ImportBiquad2::k_weight_high_shelf(0.0);
         assert!(hs.step(0.5).is_finite());
+        let lufs_huge = measure_stereo_k_weighted_lufs(&[1.0e200_f64; 64], &[0.0_f64; 64], 48_000);
+        assert!(lufs_huge.is_finite());
 
         // B13: execute_engineer_audio_import with repair_detected_faults = false sanitizes NaN in healed_pre_lift_*
         let mut ch = vec![0.2_f64; 2048];

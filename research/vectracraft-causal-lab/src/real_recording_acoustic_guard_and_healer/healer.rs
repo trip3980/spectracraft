@@ -147,18 +147,36 @@ impl RealRecordingWassersteinHealer {
             return None;
         }
 
+        let collar_peak = collar
+            .iter()
+            .copied()
+            .filter(|v| v.is_finite())
+            .fold(0.0_f64, |acc, v| acc.max(v.abs()));
+        if collar_peak <= 0.0 {
+            return None;
+        }
+        let inv_peak = 1.0 / collar_peak;
+
         let eval_nccf = |lag: usize| -> f64 {
             let span = collar.len() - lag;
             let (mut dot, mut e0, mut e1) = (0.0_f64, 0.0_f64, 0.0_f64);
             for i in 0..span {
-                let a = collar[i];
-                let b = collar[i + lag];
+                let a = if collar[i].is_finite() {
+                    collar[i] * inv_peak
+                } else {
+                    0.0
+                };
+                let b = if collar[i + lag].is_finite() {
+                    collar[i + lag] * inv_peak
+                } else {
+                    0.0
+                };
                 dot += a * b;
                 e0 += a * a;
                 e1 += b * b;
             }
-            let den = (e0 * e1).sqrt();
-            if den > 1.0e-15 {
+            let den = e0.sqrt() * e1.sqrt();
+            if den > 1.0e-15 && den.is_finite() {
                 dot / den
             } else {
                 0.0
@@ -312,15 +330,25 @@ impl RealRecordingWassersteinHealer {
             *slot = (1.0 - 0.25 * alpha) * v1 + (0.25 * alpha) * v2;
         }
 
+        let tbl_pk = wl
+            .iter()
+            .chain(wr.iter())
+            .copied()
+            .filter(|v| v.is_finite())
+            .fold(0.0_f64, |acc, v| acc.max(v.abs()));
+        if tbl_pk <= 0.0 {
+            return None;
+        }
+        let inv_tbl = 1.0 / tbl_pk;
         let mut best_shift = 0_isize;
         let mut best_dot = f64::MIN;
         for shift in 0..(tbl_n as isize) {
             let mut dot = 0.0_f64;
             for (m, &wl_val) in wl.iter().enumerate() {
                 let r_idx = (m as isize - shift).rem_euclid(tbl_n as isize) as usize;
-                dot += wl_val * wr[r_idx];
+                dot += (wl_val * inv_tbl) * (wr[r_idx] * inv_tbl);
             }
-            if dot > best_dot {
+            if dot.is_finite() && dot > best_dot {
                 best_dot = dot;
                 best_shift = shift;
             }
@@ -352,10 +380,18 @@ impl RealRecordingWassersteinHealer {
             let phi_u = p0_slope * u + c2 * u * u + c3 * u * u * u;
             let yl = Self::eval_periodic_catmull_rom(&wl, phi_u);
             let yr = Self::eval_periodic_catmull_rom(&wr, phi_u - total_cycles);
-            bridged.push((1.0 - s_env) * yl + s_env * yr);
+            let sample_val = (1.0 - s_env) * yl + s_env * yr;
+            if !sample_val.is_finite() {
+                return None;
+            }
+            bridged.push(sample_val);
         }
 
-        Some((bridged, (f0_r - f0_l).abs()))
+        let w2_f0 = (f0_r - f0_l).abs();
+        if !w2_f0.is_finite() {
+            return None;
+        }
+        Some((bridged, w2_f0))
     }
 
     fn extract_gap_masked_atoms(
@@ -395,7 +431,7 @@ impl RealRecordingWassersteinHealer {
                         && signal[si].is_finite() =>
                 {
                     win_sum += g;
-                    signal[si]
+                    signal[si].clamp(-1.0e6, 1.0e6)
                 }
                 _ => 0.0,
             };
@@ -427,6 +463,9 @@ impl RealRecordingWassersteinHealer {
 
         for k in 1..half {
             let mag = buf_h[k].norm() * norm_amp;
+            if !mag.is_finite() {
+                return (Vec::new(), 1.0);
+            }
             mags[k] = mag;
             if mag > max_mag {
                 max_mag = mag;
@@ -441,12 +480,16 @@ impl RealRecordingWassersteinHealer {
             reassigned_hz[k] = f_re;
         }
 
-        if max_mag < 1.0e-7 || flat_bins == 0 {
+        if !max_mag.is_finite() || max_mag < 1.0e-7 || flat_bins == 0 {
             return (Vec::new(), 1.0);
         }
         let geom_mean = (log_sum / (flat_bins as f64)).exp();
         let arith_mean = (arith_sum / (flat_bins as f64)).max(1.0e-24);
-        let flatness = (geom_mean / arith_mean).clamp(0.0, 1.0);
+        let raw_flatness = geom_mean / arith_mean;
+        if !raw_flatness.is_finite() {
+            return (Vec::new(), 1.0);
+        }
+        let flatness = raw_flatness.clamp(0.0, 1.0);
 
         let noise_gate = 0.0045 * max_mag;
         let mut raw_atoms = Vec::new();
@@ -650,8 +693,12 @@ impl RealRecordingWassersteinHealer {
         };
         if atoms_l.is_empty()
             || atoms_r.is_empty()
+            || !sum_l.is_finite()
+            || !sum_r.is_finite()
             || sum_l < 1.0e-7
             || sum_r < 1.0e-7
+            || !flat_l.is_finite()
+            || !flat_r.is_finite()
             || flat_l > 0.48
             || flat_r > 0.48
             || count_ratio > 5.0
@@ -733,8 +780,10 @@ impl RealRecordingWassersteinHealer {
                 pairs.push((li, rj));
             }
         }
-        if w2_mass_sum > 1.0e-12 {
+        if w2_sq.is_finite() && w2_mass_sum.is_finite() && w2_mass_sum > 1.0e-12 {
             w2_sq /= w2_mass_sum;
+        } else {
+            w2_sq = 0.0;
         }
 
         let dt_margin_l = (margin_l as f64) / self.sample_rate;
@@ -818,19 +867,35 @@ impl RealRecordingWassersteinHealer {
             .clamp(32, 2048)
             .min(gap_start)
             .min(signal.len() - gap_end);
-        let fin = |v: f64| if v.is_finite() { v } else { 0.0 };
+        let fin = |v: f64| {
+            if v.is_finite() {
+                v.clamp(-1.0e6, 1.0e6)
+            } else {
+                0.0
+            }
+        };
         let rms_slice = |s: &[f64]| -> f64 {
-            (s.iter()
+            let pk = s
+                .iter()
+                .copied()
+                .filter(|x| x.is_finite())
+                .fold(0.0_f64, |acc, x| acc.max(x.abs()));
+            if pk <= 0.0 {
+                return 0.0;
+            }
+            let inv_pk = 1.0 / pk;
+            pk * (s
+                .iter()
                 .map(|&x| {
-                    let v = fin(x);
+                    let v = if x.is_finite() { x * inv_pk } else { 0.0 };
                     v * v
                 })
                 .sum::<f64>()
                 / (s.len().max(1) as f64))
                 .sqrt()
         };
-        let rms_l = rms_slice(&signal[gap_start - collar_len..gap_start]);
-        let rms_r = rms_slice(&signal[gap_end..gap_end + collar_len]);
+        let rms_l = rms_slice(&signal[gap_start - collar_len..gap_start]).min(1.0e6);
+        let rms_r = rms_slice(&signal[gap_end..gap_end + collar_len]).min(1.0e6);
 
         let mut res_l = Vec::with_capacity(collar_len);
         for (idx, &sig_val) in signal
@@ -925,8 +990,14 @@ impl RealRecordingWassersteinHealer {
             }
         }
 
-        let tex_ratio = if tot_energy > 1.0e-18 {
-            (tex_energy / tot_energy).sqrt()
+        let tex_ratio = if tot_energy.is_finite() && tex_energy.is_finite() && tot_energy > 1.0e-18
+        {
+            (tex_energy / tot_energy).clamp(0.0, 1.0).sqrt()
+        } else {
+            0.0
+        };
+        let w2_hz = if w2_sq.is_finite() {
+            w2_sq.max(0.0).sqrt()
         } else {
             0.0
         };
@@ -939,7 +1010,7 @@ impl RealRecordingWassersteinHealer {
                 left_partial_count: atoms_l.len(),
                 right_partial_count: atoms_r.len(),
                 transport_pairs_count: plan.len(),
-                wasserstein_w2_hz: w2_sq.max(0.0).sqrt(),
+                wasserstein_w2_hz: w2_hz,
                 residual_texture_rms_ratio: tex_ratio,
             },
         )
@@ -956,21 +1027,23 @@ impl RealRecordingWassersteinHealer {
         } else {
             0.0
         };
-        let m0 = if buf[gap_start - 2].is_finite() {
+        let raw_m0 = if buf[gap_start - 2].is_finite() {
             (y0 - buf[gap_start - 2]) * n_gap
         } else {
             0.0
         };
+        let m0 = if raw_m0.is_finite() { raw_m0 } else { 0.0 };
         let y1 = if buf[gap_end].is_finite() {
             buf[gap_end]
         } else {
             0.0
         };
-        let m1 = if gap_end + 1 < buf.len() && buf[gap_end + 1].is_finite() {
+        let raw_m1 = if gap_end + 1 < buf.len() && buf[gap_end + 1].is_finite() {
             (buf[gap_end + 1] - y1) * n_gap
         } else {
             0.0
         };
+        let m1 = if raw_m1.is_finite() { raw_m1 } else { 0.0 };
 
         let span = gap_end - gap_start;
         for (k, slot) in buf[gap_start..gap_end].iter_mut().enumerate() {
@@ -981,7 +1054,13 @@ impl RealRecordingWassersteinHealer {
             let h10 = t3 - 2.0 * t2 + t;
             let h01 = -2.0 * t3 + 3.0 * t2;
             let h11 = t3 - t2;
-            *slot = flush_subnormal(h00 * y0 + h10 * m0 + h01 * y1 + h11 * m1);
+            let interp = h00 * y0 + h10 * m0 + h01 * y1 + h11 * m1;
+            let safe_val = if interp.is_finite() {
+                interp
+            } else {
+                (1.0 - t) * y0 + t * y1
+            };
+            *slot = flush_subnormal(safe_val);
         }
     }
 

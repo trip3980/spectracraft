@@ -192,3 +192,19 @@ fn adversarial_vector_audit_guards_subnormals_nan_rates_and_384k_hdr_solid() {
         "audit_hdr_solid_buffer rejected valid 384 kHz sample rate"
     );
 }
+
+#[test]
+fn audit_seven_gates_rejects_overflow_extremes_and_clamps_nyquist_f0() {
+    let zeros = [0.0_f64; 512];
+    let maxes = [f64::MAX; 512];
+    let rep_max = audit_seven_gates(&zeros, &zeros, &maxes, &maxes, &zeros, 110.0, 48_000.0);
+    assert!(!rep_max.all_gates_passed);
+    assert!(!rep_max.gate5_loudness_match_pass);
+    assert!(!rep_max.gate6_mains_hum_pass);
+
+    let bound = [1.0e150_f64; 512];
+    let rep_bound = audit_seven_gates(&zeros, &zeros, &bound, &bound, &zeros, 100_000.0, 48_000.0);
+    assert!(rep_bound.gate5_body_delta_db.is_finite());
+    assert!(rep_bound.gate6_max_hum_dbfs.is_finite());
+    assert!(!rep_bound.gate5_loudness_match_pass);
+}

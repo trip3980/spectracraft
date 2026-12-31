@@ -22,7 +22,6 @@ use craft_rig::ui_contract_referee::UiContractAuditReport;
 use std::collections::{BTreeMap, BTreeSet};
 use std::env;
 use std::fs;
-use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Instant;
@@ -31,17 +30,20 @@ pub const DEFAULT_VERIFY_SLICE_BUDGET_SECS: u64 = 210;
 pub const MID_GATE_CACHE_WIPE_RAM_FLOOR_MIB: f64 = 1700.0;
 
 pub fn gate_scratch_target_dir() -> PathBuf {
-    if let Ok(explicit) = env::var("CARGO_TARGET_DIR") {
-        let trimmed = explicit.trim();
-        if !trimmed.is_empty() {
-            return PathBuf::from(trimmed);
-        }
+    let mem = read_linux_memory_and_cgroup_headroom();
+    let explicit = env::var("CARGO_TARGET_DIR").ok();
+    let (resolved, redirected) = craft_rig::friction_telemetry::resolve_safe_disk_backed_target_dir(
+        explicit.as_deref(),
+        mem.total_mib,
+        Path::new("/var/tmp"),
+    );
+    if redirected {
+        println!(
+            "  [RAM TMPFS GUARD] Redirected CARGO_TARGET_DIR away from RAM-backed `/tmp` -> `{}`",
+            resolved.display()
+        );
     }
-    let var_tmp = Path::new("/var/tmp");
-    if var_tmp.is_dir() {
-        return var_tmp.join("craftrig-gate-target");
-    }
-    env::temp_dir().join("craftrig-gate-target")
+    resolved
 }
 
 pub fn run_streaming_subprocess_gate(
@@ -51,62 +53,21 @@ pub fn run_streaming_subprocess_gate(
     cmd_args: &[String],
     target_dir: Option<&Path>,
 ) -> Result<(), String> {
-    let mem_before = read_linux_memory_and_cgroup_headroom();
-    println!(
-        "  [GATE START] {gate_label} | MemAvail={:.0} MiB | Shmem={:.0} MiB -> `{program} {}`",
-        mem_before.effective_avail_mib,
-        mem_before.shmem_mib,
-        cmd_args.join(" ")
-    );
-    let _ = io::stdout().flush();
+    let cfg_path = repo_root.join("craft-rig.json");
+    let cfg = CraftRigRepoConfig::load_from_path(&cfg_path).unwrap_or_default();
+    craft_rig::cli_v13_telemetry_and_cassette::run_monitored_streaming_gate(
+        repo_root,
+        cfg_ref(&cfg),
+        gate_label,
+        program,
+        cmd_args,
+        target_dir,
+    )
+}
 
-    let started = Instant::now();
-    let mut cmd = Command::new(program);
-    cmd.current_dir(repo_root)
-        .args(cmd_args)
-        .stdin(Stdio::null())
-        .stdout(Stdio::inherit())
-        .stderr(Stdio::inherit());
-
-    if let Some(aug_path) = augmented_path_with_cargo_bin() {
-        cmd.env("PATH", aug_path);
-    }
-
-    if let Some(tdir) = target_dir {
-        let jobs = if mem_before.effective_avail_mib >= 2400.0 {
-            "2"
-        } else {
-            "1"
-        };
-        cmd.env("CARGO_INCREMENTAL", "0")
-            .env("CARGO_BUILD_JOBS", jobs)
-            .env("CARGO_NET_GIT_FETCH_WITH_CLI", "true")
-            .env("CARGO_PROFILE_DEV_DEBUG", "0")
-            .env("CARGO_PROFILE_TEST_DEBUG", "0")
-            .env("CARGO_TARGET_DIR", tdir);
-    }
-
-    let status = cmd
-        .status()
-        .map_err(|e| format!("{gate_label}: failed spawning `{program}`: {e}"))?;
-
-    let elapsed = started.elapsed().as_secs();
-    let mem_after = read_linux_memory_and_cgroup_headroom();
-    if !status.success() {
-        let _ = io::stdout().flush();
-        let _ = io::stderr().flush();
-        return Err(format!(
-            "{gate_label} FAILED after {elapsed}s (status={status}, MemAvail={:.0} MiB, Shmem={:.0} MiB)",
-            mem_after.effective_avail_mib, mem_after.shmem_mib
-        ));
-    }
-
-    println!(
-        "  [GATE PASS]  {gate_label} ({elapsed}s | MemAvail={:.0} MiB | Shmem={:.0} MiB)",
-        mem_after.effective_avail_mib, mem_after.shmem_mib
-    );
-    let _ = io::stdout().flush();
-    Ok(())
+#[inline]
+const fn cfg_ref(c: &CraftRigRepoConfig) -> &CraftRigRepoConfig {
+    c
 }
 
 fn find_newest_test_executable(debug_dir: &Path, bin_prefix: &str) -> Option<PathBuf> {

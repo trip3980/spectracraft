@@ -259,7 +259,8 @@ impl ActiveSegmentAccumulator {
                 self.pcm_data_bytes.extend_from_slice(&le[0..3]);
             }
             RecordBitDepth::Float32Le => {
-                self.pcm_data_bytes.extend_from_slice(&sample.to_le_bytes());
+                let safe = if sample.is_finite() { sample } else { 0.0 };
+                self.pcm_data_bytes.extend_from_slice(&safe.to_le_bytes());
             }
         }
     }
@@ -456,8 +457,8 @@ impl ActiveSegmentAccumulator {
             RecordBitDepth::Pcm24Le => 1,   // WAVE_FORMAT_PCM
             RecordBitDepth::Float32Le => 3, // WAVE_FORMAT_IEEE_FLOAT
         };
-        let block_align: u16 = cfg.channels * (bits_per_sample / 8);
-        let byte_rate: u32 = self.sample_rate * u32::from(block_align);
+        let block_align: u16 = cfg.channels.saturating_mul(bits_per_sample / 8);
+        let byte_rate: u32 = self.sample_rate.saturating_mul(u32::from(block_align));
 
         let pcm_ref = &self.pcm_data_bytes;
         let vxd1_ref = &vxd1_bytes;
@@ -576,13 +577,16 @@ impl VxStreamingTakeSession {
         scratch_interleaved: &mut [f32],
         atomic_fs: &dyn AtomicTakeFs,
     ) -> Result<usize, VxRecordError> {
+        if self.cfg.channels == 0 || self.cfg.channels > 64 {
+            return Err(VxRecordError::InvalidChannelCount(self.cfg.channels));
+        }
+        if !(8_000..=384_000).contains(&self.cfg.sample_rate) {
+            return Err(VxRecordError::InvalidSampleRate(self.cfg.sample_rate));
+        }
         if consumer.channels() != self.cfg.channels {
             return Err(VxRecordError::InvalidChannelCount(consumer.channels()));
         }
         let ch = usize::from(self.cfg.channels);
-        if ch == 0 {
-            return Err(VxRecordError::InvalidChannelCount(self.cfg.channels));
-        }
         let mut total_drained_frames = 0_usize;
         loop {
             let frames_read = consumer.pop_interleaved(scratch_interleaved);
@@ -604,6 +608,12 @@ impl VxStreamingTakeSession {
         interleaved: &[f32],
         atomic_fs: &dyn AtomicTakeFs,
     ) -> Result<(), VxRecordError> {
+        if self.cfg.channels == 0 || self.cfg.channels > 64 {
+            return Err(VxRecordError::InvalidChannelCount(self.cfg.channels));
+        }
+        if !(8_000..=384_000).contains(&self.cfg.sample_rate) {
+            return Err(VxRecordError::InvalidSampleRate(self.cfg.sample_rate));
+        }
         let ch = usize::from(self.cfg.channels);
         let mut remaining_frames = interleaved.len() / ch;
         let mut frame_cursor = 0_usize;
@@ -656,6 +666,12 @@ impl VxStreamingTakeSession {
         mut self,
         atomic_fs: &dyn AtomicTakeFs,
     ) -> Result<Vec<CompletedVxd1Take>, VxRecordError> {
+        if self.cfg.channels == 0 || self.cfg.channels > 64 {
+            return Err(VxRecordError::InvalidChannelCount(self.cfg.channels));
+        }
+        if !(8_000..=384_000).contains(&self.cfg.sample_rate) {
+            return Err(VxRecordError::InvalidSampleRate(self.cfg.sample_rate));
+        }
         if let Some(seg) = self.active.take() {
             if seg.frame_count > 0 || self.completed_segments.is_empty() {
                 let committed = seg.finalize_segment(&self.cfg, atomic_fs)?;
@@ -784,6 +800,24 @@ pub fn decode_vxd1_smart_wav(bytes: &[u8]) -> Result<DecodedVxd1SmartWav, VxReco
     let raw_pcm = pcm_slice
         .ok_or_else(|| VxRecordError::MalformedWavContainer(String::from("missing data chunk")))?;
     let vxd1 = vxd1_payload.ok_or(VxRecordError::MissingVxd1Chunk)?;
+    if channels == 0 || channels > 64 {
+        return Err(VxRecordError::InvalidChannelCount(channels));
+    }
+    if !(8_000..=384_000).contains(&sample_rate) {
+        return Err(VxRecordError::InvalidSampleRate(sample_rate));
+    }
+    if channels != vxd1.channels {
+        return Err(VxRecordError::MalformedWavContainer(format!(
+            "WAV fmt channels ({channels}) mismatch VXD1 channels ({})",
+            vxd1.channels
+        )));
+    }
+    if sample_rate != vxd1.sample_rate {
+        return Err(VxRecordError::MalformedWavContainer(format!(
+            "WAV fmt sample_rate ({sample_rate}) mismatch VXD1 sample_rate ({})",
+            vxd1.sample_rate
+        )));
+    }
 
     let (bit_depth, interleaved_samples) = match (format_tag, bits_per_sample) {
         (1, 24) => {
@@ -820,7 +854,13 @@ pub fn decode_vxd1_smart_wav(bytes: &[u8]) -> Result<DecodedVxd1SmartWav, VxReco
                     raw_pcm[i * 4 + 2],
                     raw_pcm[i * 4 + 3],
                 ]);
-                samples.push(f32::from_bits(bits));
+                let val = f32::from_bits(bits);
+                if !val.is_finite() {
+                    return Err(VxRecordError::MalformedWavContainer(String::from(
+                        "non-finite IEEE Float32 sample in WAV data chunk",
+                    )));
+                }
+                samples.push(val);
             }
             (RecordBitDepth::Float32Le, samples)
         }

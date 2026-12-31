@@ -111,7 +111,13 @@ pub enum PhasorAuditVerdict {
 /// Wrap any radian angle into `[-pi, pi]`.
 #[inline]
 pub fn wrap_angle_rad(angle: f64) -> f64 {
+    if !angle.is_finite() {
+        return 0.0;
+    }
     let mut x = (angle + PI) % (2.0 * PI);
+    if !x.is_finite() {
+        return 0.0;
+    }
     if x < 0.0 {
         x += 2.0 * PI;
     }
@@ -177,14 +183,23 @@ pub fn ar3_prediction_residual(z: &[Complex]) -> f64 {
     if z.len() < 8 {
         return 0.0;
     }
+    let peak = z
+        .iter()
+        .fold(0.0_f64, |m, c| m.max(c.re.abs()).max(c.im.abs()));
+    if peak <= 1.0e-13 {
+        return 0.0;
+    }
+    let norm_scale = if peak > 1.0 { peak } else { 1.0 };
+    let scale_c = |c: Complex| Complex::new(c.re / norm_scale, c.im / norm_scale);
+
     let n_rows = z.len() - 3;
     let mut y_norm_sq = 0.0;
     let mut xhx = [[Complex::default(); 3]; 3];
     let mut xhy = [Complex::default(); 3];
 
     for t in 0..n_rows {
-        let row = [z[t + 2], z[t + 1], z[t]];
-        let y = z[t + 3];
+        let row = [scale_c(z[t + 2]), scale_c(z[t + 1]), scale_c(z[t])];
+        let y = scale_c(z[t + 3]);
         y_norm_sq += y.norm_sq();
         for i in 0..3 {
             let ci = row[i].conj();
@@ -211,10 +226,10 @@ pub fn ar3_prediction_residual(z: &[Complex]) -> f64 {
     let mut err_sq = 0.0;
     for t in 0..n_rows {
         let pred = coef[0]
-            .mul(z[t + 2])
-            .add(coef[1].mul(z[t + 1]))
-            .add(coef[2].mul(z[t]));
-        err_sq += z[t + 3].sub(pred).norm_sq();
+            .mul(scale_c(z[t + 2]))
+            .add(coef[1].mul(scale_c(z[t + 1])))
+            .add(coef[2].mul(scale_c(z[t])));
+        err_sq += scale_c(z[t + 3]).sub(pred).norm_sq();
     }
     let resid = (err_sq / y_norm_sq).sqrt();
     if resid.is_finite() {
@@ -231,6 +246,22 @@ pub fn max_non_nodal_phase_accel(z: &[Complex], drop_db: &[f64], min_amp_ratio: 
     if n < 3 {
         return 0.0;
     }
+    if z[..n]
+        .iter()
+        .any(|c| !c.re.is_finite() || !c.im.is_finite())
+    {
+        return PI;
+    }
+    let peak = z[..n]
+        .iter()
+        .fold(0.0_f64, |m, c| m.max(c.re.abs()).max(c.im.abs()));
+    if peak <= 1.0e-12 {
+        return 0.0;
+    }
+    let norm_scale = if peak > 1.0 { peak } else { 1.0 };
+    let scale_c = |c: Complex| Complex::new(c.re / norm_scale, c.im / norm_scale);
+    let min_local_peak = 1.0e-12 / norm_scale;
+
     let half_win = 12usize;
     let mut max_acc = 0.0_f64;
     for t in 1..(n - 1) {
@@ -242,16 +273,19 @@ pub fn max_non_nodal_phase_accel(z: &[Complex], drop_db: &[f64], min_amp_ratio: 
         let hi = (t + half_win + 1).min(n);
         let mut local_peak = 0.0_f64;
         for item in &z[lo..hi] {
-            let mag = item.norm();
+            let mag = scale_c(*item).norm();
             if mag > local_peak {
                 local_peak = mag;
             }
         }
-        if local_peak <= 1.0e-12 || (z[t].norm() / local_peak) < min_amp_ratio {
+        let zt = scale_c(z[t]);
+        if local_peak <= min_local_peak || (zt.norm() / local_peak) < min_amp_ratio {
             continue;
         }
-        let d0 = z[t].mul(z[t - 1].conj()).arg();
-        let d1 = z[t + 1].mul(z[t].conj()).arg();
+        let z_prev = scale_c(z[t - 1]);
+        let z_next = scale_c(z[t + 1]);
+        let d0 = zt.mul(z_prev.conj()).arg();
+        let d1 = z_next.mul(zt.conj()).arg();
         let acc = wrap_angle_rad(d1 - d0).abs();
         if acc > max_acc {
             max_acc = acc;
@@ -792,5 +826,15 @@ mod tests {
 
         let alpha = hull_gated_three_term_alpha(16, 2, 1760.0, 10.0, 1.5, 0.1, f64::NAN);
         assert!(alpha.is_finite());
+
+        assert_eq!(wrap_angle_rad(f64::INFINITY), 0.0);
+        assert_eq!(wrap_angle_rad(f64::NAN), 0.0);
+        let huge_carrier = [Complex::new(1.0e200, 0.0); 12];
+        let resid = ar3_prediction_residual(&huge_carrier);
+        assert!(resid.is_finite() && resid < 1.0e-6);
+        assert_eq!(
+            audit_complex_phasor(&huge_carrier, &[0.0; 12], 0.0, 0.0),
+            PhasorAuditVerdict::CleanOrPhysical
+        );
     }
 }

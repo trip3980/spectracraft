@@ -1,11 +1,11 @@
 [package]
 name = "craft-rig"
-version = "1.3.0"
+version = "1.5.0"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT OR Apache-2.0"
 publish = false
-description = "Project-agnostic Four-Station Model Factory, Pre-Ingest 24 KiB Cartridge Governor, Staged Anti-Panic R&D Intake, Live Baton & Hardening Reconciler, Upstream GitHub Scout, and Doorway-Locked Shell QoL Gate (v1.3.0)."
+description = "Project-agnostic Four-Station Model Factory, Pre-Ingest 24 KiB Cartridge Governor, Staged Anti-Panic R&D Intake, Live Baton & Hardening Reconciler, Stateless Cassette Interceptor, and Stage-1 Friction Telemetry (v1.5.0)."
 
 [workspace]
 resolver = "2"

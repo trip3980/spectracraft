@@ -7,20 +7,30 @@ pub use vc_reperform::reperform::*;
 
 mod dry_synthesis;
 mod guitar_analyzer;
+mod guitar_polyphony;
 mod legacy_and_boundaries;
 mod patches_and_interpretation;
+mod patches_note_edits;
 mod pitched_analyzer;
+mod pitched_frame_classification;
 mod pitched_secondary_voices;
 mod source_analyzers;
+mod source_level_calibration;
 #[cfg(test)]
 mod source_regen_tests;
 #[cfg(test)]
 mod source_regen_tests_ext;
+#[cfg(test)]
+mod source_regen_tests_ext2;
 
 use self::guitar_analyzer::analyze_guitar_for_source_cancellable;
 pub use self::guitar_analyzer::{analyze_guitar, analyze_guitar_cancellable};
+use self::guitar_polyphony::{extend_guitar_ringing_and_secondary_strings, GuitarPolyphonyCtx};
 pub use self::legacy_and_boundaries::analyze_guitar_legacy;
 use self::pitched_analyzer::{analyze_pitched_with_config, PitchedAnalyzerConfig};
+use self::pitched_frame_classification::{
+    classify_and_refine_pitched_frames, PitchedClassificationCtx, PitchedClassificationOutput,
+};
 use self::pitched_secondary_voices::{
     extend_pitched_tails_and_extract_poly_voices, PitchedTailAndPolyCtx,
 };
@@ -28,7 +38,7 @@ pub use self::source_analyzers::{
     analyze_bowed_low, analyze_for_source, analyze_for_source_cancellable, analyze_guitar_wav,
     analyze_low_register_bass, analyze_unpitched_percussion,
 };
-use self::source_analyzers::{
+use self::source_level_calibration::{
     calibrate_level_steps, calibrate_source_struck_level_steps, calibrate_sustained_level_steps,
     is_continuously_driven_kind,
 };

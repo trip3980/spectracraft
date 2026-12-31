@@ -644,10 +644,31 @@ impl DawPluginHost {
         let current = self.active_vector_dry.as_ref().unwrap_or(anchor);
         let rate = self.engine.sample_rate();
 
-        let existing_idx = self
-            .vector_pins
-            .iter()
-            .position(|(p, _)| p.pin_id == edit.id);
+        const MAX_VECTOR_TOUCHUP_PINS: usize = 128;
+        const MAX_PIN_ID_CHARS: usize = 64;
+        let sanitized_id: String = edit
+            .id
+            .chars()
+            .filter(|c| !c.is_control())
+            .collect::<String>()
+            .trim()
+            .chars()
+            .take(MAX_PIN_ID_CHARS)
+            .collect();
+
+        let existing_idx = if sanitized_id.is_empty() {
+            None
+        } else {
+            self.vector_pins
+                .iter()
+                .position(|(p, _)| p.pin_id == sanitized_id)
+        };
+        if existing_idx.is_none() && self.vector_pins.len() >= MAX_VECTOR_TOUCHUP_PINS {
+            return Err(format!(
+                "Vector touch-up pin capacity reached ({MAX_VECTOR_TOUCHUP_PINS} pins)"
+            )
+            .into());
+        }
         let next_step = match existing_idx {
             Some(idx) => {
                 if edit.pass_step > 1 {
@@ -664,7 +685,8 @@ impl DawPluginHost {
         };
         let mut clean_edit = edit.clone();
         clean_edit.pass_step = next_step;
-        if clean_edit.id.trim().is_empty() {
+        clean_edit.id = sanitized_id;
+        if clean_edit.id.is_empty() {
             let mut next_num = self
                 .vector_pins
                 .iter()
@@ -780,6 +802,11 @@ impl DawPluginHost {
         )?;
         let sliders = self.slider_bus.load();
         AcousticHdrSolidPipeline::mix_realtime_slice_into(stems, &sliders, start_frame, out_mono);
+        for sample in out_mono.iter_mut() {
+            if !sample.is_finite() || f64::from(*sample).abs() < 1.0e-15 {
+                *sample = 0.0;
+            }
+        }
         Ok(())
     }
 

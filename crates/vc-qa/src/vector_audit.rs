@@ -732,14 +732,15 @@ pub fn audit_seven_gates(
         .min(left.len())
         .min(right.len())
         .min(v_mid.len());
+    let valid_sample = |v: &f64| v.is_finite() && v.abs() <= 1.0e150;
     if n < 128
         || !sample_rate.is_finite()
         || !(8_000.0..=384_000.0).contains(&sample_rate)
-        || x_raw[..n].iter().any(|v| !v.is_finite())
-        || x_healed[..n].iter().any(|v| !v.is_finite())
-        || left[..n].iter().any(|v| !v.is_finite())
-        || right[..n].iter().any(|v| !v.is_finite())
-        || v_mid[..n].iter().any(|v| !v.is_finite())
+        || !x_raw[..n].iter().all(valid_sample)
+        || !x_healed[..n].iter().all(valid_sample)
+        || !left[..n].iter().all(valid_sample)
+        || !right[..n].iter().all(valid_sample)
+        || !v_mid[..n].iter().all(valid_sample)
     {
         return SevenGatesAuditReport {
             gate1_tin_can_pass: false,
@@ -762,17 +763,18 @@ pub fn audit_seven_gates(
             all_gates_passed: false,
         };
     }
+    let nyquist_guard_hz = (0.45 * sample_rate).max(20.0);
     let safe_f0 = if f0_hz.is_finite() && f0_hz > 20.0 {
-        f0_hz
+        f0_hz.min(nyquist_guard_hz)
     } else {
-        110.0
+        110.0_f64.min(nyquist_guard_hz)
     };
     let body_end = (n / 2).max(64).min(n);
     let analysis_end = body_end.min(vc_core::dsp::scale_invariant_window_size(
         8192,
         sample_rate.round() as u32,
     ));
-    let downmix: Vec<f64> = (0..n).map(|i| 0.5 * (left[i] + right[i])).collect();
+    let downmix: Vec<f64> = (0..n).map(|i| 0.5 * left[i] + 0.5 * right[i]).collect();
 
     // Gate 1: E_dB(v_mid, 200-600 Hz) - E_dB(v_mid, 1400-4500 Hz) >= -8.0 dB (when E_dB(x_healed, 200-600) > -45 dBFS)
     let base_low_mid_db = band_energy_db(&x_healed[..analysis_end], 200.0, 600.0, sample_rate);

@@ -90,8 +90,14 @@ pub(super) fn validate_preset_sliders_and_pins(
     let mut seen_pin_ids = std::collections::HashSet::with_capacity(pins.len());
     let mut clean_pins = Vec::with_capacity(pins.len());
     for pin in pins {
-        if pin.pin_id.trim().is_empty() {
-            return Err("Vector region pin must have a non-empty pin_id".to_owned());
+        if pin.pin_id.trim().is_empty()
+            || pin.pin_id.chars().count() > 64
+            || pin.pin_id.chars().any(char::is_control)
+        {
+            return Err(
+                "Vector region pin_id must be non-empty, <= 64 chars, and free of control characters"
+                    .to_owned(),
+            );
         }
         if !seen_pin_ids.insert(pin.pin_id.as_str()) {
             return Err(format!(
@@ -146,6 +152,17 @@ pub(super) fn validate_preset_selection_and_region_draft(
         }
     }
     let draft = &doc.region_edit_draft;
+    if draft.id.chars().count() > 64
+        || draft.id.chars().any(char::is_control)
+        || draft.kind.chars().count() > 32
+        || draft.kind.chars().any(char::is_control)
+        || draft.note.chars().count() > 512
+        || draft.note.chars().any(char::is_control)
+    {
+        return Err(format!(
+            "Invalid region edit draft text fields in {context}: length bounds exceeded or control characters present"
+        ));
+    }
     let hz_ok = match (draft.min_hz, draft.max_hz) {
         (None, None) => true,
         (Some(lo), Some(hi)) => lo.is_finite() && hi.is_finite() && lo >= 0.0 && hi > lo,
@@ -764,9 +781,23 @@ impl LoadedNativeProject {
         };
 
         let capture_artifact = if let Some(expected_cap_sha) = &manifest.capture_pcm_sha256 {
+            let Some(dry_art) = dry_artifact.as_ref() else {
+                return Err(
+                    "Project capture.wav present without required dry.wav parent artifact"
+                        .to_owned(),
+                );
+            };
             let (cap_art, _) = load_validated_wav_artifact(&bundle_dir.join("capture.wav"), 3)?;
             if &cap_art.sha256 != expected_cap_sha {
                 return Err("Project capture.wav PCM SHA-256 mismatch".to_owned());
+            }
+            if cap_art.sample_rate != src_art.sample_rate
+                || cap_art.sample_rate != dry_art.sample_rate
+            {
+                return Err(format!(
+                    "Project capture.wav sample rate ({}) does not match source/dry sample rate ({})",
+                    cap_art.sample_rate, src_art.sample_rate
+                ));
             }
             Some(cap_art)
         } else {

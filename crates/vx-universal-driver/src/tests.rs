@@ -447,3 +447,32 @@ fn test_11_milan_avb_aaf_pcm32_and_aes3_24bit_open_concert_rack_framing_roundtri
         assert!((s - s_aes).abs() < 1.0e-6);
     }
 }
+
+#[test]
+fn test_12_math_intrinsics_and_pa_hum_servo_guard_non_finite_and_extreme_rates() {
+    assert_eq!(vx_drv_sqrt_f32(f32::INFINITY), f32::INFINITY);
+    assert_eq!(vx_drv_sqrt_f32(f32::NAN), 0.0);
+    let huge_sin = vx_drv_sin_f32(1.0e12);
+    assert!(huge_sin.is_finite() && (-1.0..=1.0).contains(&huge_sin));
+    assert_eq!(vx_drv_sin_f32(f32::INFINITY), 0.0);
+    assert_eq!(vx_drv_sin_f32(f32::NAN), 0.0);
+
+    let mut a = f32::INFINITY;
+    let mut b = 0.0_f32;
+    VxDrvPaHumServo::clamp_phasor(&mut a, &mut b);
+    assert_eq!(a, 0.0);
+    assert_eq!(b, 0.0);
+
+    let mut ox = 1.0e30_f32;
+    let mut oy = 1.0e30_f32;
+    VxDrvPaHumServo::clamp_phasor(&mut ox, &mut oy);
+    assert_eq!(ox, 0.0);
+    assert_eq!(oy, 0.0);
+
+    let cfg = VxUniversalDriverConfig::concert_touring_pa_default(u32::MAX);
+    let mut drv = VxUniversalDriverState::new(cfg);
+    let mut l = 0.01_f32;
+    let mut r = 0.01_f32;
+    drv.tick_stereo(&mut l, &mut r);
+    assert!(l.is_finite() && r.is_finite());
+}

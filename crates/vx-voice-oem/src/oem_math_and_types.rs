@@ -24,6 +24,9 @@ pub fn vx_sqrt_f32(x: f32) -> f32 {
     if x.is_nan() || x <= 0.0 {
         return 0.0;
     }
+    if !x.is_finite() {
+        return f32::INFINITY;
+    }
     let bits = x.to_bits();
     let seed_bits = (bits >> 1) + 0x1FC0_0000;
     let mut y = f32::from_bits(seed_bits);
@@ -35,10 +38,18 @@ pub fn vx_sqrt_f32(x: f32) -> f32 {
 
 #[inline]
 pub fn vx_sin_f32(rad: f32) -> f32 {
+    if !rad.is_finite() {
+        return 0.0;
+    }
     let two_pi = 2.0 * PI;
+    let base = if rad.abs() <= 65_536.0 {
+        rad
+    } else {
+        rad % two_pi
+    };
     let inv_two_pi = 1.0 / two_pi;
-    let turns = (rad * inv_two_pi) as i32;
-    let mut x = rad - (turns as f32) * two_pi;
+    let turns = (base * inv_two_pi) as i32;
+    let mut x = base - (turns as f32) * two_pi;
     if x > PI {
         x -= two_pi;
     } else if x < -PI {
@@ -50,10 +61,12 @@ pub fn vx_sin_f32(rad: f32) -> f32 {
         x = -PI - x;
     }
     let x2 = x * x;
-    x * (1.0
-        + x2 * (-1.0 / 6.0
-            + x2 * (1.0 / 120.0
-                + x2 * (-1.0 / 5040.0 + x2 * (1.0 / 362_880.0 - x2 / 39_916_800.0)))))
+    let poly = x
+        * (1.0
+            + x2 * (-1.0 / 6.0
+                + x2 * (1.0 / 120.0
+                    + x2 * (-1.0 / 5040.0 + x2 * (1.0 / 362_880.0 - x2 / 39_916_800.0)))));
+    poly.clamp(-1.0, 1.0)
 }
 
 #[inline]
@@ -63,6 +76,9 @@ pub fn vx_cos_f32(rad: f32) -> f32 {
 
 #[inline]
 pub fn vx_pow10_f32(x: f32) -> f32 {
+    if x.is_nan() {
+        return 1.0;
+    }
     let y = (x * core::f32::consts::LOG2_10).clamp(-60.0, 60.0);
     let int_part = if y >= 0.0 {
         y as i32
@@ -85,7 +101,17 @@ pub fn vx_pow10_f32(x: f32) -> f32 {
 
 #[inline]
 pub fn vx_ln_f32(x: f32) -> f32 {
-    let clamped = x.max(1.0e-20);
+    if x.is_nan() {
+        return 0.0;
+    }
+    if x == f32::INFINITY {
+        return f32::INFINITY;
+    }
+    let clamped = if x.is_finite() {
+        x.max(1.0e-20)
+    } else {
+        1.0e-20
+    };
     let bits = clamped.to_bits();
     let exp = ((bits >> 23) as i32) - 127;
     let mant = f32::from_bits((bits & 0x007F_FFFF) | 0x3F80_0000);

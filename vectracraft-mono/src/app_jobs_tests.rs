@@ -335,3 +335,243 @@ fn cancel_all_pending_cancels_in_flight_worker_and_evicts_measurements_and_sanit
         "evicted/cancelled ComputeMeasurement must emit MeasurementCancelled"
     );
 }
+
+#[test]
+fn cancel_all_pending_emits_tile_cancelled_outcomes() {
+    use crate::app_session::AudioOrigin;
+    use crate::visualization::FrequencyScale;
+
+    let woke = Arc::new(AtomicUsize::new(0));
+    let woke_cb = woke.clone();
+    let runner = JobRunner::new(
+        1,
+        8,
+        Some(Arc::new(move || {
+            woke_cb.fetch_add(1, Ordering::SeqCst);
+        })),
+    );
+    let art = Arc::new(
+        AudioArtifact::new_mono(
+            1,
+            AudioOrigin::OriginalSource,
+            48_000,
+            vec![0.0_f32; 4800],
+            None,
+            "cfg".into(),
+        )
+        .unwrap(),
+    );
+    let key = SpectrogramTileKey {
+        artifact_id: 1,
+        sample_rate: 48_000,
+        channel: 0,
+        frame_start: 0,
+        frame_end: 4800,
+        fft_size: 1024,
+        width: 64,
+        height: 32,
+        max_hz_milli: 8_000_000,
+        scale: FrequencyScale::Linear,
+        floor_db_deci: -900,
+        color_map: visualization::SpectrogramColorMap::SpectraDark,
+        resolution: visualization::SpectrogramResolution::Balanced,
+    };
+    let tok = CancellationToken::new();
+    tok.cancel();
+    runner
+        .submit(JobRequest::SpectrogramTile {
+            artifact: art,
+            key,
+            cancel: tok,
+        })
+        .unwrap();
+    runner.cancel_all_pending();
+    let mut outcomes = runner.drain_outcomes();
+    if outcomes.is_empty() {
+        if let Some(item) = runner.recv_timeout(std::time::Duration::from_secs(2)) {
+            outcomes.push(item);
+        }
+    }
+    assert!(
+        outcomes
+            .iter()
+            .any(|o| matches!(o, JobOutcome::SpectrogramTileCancelled { key: k } if *k == key)),
+        "cancelled SpectrogramTile must emit SpectrogramTileCancelled"
+    );
+    assert!(woke.load(Ordering::SeqCst) >= 1);
+}
+
+#[test]
+fn overview_visual_per_artifact_coalescing_and_terminal_cancellation_outcomes() {
+    use crate::app_session::AudioOrigin;
+
+    let runner = JobRunner::new(1, 4, None);
+    let art_a = Arc::new(
+        AudioArtifact::new_mono(
+            10,
+            AudioOrigin::OriginalSource,
+            48_000,
+            vec![0.1_f32; 4800],
+            None,
+            "cfg-a".into(),
+        )
+        .unwrap(),
+    );
+    let art_b = Arc::new(
+        AudioArtifact::new_mono(
+            20,
+            AudioOrigin::Stage1Dry,
+            48_000,
+            vec![0.2_f32; 4800],
+            None,
+            "cfg-b".into(),
+        )
+        .unwrap(),
+    );
+    let req_zoom1 = JobRequest::OverviewVisual {
+        artifact: art_a.clone(),
+        max_hz: 6_000.0,
+        cancel: CancellationToken::new(),
+    };
+    let req_zoom2 = JobRequest::OverviewVisual {
+        artifact: art_a.clone(),
+        max_hz: 0.0,
+        cancel: CancellationToken::new(),
+    };
+    assert_eq!(req_zoom1.coalesce_lane(), req_zoom2.coalesce_lane());
+
+    let tok_a = CancellationToken::new();
+    let tok_b = CancellationToken::new();
+    runner
+        .submit(JobRequest::OverviewVisual {
+            artifact: art_a.clone(),
+            max_hz: 8000.0,
+            cancel: tok_a.clone(),
+        })
+        .unwrap();
+    runner
+        .submit(JobRequest::OverviewVisual {
+            artifact: art_b.clone(),
+            max_hz: 8000.0,
+            cancel: tok_b.clone(),
+        })
+        .unwrap();
+    assert!(
+        !tok_a.is_cancelled(),
+        "submitting artifact B must not cancel artifact A"
+    );
+
+    let mut ready_ids = std::collections::HashSet::new();
+    for _ in 0..2 {
+        let item = runner
+            .recv_timeout(std::time::Duration::from_secs(3))
+            .expect("expected terminal outcome for overview visual");
+        match item {
+            JobOutcome::OverviewVisualReady { artifact_id, .. } => {
+                ready_ids.insert(artifact_id);
+            }
+            other => panic!("unexpected outcome: {:?}", std::mem::discriminant(&other)),
+        }
+    }
+    assert!(ready_ids.contains(&10));
+    assert!(ready_ids.contains(&20));
+
+    let cancelled = CancellationToken::new();
+    cancelled.cancel();
+    let outcome = execute_job(JobRequest::OverviewVisual {
+        artifact: art_a,
+        max_hz: 8000.0,
+        cancel: cancelled,
+    });
+    assert!(matches!(
+        outcome,
+        Some(JobOutcome::OverviewVisualCancelled { artifact_id: 10 })
+    ));
+}
+
+#[test]
+fn coalesced_candidate_preview_emits_cancelled_failed_outcome_with_accurate_stage() {
+    let sources = AppSession::new(1).sources;
+    let make_spec = |seq: u64| DryJobSpec {
+        guard: CompletionGuard {
+            session_id: 1,
+            epoch: 1,
+            request_seq: seq,
+            expected_parent_id: Some(1),
+            config_digest: format!("cfg-{seq}"),
+        },
+        source_samples: Arc::from(vec![0.1_f32; 48_000]),
+        sample_rate: 48_000,
+        excerpt_span: [0, 48_000],
+        source_entry: sources[0].clone(),
+        voicing: crate::reperform::VoicingControls::default(),
+        existing_evidence: None,
+        render_instructions: None,
+    };
+
+    let queued_outcome = cancelled_outcome_for_queued(JobRequest::CandidateDryPreview {
+        spec: make_spec(7),
+        cancel: CancellationToken::new(),
+    });
+    assert!(matches!(
+        queued_outcome,
+        Some(JobOutcome::Failed {
+            guard: Some(ref g),
+            error: JobError {
+                stage: "candidate_preview",
+                cancelled: true,
+                ..
+            },
+        }) if g.request_seq == 7
+    ));
+
+    let runner = JobRunner::new(1, 8, None);
+    let c0 = CancellationToken::new();
+    let c1 = CancellationToken::new();
+    let c2 = CancellationToken::new();
+    runner
+        .submit(JobRequest::CandidateDryPreview {
+            spec: make_spec(10),
+            cancel: c0,
+        })
+        .unwrap();
+    runner
+        .submit(JobRequest::CandidateDryPreview {
+            spec: make_spec(11),
+            cancel: c1.clone(),
+        })
+        .unwrap();
+    runner
+        .submit(JobRequest::CandidateDryPreview {
+            spec: make_spec(12),
+            cancel: c2.clone(),
+        })
+        .unwrap();
+    assert!(c1.is_cancelled());
+    c2.cancel();
+    runner.cancel_all_pending();
+
+    let mut saw_cancelled_preview = false;
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
+    while std::time::Instant::now() < deadline {
+        for item in runner.drain_outcomes() {
+            if let JobOutcome::Failed {
+                guard: Some(g),
+                error,
+            } = item
+            {
+                if g.request_seq == 11 && error.stage == "candidate_preview" && error.cancelled {
+                    saw_cancelled_preview = true;
+                }
+            }
+        }
+        if saw_cancelled_preview && runner.in_flight_count() == 0 {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    assert!(
+        saw_cancelled_preview,
+        "superseded CandidateDryPreview must emit Failed {{ stage: \"candidate_preview\", cancelled: true }}"
+    );
+}

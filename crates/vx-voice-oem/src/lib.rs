@@ -94,7 +94,42 @@ mod foundation_integration_tests {
                 assert_eq!(records.len(), 2);
                 assert_eq!(records[0].crc32, 0xCBF4_3926);
             }
+            let mut tampered = bytes;
+            tampered[8] = 8; // Deflate method != 0 (STORE)
+            assert_eq!(
+                parse_and_verify_pkzip_entries(&tampered),
+                Err(VxKitZipError::MalformedZipHeader)
+            );
         }
+
+        for unsafe_path in [
+            "C:/Windows/evil.dll",
+            "kit/./evil.txt",
+            "./evil.txt",
+            "kit//evil.txt",
+            "kit/evil\0.txt",
+        ] {
+            assert_eq!(
+                build_deterministic_pkzip(&[VxKitArchiveEntry {
+                    relative_path: unsafe_path,
+                    payload: b"x",
+                }]),
+                Err(VxKitZipError::UnsafeEntryPath)
+            );
+        }
+    }
+
+    #[test]
+    fn oem_math_intrinsics_guard_non_finite_and_extreme_angles() {
+        assert_eq!(vx_sqrt_f32(f32::INFINITY), f32::INFINITY);
+        assert_eq!(vx_sqrt_f32(f32::NAN), 0.0);
+        let s = vx_sin_f32(1.0e12);
+        assert!(s.is_finite() && (-1.0..=1.0).contains(&s));
+        assert_eq!(vx_sin_f32(f32::INFINITY), 0.0);
+        let p = vx_pow10_f32(f32::NAN);
+        assert!((p - 1.0).abs() < 1.0e-6);
+        assert_eq!(vx_ln_f32(f32::INFINITY), f32::INFINITY);
+        assert_eq!(vx_ln_f32(f32::NAN), 0.0);
     }
 
     #[test]

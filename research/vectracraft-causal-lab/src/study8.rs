@@ -260,8 +260,9 @@ pub fn fit_physics_regularized_track_model(
         let m_max = obs_levels_db[k].len().min(max_harmonics).min(6);
         for (m_idx, &lvl) in obs_levels_db[k].iter().enumerate().take(m_max) {
             if lvl.is_finite() && obs_mask[k].get(m_idx).copied().unwrap_or(false) {
+                let lvl_c = lvl.clamp(-240.0, 240.0);
                 let m = (m_idx + 1) as f64;
-                healthy.push(lvl + 20.0 * m.log10());
+                healthy.push(lvl_c + 20.0 * m.log10());
             }
         }
         let v = if !healthy.is_empty() {
@@ -288,8 +289,9 @@ pub fn fit_physics_regularized_track_model(
             let mut residuals = Vec::new();
             for (m_idx, &lvl) in obs_levels_db[k].iter().enumerate().take(m_max) {
                 if lvl.is_finite() && obs_mask[k].get(m_idx).copied().unwrap_or(false) {
+                    let lvl_c = lvl.clamp(-240.0, 240.0);
                     let comb = physical_comb_shape_db(m_idx + 1, xp_cand);
-                    residuals.push(lvl - (comb + v_hat[k]));
+                    residuals.push(lvl_c - (comb + v_hat[k]));
                 }
             }
             if !residuals.is_empty() {
@@ -314,12 +316,13 @@ pub fn fit_physics_regularized_track_model(
     let mut phi_t_r = vec![0.0; n_params];
 
     for k in 0..n_notes {
-        let f0 = f0_notes_hz[k];
+        let f0 = f0_notes_hz[k].clamp(1.0, 192_000.0);
         let m_max = obs_levels_db[k].len().min(max_harmonics);
         for (m_idx, &lvl) in obs_levels_db[k].iter().enumerate().take(m_max) {
             if !lvl.is_finite() || !obs_mask[k].get(m_idx).copied().unwrap_or(false) {
                 continue;
             }
+            let lvl_c = lvl.clamp(-240.0, 240.0);
             let m = m_idx + 1;
             let m_f = m as f64;
             let f_hz = m_f * f0;
@@ -333,7 +336,7 @@ pub fn fit_physics_regularized_track_model(
             }
 
             let phys_prior = physical_comb_shape_db(m, best_xp);
-            let r_val = lvl - phys_prior;
+            let r_val = lvl_c - phys_prior;
 
             for r_idx in 0..n_params {
                 phi_t_r[r_idx] += phi[r_idx] * r_val;
@@ -437,11 +440,13 @@ pub fn occupied_articulation_bands(bark_power_lin: &[f64]) -> Vec<usize> {
     let peak_p = bark_power_lin
         .iter()
         .copied()
+        .filter(|v| v.is_finite() && *v > 0.0)
+        .map(|v| v.min(1.0e120))
         .fold(1.0e-12_f64, |acc, v| if v > acc { v } else { acc });
     let thresh = peak_p * 10.0_f64.powf(-LAW16_OCCUPIED_BAND_DYN_RANGE_DB / 10.0);
     let mut occ = Vec::new();
     for (z, &pwr) in bark_power_lin.iter().enumerate().take(18).skip(9) {
-        if pwr > thresh {
+        if pwr.is_finite() && pwr.min(1.0e120) > thresh {
             occ.push(z);
         }
     }
@@ -671,7 +676,22 @@ pub fn heterodyne_coherent_phase(
         return (0.0, 1.0, 0.0);
     }
     let dt = 1.0 / sample_rate;
-    let omega = 2.0 * PI * f_carrier_hz;
+    let peak = signal
+        .iter()
+        .enumerate()
+        .filter_map(|(n, &s)| {
+            let t = (n as f64) * dt;
+            if t >= t_start_s && t <= t_end_s && s.is_finite() {
+                Some(s.abs())
+            } else {
+                None
+            }
+        })
+        .fold(0.0_f64, f64::max);
+    if peak <= 0.0 {
+        return (0.0, 1.0, 0.0);
+    }
+    let scale = if peak > 1.0e6 { peak } else { 1.0 };
     let mut re_sum = 0.0_f64;
     let mut im_sum = 0.0_f64;
     let mut count = 0usize;
@@ -679,9 +699,15 @@ pub fn heterodyne_coherent_phase(
     for (n, &s) in signal.iter().enumerate() {
         let t = (n as f64) * dt;
         if t >= t_start_s && t <= t_end_s && s.is_finite() {
-            let phi = omega * t;
-            re_sum += s * phi.cos();
-            im_sum -= s * phi.sin();
+            let cycles = f_carrier_hz * t;
+            let phi = if cycles.is_finite() {
+                2.0 * PI * cycles.rem_euclid(1.0)
+            } else {
+                0.0
+            };
+            let s_norm = s / scale;
+            re_sum += s_norm * phi.cos();
+            im_sum -= s_norm * phi.sin();
             count += 1;
         }
     }
@@ -861,6 +887,22 @@ mod tests {
         assert!(delayed_timbral_bloom_envelope(f64::NAN, 0.006, 0.036, 1.0).abs() < 1.0e-9);
         let (ph, re, im) = heterodyne_coherent_phase(&[], 200.0, 48000.0, 0.0, 0.5);
         assert_eq!((ph, re, im), (0.0, 1.0, 0.0));
+        let extreme_model = fit_physics_regularized_track_model(
+            &vec![vec![1.0e308; 4]; 4],
+            &vec![vec![true; 4]; 4],
+            &[110.0; 4],
+            4,
+        )
+        .expect("extreme finite levels should clamp cleanly");
+        assert!(extreme_model.note_bias_db.iter().all(|v| v.is_finite()));
+        assert!(extreme_model.body_weights.iter().all(|v| v.is_finite()));
+        let mut bark_inf = vec![1.0e-5; N_BARK];
+        bark_inf[0] = f64::INFINITY;
+        bark_inf[11] = 1.0e-2;
+        assert!(occupied_articulation_bands(&bark_inf).contains(&11));
+        let (ph_ext, re_ext, im_ext) =
+            heterodyne_coherent_phase(&[0.5; 16], 1.0e308, 48_000.0, 0.0, 1.0);
+        assert!(ph_ext.is_finite() && re_ext.is_finite() && im_ext.is_finite());
     }
 
     #[test]

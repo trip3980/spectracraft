@@ -236,6 +236,15 @@ pub fn harvest_single_instrument_swatch_wav(
     ))
 }
 
+#[inline]
+fn utf8_trunc_len(s: &str, max_bytes: usize) -> usize {
+    let mut len = s.len().min(max_bytes);
+    while len > 0 && !s.is_char_boundary(len) {
+        len -= 1;
+    }
+    len
+}
+
 /// Packs a slice of `HarvestedRosettaSwatch` records into a compact `RSB1` Master Swatch Bank (`~6.94 KB`/instrument).
 pub fn pack_rosetta_swatch_bank(swatches: &[HarvestedRosettaSwatch]) -> Vec<u8> {
     let mut out = Vec::with_capacity(8 + swatches.len() * 7100);
@@ -245,8 +254,8 @@ pub fn pack_rosetta_swatch_bank(swatches: &[HarvestedRosettaSwatch]) -> Vec<u8> 
     for sw in swatches.iter().take(u16::MAX as usize) {
         let id_b = sw.rosetta_id.as_bytes();
         let name_b = sw.display_name.as_bytes();
-        let id_len = id_b.len().min(255);
-        let name_len = name_b.len().min(255);
+        let id_len = utf8_trunc_len(&sw.rosetta_id, 255);
+        let name_len = utf8_trunc_len(&sw.display_name, 255);
         out.push(id_len as u8);
         out.extend_from_slice(&id_b[..id_len]);
         out.push(name_len as u8);
@@ -624,7 +633,7 @@ pub fn export_by_tier(
             let mut buf = Vec::with_capacity(84 + rosetta_id.len() + vcs1.len());
             buf.extend_from_slice(&RMS1_CARD_MAGIC);
             let id_b = rosetta_id.as_bytes();
-            let id_len = id_b.len().min(u16::MAX as usize);
+            let id_len = utf8_trunc_len(rosetta_id, u16::MAX as usize);
             buf.extend_from_slice(&(id_len as u16).to_le_bytes());
             buf.extend_from_slice(&id_b[..id_len]);
             buf.extend_from_slice(&sig.to_68_bytes());
@@ -984,5 +993,26 @@ mod tests {
         assert!(rep.brightness_excess_db.is_finite());
         assert!(rep.phase_coherence_drop.is_finite());
         assert!(rep.master_match_after_pct.is_finite());
+
+        let mut straddling = String::from("a").repeat(254);
+        straddling.push('\u{00e9}');
+        let sw_utf8 = HarvestedRosettaSwatch {
+            rosetta_id: straddling.clone(),
+            display_name: straddling,
+            nominal_midi: 57,
+            detected_midi: 57,
+            octave_bug_semitones: 0,
+            textbook_formant_hz: 440.0,
+            pre_onset_room_snr_db: 60.0,
+            tonal_spine_fidelity: 0.99,
+            signature: sig,
+            vcs1_bytes: clip_hi_sr.to_vcs1_bytes(),
+        };
+        let packed_utf8 = pack_rosetta_swatch_bank(&[sw_utf8]);
+        let unpacked_utf8 =
+            unpack_rosetta_swatch_bank(&packed_utf8).expect("UTF-8 char boundary roundtrip");
+        assert_eq!(unpacked_utf8.len(), 1);
+        assert_eq!(unpacked_utf8[0].display_name.len(), 254);
+        assert_eq!(unpacked_utf8[0].rosetta_id.len(), 254);
     }
 }

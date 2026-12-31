@@ -90,19 +90,53 @@ pub fn lorentzian_admittance(freq_hz: f64, mode_freq_hz: f64, bandwidth_hz: f64)
     }
 }
 
+fn peak_abs(xs: &[f64]) -> f64 {
+    xs.iter().fold(
+        0.0_f64,
+        |m, v| if v.is_finite() { m.max(v.abs()) } else { m },
+    )
+}
+
 fn mean(xs: &[f64]) -> f64 {
     if xs.is_empty() {
         return 0.0;
     }
-    xs.iter().sum::<f64>() / (xs.len() as f64)
+    let peak = peak_abs(xs);
+    if peak <= 0.0 {
+        return 0.0;
+    }
+    let scale = if peak > 1.0e100 { peak } else { 1.0 };
+    (xs.iter().map(|v| *v / scale).sum::<f64>() / (xs.len() as f64)) * scale
 }
 
 fn pop_std(xs: &[f64], mu: f64) -> f64 {
-    if xs.is_empty() {
+    if xs.is_empty() || !mu.is_finite() {
         return 0.0;
     }
-    let var = xs.iter().map(|v| (v - mu) * (v - mu)).sum::<f64>() / (xs.len() as f64);
-    var.max(0.0).sqrt()
+    let peak = peak_abs(xs).max(mu.abs());
+    if peak <= 0.0 {
+        return 0.0;
+    }
+    let scale = if peak > 1.0e50 { peak } else { 1.0 };
+    let mu_s = mu / scale;
+    let var = xs
+        .iter()
+        .map(|v| {
+            let d = (*v / scale) - mu_s;
+            d * d
+        })
+        .sum::<f64>()
+        / (xs.len() as f64);
+    if var.is_finite() {
+        let out = var.max(0.0).sqrt() * scale;
+        if out.is_finite() {
+            out
+        } else {
+            0.0
+        }
+    } else {
+        0.0
+    }
 }
 
 /// Pearson correlation between two equal-length slices (returns `0.0` if degenerate).
@@ -116,17 +150,40 @@ pub fn pearson_correlation(xs: &[f64], ys: &[f64]) -> f64 {
     if xs.iter().chain(ys.iter()).any(|v| !v.is_finite()) {
         return 0.0;
     }
-    let mx = mean(xs);
-    let my = mean(ys);
-    let sx = pop_std(xs, mx);
-    let sy = pop_std(ys, my);
+    let px = peak_abs(xs);
+    let py = peak_abs(ys);
+    if px <= 1.0e-300 || py <= 1.0e-300 {
+        return 0.0;
+    }
+    let kx = if px > 1.0 { px } else { 1.0 };
+    let ky = if py > 1.0 { py } else { 1.0 };
+    let mx = xs.iter().map(|x| *x / kx).sum::<f64>() / (n as f64);
+    let my = ys.iter().map(|y| *y / ky).sum::<f64>() / (n as f64);
+    let var_x = xs
+        .iter()
+        .map(|x| {
+            let dx = (*x / kx) - mx;
+            dx * dx
+        })
+        .sum::<f64>()
+        / (n as f64);
+    let var_y = ys
+        .iter()
+        .map(|y| {
+            let dy = (*y / ky) - my;
+            dy * dy
+        })
+        .sum::<f64>()
+        / (n as f64);
+    let sx = var_x.max(0.0).sqrt();
+    let sy = var_y.max(0.0).sqrt();
     if !sx.is_finite() || !sy.is_finite() || sx <= 1.0e-12 || sy <= 1.0e-12 {
         return 0.0;
     }
     let cov = xs
         .iter()
         .zip(ys.iter())
-        .map(|(x, y)| (x - mx) * (y - my))
+        .map(|(x, y)| ((*x / kx) - mx) * ((*y / ky) - my))
         .sum::<f64>()
         / (n as f64);
     let r = cov / (sx * sy);
@@ -362,7 +419,20 @@ pub fn plan_polyphonic_subtraction(onset_lead_s: f64) -> PolyphonyAction {
 /// Law 13: Complex vector subtraction `z_mix - z_pred_1` (preserves cross-term phase).
 #[inline]
 pub fn subtract_complex_phasor(z_mix: Complex64, z_pred_1: Complex64) -> Complex64 {
-    (z_mix.0 - z_pred_1.0, z_mix.1 - z_pred_1.1)
+    if !z_mix.0.is_finite()
+        || !z_mix.1.is_finite()
+        || !z_pred_1.0.is_finite()
+        || !z_pred_1.1.is_finite()
+    {
+        return (0.0, 0.0);
+    }
+    let re = z_mix.0 - z_pred_1.0;
+    let im = z_mix.1 - z_pred_1.1;
+    if re.is_finite() && im.is_finite() {
+        (re, im)
+    } else {
+        (0.0, 0.0)
+    }
 }
 
 /// Law 13: Propagate a pre-locked ringing harmonic phasor forward by `dt_s` seconds.
@@ -429,17 +499,28 @@ pub fn centered_dtft_phasor(frame: &[f64], window: &[f64], fs: f64, freq_hz: f64
     let mut re = 0.0_f64;
     let mut im = 0.0_f64;
     for j in 0..w_len {
-        let wv = frame[j] * window[j];
-        if !wv.is_finite() {
+        let fj = frame[j];
+        let wj = window[j];
+        if !fj.is_finite() || !wj.is_finite() {
             continue;
         }
+        let wv = fj.clamp(-1.0e6, 1.0e6) * wj.clamp(-1.0e6, 1.0e6);
         let t_rel = ((j as f64) - half) / fs;
-        let angle = -2.0 * PI * freq_hz * t_rel;
+        let cycles = -freq_hz * t_rel;
+        let angle = if cycles.is_finite() {
+            2.0 * PI * cycles.rem_euclid(1.0)
+        } else {
+            0.0
+        };
         let (s, c) = angle.sin_cos();
         re += wv * c;
         im += wv * s;
     }
-    (re, im)
+    if re.is_finite() && im.is_finite() {
+        (re, im)
+    } else {
+        (0.0, 0.0)
+    }
 }
 
 /// Law 14: Waveshaper-invariant relative unit phasor `normalize(Z_m * conj(u_1)^m)`.
@@ -658,5 +739,13 @@ mod tests {
         );
         assert!(room_thermodynamic_drop_bound_db_per_s(f64::NAN).is_finite());
         assert!(room_thermodynamic_drop_bound_db_per_s(f64::INFINITY).is_finite());
+        let r_huge = pearson_correlation(&[1.0e200, -1.0e200], &[1.0e200, -1.0e200]);
+        assert!((r_huge - 1.0).abs() < 1.0e-12);
+        let z_huge = centered_dtft_phasor(&[1.0e308; 8], &[1.0; 8], 48_000.0, 6_000.0);
+        assert!(z_huge.0.is_finite() && z_huge.1.is_finite());
+        assert_eq!(
+            subtract_complex_phasor((f64::INFINITY, 0.0), (f64::INFINITY, 0.0)),
+            (0.0, 0.0)
+        );
     }
 }

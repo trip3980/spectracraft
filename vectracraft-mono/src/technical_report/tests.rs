@@ -112,7 +112,8 @@ fn technical_report_handles_high_rates_and_isolated_nan_samples_without_panic_or
         probe_narrowband_tone_db(&[0.1; 1024], 48_000.0, f64::NAN),
         -120.0
     );
-    assert!(analyze_before_blind(&[0.1; 4096], 384_000).is_err());
+    assert!(analyze_before_blind(&[0.1; 4096], 384_000).is_ok());
+    assert!(analyze_before_blind(&[0.1; 4096], 768_000).is_err());
 
     let rate = 192_000_u32;
     let n = 48_000_usize;

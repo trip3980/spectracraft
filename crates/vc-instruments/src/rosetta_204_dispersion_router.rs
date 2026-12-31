@@ -485,7 +485,17 @@ fn score_entry_against_neutral_probe(
     }
 
     // Pitch-compass plausibility bonus (soft — never hard-clips extended techniques)
-    let (f_lo, f_hi) = prior.f0_range_hz;
+    let (raw_lo, raw_hi) = prior.f0_range_hz;
+    let f_lo = if raw_lo.is_finite() && raw_lo > 0.0 {
+        raw_lo
+    } else {
+        20.0
+    };
+    let f_hi = if raw_hi.is_finite() && raw_hi >= f_lo {
+        raw_hi
+    } else {
+        20_000.0
+    };
     let compass_sim =
         if probe.estimated_f0_hz >= f_lo * 0.85 && probe.estimated_f0_hz <= f_hi * 1.15 {
             100.0
@@ -506,8 +516,20 @@ fn score_entry_against_neutral_probe(
     };
 
     // Harmonic tilt & formant alignment without cloning entries[0]
-    let tilt_diff =
-        (probe.harmonic_tilt_db_per_oct - entry.signature_v1.harmonic_tilt_db_per_oct).abs();
+    let safe_probe_tilt = if probe.harmonic_tilt_db_per_oct.is_finite() {
+        probe.harmonic_tilt_db_per_oct.clamp(-60.0, 24.0)
+    } else {
+        -6.0
+    };
+    let safe_entry_tilt = if entry.signature_v1.harmonic_tilt_db_per_oct.is_finite() {
+        entry
+            .signature_v1
+            .harmonic_tilt_db_per_oct
+            .clamp(-60.0, 24.0)
+    } else {
+        -6.0
+    };
+    let tilt_diff = (safe_probe_tilt - safe_entry_tilt).abs();
     let tilt_sim = (100.0 - 5.5 * tilt_diff).clamp(25.0, 100.0);
 
     let formant_sim = if let Some(&fm0) = prior.modal_or_formant_hz.first() {
@@ -809,5 +831,13 @@ mod tests {
         }
         assert!(top3[0].similarity_pct >= top3[1].similarity_pct);
         assert!(top3[1].similarity_pct >= top3[2].similarity_pct);
+
+        let mut nan_tilt_bank = bank;
+        for entry in &mut nan_tilt_bank.entries {
+            entry.signature_v1.harmonic_tilt_db_per_oct = f64::NAN;
+        }
+        let top3_nan_tilt = match_top3_rosetta_204_signatures(&pcm, 48_000, &nan_tilt_bank);
+        assert_eq!(top3_nan_tilt.len(), 3);
+        assert!(top3_nan_tilt.iter().all(|m| m.similarity_pct.is_finite()));
     }
 }

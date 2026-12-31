@@ -302,11 +302,12 @@ pub fn parseval_invariant_bin_psd_v2_per_hz(
     if signal.is_empty() || sample_rate == 0 || !target_hz.is_finite() || target_hz < 0.0 {
         return 0.0;
     }
-    let n_win = scale_invariant_window_size(2048, sample_rate).min(signal.len());
+    let safe_sr = sample_rate.clamp(8_000, 384_000);
+    let n_win = scale_invariant_window_size(2048, safe_sr).min(signal.len());
     if n_win == 0 {
         return 0.0;
     }
-    let fs = f64::from(sample_rate);
+    let fs = f64::from(safe_sr);
     let (mut re, mut im, mut w2_sum) = (0.0_f64, 0.0_f64, 0.0_f64);
     for (i, &raw) in signal.iter().take(n_win).enumerate() {
         let s = if raw.is_finite() {

@@ -14,6 +14,9 @@ pub fn vx_cap_sqrt_f32(x: f32) -> f32 {
     if x.is_nan() || x <= 0.0 {
         return 0.0;
     }
+    if !x.is_finite() {
+        return f32::INFINITY;
+    }
     let seed = (x.to_bits() >> 1) + 0x1FC0_0000;
     let mut y = f32::from_bits(seed);
     y = 0.5 * (y + x / y);
@@ -24,10 +27,18 @@ pub fn vx_cap_sqrt_f32(x: f32) -> f32 {
 
 #[inline]
 pub fn vx_cap_sin_f32(rad: f32) -> f32 {
+    if !rad.is_finite() {
+        return 0.0;
+    }
     let two_pi = 2.0 * PI;
+    let base = if rad.abs() <= 65_536.0 {
+        rad
+    } else {
+        rad % two_pi
+    };
     let inv_two_pi = 1.0 / two_pi;
-    let k = (rad * inv_two_pi + if rad >= 0.0 { 0.5 } else { -0.5 }) as i32;
-    let mut x = rad - (k as f32) * two_pi;
+    let k = (base * inv_two_pi + if base >= 0.0 { 0.5 } else { -0.5 }) as i32;
+    let mut x = base - (k as f32) * two_pi;
     let half_pi = 0.5 * PI;
     if x > half_pi {
         x = PI - x;
@@ -35,10 +46,12 @@ pub fn vx_cap_sin_f32(rad: f32) -> f32 {
         x = -PI - x;
     }
     let x2 = x * x;
-    x * (1.0
-        + x2 * (-1.0 / 6.0
-            + x2 * (1.0 / 120.0
-                + x2 * (-1.0 / 5040.0 + x2 * (1.0 / 362_880.0 - x2 / 39_916_800.0)))))
+    let poly = x
+        * (1.0
+            + x2 * (-1.0 / 6.0
+                + x2 * (1.0 / 120.0
+                    + x2 * (-1.0 / 5040.0 + x2 * (1.0 / 362_880.0 - x2 / 39_916_800.0)))));
+    poly.clamp(-1.0, 1.0)
 }
 
 #[inline]
@@ -229,10 +242,18 @@ impl VxCaptureHopTelemetry {
 /// Quantizes continuous `[0, 1]` vocal and transient priors into exact `VXD1` `u16` weights (`sum == 65,535`).
 #[inline]
 pub fn quantize_vxd1_unity_weights(vocal_prior: f32, transient_prior: f32) -> (u16, u16, u16) {
-    let v = vocal_prior.clamp(0.0, 1.0);
+    let v = if vocal_prior.is_finite() {
+        vocal_prior.clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
     let vocal_u16 = (v * (VX_CAP_VXD1_UNITY_U16 as f32) + 0.5) as u16;
     let rem = VX_CAP_VXD1_UNITY_U16.saturating_sub(vocal_u16);
-    let t = transient_prior.clamp(0.0, 1.0);
+    let t = if transient_prior.is_finite() {
+        transient_prior.clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
     let raw_t = (t * (VX_CAP_VXD1_UNITY_U16 as f32) + 0.5) as u16;
     let trans_u16 = if raw_t > rem { rem } else { raw_t };
     let resid_u16 = VX_CAP_VXD1_UNITY_U16 - vocal_u16 - trans_u16;

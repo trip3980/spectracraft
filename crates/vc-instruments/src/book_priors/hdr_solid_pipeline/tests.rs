@@ -636,3 +636,26 @@ fn visual_bloom_solo_stems_and_piano_railsback_lookup_match_physical_invariants(
         .iter()
         .all(|v| v.is_finite() && (*v == 0.0 || v.abs() >= 1.0e-15)));
 }
+
+#[test]
+fn hdr_primitives_and_predict_partials_stay_finite_on_extreme_inputs() {
+    let bih = solve_screened_biharmonic_1d(0.0, 0.0, 0.0, 0.0, 0.05, &[0.0; 8], 1.0e305, 4.0);
+    assert_eq!(bih.len(), 8);
+    assert!(bih.iter().all(|v| v.is_finite()));
+
+    let hable = hable_filmic_s_curve(1.0e200);
+    assert!(hable.is_finite());
+    assert!((hable - (1.0 - 0.02 / 0.30)).abs() < 1.0e-9);
+
+    let di = davinci_intermediate_decode(100.0);
+    assert!(di.is_finite() && di > 0.0);
+
+    static EXTREME_RATIOS: [f64; 3] = [1.0, 2.0, 1.0e200];
+    let mut custom_prior = crate::book_priors::CATALOG_204[0];
+    custom_prior.overtone_ratios = &EXTREME_RATIOS;
+    let partials = crate::book_priors::predict_partial_frequencies_hz(&custom_prior, 220.0);
+    assert_eq!(partials.len(), 2);
+    assert!(partials.iter().all(|f| f.is_finite()));
+    let rebody = crate::book_priors::compute_rebody_vector_targets(&custom_prior, 220.0, 0.5);
+    assert!(rebody.expected_partials_hz.iter().all(|f| f.is_finite()));
+}

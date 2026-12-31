@@ -10,7 +10,7 @@ use crate::autopilot_gearbox::escape_json;
 use crate::autopilot_runner::collect_repo_rs_sources_lines_and_digests;
 use crate::config_and_json::{
     CraftRigRepoConfig, compute_per_crate_merkle_digests, extract_json_string,
-    inspect_live_fleet_baton, save_crate_hardening_ledger,
+    extract_json_string_array, inspect_live_fleet_baton, save_crate_hardening_ledger,
 };
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -309,16 +309,19 @@ fn close_matching_cards_in_baton_queues(
     (updated, closed_now)
 }
 
-fn render_patrolled_file_entry(
+fn render_file_entry_with_walk_policy(
     rel_path: &str,
     raw_source: &str,
     live_sha: &str,
     line_count: usize,
+    walk_keys_opt: Option<&BTreeSet<String>>,
+    stale_after_edit: bool,
 ) -> (String, usize) {
     let role = classify_file_role(rel_path);
     let lines: Vec<&str> = raw_source.lines().collect();
     let total_lines = line_count.max(1);
     let total_blocks = total_lines.div_ceil(400);
+    let mut patrolled_cnt = 0_usize;
     let mut out = String::new();
     out.push_str("{\n");
     out.push_str(&format!("      \"role\": \"{}\",\n", escape_json(role)));
@@ -327,11 +330,26 @@ fn render_patrolled_file_entry(
         "      \"sha256\": \"{}\",\n",
         escape_json(live_sha)
     ));
+    if stale_after_edit {
+        out.push_str("      \"stale_after_edit\": true,\n");
+    }
     out.push_str("      \"blocks\": [\n");
 
     for block_idx in 0..total_blocks {
         let start_line = block_idx * 400 + 1;
         let end_line = (start_line + 399).min(total_lines);
+        let room_key = format!("{rel_path}#R{}(L{start_line}..L{end_line})", block_idx + 1);
+        let room_pfx = format!("{rel_path}#R{}(", block_idx + 1);
+        let block_patrolled = match walk_keys_opt {
+            None => !stale_after_edit,
+            Some(keys) => {
+                !stale_after_edit
+                    && (keys.contains(&room_key) || keys.iter().any(|k| k.starts_with(&room_pfx)))
+            }
+        };
+        if block_patrolled {
+            patrolled_cnt += 1;
+        }
         let anchors = extract_verified_anchors_from_window(&lines, start_line, end_line);
         let anchors_json = if anchors.is_empty() {
             "[]".to_string()
@@ -344,8 +362,15 @@ fn render_patrolled_file_entry(
             a_buf.push_str("          ]");
             a_buf
         };
+        let status_label = if stale_after_edit {
+            "Dirty after edit (requires live-SHA rescan)"
+        } else if block_patrolled {
+            "Verified 400-line source room"
+        } else {
+            "Unwalked 400-line source room awaiting clipboard scan"
+        };
         let note = format!(
-            "Verified 400-line source room `{rel_path}` block {block_idx} (lines {start_line}..={end_line}, sha256 {}) under CraftRig v1.3 baton reconciliation.",
+            "{status_label} `{rel_path}` block {block_idx} (lines {start_line}..={end_line}, sha256 {}).",
             &live_sha[..12.min(live_sha.len())]
         );
         let trailing_comma = if block_idx + 1 < total_blocks {
@@ -354,13 +379,13 @@ fn render_patrolled_file_entry(
             ""
         };
         out.push_str(&format!(
-            "        {{\n          \"block_index\": {block_idx},\n          \"start_line\": {start_line},\n          \"end_line\": {end_line},\n          \"patrolled\": true,\n          \"anchors\": {anchors_json},\n          \"note\": \"{}\"\n        }}{trailing_comma}\n",
+            "        {{\n          \"block_index\": {block_idx},\n          \"start_line\": {start_line},\n          \"end_line\": {end_line},\n          \"patrolled\": {block_patrolled},\n          \"anchors\": {anchors_json},\n          \"note\": \"{}\"\n        }}{trailing_comma}\n",
             escape_json(&note)
         ));
     }
 
     out.push_str("      ]\n    }");
-    (out, total_blocks)
+    (out, patrolled_cnt)
 }
 
 fn write_durable_reconciler_fix_receipt(
@@ -461,6 +486,17 @@ pub fn reconcile_live_fleet_baton_and_ledger(
         .filter(|old_k| !digest_map.contains_key(*old_k))
         .count();
 
+    let cw_path = repo_root.join("craft-rig/CLIPBOARD_WALK.json");
+    let walk_keys_opt: Option<BTreeSet<String>> = if cw_path.is_file() {
+        fs::read_to_string(&cw_path).ok().map(|raw| {
+            extract_json_string_array(&raw, "completed_room_keys")
+                .into_iter()
+                .collect()
+        })
+    } else {
+        None
+    };
+
     let mut total_400l_rooms = 0_usize;
     let mut newly_patrolled_rooms = 0_usize;
     let mut tmap_json = String::from("{\n");
@@ -471,16 +507,31 @@ pub fn reconcile_live_fleet_baton_and_ledger(
         total_400l_rooms += blocks_for_file;
         let comma = if idx + 1 < total_live { "," } else { "" };
 
-        let reuse_existing = prev_entries.get(rel_path).and_then(|prev_obj| {
+        let prev_info = prev_entries.get(rel_path).map(|prev_obj| {
             let prev_sha = extract_json_string(prev_obj, "sha256").unwrap_or_default();
-            let has_unpatrolled = prev_obj.contains("\"patrolled\": false")
-                || prev_obj.contains("\"patrolled\":false");
-            if prev_sha == *live_sha && !has_unpatrolled {
-                Some(prev_obj.as_str())
-            } else {
-                None
-            }
+            let was_stale = prev_obj.contains("\"stale_after_edit\": true")
+                || prev_obj.contains("\"stale_after_edit\":true");
+            (prev_obj.as_str(), prev_sha, was_stale)
         });
+
+        let stale_after_edit = walk_keys_opt.is_some()
+            && prev_info.as_ref().is_some_and(|(_, prev_sha, was_stale)| {
+                *was_stale || (!prev_sha.is_empty() && prev_sha != live_sha)
+            });
+
+        let reuse_existing = if walk_keys_opt.is_none() {
+            prev_info.and_then(|(prev_obj, prev_sha, _)| {
+                let has_unpatrolled = prev_obj.contains("\"patrolled\": false")
+                    || prev_obj.contains("\"patrolled\":false");
+                if prev_sha == *live_sha && !has_unpatrolled {
+                    Some(prev_obj)
+                } else {
+                    None
+                }
+            })
+        } else {
+            None
+        };
 
         if let Some(prev_obj) = reuse_existing {
             tmap_json.push_str(&format!(
@@ -489,9 +540,15 @@ pub fn reconcile_live_fleet_baton_and_ledger(
             ));
         } else {
             let raw_src = raw_map.get(rel_path).map(String::as_str).unwrap_or("");
-            let (fresh_obj, fresh_blocks) =
-                render_patrolled_file_entry(rel_path, raw_src, live_sha, *line_count);
-            newly_patrolled_rooms += fresh_blocks;
+            let (fresh_obj, patrolled_blocks) = render_file_entry_with_walk_policy(
+                rel_path,
+                raw_src,
+                live_sha,
+                *line_count,
+                walk_keys_opt.as_ref(),
+                stale_after_edit,
+            );
+            newly_patrolled_rooms += patrolled_blocks;
             tmap_json.push_str(&format!(
                 "    \"{}\": {fresh_obj}{comma}\n",
                 escape_json(rel_path)

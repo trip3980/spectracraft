@@ -8,6 +8,10 @@ impl Performance {
         let mut rows = Vec::new();
         for note in &self.notes {
             for (i, pair) in note.hz.windows(2).enumerate() {
+                if !pair[0].is_finite() || !pair[1].is_finite() || pair[0] <= 0.0 || pair[1] <= 0.0
+                {
+                    continue;
+                }
                 if (1200. * (pair[1] / pair[0]).log2()).abs() > 300. {
                     let t = note.start + (i + 1) as f64 * self.hop_s;
                     rows.push(BoundaryEvidence {
@@ -202,6 +206,12 @@ pub fn analyze_guitar_legacy(input: &[f32], rate: u32) -> Result<Performance> {
         let y = b[0] * x + z1;
         z1 = b[1] * x - a[1] * y + z2;
         z2 = b[2] * x - a[2] * y;
+        if z1.abs() < 1.0e-15 {
+            z1 = 0.0;
+        }
+        if z2.abs() < 1.0e-15 {
+            z2 = 0.0;
+        }
         *v = y;
     }
     let n = s.len().div_ceil(60);

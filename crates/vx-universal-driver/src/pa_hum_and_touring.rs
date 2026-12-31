@@ -122,8 +122,18 @@ impl VxDrvPaHumServo {
     }
 
     #[inline]
-    fn clamp_phasor(a: &mut f32, b: &mut f32) {
+    pub(crate) fn clamp_phasor(a: &mut f32, b: &mut f32) {
+        if !a.is_finite() || !b.is_finite() {
+            *a = 0.0;
+            *b = 0.0;
+            return;
+        }
         let mag_sq = (*a) * (*a) + (*b) * (*b);
+        if !mag_sq.is_finite() {
+            *a = 0.0;
+            *b = 0.0;
+            return;
+        }
         let lim_sq = VX_DRV_PA_MAX_HARM_AMP * VX_DRV_PA_MAX_HARM_AMP;
         if mag_sq > lim_sq {
             let scale = VX_DRV_PA_MAX_HARM_AMP / vx_drv_sqrt_f32(mag_sq);
@@ -412,7 +422,8 @@ impl VxDrvPaHumServo {
                 }
             }
 
-            let fast_win = ((sample_rate_hz * 38) / 100).max(6_000);
+            let fast_win = (((sample_rate_hz as u64).saturating_mul(38)) / 100)
+                .clamp(6_000, u32::MAX as u64) as u32;
             let (mu, pll_g) = if self.idle_samples < fast_win {
                 (
                     0.0085_f32,

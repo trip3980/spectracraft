@@ -57,13 +57,14 @@ pub(crate) fn room_preset_key(p: studio_catalog::RoomPreset) -> &'static str {
     }
 }
 
-fn parse_room_preset(s: &str) -> studio_catalog::RoomPreset {
-    match s.to_ascii_lowercase().as_str() {
-        "medium" => studio_catalog::RoomPreset::Medium,
-        "large" => studio_catalog::RoomPreset::Large,
-        "open" | "open_field" => studio_catalog::RoomPreset::Open,
-        "direct" => studio_catalog::RoomPreset::Direct,
-        _ => studio_catalog::RoomPreset::Small,
+fn parse_room_preset(s: &str) -> Option<studio_catalog::RoomPreset> {
+    match s.trim().to_ascii_lowercase().as_str() {
+        "small" => Some(studio_catalog::RoomPreset::Small),
+        "medium" => Some(studio_catalog::RoomPreset::Medium),
+        "large" => Some(studio_catalog::RoomPreset::Large),
+        "open" | "open_field" => Some(studio_catalog::RoomPreset::Open),
+        "direct" => Some(studio_catalog::RoomPreset::Direct),
+        _ => None,
     }
 }
 
@@ -135,7 +136,13 @@ pub fn parse_studio_rig_config(
         let p = p_val
             .as_str()
             .ok_or_else(|| TauriError::invalid("room_preset must be a string"))?;
-        rig.apply_preset(parse_room_preset(p));
+        let preset = parse_room_preset(p).ok_or_else(|| {
+            TauriError::invalid(format!(
+                "room_preset '{}' is not a supported room preset",
+                sanitize_ipc_title(p)
+            ))
+        })?;
+        rig.apply_preset(preset);
     }
     if let Some(dims_val) = cfg.get("dimensions_m").filter(|v| !v.is_null()) {
         rig.dimensions_m = parse_vec3_f32(dims_val, "dimensions_m")?;
@@ -195,11 +202,26 @@ pub fn parse_studio_rig_config(
                 )));
             }
             let mut slot = studio_catalog::MicSlot::sm7_baseline();
-            slot.label = mv
-                .get("label")
-                .and_then(|v| v.as_str())
-                .map(str::to_owned)
-                .unwrap_or_else(|| format!("Mic {}", mi + 1));
+            slot.label = match mv.get("label").filter(|v| !v.is_null()) {
+                Some(label_val) => {
+                    let raw_label = label_val.as_str().ok_or_else(|| {
+                        TauriError::invalid(format!("mics[{mi}].label must be a string"))
+                    })?;
+                    if raw_label.len() > MAX_IPC_TITLE_LEN * 4 {
+                        return Err(TauriError::invalid(format!(
+                            "mics[{mi}].label exceeds maximum allowed byte length"
+                        )));
+                    }
+                    let cleaned = sanitize_ipc_title(raw_label);
+                    if cleaned == "VectraCraft Session" && raw_label.trim() != "VectraCraft Session"
+                    {
+                        format!("Mic {}", mi + 1)
+                    } else {
+                        cleaned
+                    }
+                }
+                None => format!("Mic {}", mi + 1),
+            };
             if let Some(ci_val) = mv.get("catalog_index").filter(|v| !v.is_null()) {
                 slot.catalog_index = parse_usize_u64(ci_val, &format!("mics[{mi}].catalog_index"))?;
             }
@@ -335,43 +357,44 @@ pub(crate) fn build_session_payload_for_revision(
     }
 
     let ab_path = rec.verify_dir.join("ab-original-vs-dry-candidate.wav");
-    let ab_handle = if ab_path.exists() {
+    let ab_handle = if is_regular_non_symlink_file(&ab_path) {
         registry.register(&ab_path)?
     } else {
         dry_handle.clone()
     };
     let wf_full_path = rec.verify_dir.join("waveforms-full.svg");
-    let wf_full = if wf_full_path.exists() {
+    let wf_full = if is_regular_non_symlink_file(&wf_full_path) {
         registry.register(&wf_full_path)?
     } else {
         String::new()
     };
     let wf_detail_path = rec.verify_dir.join("waveforms-20-27s.svg");
-    let wf_detail = if wf_detail_path.exists() {
+    let wf_detail = if is_regular_non_symlink_file(&wf_detail_path) {
         Some(registry.register(&wf_detail_path)?)
     } else {
         None
     };
     let sp_full_path = rec.verify_dir.join("spectrograms-full.svg");
-    let sp_full = if sp_full_path.exists() {
+    let sp_full = if is_regular_non_symlink_file(&sp_full_path) {
         registry.register(&sp_full_path)?
     } else {
         String::new()
     };
     let sp_detail_path = rec.verify_dir.join("spectrograms-20-27s.svg");
-    let sp_detail = if sp_detail_path.exists() {
+    let sp_detail = if is_regular_non_symlink_file(&sp_detail_path) {
         Some(registry.register(&sp_detail_path)?)
     } else {
         None
     };
     let sp_trans_path = rec.verify_dir.join("spectrograms-25-26s.svg");
-    let sp_trans = if sp_trans_path.exists() {
+    let sp_trans = if is_regular_non_symlink_file(&sp_trans_path) {
         Some(registry.register(&sp_trans_path)?)
     } else {
         None
     };
     let report_md_path = rec.verify_dir.join("report.md");
-    let report_markdown = std::fs::read_to_string(&report_md_path).unwrap_or_default();
+    let report_markdown = read_bounded_regular_file_to_string(&report_md_path, MAX_REPORT_MD_BYTES)
+        .unwrap_or_default();
     let (notes, transition_evidence) = summarize_cues_via_core(cues, Some(cues_json_path));
 
     Ok(serde_json::json!({

@@ -226,8 +226,13 @@ pub fn x_to_time_secs(x: f32, origin_x: f32, width: f32, view_range: [f64; 2]) -
     if !width.is_finite() || width <= 1.0 || !x.is_finite() || !origin_x.is_finite() {
         return start;
     }
+    let raw_span = end - start;
+    if !raw_span.is_finite() || raw_span <= 0.0 {
+        return start;
+    }
     let frac = f64::from(((x - origin_x) / width).clamp(0.0, 1.0));
-    start + frac * (end - start).max(0.0)
+    let mapped = start + frac * raw_span;
+    if mapped.is_finite() { mapped } else { start }
 }
 
 /// Convert a timestamp in seconds into a normalized `[0.0, 1.0]` fraction inside `view_range`.

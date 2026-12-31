@@ -334,3 +334,166 @@ fn historical_evaluator_rejects_duplicate_revisions_and_unknown_catalog_id_and_m
 
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+struct FiniteSilentRenderBackend;
+
+impl QualificationBackend for FiniteSilentRenderBackend {
+    fn analyze_and_render_case(
+        &self,
+        samples: &[f32],
+        _rate: u32,
+        _source_idx: usize,
+        _source_entry: &SourceEntry,
+        _sources: &[SourceEntry],
+        _mics: &[MicEntry],
+        _surfaces: &[SurfaceEntry],
+        _voicing: &VoicingControls,
+        _check_stage2_to_5_bypass: bool,
+    ) -> Result<CaseRenderOutcome> {
+        let dry = vec![0.05_f32; samples.len()];
+        Ok(CaseRenderOutcome {
+            analyzer_used_label: "finite_silent_pitch_backend".to_string(),
+            cues_json: "{}".to_string(),
+            cue_sha: "1".repeat(64),
+            cue_voiced_fraction: 0.0,
+            cue_notes_count: 0,
+            dry_a: dry.clone(),
+            dry_b: dry,
+            bypass_failures: Vec::new(),
+        })
+    }
+
+    fn run_legacy_vs_current_routing(
+        &self,
+        _samples: &[f32],
+        _rate: u32,
+        _source_entry: &SourceEntry,
+        _source_cap: SourceAnalysisCapability,
+        _voicing: &VoicingControls,
+    ) -> Result<RoutingComparisonOutcome> {
+        Err("unused in musical target threshold test".into())
+    }
+}
+
+#[test]
+fn evaluate_case_rejects_nan_musical_target_thresholds() {
+    let dir = std::env::temp_dir().join(format!("vc-qa-qual-nan-thresh-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let mono_wav = dir.join("mono_pitched_probe.wav");
+    let spec = hound::WavSpec {
+        channels: 1,
+        sample_rate: 48_000,
+        bits_per_sample: 32,
+        sample_format: hound::SampleFormat::Float,
+    };
+    {
+        let mut w = hound::WavWriter::create(&mono_wav, spec).unwrap();
+        for i in 0..9_600 {
+            let t = i as f64 / 48_000.0;
+            let sample = (0.20 * (std::f64::consts::TAU * 440.0 * t).sin()) as f32;
+            w.write_sample(sample).unwrap();
+        }
+        w.finalize().unwrap();
+    }
+    let mut pitched_case = FixtureCase {
+        case_id: "nan_threshold_pitched_probe".to_string(),
+        source_catalog_id:
+            "strings___plucked_&_fretted_electric_guitar__clean_1x12_open_back_combo_".to_string(),
+        display_family: "Electric Guitar".to_string(),
+        provenance_class: "real_recording".to_string(),
+        partition: "control".to_string(),
+        performance_group: "nan_threshold_probe".to_string(),
+        required_capabilities: Vec::new(),
+        dataset: None,
+        source_url: None,
+        asset_identifier: None,
+        attribution: None,
+        license: None,
+        performer_identity: None,
+        release_identifier: None,
+        publisher_checksum: None,
+        conversion_lineage: None,
+        annotation_reference: None,
+        annotation_sha256: None,
+        upstream_original_sha256: None,
+        local_wav_env_var: None,
+        local_wav_path: Some(mono_wav.display().to_string()),
+        expected_wav_sha256: None,
+        expected_sample_rate: Some(48_000),
+        expected_channels: Some(1),
+        expected_frame_count: Some(9_600),
+        recording_specific_diagnostic_windows_s: Vec::new(),
+        required_application_surfaces: vec!["cli".to_string()],
+        expected_events: vec![ExpectedEvent {
+            kind: "pitched".to_string(),
+            onset_s: 0.02,
+            offset_s: 0.14,
+            hz: Some(440.0),
+        }],
+        notes: None,
+    };
+
+    let mut criteria: QualificationCriteria =
+        serde_json::from_str(&std::fs::read_to_string(qual_dir().join("criteria.json")).unwrap())
+            .unwrap();
+    criteria.musical_targets.pitched_notes.min_precision = f64::NAN;
+    criteria.musical_targets.pitched_notes.min_recall = f64::NAN;
+    criteria
+        .musical_targets
+        .continuous_voiced_pitch
+        .min_frame_accuracy_within_cents = f64::NAN;
+    criteria
+        .musical_targets
+        .continuous_voiced_pitch
+        .max_raw_octave_error_rate = f64::NAN;
+    criteria
+        .musical_targets
+        .false_voicing
+        .max_false_voicing_unvoiced_rate = f64::NAN;
+
+    let sources = studio_catalog::load_source_catalog_from_disk_or_embedded();
+    let mics = mic_catalog();
+    let surfaces = surface_catalog();
+
+    let pitched_res = evaluate_case(
+        &FiniteSilentRenderBackend,
+        &pitched_case,
+        &criteria,
+        &sources,
+        &mics,
+        &surfaces,
+        &dir,
+        ScorerVersion::V2_1PitchCoverage,
+        PitchPlacementMode::Off,
+    )
+    .unwrap();
+    assert_eq!(pitched_res.musical_status, "FAIL");
+    assert_eq!(pitched_res.overall_automated_status, "FAIL");
+
+    pitched_case.case_id = "nan_threshold_unpitched_probe".to_string();
+    pitched_case.expected_events = vec![ExpectedEvent {
+        kind: "unpitched".to_string(),
+        onset_s: 0.03,
+        offset_s: 0.08,
+        hz: None,
+    }];
+    criteria.musical_targets.unpitched_hits.min_precision = f64::NAN;
+    criteria.musical_targets.unpitched_hits.min_recall = f64::NAN;
+    let unpitched_res = evaluate_case(
+        &FiniteSilentRenderBackend,
+        &pitched_case,
+        &criteria,
+        &sources,
+        &mics,
+        &surfaces,
+        &dir,
+        ScorerVersion::V2_1PitchCoverage,
+        PitchPlacementMode::Off,
+    )
+    .unwrap();
+    assert_eq!(unpitched_res.musical_status, "FAIL");
+    assert_eq!(unpitched_res.overall_automated_status, "FAIL");
+
+    let _ = std::fs::remove_dir_all(&dir);
+}

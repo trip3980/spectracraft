@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
 //! Platform checks are evidence, not promises of device/runtime support.
-//! Desktop host checks target the sole native GPUI desktop (`-p vectracraft-gpui`);
-//! mobile targets (`ios`, `android`) check the GPUI-free `vectracraft-mono` core library
+//! Desktop host checks target the sole native egui desktop (`apps/vectracraft-native/Cargo.toml`);
+//! mobile targets (`ios`, `android`) check the GUI-free `vectracraft-mono` core library
 //! paired with the excluded mobile-only `src-tauri/` shell.
 use crate::Result;
 use std::{
@@ -148,7 +148,7 @@ pub fn check(
                 "--locked",
                 "--offline",
                 "--manifest-path",
-                "apps/vectracraft-gpui/Cargo.toml",
+                DESKTOP_MANIFEST_PATH,
             ],
         ));
         checks.push(run(
@@ -158,7 +158,7 @@ pub fn check(
                 "--locked",
                 "--offline",
                 "--manifest-path",
-                "apps/vectracraft-gpui/Cargo.toml",
+                DESKTOP_MANIFEST_PATH,
             ],
         ));
     }
@@ -170,6 +170,8 @@ pub fn check(
         serde_json::json!({"platform":platform,"manifest":{"unconditionally_linked_shell_dependencies":unconditional,"default_features":package["features"]["default"],"mobile_builds_verified":false},"checks":checks,"passed":passed,"native_device_smoke":"not run by this script","audio_quality":"not assessed","advisories_requested":advisories}),
     )
 }
+pub const DESKTOP_MANIFEST_PATH: &str = "apps/vectracraft-native/Cargo.toml";
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -178,5 +180,6 @@ mod tests {
         assert_eq!(targets("windows").unwrap(), ["x86_64-pc-windows-msvc"]);
         assert_eq!(targets("ios").unwrap().len(), 2);
         assert!(targets("guess").is_err());
+        assert_eq!(DESKTOP_MANIFEST_PATH, "apps/vectracraft-native/Cargo.toml");
     }
 }

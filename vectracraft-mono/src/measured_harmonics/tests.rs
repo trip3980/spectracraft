@@ -544,3 +544,33 @@ fn erb_edges_inharmonicity_and_eof_odd_rms_window_stay_safe() {
         .expect("odd rms_win_len at EOF must not panic");
     assert!(!profile.frames.is_empty());
 }
+
+#[test]
+fn calibrated_shaper_flushes_subnormals_and_bundle_sum_stays_finite() {
+    let mut shaper = Calibrated4BandShaper::new(48_000);
+    shaper.prev_lp = [1.0e-300, -1.0e-300, 1.0e-20];
+    let mut rng = 0x9e37_79b9_7f4a_7c15_u64;
+    let out = shaper.next_sample(&mut rng, &[0.25, 0.25, 0.25, 0.25]);
+    assert!(out.is_finite());
+    for state in shaper.prev_lp {
+        assert!(state == 0.0 || state.abs() >= 1.0e-15);
+    }
+
+    let rate = 48_000_u32;
+    let sig = make_synth_tone(rate, 0.1, 0.0, 0.1, 220.0, &[(1, 1.0, 0.1)], 0.0, 0.0);
+    let cfg = DynamicAnalysisConfig::default();
+    let prof = analyze_dynamic_performance_cues(&sig, rate, 220.0, 0.0, 0.1, &cfg).unwrap();
+    let bundle = DynamicPerformanceBundle {
+        schema_version: 1,
+        source_free: true,
+        discovery_mode: "regression".into(),
+        sample_rate: rate,
+        total_samples: 4_800,
+        events: vec![prof.clone(), prof],
+    };
+    let mixed = render_blind_bundle(&bundle, true).unwrap();
+    assert_eq!(mixed.len(), 4_800);
+    assert!(mixed
+        .iter()
+        .all(|&s| s.is_finite() && (s == 0.0 || f64::from(s).abs() >= 1.0e-15)));
+}

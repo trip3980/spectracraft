@@ -114,9 +114,24 @@ struct Biquad {
 }
 
 impl Biquad {
-    fn butterworth_lp(fc: f64, fs: f64) -> Self {
-        let k = (PI * fc / fs).tan();
+    fn sanitized_k_and_norm(fc: f64, fs: f64) -> (f64, f64) {
+        let safe_fs = if fs.is_finite() {
+            fs.max(8_000.0)
+        } else {
+            48_000.0
+        };
+        let safe_fc = if fc.is_finite() {
+            fc.clamp(10.0, 0.45 * safe_fs)
+        } else {
+            70.0_f64.min(0.45 * safe_fs)
+        };
+        let k = (PI * safe_fc / safe_fs).tan();
         let norm = 1.0 / (1.0 + (2.0_f64).sqrt() * k + k * k);
+        (k, norm)
+    }
+
+    fn butterworth_lp(fc: f64, fs: f64) -> Self {
+        let (k, norm) = Self::sanitized_k_and_norm(fc, fs);
         let b0 = k * k * norm;
         Self {
             b0,
@@ -130,8 +145,7 @@ impl Biquad {
     }
 
     fn butterworth_hp(fc: f64, fs: f64) -> Self {
-        let k = (PI * fc / fs).tan();
-        let norm = 1.0 / (1.0 + (2.0_f64).sqrt() * k + k * k);
+        let (k, norm) = Self::sanitized_k_and_norm(fc, fs);
         let b0 = norm;
         Self {
             b0,
@@ -255,6 +269,8 @@ pub fn eval_causal_bezier_y_at_u(
 ) -> f64 {
     let safe_y0 = if y0.is_finite() { y0 } else { 0.0 };
     let safe_y3 = if y3.is_finite() { y3 } else { safe_y0 };
+    let safe_y1 = if y1.is_finite() { y1 } else { safe_y0 };
+    let safe_y2 = if y2.is_finite() { y2 } else { safe_y3 };
     let u_clamped = if u_query.is_finite() {
         u_query.clamp(0.0, 1.0)
     } else {
@@ -307,7 +323,10 @@ pub fn eval_causal_bezier_y_at_u(
         }
     }
     let om = 1.0 - s;
-    om * om * om * y0 + 3.0 * om * om * s * y1 + 3.0 * om * s * s * y2 + s * s * s * y3
+    om * om * om * safe_y0
+        + 3.0 * om * om * s * safe_y1
+        + 3.0 * om * s * s * safe_y2
+        + s * s * s * safe_y3
 }
 
 /// Physical role of a vector event inside a `.vxs` tile.
@@ -1077,10 +1096,15 @@ impl<S: ByteSource> VxStagePlayer<S> {
             // Soft broadcast true-peak safety ceiling & live meter update
             for c_i in 0..ch {
                 let raw_v = out_interleaved[base_idx + c_i];
-                let safe_v = if raw_v.abs() > 0.98 {
-                    raw_v.signum() * (0.98 + 0.02 * ((raw_v.abs() - 0.98) * 5.0).tanh())
+                let clean_v = if !raw_v.is_finite() || f64::from(raw_v).abs() < 1.0e-15 {
+                    0.0
                 } else {
                     raw_v
+                };
+                let safe_v = if clean_v.abs() > 0.98 {
+                    clean_v.signum() * (0.98 + 0.02 * ((clean_v.abs() - 0.98) * 5.0).tanh())
+                } else {
+                    clean_v
                 };
                 out_interleaved[base_idx + c_i] = safe_v;
                 if safe_v.abs() > self.peak_meters[c_i] {
@@ -1146,7 +1170,12 @@ impl Aes67RtpPacketizer {
         // Pack 24-bit signed big-endian (`L24`) PCM samples
         let mut cursor = 12;
         for &s in interleaved_samples.iter().take(frames * channels) {
-            let scaled = (s.clamp(-1.0, 1.0) * 8_388_607.0).round() as i32;
+            let clean = if !s.is_finite() || f64::from(s).abs() < 1.0e-15 {
+                0.0
+            } else {
+                s.clamp(-1.0, 1.0)
+            };
+            let scaled = (clean * 8_388_607.0).round() as i32;
             let be = scaled.to_be_bytes(); // [sign_msb, b2, b1, b0] -> 24-bit signed is [be[1], be[2], be[3]]
             dst_packet[cursor] = be[1];
             dst_packet[cursor + 1] = be[2];

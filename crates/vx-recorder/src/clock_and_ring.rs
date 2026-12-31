@@ -394,8 +394,14 @@ impl ClockDriftMonitorCushion {
             }
             let dst_base = self.write_frame * self.channels;
             let src_base = f * self.channels;
-            self.ring[dst_base..dst_base + self.channels]
-                .copy_from_slice(&samples[src_base..src_base + self.channels]);
+            for c in 0..self.channels {
+                let raw = samples[src_base + c];
+                self.ring[dst_base + c] = if !raw.is_finite() || raw.abs() < 1.0e-15 {
+                    0.0
+                } else {
+                    raw.clamp(-16.0, 16.0)
+                };
+            }
             self.write_frame = (self.write_frame + 1) % self.capacity_frames;
             self.available_frames += 1;
         }
@@ -422,7 +428,7 @@ impl ClockDriftMonitorCushion {
                 self.primed = false;
                 break;
             }
-            let mu = self.frac_pos as f32;
+            let mu = self.frac_pos;
             let idx_m1 = (self.read_frame_base + self.capacity_frames - 1) % self.capacity_frames;
             let idx_0 = self.read_frame_base;
             let idx_1 = (self.read_frame_base + 1) % self.capacity_frames;
@@ -430,14 +436,19 @@ impl ClockDriftMonitorCushion {
 
             let dst_base = f * self.channels;
             for c in 0..self.channels {
-                let xm1 = self.ring[idx_m1 * self.channels + c];
-                let x0 = self.ring[idx_0 * self.channels + c];
-                let x1 = self.ring[idx_1 * self.channels + c];
-                let x2 = self.ring[idx_2 * self.channels + c];
+                let xm1 = f64::from(self.ring[idx_m1 * self.channels + c]);
+                let x0 = f64::from(self.ring[idx_0 * self.channels + c]);
+                let x1 = f64::from(self.ring[idx_1 * self.channels + c]);
+                let x2 = f64::from(self.ring[idx_2 * self.channels + c]);
                 let c1 = 0.5 * (x1 - xm1);
                 let c2 = xm1 - 2.5 * x0 + 2.0 * x1 - 0.5 * x2;
                 let c3 = 1.5 * (x0 - x1) + 0.5 * (x2 - xm1);
-                out[dst_base + c] = ((c3 * mu + c2) * mu + c1) * mu + x0;
+                let y = ((c3 * mu + c2) * mu + c1) * mu + x0;
+                out[dst_base + c] = if !y.is_finite() || y.abs() < 1.0e-15 {
+                    0.0
+                } else {
+                    y.clamp(-16.0, 16.0) as f32
+                };
             }
 
             self.frac_pos += ratio;

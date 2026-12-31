@@ -491,7 +491,12 @@ fn render_capture_6band_len(
     out.into_iter()
         .map(|v| {
             if v.is_finite() {
-                crate::acoustics_physics::flush_subnormal_f32(v as f32)
+                let bounded = v.clamp(-f64::from(f32::MAX), f64::from(f32::MAX)) as f32;
+                if bounded.is_finite() {
+                    crate::acoustics_physics::flush_subnormal_f32(bounded)
+                } else {
+                    0.0
+                }
             } else {
                 0.0
             }

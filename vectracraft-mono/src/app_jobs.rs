@@ -43,6 +43,7 @@ impl std::fmt::Display for JobError {
 
 impl std::error::Error for JobError {}
 
+#[cfg(test)]
 fn overview_max_hz_milli(max_hz: f32) -> u32 {
     if !max_hz.is_finite() || max_hz <= 0.0 {
         0
@@ -67,7 +68,7 @@ enum CoalesceLane {
     CandidatePreview,
     PostDry,
     VectorStems,
-    OverviewVisual(ArtifactId, u32),
+    OverviewVisual(ArtifactId),
 }
 
 /// Background job request submitted to `JobRunner`.
@@ -122,9 +123,7 @@ impl JobRequest {
             Self::CandidateDryPreview { .. } => CoalesceLane::CandidatePreview,
             Self::PostDry { .. } => CoalesceLane::PostDry,
             Self::PrewarmVectorStems { .. } => CoalesceLane::VectorStems,
-            Self::OverviewVisual {
-                artifact, max_hz, ..
-            } => CoalesceLane::OverviewVisual(artifact.id, overview_max_hz_milli(*max_hz)),
+            Self::OverviewVisual { artifact, .. } => CoalesceLane::OverviewVisual(artifact.id),
             _ => CoalesceLane::None,
         }
     }
@@ -184,16 +183,22 @@ fn cancelled_outcome_for_queued(job: JobRequest) -> Option<JobOutcome> {
                 cancelled: true,
             },
         }),
-        JobRequest::DryRegen { spec, .. } | JobRequest::CandidateDryPreview { spec, .. } => {
-            Some(JobOutcome::Failed {
-                guard: Some(spec.guard),
-                error: JobError {
-                    stage: "dry_regen",
-                    message: "Cancelled while queued".to_owned(),
-                    cancelled: true,
-                },
-            })
-        }
+        JobRequest::DryRegen { spec, .. } => Some(JobOutcome::Failed {
+            guard: Some(spec.guard),
+            error: JobError {
+                stage: "dry_regen",
+                message: "Cancelled while queued".to_owned(),
+                cancelled: true,
+            },
+        }),
+        JobRequest::CandidateDryPreview { spec, .. } => Some(JobOutcome::Failed {
+            guard: Some(spec.guard),
+            error: JobError {
+                stage: "candidate_preview",
+                message: "Cancelled while queued".to_owned(),
+                cancelled: true,
+            },
+        }),
         JobRequest::RegionEdit { spec, .. } => Some(JobOutcome::Failed {
             guard: Some(spec.guard),
             error: JobError {
@@ -280,7 +285,7 @@ struct QueueState {
     latest_candidate_preview_cancel: Option<CancellationToken>,
     latest_post_dry_cancel: Option<CancellationToken>,
     latest_vector_stems_cancel: Option<CancellationToken>,
-    latest_visual_cancels: HashMap<(ArtifactId, u32), (u64, CancellationToken)>,
+    latest_visual_cancels: HashMap<ArtifactId, (u64, CancellationToken)>,
     next_visual_gen: u64,
 }
 
@@ -300,8 +305,8 @@ pub struct JobRunner {
 
 impl JobRunner {
     /// Spawn a bounded worker pool (`worker_count` clamped to `1..=4`, `max_pending` clamped to `2..=64`).
-    /// `on_outcome` is invoked from the worker thread after pushing each completion so a GUI
-    /// event loop (such as the GPUI async wakeup channel) wakes without busy polling.
+    /// `on_outcome` is invoked from the worker thread after pushing each completion so a desktop GUI
+    /// event loop wakes without busy polling.
     pub fn new(
         worker_count: usize,
         max_pending: usize,
@@ -440,12 +445,12 @@ impl JobRunner {
                             prev.cancel();
                         }
                     }
-                    CoalesceLane::OverviewVisual(art_id, hz_milli) => {
+                    CoalesceLane::OverviewVisual(art_id) => {
                         guard.next_visual_gen = guard.next_visual_gen.wrapping_add(1);
                         let gen_id = guard.next_visual_gen;
                         if let Some((_, prev)) = guard
                             .latest_visual_cancels
-                            .insert((art_id, hz_milli), (gen_id, req.cancel_token().clone()))
+                            .insert(art_id, (gen_id, req.cancel_token().clone()))
                         {
                             prev.cancel();
                         }
@@ -457,18 +462,8 @@ impl JobRunner {
                 while let Some(queued) = guard.pending.pop_front() {
                     if queued.coalesce_lane() == lane {
                         queued.cancel_token().cancel();
-                        match queued {
-                            JobRequest::OverviewVisual { artifact, .. } => {
-                                cancelled_outcomes.push(JobOutcome::OverviewVisualCancelled {
-                                    artifact_id: artifact.id,
-                                });
-                            }
-                            JobRequest::PrewarmVectorStems { basis_artifact, .. } => {
-                                cancelled_outcomes.push(JobOutcome::VectorStemsCancelled {
-                                    basis_artifact_id: basis_artifact.id,
-                                });
-                            }
-                            _ => {}
+                        if let Some(outcome) = cancelled_outcome_for_queued(queued) {
+                            cancelled_outcomes.push(outcome);
                         }
                         removed += 1;
                     } else {
@@ -500,12 +495,8 @@ impl JobRunner {
                                 cancelled_outcomes
                                     .push(JobOutcome::SpectrogramTileCancelled { key });
                             }
-                            JobRequest::OverviewVisual {
-                                artifact, max_hz, ..
-                            } => {
-                                guard
-                                    .latest_visual_cancels
-                                    .remove(&(artifact.id, overview_max_hz_milli(max_hz)));
+                            JobRequest::OverviewVisual { artifact, .. } => {
+                                guard.latest_visual_cancels.remove(&artifact.id);
                                 cancelled_outcomes.push(JobOutcome::OverviewVisualCancelled {
                                     artifact_id: artifact.id,
                                 });
@@ -684,7 +675,7 @@ impl Drop for InFlightGuard<'_> {
 struct ActiveCancelSlotGuard<'a> {
     lock: &'a Mutex<QueueState>,
     worker_idx: usize,
-    visual_key_gen: Option<((ArtifactId, u32), u64)>,
+    visual_key_gen: Option<(ArtifactId, u64)>,
 }
 
 impl Drop for ActiveCancelSlotGuard<'_> {
@@ -735,13 +726,10 @@ fn worker_loop(
                         *slot = Some(job.cancel_token().clone());
                     }
                     let vkg = match job.coalesce_lane() {
-                        CoalesceLane::OverviewVisual(art_id, hz_milli) => {
-                            let key = (art_id, hz_milli);
-                            guard
-                                .latest_visual_cancels
-                                .get(&key)
-                                .map(|(g, _)| (key, *g))
-                        }
+                        CoalesceLane::OverviewVisual(art_id) => guard
+                            .latest_visual_cancels
+                            .get(&art_id)
+                            .map(|(g, _)| (art_id, *g)),
                         _ => None,
                     };
                     (job, vkg)
@@ -1181,152 +1169,6 @@ fn execute_dry_job(
                 },
             })
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::app_session::AudioOrigin;
-    use crate::visualization::FrequencyScale;
-
-    #[test]
-    fn cancel_all_pending_emits_tile_cancelled_outcomes() {
-        let woke = Arc::new(AtomicUsize::new(0));
-        let woke_cb = woke.clone();
-        let runner = JobRunner::new(
-            1,
-            8,
-            Some(Arc::new(move || {
-                woke_cb.fetch_add(1, Ordering::SeqCst);
-            })),
-        );
-        let art = Arc::new(
-            AudioArtifact::new_mono(
-                1,
-                AudioOrigin::OriginalSource,
-                48_000,
-                vec![0.0_f32; 4800],
-                None,
-                "cfg".into(),
-            )
-            .unwrap(),
-        );
-        let key = SpectrogramTileKey {
-            artifact_id: 1,
-            sample_rate: 48_000,
-            channel: 0,
-            frame_start: 0,
-            frame_end: 4800,
-            fft_size: 1024,
-            width: 64,
-            height: 32,
-            max_hz_milli: 8_000_000,
-            scale: FrequencyScale::Linear,
-            floor_db_deci: -900,
-            color_map: visualization::SpectrogramColorMap::SpectraDark,
-            resolution: visualization::SpectrogramResolution::Balanced,
-        };
-        // Pre-cancel so even if worker dequeues it immediately, it returns SpectrogramTileCancelled.
-        let tok = CancellationToken::new();
-        tok.cancel();
-        runner
-            .submit(JobRequest::SpectrogramTile {
-                artifact: art,
-                key,
-                cancel: tok,
-            })
-            .unwrap();
-        runner.cancel_all_pending();
-        let mut outcomes = runner.drain_outcomes();
-        if outcomes.is_empty() {
-            if let Some(item) = runner.recv_timeout(std::time::Duration::from_secs(2)) {
-                outcomes.push(item);
-            }
-        }
-        assert!(
-            outcomes
-                .iter()
-                .any(|o| matches!(o, JobOutcome::SpectrogramTileCancelled { key: k } if *k == key)),
-            "cancelled SpectrogramTile must emit SpectrogramTileCancelled"
-        );
-        assert!(woke.load(Ordering::SeqCst) >= 1);
-    }
-
-    #[test]
-    fn overview_visual_per_artifact_coalescing_and_terminal_cancellation_outcomes() {
-        let runner = JobRunner::new(1, 2, None);
-        let art_a = Arc::new(
-            AudioArtifact::new_mono(
-                10,
-                AudioOrigin::OriginalSource,
-                48_000,
-                vec![0.1_f32; 4800],
-                None,
-                "cfg-a".into(),
-            )
-            .unwrap(),
-        );
-        let art_b = Arc::new(
-            AudioArtifact::new_mono(
-                20,
-                AudioOrigin::Stage1Dry,
-                48_000,
-                vec![0.2_f32; 4800],
-                None,
-                "cfg-b".into(),
-            )
-            .unwrap(),
-        );
-        // Submit A then B: different artifacts must NOT cancel each other.
-        let tok_a = CancellationToken::new();
-        let tok_b = CancellationToken::new();
-        runner
-            .submit(JobRequest::OverviewVisual {
-                artifact: art_a.clone(),
-                max_hz: 8000.0,
-                cancel: tok_a.clone(),
-            })
-            .unwrap();
-        runner
-            .submit(JobRequest::OverviewVisual {
-                artifact: art_b.clone(),
-                max_hz: 8000.0,
-                cancel: tok_b.clone(),
-            })
-            .unwrap();
-        assert!(
-            !tok_a.is_cancelled(),
-            "submitting artifact B must not cancel artifact A"
-        );
-
-        let mut ready_ids = std::collections::HashSet::new();
-        for _ in 0..2 {
-            let item = runner
-                .recv_timeout(std::time::Duration::from_secs(3))
-                .expect("expected terminal outcome for overview visual");
-            match item {
-                JobOutcome::OverviewVisualReady { artifact_id, .. } => {
-                    ready_ids.insert(artifact_id);
-                }
-                other => panic!("unexpected outcome: {:?}", std::mem::discriminant(&other)),
-            }
-        }
-        assert!(ready_ids.contains(&10));
-        assert!(ready_ids.contains(&20));
-
-        // Pre-cancelled overview must still emit OverviewVisualCancelled terminal outcome.
-        let cancelled = CancellationToken::new();
-        cancelled.cancel();
-        let outcome = execute_job(JobRequest::OverviewVisual {
-            artifact: art_a,
-            max_hz: 8000.0,
-            cancel: cancelled,
-        });
-        assert!(matches!(
-            outcome,
-            Some(JobOutcome::OverviewVisualCancelled { artifact_id: 10 })
-        ));
     }
 }
 

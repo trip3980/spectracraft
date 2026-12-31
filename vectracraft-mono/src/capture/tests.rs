@@ -268,3 +268,24 @@ fn edge_case_nan_subnormal_and_zero_rate_inputs_remain_finite_across_capture_pat
         );
     }
 }
+
+#[test]
+fn non_finite_tail_and_flat_ideal_subnormal_guards_hold() {
+    assert!(trailing_window_peak(&[0.0_f32, f32::NAN, 0.0_f32], 3).is_infinite());
+    assert!(trailing_window_peak(&[0.0_f32, f32::INFINITY, 0.0_f32], 3).is_infinite());
+
+    let mut dst = f32::MAX;
+    add_late_f32(&mut dst, f64::from(f32::MAX));
+    assert!(dst.is_finite());
+
+    let mut tiny_dst = 0.0_f32;
+    add_late_f32(&mut tiny_dst, 1.0e-20);
+    assert_eq!(tiny_dst, 0.0);
+
+    let flat_out = apply_mic_profile(
+        &[0.1_f32, f32::NAN, 1.0e-40_f32, 1.0e-18_f32, -0.2_f32],
+        48_000,
+        crate::studio_catalog::MicRendererProfile::FlatIdeal,
+    );
+    assert_eq!(flat_out, vec![0.1_f32, 0.0, 0.0, 0.0, -0.2_f32]);
+}

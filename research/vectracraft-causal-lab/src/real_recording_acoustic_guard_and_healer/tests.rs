@@ -374,5 +374,14 @@ mod suite {
         let e_orig: f64 = clean[30 * hop..33 * hop].iter().map(|x| x * x).sum();
         let e_rep: f64 = repaired[30 * hop..33 * hop].iter().map(|x| x * x).sum();
         assert!(e_rep > 0.35 * e_orig);
+
+        let extreme_sig: Vec<f64> = (0..2048)
+            .map(|i| 1.0e160 * (i as f64 * 0.1).sin())
+            .collect();
+        let (healed_ext, tel_ext) = RealRecordingWassersteinHealer::new(512, 48_000)
+            .heal_mid_bend_dropout(&extreme_sig, 768, 832);
+        assert!(healed_ext[768..832].iter().all(|x| x.is_finite()));
+        assert!(tel_ext.wasserstein_w2_hz.is_finite());
+        assert!(tel_ext.residual_texture_rms_ratio.is_finite());
     }
 }

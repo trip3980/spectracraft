@@ -14,6 +14,9 @@ pub fn vx_drv_sqrt_f32(x: f32) -> f32 {
     if x.is_nan() || x <= 0.0 {
         return 0.0;
     }
+    if !x.is_finite() {
+        return f32::INFINITY;
+    }
     let seed = (x.to_bits() >> 1) + 0x1FC0_0000;
     let mut y = f32::from_bits(seed);
     y = 0.5 * (y + x / y);
@@ -24,9 +27,17 @@ pub fn vx_drv_sqrt_f32(x: f32) -> f32 {
 
 #[inline]
 pub fn vx_drv_sin_f32(rad: f32) -> f32 {
+    if !rad.is_finite() {
+        return 0.0;
+    }
     let two_pi = 2.0 * PI;
-    let turns = (rad / two_pi) as i32;
-    let mut x = rad - (turns as f32) * two_pi;
+    let base = if rad.abs() <= 65_536.0 {
+        rad
+    } else {
+        rad % two_pi
+    };
+    let turns = (base / two_pi) as i32;
+    let mut x = base - (turns as f32) * two_pi;
     if x > PI {
         x -= two_pi;
     } else if x < -PI {
@@ -38,10 +49,12 @@ pub fn vx_drv_sin_f32(rad: f32) -> f32 {
         x = -PI - x;
     }
     let x2 = x * x;
-    x * (1.0
-        + x2 * (-1.0 / 6.0
-            + x2 * (1.0 / 120.0
-                + x2 * (-1.0 / 5040.0 + x2 * (1.0 / 362_880.0 - x2 / 39_916_800.0)))))
+    let poly = x
+        * (1.0
+            + x2 * (-1.0 / 6.0
+                + x2 * (1.0 / 120.0
+                    + x2 * (-1.0 / 5040.0 + x2 * (1.0 / 362_880.0 - x2 / 39_916_800.0)))));
+    poly.clamp(-1.0, 1.0)
 }
 
 #[inline]

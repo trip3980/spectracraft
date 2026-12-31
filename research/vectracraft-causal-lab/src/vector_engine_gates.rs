@@ -255,12 +255,24 @@ pub fn audit_seven_gates(
 /// Hann-windowed DFT band energy (`dBFS`) across `[f_low, f_high]` using fast phasor recurrence.
 pub fn band_energy(sig: &[f64], f_low: f64, f_high: f64, fs: f64) -> f64 {
     let n_total = sig.len();
-    if n_total == 0 || !fs.is_finite() || fs <= 0.0 || f_high < f_low {
+    if n_total == 0
+        || !fs.is_finite()
+        || fs <= 0.0
+        || !f_low.is_finite()
+        || !f_high.is_finite()
+        || f_high < 0.0
+        || f_high < f_low
+    {
         return -160.0;
     }
-    let n = n_total.min(scale_invariant_window_size(4096, fs.round() as u32));
-    let k_low = ((f_low * (n as f64) / fs).floor() as usize).max(1);
-    let k_high = ((f_high * (n as f64) / fs).ceil() as usize).min(n / 2);
+    let safe_fs = fs.clamp(8_000.0, 384_000.0);
+    let f_lo = f_low.max(0.0);
+    if f_lo > safe_fs * 0.5 {
+        return -160.0;
+    }
+    let n = n_total.min(scale_invariant_window_size(4096, safe_fs.round() as u32));
+    let k_low = ((f_lo * (n as f64) / safe_fs).floor() as usize).max(1);
+    let k_high = ((f_high.min(safe_fs * 0.5) * (n as f64) / safe_fs).ceil() as usize).min(n / 2);
     if k_low > k_high {
         return -160.0;
     }
@@ -664,25 +676,45 @@ pub fn classify_low_freq_line_from_pcm(
     {
         return LowFreqLineVerdict::StationaryFaradayHum;
     }
+    let safe_fs = sample_rate.min(384_000.0);
+    let peak = signal.iter().fold(
+        0.0_f64,
+        |m, &v| if v.is_finite() { m.max(v.abs()) } else { m },
+    );
+    if peak <= 0.0 {
+        return LowFreqLineVerdict::StationaryFaradayHum;
+    }
+    let norm_scale = if peak > 1.0 { peak } else { 1.0 };
     let global_rms = (signal
         .iter()
-        .map(|&v| if v.is_finite() { v * v } else { 0.0 })
+        .map(|&v| {
+            if v.is_finite() {
+                let s = v / norm_scale;
+                s * s
+            } else {
+                0.0
+            }
+        })
         .sum::<f64>()
         / (signal.len() as f64))
         .sqrt();
-    let skip = ((0.045 * sample_rate).round() as usize).min(signal.len() / 6);
+    let skip = ((0.045 * safe_fs).round() as usize).min(signal.len() / 6);
     let usable = signal.len().saturating_sub(skip);
     let third = (usable / 3).max(256).min(signal.len());
     let early_slice = &signal[skip..(skip + third).min(signal.len())];
     let late_slice = &signal[signal.len() - third..];
     let measure_amp = |seg: &[f64], freq: f64| -> f64 {
-        let step = 2.0 * PI * freq / sample_rate;
+        let step = 2.0 * PI * freq / safe_fs;
         let (ss, cs) = step.sin_cos();
         let (mut c, mut s, mut re, mut im) = (1.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
         let denom = seg.len().saturating_sub(1).max(1) as f64;
         for (i, &val) in seg.iter().enumerate() {
             let w = 0.5 * (1.0 - (2.0 * PI * (i as f64) / denom).cos());
-            let x = if val.is_finite() { val * w } else { 0.0 };
+            let x = if val.is_finite() {
+                (val / norm_scale) * w
+            } else {
+                0.0
+            };
             re += x * c;
             im -= x * s;
             let nc = c * cs - s * ss;
@@ -690,19 +722,19 @@ pub fn classify_low_freq_line_from_pcm(
             c = nc;
             s = ns;
         }
-        4.0 * (re * re + im * im).sqrt() / (seg.len().max(1) as f64)
+        4.0 * re.hypot(im) / (seg.len().max(1) as f64)
     };
 
     let early_amp = measure_amp(early_slice, candidate_hz);
-    if global_rms > 1.0e-7 && early_amp < 0.04 * global_rms {
+    if global_rms > 1.0e-7 / norm_scale && early_amp < 0.04 * global_rms {
         return LowFreqLineVerdict::StationaryFaradayHum;
     }
     let late_amp = measure_amp(late_slice, candidate_hz);
-    let elapsed_sec = ((signal.len().saturating_sub(skip + third)) as f64) / sample_rate;
+    let elapsed_sec = ((signal.len().saturating_sub(skip + third)) as f64) / safe_fs;
 
     let mut best_f4 = 4.0 * candidate_hz;
     let mut best_a4 = 0.0_f64;
-    if 4.35 * candidate_hz < 0.46 * sample_rate {
+    if 4.35 * candidate_hz < 0.46 * safe_fs {
         for step_idx in 0..=24 {
             let f_try = 4.0 * candidate_hz * (1.0 + 0.0002 * (step_idx as f64));
             let a_try = measure_amp(early_slice, f_try);
@@ -712,17 +744,18 @@ pub fn classify_low_freq_line_from_pcm(
             }
         }
     }
-    let flank_valley = if 4.35 * candidate_hz < 0.46 * sample_rate {
+    let flank_valley = if 4.35 * candidate_hz < 0.46 * safe_fs {
         0.5 * (measure_amp(early_slice, 3.65 * candidate_hz)
             + measure_amp(early_slice, 4.35 * candidate_hz))
     } else {
         0.0
     };
-    let effective_f4 = if best_a4 > 0.015 * early_amp.max(1.0e-9) && best_a4 > 3.5 * flank_valley {
-        best_f4
-    } else {
-        4.0 * candidate_hz
-    };
+    let effective_f4 =
+        if best_a4 > 0.015 * early_amp.max(1.0e-9 / norm_scale) && best_a4 > 3.5 * flank_valley {
+            best_f4
+        } else {
+            4.0 * candidate_hz
+        };
     classify_82hz_guitar_vs_faraday_hum(
         early_amp,
         late_amp,
@@ -850,5 +883,24 @@ mod tests {
         let e_before = band_energy(&e2_note, 75.0, 90.0, fs);
         let e_after = band_energy(&cleaned, 75.0, 90.0, fs);
         assert!((e_after - e_before).abs() < 1.5);
+
+        assert_eq!(band_energy(&[0.5; 512], f64::NAN, 600.0, 48_000.0), -160.0);
+        let scaled_e2: Vec<f64> = e2_note.iter().map(|&v| v * 1.0e200).collect();
+        assert_eq!(
+            classify_low_freq_line_from_pcm(&scaled_e2, 82.406_9, fs),
+            LowFreqLineVerdict::MusicalStringFundamental
+        );
+        let v_ext = VectorSonorityLayer::new(48_000.0)
+            .with_bark_corridor(&[f64::NAN; N_BARK])
+            .process_v_mid(&[1.0e308, -1.0e308, 0.0, 0.0]);
+        assert!(v_ext
+            .iter()
+            .all(|v| v.is_finite() && (*v == 0.0 || v.abs() >= 1.0e-15)));
+        let mut nf = NotchFilter::new(60.0, 35.0, 48_000.0);
+        let _ = nf.step(1.0e-12);
+        for _ in 0..4096 {
+            let y = nf.step(0.0);
+            assert!(y.is_finite() && (y == 0.0 || y.abs() >= 1.0e-15));
+        }
     }
 }

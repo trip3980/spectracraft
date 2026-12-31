@@ -53,15 +53,32 @@ pub enum ResidualDecision {
 /// `02` Section 1.2: Stiff string dispersion factor `sqrt(1 + B_stiff * m^2)`.
 #[inline]
 pub fn dispersion_string(mode_index: usize, b_stiff: f64) -> f64 {
+    let b_safe = if b_stiff.is_finite() {
+        b_stiff.max(0.0)
+    } else {
+        0.0
+    };
     let m = mode_index as f64;
-    (1.0 + b_stiff.max(0.0) * m * m).sqrt()
+    let rad = 1.0 + b_safe * m * m;
+    if rad.is_finite() {
+        rad.sqrt()
+    } else {
+        1.0
+    }
 }
 
 /// `02` Section 1.2: Wind/brass bore dispersion factor `1 + c1/m + c2*m^2`.
 #[inline]
 pub fn dispersion_bore(mode_index: usize, c1: f64, c2: f64) -> f64 {
+    let c1_safe = if c1.is_finite() { c1 } else { 0.0 };
+    let c2_safe = if c2.is_finite() { c2 } else { 0.0 };
     let m = (mode_index.max(1)) as f64;
-    1.0 + c1 / m + c2 * m * m
+    let ratio = 1.0 + c1_safe / m + c2_safe * m * m;
+    if ratio.is_finite() {
+        ratio
+    } else {
+        1.0
+    }
 }
 
 /// `02` Section 1.2: Elastic bar / glass resonator frequency ratio `(lambda_m / lambda_1)^2`.
@@ -938,5 +955,10 @@ mod tests {
         s.strike_hammer(1.5);
         let (dry2, shaped2) = s.step_sample(0.8, 0.5, 0.45);
         assert!(dry2.is_finite() && shaped2.is_finite());
+
+        assert_eq!(dispersion_string(0, f64::INFINITY), 1.0);
+        assert_eq!(dispersion_string(2, f64::NAN), 1.0);
+        assert_eq!(dispersion_bore(1, f64::NAN, 0.0), 1.0);
+        assert_eq!(dispersion_bore(2, 0.0, f64::INFINITY), 1.0);
     }
 }

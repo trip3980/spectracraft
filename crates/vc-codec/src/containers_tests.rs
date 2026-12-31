@@ -220,3 +220,52 @@ fn flac_padding_reuse_emits_vcrc_and_rejects_corrupted_vcs1_payload() {
         "dual-codec probe must reject CRC-corrupted FLAC pocket"
     );
 }
+
+#[test]
+fn mp3_strip_handles_tag_level_unsync_and_dli_without_corrupting_kept_frames() {
+    let orig_mp3 = build_minimal_mp3_with_xing_vbr_frame0(2);
+    let pocket = vec![0x56, 0x43, 0x53, 0x31, 0xFF, 0xFB, 0x90, 0x00, 0x42];
+
+    // Build an ID3v2.4 tag with header flags = 0x80 (tag-level unsync):
+    // 1) Kept TXXX frame whose payload uses tag-level unsynchronisation (f_format = 0x00)
+    let kept_raw = b"\x03kept\x00\xFF\xE0value";
+    let kept_unsync = unsynchronise_id3v24_payload(kept_raw);
+    let mut tag_frames = Vec::new();
+    tag_frames.extend_from_slice(b"TXXX");
+    tag_frames.extend_from_slice(
+        &encode_id3v24_synchsafe_u28(kept_unsync.len() as u32).expect("synchsafe kept len"),
+    );
+    tag_frames.extend_from_slice(&[0x00, 0x00]);
+    tag_frames.extend_from_slice(&kept_unsync);
+
+    // 2) VCS1 PRIV frame with f_format = 0x01 (DLI only, relying on tag-level 0x80 unsync)
+    let mut vcs1_raw = VCS1_MP3_PRIV_OWNER.to_vec();
+    vcs1_raw.extend_from_slice(&pocket);
+    let vcs1_dli = encode_id3v24_synchsafe_u28(vcs1_raw.len() as u32).expect("synchsafe dli");
+    let vcs1_unsync = unsynchronise_id3v24_payload(&vcs1_raw);
+    tag_frames.extend_from_slice(b"PRIV");
+    tag_frames.extend_from_slice(
+        &encode_id3v24_synchsafe_u28((4 + vcs1_unsync.len()) as u32).expect("synchsafe priv"),
+    );
+    tag_frames.extend_from_slice(&[0x00, 0x01]);
+    tag_frames.extend_from_slice(&vcs1_dli);
+    tag_frames.extend_from_slice(&vcs1_unsync);
+
+    let mut tagged_mp3 = Vec::new();
+    tagged_mp3.extend_from_slice(b"ID3\x04\x00\x80");
+    tagged_mp3.extend_from_slice(
+        &encode_id3v24_synchsafe_u28(tag_frames.len() as u32).expect("synchsafe tag"),
+    );
+    tagged_mp3.extend_from_slice(&tag_frames);
+    tagged_mp3.extend_from_slice(&orig_mp3);
+
+    assert_eq!(fast_probe_mp3_vcs1_pocket(&tagged_mp3), Some(pocket));
+    let stripped = strip_vcs1_from_mp3(&tagged_mp3).expect("strip tag-unsynced mp3");
+    assert!(
+        fast_probe_mp3_vcs1_pocket(&stripped).is_none(),
+        "strip_vcs1_from_mp3 must remove tag-unsynchronised DLI VCS1 PRIV frames"
+    );
+    // Kept TXXX frame must now carry per-frame unsync flag 0x02 since tag header flag 0x80 was cleared
+    assert_eq!(&stripped[10..14], b"TXXX");
+    assert_eq!(stripped[19] & 0x02, 0x02);
+}

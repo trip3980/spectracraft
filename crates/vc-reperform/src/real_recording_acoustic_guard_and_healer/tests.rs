@@ -276,4 +276,31 @@ mod suite {
         let e_rep: f64 = repaired[30 * hop..33 * hop].iter().map(|x| x * x).sum();
         assert!(e_rep > 0.35 * e_orig);
     }
+
+    #[test]
+    fn auditor_rejects_interior_energy_burst_inside_silent_collar_and_nan_thresholds() {
+        let orig = vec![0.0_f64; 512];
+        let mut burst = vec![0.0_f64; 512];
+        let span = 256_usize;
+        for k in 0..span {
+            let w = 0.5 * (1.0 - (TAU * (k as f64) / ((span - 1) as f64)).cos());
+            burst[128 + k] = 0.5 * w;
+        }
+        let verdict = PerceptualAcousticSanityAuditor::default()
+            .audit_repaired_recording_seam(&orig, &burst, 128, 384, 48_000);
+        assert!(matches!(
+            verdict,
+            RepairSeamVerdict::RejectedInteriorEnergyDiscontinuity { .. }
+        ));
+
+        let bad_auditor = PerceptualAcousticSanityAuditor {
+            max_seam_derivative_ratio: f64::NAN,
+            ..PerceptualAcousticSanityAuditor::default()
+        };
+        let nan_verdict = bad_auditor.audit_repaired_recording_seam(&orig, &orig, 128, 384, 48_000);
+        assert!(matches!(
+            nan_verdict,
+            RepairSeamVerdict::RejectedInvalidBuffer
+        ));
+    }
 }

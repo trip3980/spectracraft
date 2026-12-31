@@ -296,4 +296,7 @@ fn adversarial_equal_depth_canvas_rejects_nan_config_bad_wav_and_unbounded_sr() 
     assert!(res.receipt.applied_lift_db.is_finite());
     assert!(res.receipt.out_peak_dbfs.is_finite());
     assert!(res.out_channels[0].iter().all(|v| v.is_finite()));
+
+    let blended_huge = apply_dynamic_velocity_blend(&[vec![1.0e38_f64, -1.0e38_f64]], 20.0, 1.0);
+    assert!(blended_huge[0].iter().all(|v| v.is_finite()));
 }

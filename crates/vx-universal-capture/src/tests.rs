@@ -670,3 +670,39 @@ fn test_14_soft_fingerpicked_guitar_ramp_freezes_via_lookahead_innovation_clutch
         "Expected > 28 dB hum + 13th-harmonic dimmer cancellation across soft fingerpicked ramp, got {improvement_db:.2} dB"
     );
 }
+
+#[test]
+fn test_15_non_finite_config_phasors_and_math_intrinsics_remain_finite() {
+    assert_eq!(vx_cap_sqrt_f32(f32::INFINITY), f32::INFINITY);
+    assert_eq!(vx_cap_sqrt_f32(f32::NAN), 0.0);
+    assert_eq!(vx_cap_sqrt_f32(-4.0), 0.0);
+    let huge_sin = vx_cap_sin_f32(1.0e12);
+    assert!(huge_sin.is_finite() && (-1.0..=1.0).contains(&huge_sin));
+    assert_eq!(vx_cap_sin_f32(f32::NAN), 0.0);
+    assert_eq!(vx_cap_sin_f32(f32::INFINITY), 0.0);
+
+    let (v_u16, t_u16, r_u16) = quantize_vxd1_unity_weights(f32::NAN, f32::INFINITY);
+    assert_eq!(v_u16, 0);
+    assert_eq!(t_u16, 0);
+    assert_eq!(r_u16, VX_CAP_VXD1_UNITY_U16);
+
+    let mut cfg = VxUniversalCaptureConfig::smart_field_and_os_mic_default(48_000, false);
+    cfg.auto_speech_cleanup_amount = f32::NAN;
+    cfg.speech_wind_rumble_guard = f32::NAN;
+    let mut st = VxUniversalCaptureState::new(cfg);
+    st.seed_prelocked_mains_hum(
+        60,
+        60.0,
+        &[f32::INFINITY; VX_CAP_HUM_HARMONICS],
+        &[f32::NAN; VX_CAP_HUM_HARMONICS],
+        &[1.0e30; VX_CAP_HUM_HARMONICS],
+        &[1.0e30; VX_CAP_HUM_HARMONICS],
+        &[f32::INFINITY; VX_CAP_USB_HARMONICS],
+        &[0.0; VX_CAP_USB_HARMONICS],
+        &[0.0; VX_CAP_USB_HARMONICS],
+        &[0.0; VX_CAP_USB_HARMONICS],
+    );
+    let mut buf = [0.25_f32; 4_096];
+    st.process_interleaved_stereo(&mut buf);
+    assert!(buf.iter().all(|s| s.is_finite()));
+}

@@ -106,14 +106,16 @@ pub(crate) async fn generate_technical_report(
         .0
         .lock()
         .map_err(|_| TauriError::internal("State lock poisoned"))?;
-    if let Some(rec) = guard.sessions.get_mut(&session_id) {
-        let rollback = rec.rollback_point();
-        rec.record_report_run(report_id.clone(), report_json);
-        if let Err(err) = rec.persist_manifest() {
-            rec.restore_rollback_point(rollback);
-            let _ = std::fs::remove_dir_all(&report_dir);
-            return Err(err.into());
-        }
+    let Some(rec) = guard.sessions.get_mut(&session_id) else {
+        let _ = std::fs::remove_dir_all(&report_dir);
+        return Err(TauriError::not_found("Session not found"));
+    };
+    let rollback = rec.rollback_point();
+    rec.record_report_run(report_id.clone(), report_json);
+    if let Err(err) = rec.persist_manifest() {
+        rec.restore_rollback_point(rollback);
+        let _ = std::fs::remove_dir_all(&report_dir);
+        return Err(err.into());
     }
 
     Ok(serde_json::json!({
@@ -200,6 +202,10 @@ pub(crate) async fn export_technical_report(
         .0
         .lock()
         .map_err(|_| TauriError::internal("State lock poisoned"))?;
+    if !guard.sessions.contains_key(&session_id) {
+        let _ = std::fs::remove_file(&out_path);
+        return Err(TauriError::not_found("Session not found"));
+    }
     let handle = guard.registry.register(&out_path)?;
     if let Some(rec) = guard.sessions.get_mut(&session_id) {
         rec.report_exports.insert(
@@ -379,6 +385,10 @@ pub(crate) async fn export_daw_interchange(
         .0
         .lock()
         .map_err(|_| TauriError::internal("State lock poisoned"))?;
+    if !guard.sessions.contains_key(&session_id) {
+        let _ = std::fs::remove_dir_all(&out_dir);
+        return Err(TauriError::not_found("Session not found"));
+    }
     let mut files = Vec::with_capacity(receipt.assets.len());
     for asset in &receipt.assets {
         let abs = out_dir.join(&asset.relative_path);

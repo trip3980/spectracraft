@@ -116,7 +116,7 @@ pub fn davinci_intermediate_encode(lin_l: f64) -> f64 {
 #[inline]
 pub fn davinci_intermediate_decode(v_log: f64) -> f64 {
     let v = if v_log.is_finite() {
-        v_log.max(0.0)
+        v_log.clamp(0.0, 75.0)
     } else {
         0.0
     };
@@ -132,6 +132,9 @@ pub fn davinci_intermediate_decode(v_log: f64) -> f64 {
 pub fn hable_filmic_s_curve(x_in: f64) -> f64 {
     let x = if x_in.is_finite() { x_in.max(0.0) } else { 0.0 };
     let (a, b, c, d, e, f) = (0.15, 0.50, 0.10, 0.20, 0.02, 0.30);
+    if x >= 1.0e12 {
+        return 1.0 - (e / f);
+    }
     ((x * (a * x + c * b) + d * e) / (x * (a * x + b) + d * f)) - (e / f)
 }
 
@@ -151,16 +154,34 @@ pub fn solve_screened_biharmonic_1d(
 ) -> Vec<f64> {
     let m = u_prior.len().max(8);
     let safe_span = if span_s.is_finite() {
-        span_s.max(1.0e-4)
+        span_s.clamp(1.0e-4, 3_600.0)
     } else {
         0.05
     };
     let dt = safe_span / ((m - 1) as f64);
     let mut u = vec![0.0_f64; m];
-    u[0] = if u_a.is_finite() { u_a } else { 0.0 };
-    u[1] = u[0] + (if du_a.is_finite() { du_a } else { 0.0 }) * dt;
-    u[m - 1] = if u_b.is_finite() { u_b } else { u[0] };
-    u[m - 2] = u[m - 1] - (if du_b.is_finite() { du_b } else { 0.0 }) * dt;
+    u[0] = if u_a.is_finite() {
+        u_a.clamp(-1.0e6, 1.0e6)
+    } else {
+        0.0
+    };
+    let safe_du_a = if du_a.is_finite() {
+        du_a.clamp(-1.0e8, 1.0e8)
+    } else {
+        0.0
+    };
+    u[1] = u[0] + safe_du_a * dt;
+    u[m - 1] = if u_b.is_finite() {
+        u_b.clamp(-1.0e6, 1.0e6)
+    } else {
+        u[0]
+    };
+    let safe_du_b = if du_b.is_finite() {
+        du_b.clamp(-1.0e8, 1.0e8)
+    } else {
+        0.0
+    };
+    u[m - 2] = u[m - 1] - safe_du_b * dt;
 
     let n_int = m - 4;
     if n_int == 0 {
@@ -168,12 +189,12 @@ pub fn solve_screened_biharmonic_1d(
     }
 
     let safe_mu = if mu.is_finite() {
-        mu.max(1.0e-8)
+        mu.clamp(1.0e-8, 1.0e6)
     } else {
         1.0e-4
     };
     let safe_lam = if lambda.is_finite() {
-        lambda.max(0.0)
+        lambda.clamp(0.0, 1.0e8)
     } else {
         4.0
     };
@@ -189,7 +210,7 @@ pub fn solve_screened_biharmonic_1d(
         let prior_val = u_prior.get(g).copied().unwrap_or(u[0]);
         rhs[r] = safe_lam
             * (if prior_val.is_finite() {
-                prior_val
+                prior_val.clamp(-1.0e6, 1.0e6)
             } else {
                 u[0]
             });
@@ -224,12 +245,12 @@ pub fn solve_screened_biharmonic_1d(
             rhs.swap(k, piv);
         }
         let diag = mat[k][k];
-        if diag.abs() <= 1.0e-15 {
+        if !diag.is_finite() || diag.abs() <= 1.0e-15 {
             continue;
         }
         for r in (k + 1)..n_int {
             let factor = mat[r][k] / diag;
-            if factor.abs() <= 1.0e-18 {
+            if !factor.is_finite() || factor.abs() <= 1.0e-18 {
                 continue;
             }
             for c in k..n_int {
@@ -246,8 +267,13 @@ pub fn solve_screened_biharmonic_1d(
             acc -= mat[k][c] * sol[c];
         }
         let diag = mat[k][k];
-        sol[k] = if diag.abs() > 1.0e-15 {
+        let cand = if diag.is_finite() && diag.abs() > 1.0e-15 {
             acc / diag
+        } else {
+            f64::NAN
+        };
+        sol[k] = if cand.is_finite() {
+            cand
         } else {
             u[0] + ((k + 2) as f64 / ((m - 1) as f64)) * (u[m - 1] - u[0])
         };

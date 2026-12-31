@@ -63,12 +63,46 @@ use vectracraft_mono::{
 };
 
 const MAX_IPC_TITLE_LEN: usize = 160;
+const MAX_JOB_ID_LEN: usize = 128;
 const MAX_UPLOAD_WAV_BYTES: usize = 256 * 1024 * 1024;
 const MAX_SCOPED_READ_BYTES: u64 = 256 * 1024 * 1024;
+const MAX_HELP_DOC_BYTES: u64 = 4 * 1024 * 1024;
+const MAX_REPORT_MD_BYTES: u64 = 2 * 1024 * 1024;
+const MAX_MOUNTED_LIBS: usize = 8;
+const MAX_MOUNTED_LIBS_BYTES: u64 = 512 * 1024 * 1024;
 const MAX_SESSIONS: usize = 8;
 const MAX_RUNS_PER_SESSION: usize = 36;
 const MAX_SCOPED_HANDLES: usize = 256;
 const MAX_CANCELLED_JOBS: usize = 256;
+
+fn is_regular_non_symlink_file(path: &Path) -> bool {
+    std::fs::symlink_metadata(path)
+        .map(|meta| !meta.file_type().is_symlink() && meta.file_type().is_file())
+        .unwrap_or(false)
+}
+
+fn read_bounded_regular_file_to_string(path: &Path, max_bytes: u64) -> std::io::Result<String> {
+    use std::io::Read;
+
+    let meta = std::fs::symlink_metadata(path)?;
+    if meta.file_type().is_symlink() || !meta.file_type().is_file() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "Target path must reference a regular non-symlink file.",
+        ));
+    }
+    let file = std::fs::File::open(path)?;
+    let mut buf = Vec::new();
+    let limit = max_bytes.saturating_add(1);
+    file.take(limit).read_to_end(&mut buf)?;
+    if (buf.len() as u64) > max_bytes {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            "Regular file exceeds maximum bounded text read limit.",
+        ));
+    }
+    String::from_utf8(buf).map_err(|err| std::io::Error::new(std::io::ErrorKind::InvalidData, err))
+}
 
 fn ensure_private_dir(dir: &Path) -> std::io::Result<()> {
     std::fs::create_dir_all(dir)?;
@@ -332,6 +366,19 @@ impl TauriAppState {
         state
     }
 
+    fn evict_excess_sessions(&mut self) {
+        while self.session_order.len() > MAX_SESSIONS {
+            if let Some(oldest) = self.session_order.pop_front() {
+                self.flatten_states.remove(&oldest);
+                if let Some(removed) = self.sessions.remove(&oldest) {
+                    if !removed.is_reference {
+                        let _ = std::fs::remove_dir_all(&removed.work_dir);
+                    }
+                }
+            }
+        }
+    }
+
     fn rehydrate_persisted_sessions(&mut self) {
         let root = self.registry.workspace_root().to_path_buf();
         let Ok(entries) = std::fs::read_dir(&root) else {
@@ -340,8 +387,27 @@ impl TauriAppState {
         let mut loaded = Vec::new();
         for entry in entries.flatten() {
             let path = entry.path();
-            if path.is_dir() && path.join(SESSION_MANIFEST_FILENAME).is_file() {
-                if let Some(rec) = load_tauri_session_manifest(&path) {
+            let Ok(meta) = std::fs::symlink_metadata(&path) else {
+                continue;
+            };
+            if meta.file_type().is_symlink() || !meta.file_type().is_dir() {
+                continue;
+            }
+            let Some(dir_name) = entry.file_name().to_str().map(str::to_owned) else {
+                continue;
+            };
+            let Ok(canonical) = std::fs::canonicalize(&path) else {
+                continue;
+            };
+            if !canonical.starts_with(&root) || !canonical.is_dir() {
+                continue;
+            }
+            let manifest_path = canonical.join(SESSION_MANIFEST_FILENAME);
+            if !is_regular_non_symlink_file(&manifest_path) {
+                continue;
+            }
+            if let Some(rec) = load_tauri_session_manifest(&canonical) {
+                if rec.id == dir_name {
                     loaded.push(rec);
                 }
             }
@@ -353,6 +419,7 @@ impl TauriAppState {
             self.session_order.retain(|x| x != &id);
             self.session_order.push_back(id);
         }
+        self.evict_excess_sessions();
     }
 
     fn ensure_session_rehydrated(&mut self, session_id: &str) -> bool {
@@ -378,10 +445,19 @@ impl TauriAppState {
             return false;
         }
         let candidate = self.registry.workspace_root().join(clean);
+        let Ok(meta) = std::fs::symlink_metadata(&candidate) else {
+            return false;
+        };
+        if meta.file_type().is_symlink() || !meta.file_type().is_dir() {
+            return false;
+        }
         let Ok(canonical) = std::fs::canonicalize(&candidate) else {
             return false;
         };
         if !canonical.starts_with(self.registry.workspace_root()) || !canonical.is_dir() {
+            return false;
+        }
+        if !is_regular_non_symlink_file(&canonical.join(SESSION_MANIFEST_FILENAME)) {
             return false;
         }
         if let Some(rec) = load_tauri_session_manifest(&canonical) {
@@ -390,6 +466,7 @@ impl TauriAppState {
                 self.sessions.insert(id.clone(), rec);
                 self.session_order.retain(|x| x != &id);
                 self.session_order.push_back(id);
+                self.evict_excess_sessions();
                 return true;
             }
         }
@@ -417,9 +494,19 @@ impl TauriAppState {
         if clean.is_empty() {
             return Ok(None);
         }
+        if clean.len() > MAX_JOB_ID_LEN || clean.chars().any(char::is_control) {
+            return Err(TauriError::invalid(
+                "job_id must be at most 128 non-control characters.",
+            ));
+        }
         if self.cancelled_jobs.contains(clean) {
             return Err(TauriError::cancelled(
                 "Job was cancelled before execution began.",
+            ));
+        }
+        if self.active_job_tokens.contains_key(clean) {
+            return Err(TauriError::invalid(
+                "Duplicate active job_id is already running.",
             ));
         }
         let token = Arc::new(AtomicBool::new(false));
@@ -459,16 +546,7 @@ impl TauriAppState {
         self.sessions.insert(id.clone(), rec);
         self.session_order.retain(|x| x != &id);
         self.session_order.push_back(id);
-        while self.session_order.len() > MAX_SESSIONS {
-            if let Some(oldest) = self.session_order.pop_front() {
-                self.flatten_states.remove(&oldest);
-                if let Some(removed) = self.sessions.remove(&oldest) {
-                    if !removed.is_reference {
-                        let _ = std::fs::remove_dir_all(&removed.work_dir);
-                    }
-                }
-            }
-        }
+        self.evict_excess_sessions();
         Ok(())
     }
 }
@@ -890,6 +968,10 @@ async fn load_reference_session(
 mod tauri_render_and_export_commands;
 pub(crate) use tauri_render_and_export_commands::*;
 
+#[path = "tauri_pipeline_and_repair_commands.rs"]
+mod tauri_pipeline_and_repair_commands;
+pub(crate) use tauri_pipeline_and_repair_commands::*;
+
 #[path = "tauri_report_and_daw_commands.rs"]
 mod tauri_report_and_daw_commands;
 pub(crate) use tauri_report_and_daw_commands::*;
@@ -897,6 +979,10 @@ pub(crate) use tauri_report_and_daw_commands::*;
 #[path = "tauri_vector_and_session_commands.rs"]
 mod tauri_vector_and_session_commands;
 pub(crate) use tauri_vector_and_session_commands::*;
+
+#[path = "tauri_library_mount_commands.rs"]
+mod tauri_library_mount_commands;
+pub(crate) use tauri_library_mount_commands::*;
 
 #[cfg(feature = "tauri-native")]
 #[cfg_attr(mobile, tauri::mobile_entry_point)]

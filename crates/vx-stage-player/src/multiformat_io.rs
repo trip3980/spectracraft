@@ -350,14 +350,39 @@ fn flac_crc16(data: &[u8]) -> u16 {
     crc
 }
 
-fn flac_utf8_index(n: u32) -> Vec<u8> {
+/// Encodes a 32-bit FLAC frame index using full 1-to-6-byte RFC 9639 extended UTF-8 coding.
+pub fn flac_utf8_index(n: u32) -> Vec<u8> {
     if n < 0x80 {
         vec![n as u8]
     } else if n < 0x800 {
         vec![(0xC0 | (n >> 6)) as u8, (0x80 | (n & 0x3F)) as u8]
-    } else {
+    } else if n < 0x10_000 {
         vec![
             (0xE0 | (n >> 12)) as u8,
+            (0x80 | ((n >> 6) & 0x3F)) as u8,
+            (0x80 | (n & 0x3F)) as u8,
+        ]
+    } else if n < 0x20_0000 {
+        vec![
+            (0xF0 | (n >> 18)) as u8,
+            (0x80 | ((n >> 12) & 0x3F)) as u8,
+            (0x80 | ((n >> 6) & 0x3F)) as u8,
+            (0x80 | (n & 0x3F)) as u8,
+        ]
+    } else if n < 0x400_0000 {
+        vec![
+            (0xF8 | (n >> 24)) as u8,
+            (0x80 | ((n >> 18) & 0x3F)) as u8,
+            (0x80 | ((n >> 12) & 0x3F)) as u8,
+            (0x80 | ((n >> 6) & 0x3F)) as u8,
+            (0x80 | (n & 0x3F)) as u8,
+        ]
+    } else {
+        vec![
+            (0xFC | (n >> 30)) as u8,
+            (0x80 | ((n >> 24) & 0x3F)) as u8,
+            (0x80 | ((n >> 18) & 0x3F)) as u8,
+            (0x80 | ((n >> 12) & 0x3F)) as u8,
             (0x80 | ((n >> 6) & 0x3F)) as u8,
             (0x80 | (n & 0x3F)) as u8,
         ]
@@ -409,7 +434,12 @@ fn build_flac_streaminfo_and_frames(
             pkt.push(0x02); // SUBFRAME_VERBATIM
             for i in 0..cur {
                 let s = interleaved_lr[(pos + i) * 2 + ch];
-                let q = (s.clamp(-1.0, 1.0) * 32_767.0).round() as i16;
+                let clean_s = if s.is_finite() {
+                    s.clamp(-1.0, 1.0)
+                } else {
+                    0.0
+                };
+                let q = (clean_s * 32_767.0).round() as i16;
                 pkt.extend_from_slice(&q.to_be_bytes());
             }
         }
@@ -595,7 +625,12 @@ pub fn encode_stereo_mp3_320kbps_48khz(interleaved_lr: &[f32]) -> Vec<u8> {
                     for (j, hslot) in hist[ch].iter_mut().enumerate().take(32) {
                         let f_idx = start_frame + t * 32 + (31 - j);
                         let s_idx = f_idx * 2 + ch;
-                        *hslot = interleaved_lr.get(s_idx).copied().unwrap_or(0.0) as f64;
+                        let raw = interleaved_lr.get(s_idx).copied().unwrap_or(0.0);
+                        *hslot = if raw.is_finite() {
+                            f64::from(raw.clamp(-1.0, 1.0))
+                        } else {
+                            0.0
+                        };
                     }
                     let mut y = [0.0f64; 64];
                     for (k, yslot) in y.iter_mut().enumerate() {

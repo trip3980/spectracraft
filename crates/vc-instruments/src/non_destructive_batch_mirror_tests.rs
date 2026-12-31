@@ -288,3 +288,43 @@ fn attach_pocket_by_extension_preserves_24bit_stereo_aiff_and_bw64_bit_exact_on_
         strip_vcs1_from_any_dual_codec_container(&bw64_hybrid).expect("BW64 pocket strip succeeds");
     assert_eq!(stripped_bw64, bw64_24bit);
 }
+
+#[test]
+fn lookup_mirrored_vector_rejects_parent_escape_and_absolute_vector_rel_path() {
+    let base = std::env::temp_dir().join(format!(
+        "sc_batch_mirror_traversal_guard_{}",
+        std::process::id()
+    ));
+    let _ = fs::remove_dir_all(&base);
+    let src_root = base.join("src");
+    let mirror_root = base.join("mirror");
+    fs::create_dir_all(&src_root).expect("create src dir");
+    fs::create_dir_all(&mirror_root).expect("create mirror dir");
+
+    let wav_path = src_root.join("Tone.wav");
+    let wav_bytes = make_tone_wav(220.0, 48_000, 1_024);
+    fs::write(&wav_path, &wav_bytes).expect("write source wav");
+
+    let cfg = BatchMirrorConfig::mirrored_folder_archival(src_root.clone(), mirror_root.clone());
+    run_non_destructive_batch_mirror(&cfg, None).expect("initial mirror succeeds");
+
+    let idx_path = mirror_root.join(VECTOR_MIRROR_INDEX_FILENAME);
+    let orig_json = fs::read_to_string(&idx_path).expect("read mirror index");
+
+    for bad_rel in ["../../outside_mirror.vcs1", "/etc/hostname"] {
+        let mut tampered: VectorMirrorCatalogIndex =
+            serde_json::from_str(&orig_json).expect("parse index");
+        tampered.records[0].vector_rel_path = String::from(bad_rel);
+        fs::write(
+            &idx_path,
+            serde_json::to_string_pretty(&tampered).expect("serialize tampered index"),
+        )
+        .expect("write tampered index");
+        assert!(
+            lookup_mirrored_vector_for_source_file(&mirror_root, &wav_path).is_err(),
+            "lookup_mirrored_vector_for_source_file must reject unsafe vector_rel_path {bad_rel}"
+        );
+    }
+
+    let _ = fs::remove_dir_all(&base);
+}

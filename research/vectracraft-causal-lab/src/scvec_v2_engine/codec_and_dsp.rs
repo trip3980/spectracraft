@@ -302,14 +302,19 @@ pub fn parseval_invariant_bin_psd_v2_per_hz(
     if signal.is_empty() || sample_rate == 0 || !target_hz.is_finite() || target_hz < 0.0 {
         return 0.0;
     }
-    let n_win = scale_invariant_window_size(2048, sample_rate).min(signal.len());
+    let safe_sr = sample_rate.clamp(8_000, 384_000);
+    let n_win = scale_invariant_window_size(2048, safe_sr).min(signal.len());
     if n_win == 0 {
         return 0.0;
     }
-    let fs = f64::from(sample_rate);
+    let fs = f64::from(safe_sr);
     let (mut re, mut im, mut w2_sum) = (0.0_f64, 0.0_f64, 0.0_f64);
     for (i, &raw) in signal.iter().take(n_win).enumerate() {
-        let s = if raw.is_finite() { raw } else { 0.0 };
+        let s = if raw.is_finite() {
+            raw.clamp(-1.0e6, 1.0e6)
+        } else {
+            0.0
+        };
         let w = 0.5 * (1.0 - (TAU * (i as f64) / (n_win as f64)).cos());
         let x = s * w;
         let (sn, cs) = (TAU * target_hz * (i as f64) / fs).sin_cos();
@@ -317,7 +322,12 @@ pub fn parseval_invariant_bin_psd_v2_per_hz(
         im += x * sn;
         w2_sum += w * w;
     }
-    2.0 * (re * re + im * im) / (fs * w2_sum.max(1.0e-15))
+    let psd = 2.0 * (re * re + im * im) / (fs * w2_sum.max(1.0e-15));
+    if psd.is_finite() {
+        psd
+    } else {
+        0.0
+    }
 }
 
 /// Measures 5 inter-harmonic valley median PSD floors (`dB(V^2/Hz)`, `KINGPIN-01`) on a
@@ -353,7 +363,7 @@ pub fn measure_valley_median_psds_db(
         let w = 0.42 - 0.50 * ph.cos() + 0.08 * (2.0 * ph).cos();
         p_sum += w * w;
         let x = if sig[i0 + i].is_finite() {
-            sig[i0 + i]
+            sig[i0 + i].clamp(-1.0e6, 1.0e6)
         } else {
             0.0
         };

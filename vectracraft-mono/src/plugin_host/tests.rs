@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
 //! Unit tests for `plugin_host`.
 use super::*;
+use crate::pipeline::PluginSlotConfig;
 
 #[test]
 fn daw_plugin_host_defaults_bypass_stages_3_to_5_bit_identically() {
@@ -588,4 +589,58 @@ fn ffi_rejects_misaligned_pointers_with_invalid_arg() {
         );
         ffi::vectracraft_plugin_destroy(h);
     }
+}
+
+#[test]
+fn stage5_subnormal_parity_and_vector_pin_id_sanitization_hold() {
+    let mut proc = RealtimeStage5Processor::new(48_000, 64).unwrap();
+    let flat_eq = PluginSlotConfig {
+        enabled: true,
+        plugin_id: PluginId::GentleEq,
+        eq_low_db: 0.0,
+        eq_high_db: 0.0,
+        ..PluginSlotConfig::default()
+    };
+    let mut buf = [1.0e-20_f32, -1.0e-40_f32, 0.25_f32, 1.0e-16_f32];
+    proc.process_block_mono_in_place(&mut buf, &flat_eq)
+        .unwrap();
+    assert_eq!(buf, [0.0, 0.0, 0.25, 0.0]);
+
+    let limiter = PluginSlotConfig {
+        enabled: true,
+        plugin_id: PluginId::PhaseLimiter,
+        amount: 0.5,
+        ceiling_dbfs: -1.0,
+        ..PluginSlotConfig::default()
+    };
+    let mut lim_l = vec![1.0e-20_f32; 256];
+    let mut lim_r = vec![-1.0e-20_f32; 256];
+    proc.process_block_stereo_in_place(&mut lim_l, &mut lim_r, &limiter)
+        .unwrap();
+    assert!(lim_l.iter().all(|&s| s == 0.0));
+    assert!(lim_r.iter().all(|&s| s == 0.0));
+
+    let mut host = DawPluginHost::new(48_000, 256).unwrap();
+    let dry: Vec<f32> = (0..4_800)
+        .map(|i| 0.2 * (std::f64::consts::TAU * 220.0 * i as f64 / 48_000.0).sin() as f32)
+        .collect();
+    host.set_locked_vector_anchor_dry(&dry).unwrap();
+    let long_ctrl_id = format!(" \n\t{}\x07 ", "a".repeat(90));
+    let edit = DryRegionEdit {
+        id: long_ctrl_id,
+        kind: "range".to_owned(),
+        start_s: 0.01,
+        end_s: 0.05,
+        min_hz: None,
+        max_hz: None,
+        note: String::new(),
+        action: crate::region_edit::RegionFixAction::HealGlitch,
+        strength: 0.4,
+        crossfade_ms: 8.0,
+        pass_step: 1,
+        target_partial_index: None,
+    };
+    let (_, pin) = host.apply_vector_touchup_pin(&edit).unwrap();
+    assert_eq!(pin.pin_id.len(), 64);
+    assert!(pin.pin_id.chars().all(|c| !c.is_control()));
 }

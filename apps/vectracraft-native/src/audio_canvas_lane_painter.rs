@@ -60,8 +60,18 @@ pub fn paint_audio_canvas(
             StrokeKind::Inside,
         );
         if data.duration_secs > 0.0 && data.duration_secs.is_finite() {
-            let f0 = ((data.view_range[0] / data.duration_secs).clamp(0.0, 1.0)) as f32;
-            let f1 = ((data.view_range[1] / data.duration_secs).clamp(f0 as f64, 1.0)) as f32;
+            let raw_v0 = if data.view_range[0].is_finite() {
+                data.view_range[0]
+            } else {
+                0.0
+            };
+            let raw_v1 = if data.view_range[1].is_finite() {
+                data.view_range[1]
+            } else {
+                data.duration_secs
+            };
+            let f0 = ((raw_v0 / data.duration_secs).clamp(0.0, 1.0)) as f32;
+            let f1 = ((raw_v1 / data.duration_secs).clamp(f64::from(f0), 1.0)) as f32;
             let win_rect = Rect::from_min_max(
                 pos2(inner_x + f0 * inner_w, ov_y + 1.0),
                 pos2(
@@ -71,12 +81,17 @@ pub fn paint_audio_canvas(
             );
             painter.rect(
                 win_rect,
-                CornerRadius::ZERO,
+                egui::CornerRadius::ZERO,
                 palette.accent_wash,
                 Stroke::new(1.0, palette.accent),
                 StrokeKind::Inside,
             );
-            let ph_f = ((data.playhead_secs / data.duration_secs).clamp(0.0, 1.0)) as f32;
+            let safe_ph = if data.playhead_secs.is_finite() {
+                data.playhead_secs
+            } else {
+                0.0
+            };
+            let ph_f = ((safe_ph / data.duration_secs).clamp(0.0, 1.0)) as f32;
             let ph_x = inner_x + ph_f * inner_w;
             painter.line_segment(
                 [pos2(ph_x, ov_y), pos2(ph_x, ov_y + ov_h)],

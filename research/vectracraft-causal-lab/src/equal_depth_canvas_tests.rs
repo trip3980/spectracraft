@@ -248,5 +248,9 @@ fn law49_gate_immune_preroll_continuous_sawtooth_and_multidynamic_convergence() 
     let decoded_ab = decode_universal_wav_bytes(&ab_wav, None)?;
     assert_eq!(decoded_ab.bits_per_sample, 24);
     assert_eq!(decoded_ab.ch_data[0].len(), 8_820 * 2 + 2_205);
+
+    let (bits_extreme, lsb_extreme) = detect_true_quantization_bits(&[0.5_f64; 16], 24, f64::MAX);
+    assert!(bits_extreme.is_finite() && bits_extreme <= 24.0);
+    assert!(lsb_extreme.is_finite());
     Ok(())
 }

@@ -6,6 +6,8 @@ use super::*;
 
 #[test]
 fn unit06_family5_electric_multirate_stress() -> Result<(), String> {
+    assert_eq!(STUDIO_RATES_FULL.len(), 12);
+    assert_eq!(HAMMOND_DRAWBAR_MODES.len(), 9);
     assert_eq!(FAMILY_5_PRIORS.len(), 26);
     for prior in FAMILY_5_PRIORS {
         let c = prior.acoustic_contract();
@@ -1358,9 +1360,4 @@ fn tier5_elastic_multirate_seeded_soak() -> Result<(), String> {
         "Tier5 bitflip produced non-finite outgest"
     );
     Ok(())
-}
-
-#[allow(dead_code)]
-fn _keep_ratio_slices_referenced() -> usize {
-    HAMMOND_DRAWBAR_MODES.len()
 }

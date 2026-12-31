@@ -271,7 +271,12 @@ pub fn round3(root: &Path) -> Result<serde_json::Value> {
     Ok(report.into())
 }
 pub fn resample(x: &[f32], from: u32, to: u32) -> Vec<f32> {
-    if x.is_empty() || from == 0 || to == 0 {
+    const MAX_RESAMPLE_SAMPLES: usize = 384_000 * 120;
+    if x.is_empty()
+        || !(8_000..=384_000).contains(&from)
+        || !(8_000..=384_000).contains(&to)
+        || x.len() > MAX_RESAMPLE_SAMPLES
+    {
         return Vec::new();
     }
     if from == to {
@@ -281,8 +286,13 @@ pub fn resample(x: &[f32], from: u32, to: u32) -> Vec<f32> {
             .collect();
     }
     let ratio = from as f64 / to as f64;
+    let out_len_f = (x.len() as f64 / ratio).ceil();
+    if !out_len_f.is_finite() || out_len_f <= 0.0 || out_len_f > MAX_RESAMPLE_SAMPLES as f64 {
+        return Vec::new();
+    }
+    let out_len = out_len_f as usize;
     let cutoff = 0.46 / ratio.max(1.);
-    (0..(x.len() as f64 / ratio).ceil() as usize)
+    (0..out_len)
         .map(|i| {
             let t = i as f64 * ratio;
             let center = t.floor() as isize;
@@ -343,7 +353,7 @@ pub fn six_samples(root: &Path) -> Result<serde_json::Value> {
         let mut rows = Vec::new();
         for asset in assets(root, pack, scope, &needles)? {
             eprintln!("Native/44.1 kHz regression: {}", asset.name);
-            let h = (0.005 * asset.rate as f64).round_ties_even() as usize;
+            let h = ((0.005 * asset.rate as f64).round_ties_even() as usize).max(1);
             let env = metrics::envelope(&asset.samples, h);
             let peak = env.iter().copied().fold(0., f64::max);
             if !peak.is_finite() || peak <= 0. {
@@ -370,7 +380,7 @@ pub fn six_samples(root: &Path) -> Result<serde_json::Value> {
             ] {
                 let packet = edge::analyze(&x, rate, edge::Options::default())?;
                 let y = crate::workspace::render(&packet, 734)?.mix(&Default::default())?;
-                let width = (0.005 * rate as f64).round_ties_even() as usize;
+                let width = ((0.005 * rate as f64).round_ties_even() as usize).max(1);
                 let onset = |v: &[f32]| {
                     let e = metrics::envelope(v, width);
                     let peak = e.iter().copied().fold(0., f64::max);
@@ -658,13 +668,14 @@ fn smoke_to(root: &Path, out: Option<&Path>) -> Result<serde_json::Value> {
             .filter_map(|(p, v)| v.then_some(*p))
             .collect();
         let energy = |v: &[f32]| v.iter().map(|v| (*v as f64).powi(2)).sum::<f64>();
-        rows.insert(name.into(),serde_json::json!({"source_clip_offset_sec":start as f64/rate as f64,"render_seconds":x.len() as f64/rate as f64,"recognized_as_tonal_pct_of_loud_frames":100.*active.iter().filter(|&&i|p.voiced[i]).count() as f64/active.len().max(1) as f64,"tracked_frequency_if_active_median_hz":(!pitch.is_empty()).then(||crate::dsp::median(&pitch)),"harmonic_layer_power_relative_to_full_db":10.*(energy(&s.tone).max(1e-15)/energy(&y)).log10(),"input_peak":0.7,"output_peak":y.iter().map(|v|v.abs()).fold(0.,f32::max)}));
+        let full_energy = energy(&y).max(1e-15);
+        rows.insert(name.into(),serde_json::json!({"source_clip_offset_sec":start as f64/rate as f64,"render_seconds":x.len() as f64/rate as f64,"recognized_as_tonal_pct_of_loud_frames":100.*active.iter().filter(|&&i|p.voiced[i]).count() as f64/active.len().max(1) as f64,"tracked_frequency_if_active_median_hz":(!pitch.is_empty()).then(||crate::dsp::median(&pitch)),"harmonic_layer_power_relative_to_full_db":10.*(energy(&s.tone).max(1e-15)/full_energy).log10(),"input_peak":0.7,"output_peak":y.iter().map(|v|v.abs()).fold(0.,f32::max)}));
     }
     Ok(rows.into())
 }
 
 fn attack_metrics(x: &[f32], y: &[f32], rate: u32) -> Result<serde_json::Value> {
-    let h = (0.001 * rate as f64).round_ties_even() as usize;
+    let h = ((0.001 * rate as f64).round_ties_even() as usize).max(1);
     let e = metrics::envelope(x, h);
     let r = metrics::envelope(y, h);
     let onset = |v: &[f64]| {
@@ -794,7 +805,7 @@ pub fn sampler_run(root: &Path, out: &Path, mode: &str) -> Result<serde_json::Va
         ),
     ] {
         for (index, asset) in assets(root, pack, scope, &notes)?.into_iter().enumerate() {
-            let width = (0.005 * asset.rate as f64).round_ties_even() as usize;
+            let width = ((0.005 * asset.rate as f64).round_ties_even() as usize).max(1);
             let e = metrics::envelope(&asset.samples, width);
             let peak = e.iter().copied().fold(0., f64::max);
             if !peak.is_finite() || peak <= 0. {
@@ -916,6 +927,7 @@ mod tests {
     fn prepare_and_resample_handle_zero_rates_and_non_finite_inputs() {
         assert!(resample(&[0.5, -0.5], 0, 44_100).is_empty());
         assert!(resample(&[0.5, -0.5], 48_000, 0).is_empty());
+        assert!(resample(&[0.5_f32; 64], 1, u32::MAX).is_empty());
         assert!(resample(&[], 48_000, 44_100).is_empty());
 
         assert!(prepare(&[0.25; 128], 0).is_err());

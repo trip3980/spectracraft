@@ -510,6 +510,13 @@ impl SmpteTimecode {
     /// Unpacks an 80-bit `SMPTE ST 12-1 / ST 12-3` LTC word back into `SmpteTimecode` + PAL/HFR metadata.
     pub fn decode_ltc_80bit(word: u128) -> Result<(Self, u8, bool), SyncError> {
         let f_units = (word & 0x0F) as u8;
+        if f_units > 9 {
+            return Err(SyncError::InvalidTimecodeField {
+                field: "frame_units_bcd",
+                value: f_units as u32,
+                max: 9,
+            });
+        }
         let f_tens = ((word >> 8) & 0x03) as u8;
         let super_frame = f_tens * 10 + f_units;
 
@@ -517,14 +524,35 @@ impl SmpteTimecode {
         let color_frame = ((word >> 11) & 1) != 0;
 
         let s_units = ((word >> 16) & 0x0F) as u8;
+        if s_units > 9 {
+            return Err(SyncError::InvalidTimecodeField {
+                field: "seconds_units_bcd",
+                value: s_units as u32,
+                max: 9,
+            });
+        }
         let s_tens = ((word >> 24) & 0x07) as u8;
         let seconds = s_tens * 10 + s_units;
 
         let m_units = ((word >> 32) & 0x0F) as u8;
+        if m_units > 9 {
+            return Err(SyncError::InvalidTimecodeField {
+                field: "minutes_units_bcd",
+                value: m_units as u32,
+                max: 9,
+            });
+        }
         let m_tens = ((word >> 40) & 0x07) as u8;
         let minutes = m_tens * 10 + m_units;
 
         let h_units = ((word >> 48) & 0x0F) as u8;
+        if h_units > 9 {
+            return Err(SyncError::InvalidTimecodeField {
+                field: "hours_units_bcd",
+                value: h_units as u32,
+                max: 9,
+            });
+        }
         let h_tens = ((word >> 56) & 0x03) as u8;
         let hours = h_tens * 10 + h_units;
 
@@ -567,6 +595,21 @@ impl SmpteTimecode {
             _ => 8,
         };
         let is_pal = ((bg8 >> 2) & 1) != 0;
+        let max_super_frame: u8 = if is_pal { 25 } else { 30 };
+        if super_frame >= max_super_frame {
+            return Err(SyncError::InvalidTimecodeField {
+                field: "frame",
+                value: super_frame as u32,
+                max: (max_super_frame - 1) as u32,
+            });
+        }
+        if sub_frame >= mult {
+            return Err(SyncError::InvalidTimecodeField {
+                field: "sub_frame",
+                value: sub_frame as u32,
+                max: (mult - 1) as u32,
+            });
+        }
         let full_frame = super_frame.saturating_mul(mult).saturating_add(sub_frame);
 
         Ok((
@@ -586,7 +629,7 @@ impl SmpteTimecode {
 }
 
 /// Generates a band-softened Bi-Phase Mark (Manchester) audio waveform (`f32`) for a sequence
-/// of SMPTE LTC frames at any audio sample rate (`44.1 kHz`, `48 kHz`, `96 kHz`, `192 kHz`).
+/// of SMPTE LTC frames at any studio audio sample rate (`8 kHz ..= 384 kHz`).
 pub struct LtcBiphaseEncoder {
     sample_rate_hz: f64,
     phase_accum_bits: f64,
@@ -597,6 +640,13 @@ impl LtcBiphaseEncoder {
     pub fn new(sample_rate_hz: u32) -> Result<Self, SyncError> {
         if sample_rate_hz == 0 {
             return Err(SyncError::ZeroSampleRate);
+        }
+        if !(8_000..=384_000).contains(&sample_rate_hz) {
+            return Err(SyncError::InvalidTimecodeField {
+                field: "sample_rate_hz",
+                value: sample_rate_hz,
+                max: 384_000,
+            });
         }
         Ok(Self {
             sample_rate_hz: sample_rate_hz as f64,
@@ -685,6 +735,13 @@ impl LtcBiphaseDecoder {
     pub fn new(sample_rate_hz: u32) -> Result<Self, SyncError> {
         if sample_rate_hz == 0 {
             return Err(SyncError::ZeroSampleRate);
+        }
+        if !(8_000..=384_000).contains(&sample_rate_hz) {
+            return Err(SyncError::InvalidTimecodeField {
+                field: "sample_rate_hz",
+                value: sample_rate_hz,
+                max: 384_000,
+            });
         }
         // Initial guess ~24 fps -> 80 * 24 = 1920 bits/sec
         let init_bit = (sample_rate_hz as f64) / 1920.0;

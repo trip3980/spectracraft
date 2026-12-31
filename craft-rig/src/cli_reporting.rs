@@ -2,6 +2,7 @@
 //! Terminal Banner, Master Completion Thermometer, Clipboard Room Printer, and Scoreboard
 //! Snapshot Builders for CraftRig `v0.9` CLI.
 
+use craft_rig::cli_v13_telemetry_and_cassette::build_menu_slot_7_friction_entry;
 use craft_rig::config_and_json::{CraftRigRepoConfig, LiveBatonSnapshot, VerificationGateReceipt};
 use craft_rig::container_diet::read_linux_memory_and_cgroup_headroom;
 use craft_rig::cruncher_and_scheduler::{
@@ -249,12 +250,19 @@ pub(crate) fn build_v08_scoreboard_extras(
 pub(crate) fn print_master_completion_thermometer(rep: &MasterCompletionReport) {
     println!("------------------------------------------------------------------------");
     println!(
-        "MASTER PROGRESS  : {} {} ({}/{} verified units complete)",
+        "MASTER PROGRESS  : {} {} ({}/{} legacy structural units; 5-gate Bayesian readiness active)",
         rep.ascii_progress_bar(24),
         rep.completion_percent_display(),
         rep.completed_work_units,
         rep.total_work_units
     );
+    if let Some(hg) = &rep.honest_gates {
+        println!("FIVE-GATE GATES  : {}", hg.format_five_gate_status_line());
+        println!(
+            "BAYESIAN SCOPE   : {}",
+            hg.format_bayesian_projection_line(rep.active_open_tickets)
+        );
+    }
     println!(
         "REMAINING DEBT   : {} total item(s) | >1200L_files={} | twin_drift={} | open_tickets={} | unhardened_crates={}",
         rep.remaining_action_items_total,
@@ -340,7 +348,7 @@ pub(crate) fn print_marathon_banner_and_menu(
                 elapsed_secs % 60
             );
             println!(
-                "AGENT DIRECTIVE  : 100.0% Zero-Debt Convergence reached! Present `craft-rig/SESSION_REPORT.md` and Menu [1]..[6]."
+                "AGENT DIRECTIVE  : 100.0% Zero-Debt Convergence reached! Present `craft-rig/SESSION_REPORT.md` and Menu [1]..[7]."
             );
         }
     }
@@ -370,10 +378,11 @@ pub(crate) fn print_marathon_banner_and_menu(
         Some(&cfg.grandfathered_line_budgets),
         cfg.soft_warn_lines,
     );
+    let slot7 = build_menu_slot_7_friction_entry(Path::new("."), Some(&progress_hdr));
     println!("========================================================================");
-    println!("WHAT STAGE WOULD YOU LIKE TO RUN NEXT? (Model-Agnostic Menu 1..6)");
+    println!("WHAT STAGE WOULD YOU LIKE TO RUN NEXT? (Model-Agnostic Menu 1..7)");
     println!("------------------------------------------------------------------------");
-    for entry in &menu {
+    for entry in menu.iter().chain(std::iter::once(&slot7)) {
         let rec_tag = if entry.slot == recommended.slot {
             " ★ RECOMMENDED"
         } else {

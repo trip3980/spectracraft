@@ -382,13 +382,27 @@ fn apply_zero_phase_rbj_bandpass(samples: &[f32], rate: u32, min_hz: f64, max_hz
         let mut out = Vec::with_capacity(input.len());
         let (mut x1, mut x2, mut y1, mut y2) = (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
         for &s in input {
-            let x0 = if s.is_finite() { f64::from(s) } else { 0.0 };
-            let y0 = b0 * x0 + b2 * x2 - a1 * y1 - a2 * y2;
+            let x0 = if s.is_finite() && f64::from(s).abs() >= 1.0e-15 {
+                f64::from(s)
+            } else {
+                0.0
+            };
+            let raw_y0 = b0 * x0 + b2 * x2 - a1 * y1 - a2 * y2;
+            let y0 = if !raw_y0.is_finite() || raw_y0.abs() < 1.0e-15 {
+                0.0
+            } else {
+                raw_y0.clamp(-f64::from(f32::MAX), f64::from(f32::MAX))
+            };
             x2 = x1;
             x1 = x0;
             y2 = y1;
             y1 = y0;
-            out.push(y0 as f32);
+            let out_s = y0 as f32;
+            out.push(if out_s.is_finite() && f64::from(out_s).abs() >= 1.0e-15 {
+                out_s
+            } else {
+                0.0
+            });
         }
         out
     };
@@ -406,6 +420,13 @@ fn region_pin_overlaps_60pct(
     min_hz: Option<f64>,
     max_hz: Option<f64>,
 ) -> bool {
+    if !start_s.is_finite()
+        || !end_s.is_finite()
+        || !pin.start_s.is_finite()
+        || !pin.end_s.is_finite()
+    {
+        return false;
+    }
     let s0 = start_s.min(end_s);
     let s1 = end_s.max(start_s);
     let p0 = pin.start_s.min(pin.end_s);
@@ -418,6 +439,9 @@ fn region_pin_overlaps_60pct(
     match ((min_hz, max_hz), (pin.min_hz, pin.max_hz)) {
         ((None, None), (None, None)) => true,
         ((Some(alo), Some(ahi)), (Some(blo), Some(bhi))) => {
+            if !alo.is_finite() || !ahi.is_finite() || !blo.is_finite() || !bhi.is_finite() {
+                return false;
+            }
             let flo_a = alo.min(ahi).max(1.0);
             let fhi_a = ahi.max(alo).max(flo_a + 1.0);
             let flo_b = blo.min(bhi).max(1.0);
@@ -760,6 +784,8 @@ impl SessionHistory {
                 self.past.remove(0);
             } else if !self.future.is_empty() {
                 self.future.remove(0);
+            } else if !self.past.is_empty() && total_bytes > self.max_audio_bytes {
+                self.past.remove(0);
             } else {
                 break;
             }
@@ -1127,3 +1153,5 @@ pub fn paths_refer_to_same_file(a: &Path, b: &Path) -> bool {
 
 #[cfg(test)]
 mod project_transaction_tests;
+#[cfg(test)]
+mod session_hardening_tests;

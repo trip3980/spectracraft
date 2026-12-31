@@ -292,5 +292,15 @@ mod suite {
         let p48 = parseval_invariant_bin_psd_v2_per_hz(&sig_48, 48_000, 41.203_4);
         let p96 = parseval_invariant_bin_psd_v2_per_hz(&sig_96, 96_000, 41.203_4);
         assert!((10.0 * (p96 / p48).log10()).abs() < 0.05);
+
+        let psd_ext = parseval_invariant_bin_psd_v2_per_hz(&[1.0e200_f64; 512], 48_000, 440.0);
+        assert!(psd_ext.is_finite());
+        let val_ext = measure_valley_median_psds_db(&[1.0e200_f64; 16_384], 48_000, None);
+        assert!(val_ext.iter().all(|v| v.is_finite()));
+        let loud_sig: Vec<f64> = (0..4096)
+            .map(|i| 1.0e200 * (TAU * 440.0 * (i as f64) / 48_000.0).sin())
+            .collect();
+        let loud_doc = ingest_with_rosetta_prior(&loud_sig, 48_000, &steinway_b_prior());
+        assert!(loud_doc.harm_db[0].anchors.iter().any(|a| a.val > -60.0));
     }
 }

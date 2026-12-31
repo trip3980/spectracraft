@@ -122,6 +122,8 @@ pub fn detect_true_quantization_bits(
     if samples.is_empty() || !ac_peak.is_finite() || ac_peak <= 1.0e-15 {
         return (0.0, 1.0);
     }
+    let max_bits = f64::from(container_bits.clamp(1, 64));
+    let safe_ac_peak = ac_peak.clamp(0.0, 1.0e6);
     let scale = match container_bits {
         0..=16 => 32_768.0,
         17..=24 => 8_388_608.0,
@@ -147,8 +149,13 @@ pub fn detect_true_quantization_bits(
         .filter(|&gap| gap > 0)
         .collect();
     if level_gaps.len() < 8 {
-        let effective_steps = (2.0 * ac_peak * scale).max(1.0);
-        return (effective_steps.log2(), 1.0);
+        let effective_steps = (2.0 * safe_ac_peak * scale).max(1.0);
+        let true_bits = if effective_steps.is_finite() {
+            effective_steps.log2().clamp(0.0, max_bits)
+        } else {
+            max_bits
+        };
+        return (true_bits, 1.0);
     }
     let mut exact_gcd = level_gaps[0];
     for &g in &level_gaps[1..] {
@@ -170,8 +177,13 @@ pub fn detect_true_quantization_bits(
     } else {
         1.0
     };
-    let effective_steps = (2.0 * ac_peak * scale / quantum_lsb).max(1.0);
-    (effective_steps.log2(), quantum_lsb)
+    let effective_steps = (2.0 * safe_ac_peak * scale / quantum_lsb).max(1.0);
+    let true_bits = if effective_steps.is_finite() {
+        effective_steps.log2().clamp(0.0, max_bits)
+    } else {
+        max_bits
+    };
+    (true_bits, quantum_lsb)
 }
 
 /// Computes sample-rate-adapting (`44.1 / 48 / 88.2 / 96 kHz` bilinear transform) ITU-R BS.1770-4
@@ -1115,8 +1127,8 @@ pub fn apply_dynamic_velocity_blend(
             ch.iter()
                 .map(|&v| {
                     let sv = if v.is_finite() { v } else { 0.0 };
-                    let prod = sv * gain_lin;
-                    if prod.abs() < 1.0e-15 {
+                    let prod = (sv * gain_lin).clamp(f64::from(-f32::MAX), f64::from(f32::MAX));
+                    if !prod.is_finite() || prod.abs() < 1.0e-15 {
                         0.0_f32
                     } else {
                         prod as f32

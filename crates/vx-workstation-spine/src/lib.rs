@@ -172,8 +172,11 @@ pub fn solve_causal_monotone_bezier(
     y3: f64,
     target_t: f64,
 ) -> (f64, f64) {
+    let safe_y0 = if y0.is_finite() { y0 } else { 0.0 };
+    let safe_y3 = if y3.is_finite() { y3 } else { safe_y0 };
+    let safe_y1 = if y1.is_finite() { y1 } else { safe_y0 };
+    let safe_y2 = if y2.is_finite() { y2 } else { safe_y3 };
     if !t0.is_finite() || !t3.is_finite() || t3 <= t0 {
-        let safe_y0 = if y0.is_finite() { y0 } else { 0.0 };
         return (0.0, safe_y0);
     }
     let span = (t3 - t0).max(1e-9);
@@ -197,10 +200,10 @@ pub fn solve_causal_monotone_bezier(
     };
 
     if (target - t0).abs() <= 1e-15 {
-        return (0.0, y0);
+        return (0.0, safe_y0);
     }
     if (t3 - target).abs() <= 1e-15 {
-        return (1.0, y3);
+        return (1.0, safe_y3);
     }
 
     let mut lo = 0.0_f64;
@@ -230,7 +233,7 @@ pub fn solve_causal_monotone_bezier(
         }
     }
 
-    let (y_val, _) = eval_cubic_1d(y0, y1, y2, y3, s);
+    let (y_val, _) = eval_cubic_1d(safe_y0, safe_y1, safe_y2, safe_y3, s);
     (s, y_val)
 }
 
@@ -257,8 +260,16 @@ pub fn compute_resonator_timewarp_law(
     timeline_velocity_v: f64,
     gamma: f64,
 ) -> ResonatorTimewarpLaw {
-    let v = timeline_velocity_v.clamp(0.05, 8.0);
-    let g = gamma.clamp(0.0, 1.0);
+    let v = if timeline_velocity_v.is_finite() {
+        timeline_velocity_v.clamp(0.05, 8.0)
+    } else {
+        1.0
+    };
+    let g = if gamma.is_finite() {
+        gamma.clamp(0.0, 1.0)
+    } else {
+        0.5
+    };
     let scale = v.powf(g);
     ResonatorTimewarpLaw {
         damping_scale: scale,
@@ -303,18 +314,23 @@ impl DualPitchReadout {
 
     pub fn from_continuous_midi(continuous_midi: f64, concert_a4_hz: f64) -> Self {
         let a4 = if concert_a4_hz.is_finite() && concert_a4_hz > 0.0 {
-            concert_a4_hz
+            concert_a4_hz.clamp(1.0, 100_000.0)
         } else {
             440.0
         };
-        let nearest = continuous_midi.round() as i32;
-        let cents_offset = (continuous_midi - (nearest as f64)) * 100.0;
+        let safe_midi = if continuous_midi.is_finite() {
+            continuous_midi.clamp(-120.0, 240.0)
+        } else {
+            69.0
+        };
+        let nearest = safe_midi.round() as i32;
+        let cents_offset = (safe_midi - (nearest as f64)) * 100.0;
         let pitch_class = nearest.rem_euclid(12) as usize;
         let octave = nearest.div_euclid(12) - 1;
-        let frequency_hz = a4 * 2.0_f64.powf((continuous_midi - 69.0) / 12.0);
+        let frequency_hz = a4 * 2.0_f64.powf((safe_midi - 69.0) / 12.0);
         Self {
             frequency_hz,
-            continuous_midi,
+            continuous_midi: safe_midi,
             nearest_midi_note: nearest,
             note_name: NOTE_NAMES_SHARP[pitch_class],
             octave,
@@ -324,11 +340,19 @@ impl DualPitchReadout {
 
     /// Free micro-pitch shimmy in `cents` (e.g. `+/- 1.0 cent`) updating `Hz` and `Note + cents` together.
     pub fn shimmy_cents(&self, delta_cents: f64, concert_a4_hz: f64) -> Self {
-        Self::from_continuous_midi(self.continuous_midi + (delta_cents / 100.0), concert_a4_hz)
+        let safe_delta = if delta_cents.is_finite() {
+            delta_cents
+        } else {
+            0.0
+        };
+        Self::from_continuous_midi(self.continuous_midi + (safe_delta / 100.0), concert_a4_hz)
     }
 
     /// Free frequency shimmy in `Hz` (e.g. `+/- 0.1 Hz`) updating `Note + cents` in lockstep.
     pub fn shimmy_hz(&self, delta_hz: f64, concert_a4_hz: f64) -> Result<Self, SpineError> {
+        if !delta_hz.is_finite() || !self.frequency_hz.is_finite() {
+            return Err(SpineError::InvalidFrequencyHz);
+        }
         Self::from_hz((self.frequency_hz + delta_hz).max(1.0), concert_a4_hz)
     }
 }
@@ -343,12 +367,28 @@ pub fn estimate_vibrato_preserving_pitch_center_midi(
     midi_frames_10ms: &[f64],
     frame_energies: &[f64],
 ) -> Result<f64, SpineError> {
-    let n = midi_frames_10ms.len();
-    if n == 0 || frame_energies.len() != n {
+    if midi_frames_10ms.is_empty() || frame_energies.len() != midi_frames_10ms.len() {
         return Err(SpineError::EmptyPitchContour);
     }
+    let mut clean_midi = Vec::with_capacity(midi_frames_10ms.len());
+    let mut clean_energy = Vec::with_capacity(frame_energies.len());
+    for (&m, &e) in midi_frames_10ms.iter().zip(frame_energies.iter()) {
+        if m.is_finite() {
+            clean_midi.push(m.clamp(-120.0, 240.0));
+            let safe_e = if e.is_finite() && e > 0.0 {
+                e.min(1.0e12)
+            } else {
+                1e-9
+            };
+            clean_energy.push(safe_e);
+        }
+    }
+    let n = clean_midi.len();
+    if n == 0 {
+        return Err(SpineError::InvalidFrequencyHz);
+    }
     if n == 1 {
-        return Ok(midi_frames_10ms[0]);
+        return Ok(clean_midi[0]);
     }
 
     let half_w: isize = 21; // 43-frame (~420 ms) Hann window
@@ -360,14 +400,10 @@ pub fn estimate_vibrato_preserving_pitch_center_midi(
             let idx = ((k as isize) + j).clamp(0, (n as isize) - 1) as usize;
             let u_w = ((j + half_w) as f64) / ((2 * half_w) as f64);
             let h_w = 0.5 * (1.0 - (2.0 * PI * u_w).cos());
-            num += h_w * midi_frames_10ms[idx];
+            num += h_w * clean_midi[idx];
             den += h_w;
         }
-        *sec_out = if den > 0.0 {
-            num / den
-        } else {
-            midi_frames_10ms[k]
-        };
+        *sec_out = if den > 0.0 { num / den } else { clean_midi[k] };
     }
 
     let sigma_d = 0.008_f64; // 0.8 cents per 10 ms secular drift knee
@@ -378,7 +414,7 @@ pub fn estimate_vibrato_preserving_pitch_center_midi(
         } else {
             (secular[1] - secular[0]).abs()
         };
-        let e = frame_energies[k].max(1e-9);
+        let e = clean_energy[k].max(1e-9);
         let w = e / (1.0 + (dm / sigma_d).powi(4));
         pairs.push((secular[k], w));
     }
@@ -402,9 +438,21 @@ pub fn snap_note_contour_preserving_vibrato(
     frame_energies: &[f64],
     target_midi: f64,
 ) -> Result<(f64, Vec<f64>), SpineError> {
+    if !target_midi.is_finite() {
+        return Err(SpineError::InvalidFrequencyHz);
+    }
     let center = estimate_vibrato_preserving_pitch_center_midi(midi_frames_10ms, frame_energies)?;
     let delta = target_midi - center;
-    let shifted = midi_frames_10ms.iter().map(|&m| m + delta).collect();
+    let shifted = midi_frames_10ms
+        .iter()
+        .map(|&m| {
+            if m.is_finite() {
+                m + delta
+            } else {
+                target_midi
+            }
+        })
+        .collect();
     Ok((delta * 100.0, shifted))
 }
 
@@ -692,7 +740,12 @@ pub fn pack_mp4_vxd1_uuid_box(vxd1_payload: &[u8]) -> Vec<u8> {
 pub fn fingerprint_14bit_quantized_pcm(samples: &[f64]) -> u64 {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     for &s in samples {
-        let q14 = (s.clamp(-1.0, 1.0) * 8191.0).round() as i16;
+        let clean = if s.is_finite() {
+            s.clamp(-1.0, 1.0)
+        } else {
+            0.0
+        };
+        let q14 = (clean * 8191.0).round() as i16;
         for b in q14.to_le_bytes() {
             hash ^= b as u64;
             hash = hash.wrapping_mul(0x0100_0000_01b3);
@@ -702,6 +755,12 @@ pub fn fingerprint_14bit_quantized_pcm(samples: &[f64]) -> u64 {
 }
 
 fn canonical_8khz_box_resample(samples: &[f64], src_rate_hz: f64) -> Vec<f64> {
+    if samples.is_empty()
+        || !src_rate_hz.is_finite()
+        || !(8_000.0..=384_000.0).contains(&src_rate_hz)
+    {
+        return Vec::new();
+    }
     let dst_rate = 8_000.0;
     let ratio = (src_rate_hz / dst_rate).max(1.0);
     let out_len = ((samples.len() as f64) / ratio).floor() as usize;
@@ -715,7 +774,12 @@ fn canonical_8khz_box_resample(samples: &[f64], src_rate_hz: f64) -> Vec<f64> {
         let mut acc = 0.0;
         let mut cnt = 0.0;
         for &s in &samples[start..end] {
-            acc += s;
+            let clean = if s.is_finite() {
+                s.clamp(-1.0e6, 1.0e6)
+            } else {
+                0.0
+            };
+            acc += clean;
             cnt += 1.0;
         }
         out.push(if cnt > 0.0 { acc / cnt } else { 0.0 });
@@ -731,12 +795,17 @@ fn dft_magnitudes_256_96bins(frame: &[f64]) -> [f64; 96] {
         let mut re = 0.0;
         let mut im = 0.0;
         for (i, &x) in frame.iter().take(256).enumerate() {
+            let clean = if x.is_finite() {
+                x.clamp(-1.0e6, 1.0e6)
+            } else {
+                0.0
+            };
             let w = 0.5 * (1.0 - (2.0 * PI * (i as f64) / (n - 1.0)).cos());
             let ang = 2.0 * PI * k * (i as f64) / n;
-            re += x * w * ang.cos();
-            im -= x * w * ang.sin();
+            re += clean * w * ang.cos();
+            im -= clean * w * ang.sin();
         }
-        *mag_out = (re * re + im * im).sqrt();
+        *mag_out = re.hypot(im);
     }
     mags
 }
@@ -818,16 +887,16 @@ pub fn relink_subclip_by_landmarks(
     for &(f_src, h) in vault_landmarks {
         index.entry(h).or_default().push(f_src);
     }
-    let mut votes: BTreeMap<isize, usize> = BTreeMap::new();
+    let mut votes: BTreeMap<i128, usize> = BTreeMap::new();
     for &(f_q, h) in query_landmarks {
         if let Some(frames) = index.get(&h) {
             for &f_src in frames {
-                let delta = (f_src as isize) - (f_q as isize);
+                let delta = (f_src as i128) - (f_q as i128);
                 *votes.entry(delta).or_insert(0) += 1;
             }
         }
     }
-    let mut best_delta: isize = 0;
+    let mut best_delta: i128 = 0;
     let mut best_votes: usize = 0;
     for (&d, &v) in &votes {
         if v > best_votes {
@@ -837,7 +906,7 @@ pub fn relink_subclip_by_landmarks(
     }
     let mut second_votes: usize = 0;
     for (&d, &v) in &votes {
-        if (d - best_delta).abs() > 1 && v > second_votes {
+        if d.abs_diff(best_delta) > 1 && v > second_votes {
             second_votes = v;
         }
     }

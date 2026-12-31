@@ -797,4 +797,14 @@ fn seam08_catalog_capture_handles_8k_to_384k_micro_buffers_scproj_json_roundtrip
             .iter()
             .all(|p| p.band_gains.iter().all(|&g| g == 0.0)));
     }
+
+    let mut close_rig = StudioRig::default();
+    close_rig.mics[0].offset_m = [0.0, 0.20, 0.0];
+    let close_plan =
+        capture_paths_6band(&close_rig, &sources, &mics, &surfaces, 1, Timing::Physical);
+    let max_rendered = render_capture_6band(&[f32::MAX; 16], 48_000, &close_plan);
+    assert!(
+        max_rendered.iter().all(|s| s.is_finite()),
+        "render_capture_6band must clamp f64-to-f32 accumulator overflow rather than emitting +/-Inf"
+    );
 }

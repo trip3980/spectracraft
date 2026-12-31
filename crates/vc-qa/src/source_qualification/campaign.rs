@@ -782,78 +782,58 @@ pub fn evaluate_case(
     } else {
         if !pitched_expected.is_empty() {
             evaluated_any_musical_target = true;
-            let (p, r, op, or) = score_pitched_events_from_audio(
-                &pitched_expected,
-                &audio_pitch_frames,
-                &criteria.musical_targets.pitched_notes,
-            );
+            let pn = &criteria.musical_targets.pitched_notes;
+            let pn_thresholds_finite = pn.min_precision.is_finite() && pn.min_recall.is_finite();
+            let (p, r, op, or) =
+                score_pitched_events_from_audio(&pitched_expected, &audio_pitch_frames, pn);
             pitched_precision = Some(p);
             pitched_recall = Some(r);
             pitched_offset_precision = Some(op);
             pitched_offset_recall = Some(or);
-            if !p.is_finite()
+            if !pn_thresholds_finite
+                || !p.is_finite()
                 || !r.is_finite()
-                || p < criteria.musical_targets.pitched_notes.min_precision
-                || r < criteria.musical_targets.pitched_notes.min_recall
+                || p < pn.min_precision
+                || r < pn.min_recall
             {
                 musical_failures.push(format!(
                     "Pitched note onset score below target (precision={:.3}, recall={:.3}; required >= {:.2}/{:.2})",
-                    p,
-                    r,
-                    criteria.musical_targets.pitched_notes.min_precision,
-                    criteria.musical_targets.pitched_notes.min_recall
+                    p, r, pn.min_precision, pn.min_recall
                 ));
             }
-            if !op.is_finite()
+            if !pn_thresholds_finite
+                || !op.is_finite()
                 || !or.is_finite()
-                || op < criteria.musical_targets.pitched_notes.min_precision
-                || or < criteria.musical_targets.pitched_notes.min_recall
+                || op < pn.min_precision
+                || or < pn.min_recall
             {
                 musical_failures.push(format!(
                     "Pitched note offset score below target (offset_precision={:.3}, offset_recall={:.3}; required >= {:.2}/{:.2})",
-                    op,
-                    or,
-                    criteria.musical_targets.pitched_notes.min_precision,
-                    criteria.musical_targets.pitched_notes.min_recall
+                    op, or, pn.min_precision, pn.min_recall
                 ));
             }
-            if let Some((frame_acc, octave_err)) = score_continuous_voiced_pitch(
-                &pitched_expected,
-                &audio_pitch_frames,
-                &criteria.musical_targets.continuous_voiced_pitch,
-            ) {
+            let cvp = &criteria.musical_targets.continuous_voiced_pitch;
+            if let Some((frame_acc, octave_err)) =
+                score_continuous_voiced_pitch(&pitched_expected, &audio_pitch_frames, cvp)
+            {
                 continuous_pitch_frame_accuracy = Some(frame_acc);
                 continuous_pitch_octave_error_rate = Some(octave_err);
-                if !frame_acc.is_finite()
-                    || frame_acc
-                        < criteria
-                            .musical_targets
-                            .continuous_voiced_pitch
-                            .min_frame_accuracy_within_cents
+                if !cvp.min_frame_accuracy_within_cents.is_finite()
+                    || !frame_acc.is_finite()
+                    || frame_acc < cvp.min_frame_accuracy_within_cents
                 {
                     musical_failures.push(format!(
                         "Continuous voiced-pitch frame accuracy {:.3} below target {:.2}",
-                        frame_acc,
-                        criteria
-                            .musical_targets
-                            .continuous_voiced_pitch
-                            .min_frame_accuracy_within_cents
+                        frame_acc, cvp.min_frame_accuracy_within_cents
                     ));
                 }
-                if !octave_err.is_finite()
-                    || octave_err
-                        > criteria
-                            .musical_targets
-                            .continuous_voiced_pitch
-                            .max_raw_octave_error_rate
+                if !cvp.max_raw_octave_error_rate.is_finite()
+                    || !octave_err.is_finite()
+                    || octave_err > cvp.max_raw_octave_error_rate
                 {
                     musical_failures.push(format!(
                         "Raw octave error rate {:.3} exceeds maximum {:.2}",
-                        octave_err,
-                        criteria
-                            .musical_targets
-                            .continuous_voiced_pitch
-                            .max_raw_octave_error_rate
+                        octave_err, cvp.max_raw_octave_error_rate
                     ));
                 }
             }
@@ -861,22 +841,20 @@ pub fn evaluate_case(
 
         if !unpitched_expected.is_empty() {
             evaluated_any_musical_target = true;
-            let (p, r) = score_unpitched_events(
-                &unpitched_expected,
-                &render.dry_a,
-                rate,
-                &criteria.musical_targets.unpitched_hits,
-            );
+            let uh = &criteria.musical_targets.unpitched_hits;
+            let uh_thresholds_finite = uh.min_precision.is_finite() && uh.min_recall.is_finite();
+            let (p, r) = score_unpitched_events(&unpitched_expected, &render.dry_a, rate, uh);
             unpitched_precision = Some(p);
             unpitched_recall = Some(r);
-            if !p.is_finite()
+            if !uh_thresholds_finite
+                || !p.is_finite()
                 || !r.is_finite()
-                || p < criteria.musical_targets.unpitched_hits.min_precision
-                || r < criteria.musical_targets.unpitched_hits.min_recall
+                || p < uh.min_precision
+                || r < uh.min_recall
             {
                 musical_failures.push(format!(
                     "Unpitched hit score below target (precision={:.3}, recall={:.3}; required >= {:.2})",
-                    p, r, criteria.musical_targets.unpitched_hits.min_precision
+                    p, r, uh.min_precision
                 ));
             }
         }
@@ -886,20 +864,17 @@ pub fn evaluate_case(
                 score_unvoiced_false_voicing_rate(&pitched_expected, &audio_pitch_frames)
             {
                 false_voicing_unvoiced_rate = Some(unvoiced_fv);
-                if !unvoiced_fv.is_finite()
-                    || unvoiced_fv
-                        > criteria
-                            .musical_targets
-                            .false_voicing
-                            .max_false_voicing_unvoiced_rate
+                let max_unvoiced_fv = criteria
+                    .musical_targets
+                    .false_voicing
+                    .max_false_voicing_unvoiced_rate;
+                if !max_unvoiced_fv.is_finite()
+                    || !unvoiced_fv.is_finite()
+                    || unvoiced_fv > max_unvoiced_fv
                 {
                     musical_failures.push(format!(
                         "False voicing rate on unvoiced/silent intervals {:.4} exceeds maximum {:.4}",
-                        unvoiced_fv,
-                        criteria
-                            .musical_targets
-                            .false_voicing
-                            .max_false_voicing_unvoiced_rate
+                        unvoiced_fv, max_unvoiced_fv
                     ));
                 }
             }

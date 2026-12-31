@@ -492,3 +492,83 @@ fn non_finite_markers_serialize_safely_in_daw_adapters() {
     }
     drop(base_guard);
 }
+
+#[test]
+fn extreme_hop_and_control_char_markers_are_bounded_and_sanitized() {
+    let mut perf: crate::reperform::Performance = serde_json::from_value(serde_json::json!({
+        "rate": 48_000,
+        "samples": 48_000,
+        "hop_s": 0.01,
+        "notes": [],
+        "frame_evidence": [
+            {
+                "time_s": 1.0,
+                "level_rms": 0.05,
+                "status": "uncertain",
+                "selected_hz": null,
+                "tonal_fraction": 0.1,
+                "hypotheses": []
+            }
+        ]
+    }))
+    .expect("construct performance");
+    perf.hop_s = 1.0e300;
+    let markers = markers_from_performance(&perf);
+    assert_eq!(markers.len(), 1);
+    assert!((markers[0].start_s - 1.0).abs() < 1e-9);
+    assert!((markers[0].duration_s - 10.0).abs() < 1e-9);
+
+    let base_guard = TempDirGuard::new("vectracraft-daw-ctrl-sanitize");
+    let base = base_guard.path();
+    let stem = vec![0.1_f32; 256];
+    let stems = [StemTrack {
+        name: "Dry\x00\x07Stem",
+        slug: "dry",
+        samples: &stem,
+    }];
+    let ctrl_markers = [SessionMarker {
+        name: "Bad\x00\nName".to_owned(),
+        start_s: 0.01,
+        duration_s: 0.02,
+        kind: MarkerKind::CuePoint,
+        comment: "Bad\x07\rComment".to_owned(),
+    }];
+    for target in [
+        EditorTarget::LogicPro,
+        EditorTarget::GenericDaw,
+        EditorTarget::SoundCraft,
+    ] {
+        let out_dir = base.join(target.id());
+        let req = InterchangeExportRequest {
+            session_title: "Sanitize Check",
+            sample_rate: 48_000,
+            bit_depth: ExportBitDepth::Float32,
+            target,
+            stems: &stems,
+            markers: &ctrl_markers,
+            engine_state: None,
+            source_signature_note: None,
+        };
+        export_for_editor(&out_dir, &req).expect("export sanitized adapters");
+    }
+    let logic_json: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(base.join("logic/logic-interchange.json")).unwrap(),
+    )
+    .unwrap();
+    assert!(!logic_json["tracks"][0]["name"]
+        .as_str()
+        .unwrap()
+        .chars()
+        .any(char::is_control));
+    assert!(!logic_json["markers"][0]["name"]
+        .as_str()
+        .unwrap()
+        .chars()
+        .any(char::is_control));
+    assert!(!logic_json["markers"][0]["comment"]
+        .as_str()
+        .unwrap()
+        .chars()
+        .any(char::is_control));
+    drop(base_guard);
+}

@@ -303,7 +303,7 @@ fn estimate_stationary_noise_and_active_power(input: &[f32], rate: u32) -> (f64,
 /// The returned buffer is ONLY for cue analysis and must NEVER be written as Stage 1 output.
 #[inline]
 fn clean_f32(v: f32) -> f32 {
-    if v.is_finite() && v.abs() >= f32::MIN_POSITIVE {
+    if v.is_finite() && f64::from(v).abs() >= 1.0e-15 {
         v
     } else {
         0.0
@@ -489,9 +489,18 @@ pub fn condition_bedroom_for_analysis(input: &[f32], rate: u32) -> (Vec<f32>, Be
             }
 
             let clean_psd = obs_psd * g * g;
-            prev_clean_psd[k] = clean_psd;
+            prev_clean_psd[k] = if clean_psd.is_finite() && clean_psd.abs() >= 1.0e-15 {
+                clean_psd
+            } else {
+                0.0
+            };
             // Update causal delayed reverb energy estimate
-            reverb_psd[k] = rev_decay * reverb_psd[k] + (1.0 - rev_decay) * clean_psd * 0.35;
+            let next_reverb = rev_decay * reverb_psd[k] + (1.0 - rev_decay) * clean_psd * 0.35;
+            reverb_psd[k] = if next_reverb.is_finite() && next_reverb.abs() >= 1.0e-15 {
+                next_reverb
+            } else {
+                0.0
+            };
 
             if (150.0..=600.0).contains(&freq) {
                 low_band_sum += clean_psd;
@@ -863,7 +872,18 @@ mod tests {
         assert!(short_prof.raw_rms_dbfs.is_finite());
         for &s in &clean_short {
             assert!(s.is_finite());
-            assert!(s == 0.0 || s.abs() >= f32::MIN_POSITIVE);
+            assert!(s == 0.0 || f64::from(s).abs() >= 1.0e-15);
+        }
+
+        // Impulse followed by a long zero tail must flush recursive reverb PSD cleanly with zero subnormals.
+        let mut impulse_tail = vec![0.0_f32; 48_000];
+        impulse_tail[128] = 0.85;
+        let (conditioned, _) = condition_bedroom_for_analysis(&impulse_tail, 48_000);
+        assert_eq!(conditioned.len(), impulse_tail.len());
+        for &s in &conditioned {
+            assert!(s.is_finite());
+            assert!(!s.is_subnormal());
+            assert!(s == 0.0 || f64::from(s).abs() >= 1.0e-15);
         }
     }
 }

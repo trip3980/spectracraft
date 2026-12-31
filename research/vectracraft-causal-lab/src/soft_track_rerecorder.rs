@@ -446,7 +446,11 @@ fn measure_harmonic_spectral_tilt_deviation_db(
         let mut im = [0.0_f64; EQ_WIN_LEN];
         for k in 0..EQ_WIN_LEN {
             let v = sig[start + k];
-            re[k] = if v.is_finite() { v * win[k] } else { 0.0 };
+            re[k] = if v.is_finite() {
+                v.clamp(-1.0e6, 1.0e6) * win[k]
+            } else {
+                0.0
+            };
         }
         fft_radix2_eq(&mut re, &mut im, false);
         let hz_per_bin = f64::from(safe_sr) / (EQ_WIN_LEN as f64);
@@ -485,7 +489,11 @@ fn measure_harmonic_spectral_tilt_deviation_db(
             max_tilt_dev = max_tilt_dev.max((rec_rel_db - raw_rel_db).abs());
         }
     }
-    max_tilt_dev
+    if max_tilt_dev.is_finite() {
+        max_tilt_dev
+    } else {
+        0.0
+    }
 }
 
 /// Re-records a dedicated soft-velocity (`pianissimo`) mono or stereo `UniversalWav` onto a full
@@ -653,7 +661,13 @@ pub fn rerecord_soft_track_to_24bit_headroom(
 
     let raw_ac_l: Vec<f64> = raw_l[..n]
         .iter()
-        .map(|&v| if v.is_finite() { v - dc_l } else { 0.0 })
+        .map(|&v| {
+            if v.is_finite() {
+                clamp_sample(v) - dc_l
+            } else {
+                0.0
+            }
+        })
         .collect();
     let tilt_dev_db = measure_harmonic_spectral_tilt_deviation_db(
         &raw_ac_l,
@@ -799,5 +813,23 @@ mod tests {
         assert!(res.diagnostics.rerecorded_background_floor_dbfs.is_finite());
         assert!(res.diagnostics.naive_fader_boosted_hiss_dbfs.is_finite());
         assert!(res.diagnostics.harmonic_tilt_deviation_db.is_finite());
+
+        let mut burst_l = vec![0.0_f64; 8_192];
+        for (i, slot) in burst_l.iter_mut().enumerate().skip(512) {
+            let t = (i as f64) / 48_000.0;
+            *slot = 0.04 * (TAU * 440.0 * t).sin();
+        }
+        burst_l[3_500] = 1.0e308;
+        burst_l[3_501] = -1.0e308;
+        let wav_burst = UniversalWav {
+            channels: 1,
+            sample_rate: 48_000,
+            bits_per_sample: 24,
+            format_tag: 1,
+            sub_format: 1,
+            ch_data: vec![burst_l],
+        };
+        let res_burst = rerecord_soft_track_to_24bit_headroom(&wav_burst, -2.5, Some(440.0));
+        assert!(res_burst.diagnostics.harmonic_tilt_deviation_db.is_finite());
     }
 }

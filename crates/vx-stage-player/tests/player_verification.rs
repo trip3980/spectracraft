@@ -237,3 +237,144 @@ fn theatrical_24bit_bwf_rf64_and_aes67_udp_loopback_stay_bit_accurate() -> Resul
     }
     Ok(())
 }
+
+fn decode_rfc9639_utf8_u32(bytes: &[u8]) -> Option<u32> {
+    let b0 = *bytes.first()?;
+    let (len, mut acc) = if b0 < 0x80 {
+        (1usize, u32::from(b0))
+    } else if (b0 & 0xE0) == 0xC0 {
+        (2usize, u32::from(b0 & 0x1F))
+    } else if (b0 & 0xF0) == 0xE0 {
+        (3usize, u32::from(b0 & 0x0F))
+    } else if (b0 & 0xF8) == 0xF0 {
+        (4usize, u32::from(b0 & 0x07))
+    } else if (b0 & 0xFC) == 0xF8 {
+        (5usize, u32::from(b0 & 0x03))
+    } else if (b0 & 0xFE) == 0xFC {
+        (6usize, u32::from(b0 & 0x01))
+    } else {
+        return None;
+    };
+    if bytes.len() != len {
+        return None;
+    }
+    for &cont in &bytes[1..] {
+        if (cont & 0xC0) != 0x80 {
+            return None;
+        }
+        acc = (acc << 6) | u32::from(cont & 0x3F);
+    }
+    Some(acc)
+}
+
+#[test]
+fn flac_utf8_extended_frame_indices_and_mp3_nan_rail_sanitization() {
+    for &(frame_idx, expected_len) in &[
+        (0u32, 1usize),
+        (0x7F, 1),
+        (0x80, 2),
+        (0x7FF, 2),
+        (0x800, 3),
+        (0xFFFF, 3),
+        (0x1_0000, 4),
+        (0x1F_FFFF, 4),
+        (0x20_0000, 5),
+        (0x3FF_FFFF, 5),
+        (0x400_0000, 6),
+        (0x7FFF_FFFF, 6),
+    ] {
+        let coded = flac_utf8_index(frame_idx);
+        assert_eq!(coded.len(), expected_len);
+        assert_eq!(decode_rfc9639_utf8_u32(&coded), Some(frame_idx));
+    }
+
+    let hostile_lr = [
+        f32::NAN,
+        f32::INFINITY,
+        f32::NEG_INFINITY,
+        f32::MAX,
+        -f32::MAX,
+        0.25,
+    ];
+    let mp3 = encode_stereo_mp3_320kbps_48khz(&hostile_lr);
+    assert_eq!(mp3.len(), 960);
+    assert_eq!(&mp3[0..4], &[0xFF, 0xFB, 0xE4, 0x04]);
+
+    let flac = encode_stereo_flac_lossless(&hostile_lr, 48_000);
+    assert!(flac.starts_with(b"fLaC"));
+}
+
+#[test]
+fn recent_media_menu_and_playlist_switching_swap_vxs_and_wav_backing_cleanly()
+-> Result<(), PlayerError> {
+    let vxs = build_synthetic_vxs_test_fixture()?;
+    let player = VxStagePlayer::open(vxs, 48_000, SpeakerLayout::Stereo2_0)?;
+    let mut app = NativeVxPlayerApp::new_idle(player);
+
+    app.open_vxs_stream_title("TrackA.vxs");
+    let wav_bytes = encode_stereo_wav_24bit(&vec![0.5f32; 512], 48_000, false);
+    app.load_imported_audio_bytes("TrackB.wav", &wav_bytes)?;
+
+    assert_eq!(
+        app.recent_media,
+        vec![String::from("TrackB.wav"), String::from("TrackA.vxs")]
+    );
+    assert!(app.imported_pcm_clip.is_some());
+
+    // Selecting playlist[0] ("TrackA.vxs") must clear imported_pcm_clip so .vxs renders instead of WAV.
+    app.handle_control_action(PlayerControlId::SelectPlaylistIndex(0))?;
+    assert_eq!(app.active_media_title.as_deref(), Some("TrackA.vxs"));
+    assert!(app.imported_pcm_clip.is_none());
+
+    // Selecting Open Recent Media slot 0 ("TrackB.wav") must activate playlist[1] ("TrackB.wav") and restore WAV clip.
+    app.handle_control_action(PlayerControlId::SelectRecentMediaIndex(0))?;
+    assert_eq!(app.active_media_title.as_deref(), Some("TrackB.wav"));
+    assert_eq!(app.current_playlist_index, Some(1));
+    assert!(app.imported_pcm_clip.is_some());
+
+    // PreviousTrack -> TrackA.vxs (no imported clip), NextTrack -> TrackB.wav (imported clip restored).
+    app.handle_control_action(PlayerControlId::PreviousTrack)?;
+    assert_eq!(app.active_media_title.as_deref(), Some("TrackA.vxs"));
+    assert!(app.imported_pcm_clip.is_none());
+
+    app.handle_control_action(PlayerControlId::NextTrack)?;
+    assert_eq!(app.active_media_title.as_deref(), Some("TrackB.wav"));
+    assert!(app.imported_pcm_clip.is_some());
+    Ok(())
+}
+
+#[test]
+fn ltc_bounds_lr4_crossover_bezier_and_aes67_hostile_inputs_stay_finite() -> Result<(), PlayerError>
+{
+    assert!(LtcBiphaseEncoder::new(u32::MAX).is_err());
+    assert!(LtcBiphaseEncoder::new(100).is_err());
+    assert!(LtcBiphaseDecoder::new(u32::MAX).is_err());
+
+    // Non-BCD unit nibble (0x0E = 14) and out-of-range super_frame (35) must fail LTC 80-bit decode
+    assert!(SmpteTimecode::decode_ltc_80bit(0x0E).is_err());
+    let over_frame_word = (3u128 << 8) | 5u128; // super_frame = 35 >= 30
+    assert!(SmpteTimecode::decode_ltc_80bit(over_frame_word).is_err());
+
+    let mut xover = LinkwitzRiley4Crossover::new(70.0, 100.0);
+    for _ in 0..256 {
+        let (lo, hi) = xover.split(0.25);
+        assert!(lo.is_finite() && hi.is_finite() && lo.abs() <= 2.0 && hi.abs() <= 2.0);
+    }
+    let mut xover_nan = LinkwitzRiley4Crossover::new(f64::NAN, 0.0);
+    let (lo_n, hi_n) = xover_nan.split(0.5);
+    assert!(lo_n.is_finite() && hi_n.is_finite());
+
+    let y_bez = eval_causal_bezier_y_at_u(0.5, 0.25, f64::NAN, 0.75, f64::INFINITY, f64::NAN, 1.0);
+    assert!(y_bez.is_finite());
+
+    let mut pkt = Aes67RtpPacketizer::new(1);
+    let mut dst = [0u8; 24];
+    let n = pkt.pack_l24_packet(&[f32::NAN, f32::INFINITY, 1.0e-30, -0.5], 2, &mut dst)?;
+    let (_, _, unpacked) = unpack_aes67_l24_packet(&dst[..n])?;
+    assert_eq!(unpacked.len(), 4);
+    assert_eq!(unpacked[0], 0.0);
+    assert_eq!(unpacked[1], 0.0);
+    assert_eq!(unpacked[2], 0.0);
+    assert!((unpacked[3] + 0.5).abs() < 2e-7);
+    Ok(())
+}

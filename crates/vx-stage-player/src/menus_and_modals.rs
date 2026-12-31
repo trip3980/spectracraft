@@ -355,6 +355,7 @@ pub enum PlayerControlId {
     SendToEncoderCraft,
     CloseLoadedMedia,
     SelectPlaylistIndex(usize),
+    SelectRecentMediaIndex(usize),
     ClearRecentMedia,
     SetPlaybackSpeed(PlaybackSpeedPreset),
     JumpForward10s,

@@ -5,6 +5,9 @@
 //! Mandatory Hourly `SESSION_REPORT.md` Writer (`v1.0.0`).
 
 use crate::config_and_json::{extract_json_string, extract_json_string_array};
+use crate::honest_readiness_thermometer::{
+    HonestThermometerSummary, probe_live_workspace_honest_thermometer,
+};
 use crate::sha256::sha256_hex;
 use crate::structural_shoring::StructuralShoringReport;
 use std::collections::BTreeMap;
@@ -120,6 +123,7 @@ pub struct MasterCompletionReport {
     pub remaining_action_items_total: usize,
     pub estimated_one_hour_shifts_remaining: usize,
     pub next_continuous_phase: ContinuousPhaseAssignment,
+    pub honest_gates: Option<HonestThermometerSummary>,
 }
 
 impl MasterCompletionReport {
@@ -397,26 +401,45 @@ pub fn compute_master_completion_report_v10(
         + usize::from(seal_verified_full_native);
 
     let total_work_units = (completed_work_units + remaining_action_items_total).max(1);
-    let raw_tenths = ((completed_work_units as u64) * 1000 / (total_work_units as u64)) as u32;
-    let completion_percent_tenths = if remaining_action_items_total == 0 {
-        1000
-    } else {
-        raw_tenths.min(999)
-    };
+    let honest_gates = probe_live_workspace_honest_thermometer(
+        inp.repo_root,
+        inp.workspace_line_counts,
+        oversized_files.len(),
+        inp.discipline_and_ui_violations,
+        closed_baton_ticket_count,
+        inp.active_open_tickets,
+    );
 
-    let estimated_work_minutes = inp.discipline_and_ui_violations * 5
-        + inp.active_open_tickets * 5
-        + inp.unread_400l_rooms * 2
-        + inp.dead_code_candidates * 2
-        + unhardened_remaining * 8
-        + twin_divergences.len() * 5
-        + oversized_files.len() * 7
-        + orphan_duplicate_assets.len() * 2
-        + seal_debt * 6;
-    let estimated_one_hour_shifts_remaining = if remaining_action_items_total == 0 {
-        0
+    let (completion_percent_tenths, estimated_one_hour_shifts_remaining) = if let Some(hg) =
+        &honest_gates
+    {
+        (
+            hg.honest_completion_tenths,
+            hg.estimated_shifts_to_pre_sensory_cap
+                .max(usize::from(remaining_action_items_total > 0)),
+        )
     } else {
-        estimated_work_minutes.max(1).div_ceil(48)
+        let raw_tenths = ((completed_work_units as u64) * 1000 / (total_work_units as u64)) as u32;
+        let legacy_tenths = if remaining_action_items_total == 0 {
+            1000
+        } else {
+            raw_tenths.min(999)
+        };
+        let estimated_work_minutes = inp.discipline_and_ui_violations * 5
+            + inp.active_open_tickets * 5
+            + inp.unread_400l_rooms * 2
+            + inp.dead_code_candidates * 2
+            + unhardened_remaining * 8
+            + twin_divergences.len() * 5
+            + oversized_files.len() * 7
+            + orphan_duplicate_assets.len() * 2
+            + seal_debt * 6;
+        let legacy_shifts = if remaining_action_items_total == 0 {
+            0
+        } else {
+            estimated_work_minutes.max(1).div_ceil(48)
+        };
+        (legacy_tenths, legacy_shifts)
     };
 
     let next_continuous_phase = select_next_continuous_phase(
@@ -450,6 +473,7 @@ pub fn compute_master_completion_report_v10(
         remaining_action_items_total,
         estimated_one_hour_shifts_remaining,
         next_continuous_phase,
+        honest_gates,
     }
 }
 
@@ -648,7 +672,7 @@ pub fn write_master_ledger_and_hourly_session_report(
     let total_twin_pairs = rep.synced_twin_pairs_count + rep.twin_divergences.len();
 
     let ledger_json = format!(
-        "{{\n  \"schema_version\": 2,\n  \"completion_percent_tenths\": {},\n  \"completion_display\": \"{}\",\n  \"completed_work_units\": {},\n  \"total_work_units\": {},\n  \"remaining_action_items_total\": {},\n  \"estimated_one_hour_shifts_remaining\": {},\n  \"archived_historical_patrol_receipts\": {},\n  \"closed_baton_tickets\": {},\n  \"active_open_tickets\": {},\n  \"certified_shored_over_ceiling_count\": {},\n  \"oversized_files_over_1200_count\": {},\n  \"twin_divergence_pairs_count\": {},\n  \"orphan_duplicate_assets_count\": {},\n  \"hardened_crates_done\": {},\n  \"hardened_crates_total\": {},\n  \"seal_verified_full_native\": {},\n  \"next_continuous_phase\": \"{}\",\n  \"recently_peeled_files\": [{}],\n  \"top_oversized_files\": [\n{}\n  ],\n  \"twin_divergences\": [\n{}\n  ]\n}}\n",
+        "{{\n  \"schema_version\": 2,\n  \"completion_percent_tenths\": {},\n  \"completion_display\": \"{}\",\n  \"completed_work_units\": {},\n  \"total_work_units\": {},\n  \"remaining_action_items_total\": {},\n  \"estimated_one_hour_shifts_remaining\": {},\n  \"archived_historical_patrol_receipts\": {},\n  \"closed_baton_tickets\": {},\n  \"active_open_tickets\": {},\n  \"certified_shored_over_ceiling_count\": {},\n  \"oversized_files_over_1200_count\": {},\n  \"twin_divergence_pairs_count\": {},\n  \"orphan_duplicate_assets_count\": {},\n  \"hardened_crates_done\": {},\n  \"hardened_crates_total\": {},\n  \"seal_verified_full_native\": {},\n  \"next_continuous_phase\": \"{}\",\n  \"recently_peeled_files\": [{}],\n  \"top_oversized_files\": [\n{}\n  ],\n  \"twin_divergences\": [\n{}\n  ]{}\n}}\n",
         rep.completion_percent_tenths,
         rep.completion_percent_display(),
         rep.completed_work_units,
@@ -668,7 +692,11 @@ pub fn write_master_ledger_and_hourly_session_report(
         json_escape(&rep.next_continuous_phase.short_label()),
         peeled_json.join(", "),
         top_oversized_json.join(",\n"),
-        drift_json.join(",\n")
+        drift_json.join(",\n"),
+        rep.honest_gates
+            .as_ref()
+            .map(|hg| format!(",\n{}", hg.render_json_fragment()))
+            .unwrap_or_default()
     );
     fs::write(
         rig_dir.join("MASTER_COMPLETION_LEDGER.json"),
@@ -696,6 +724,16 @@ pub fn write_master_ledger_and_hourly_session_report(
         rep.completed_work_units,
         rep.total_work_units
     ));
+    if let Some(hg) = &rep.honest_gates {
+        md.push_str(&format!(
+            "- **Five-Gate Bayesian Readiness**: `{}`\n",
+            hg.format_five_gate_status_line()
+        ));
+        md.push_str(&format!(
+            "- **Bayesian Multi-Pass Ticket & Rescan Scope**: `{}`\n",
+            hg.format_bayesian_projection_line(rep.active_open_tickets)
+        ));
+    }
     md.push_str(&format!(
         "- **Estimated Time to 100% Clean**: **`{}` one-hour shift(s)** remaining (`~55-60 min` each under `< 4 GiB` RAM)\n",
         rep.estimated_one_hour_shifts_remaining
