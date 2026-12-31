@@ -136,6 +136,16 @@ pub(crate) fn get_reference_shape(
     };
     let (spec, samples) =
         qa::read_audio(&source_wav).map_err(|e| TauriError::internal(e.to_string()))?;
+    if samples.is_empty() {
+        return Err(TauriError::invalid(
+            "Source WAV contains zero audio frames.",
+        ));
+    }
+    if !(8_000..=384_000).contains(&spec.sample_rate) {
+        return Err(TauriError::invalid(
+            "Source WAV sample rate must be within 8,000..=384,000 Hz.",
+        ));
+    }
     let perf: Performance = serde_json::from_reader(
         std::fs::File::open(&cues_path).map_err(|e| TauriError::internal(e.to_string()))?,
     )
@@ -251,10 +261,10 @@ pub(crate) async fn analyze_layers(
                 .iter()
                 .map(|v| {
                     let s = v * gain;
-                    if s.is_finite() {
-                        s
-                    } else {
+                    if !s.is_finite() || s.abs() < 1.0e-15 {
                         0.0
+                    } else {
+                        s.clamp(-1.0e4, 1.0e4)
                     }
                 })
                 .collect();
@@ -268,10 +278,10 @@ pub(crate) async fn analyze_layers(
             .into_iter()
             .map(|v| {
                 let s = v * gain;
-                if s.is_finite() {
-                    s
-                } else {
+                if !s.is_finite() || s.abs() < 1.0e-15 {
                     0.0
+                } else {
+                    s.clamp(-1.0e4, 1.0e4)
                 }
             })
             .collect();

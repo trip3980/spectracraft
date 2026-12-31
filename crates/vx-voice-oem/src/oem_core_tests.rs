@@ -340,3 +340,67 @@ fn test_clean_studio_waveform_passthrough_invariance() {
         "Clean studio waveform invariance violated: r={r:.4}, gain_err={gain_db:.3} dB"
     );
 }
+
+#[test]
+fn test_stage4_oem_guards_huge_inputs_extreme_rates_subnormals_and_zip_bounds() {
+    assert!(VxVoiceOemState::state_size_bytes() <= 24_576);
+
+    assert!(
+        crate::vocal_rescue::process_mono_voice_clip_latency_aligned(
+            &[],
+            48_000,
+            VxOemEndpointProfile::FullRangeLuxurySpeaker
+        )
+        .is_empty()
+    );
+
+    for sr in [0_u32, 8_000, 96_000, u32::MAX] {
+        let mut cfg =
+            VxVoiceOemConfig::from_profile(VxOemEndpointProfile::FullRangeLuxurySpeaker, sr);
+        cfg.chest_warmth_gain = f32::NAN;
+        cfg.intelligibility_tilt_gain = f32::INFINITY;
+        cfg.noise_peel_amount = f32::NEG_INFINITY;
+        let mut state = VxVoiceOemState::new(cfg);
+
+        let mut hostile = [0.0_f32; 2_048];
+        for (i, slot) in hostile.iter_mut().enumerate() {
+            *slot = match i % 5 {
+                0 => 1.0e30_f32,
+                1 => -1.0e30_f32,
+                2 => f32::NAN,
+                3 => 1.0e-30_f32,
+                _ => 0.12_f32,
+            };
+        }
+        state.process_block(&mut hostile);
+        assert!(
+            hostile.iter().all(|s| s.is_finite()),
+            "OEM block outputs must stay finite at rate {sr}"
+        );
+
+        let analysis =
+            crate::engine_primitives::analyze_audio_clip_for_engine_routing(&hostile, sr);
+        assert!(analysis.syllabic_modulation_depth.is_finite());
+        assert!(analysis.sustained_chord_persistence.is_finite());
+
+        state.reset();
+        let mut tiny = [1.0e-28_f32; 1_024];
+        state.process_block(&mut tiny);
+        assert!(tiny.iter().all(|s| s.is_finite() && *s == 0.0));
+    }
+
+    let mut cola = crate::engine_primitives::VxZeroPhaseCola512::new();
+    for i in 0..1_024 {
+        let x = if i % 4 == 0 { 1.0e30_f32 } else { f32::NAN };
+        let (p, r) = cola.tick_partition_of_unity(x, |_psd, mask| {
+            mask[0] = f32::NAN;
+            mask[1] = f32::INFINITY;
+        });
+        assert!(p.is_finite() && r.is_finite());
+    }
+
+    assert_eq!(
+        crate::kit_zip::parse_and_verify_pkzip_entries(&[0_u8; 10]),
+        Err(crate::kit_zip::VxKitZipError::MalformedZipHeader)
+    );
+}

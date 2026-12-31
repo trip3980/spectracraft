@@ -676,4 +676,57 @@ mod stage4_edge_case_tests {
         assert!(!app.ensure_session_rehydrated("bad\0id"));
         let _ = std::fs::remove_dir_all(&root);
     }
+
+    #[test]
+    fn stage4_wav_sanitization_and_bounded_file_guards() {
+        let root = std::env::temp_dir().join(format!("sc_tauri_s4_wav_{}", next_uid("w")));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+
+        let bad_samples: Vec<f32> = vec![
+            f32::NAN,
+            f32::INFINITY,
+            f32::NEG_INFINITY,
+            1.0e-20,
+            -1.0e-20,
+            1.0e30,
+            -1.0e30,
+            0.25,
+        ];
+        let wav_path = root.join("edge_384k.wav");
+        write_wav_f32_atomic_with_hash(&wav_path, 384_000, &bad_samples).unwrap();
+        let loaded = read_source_wav_into_universal(&wav_path).unwrap();
+        assert_eq!(loaded.sample_rate, 384_000);
+        assert_eq!(loaded.channels, 2);
+        assert_eq!(loaded.ch_data[0].len(), bad_samples.len());
+        assert_eq!(loaded.ch_data[0][0], 0.0);
+        assert_eq!(loaded.ch_data[0][1], 0.0);
+        assert_eq!(loaded.ch_data[0][2], 0.0);
+        assert_eq!(loaded.ch_data[0][3], 0.0);
+        assert_eq!(loaded.ch_data[0][4], 0.0);
+        assert_eq!(loaded.ch_data[0][5], 1.0e4);
+        assert_eq!(loaded.ch_data[0][6], -1.0e4);
+        assert!((loaded.ch_data[0][7] - 0.25).abs() < 1.0e-6);
+
+        let low_rate = root.join("bad_4k.wav");
+        write_wav_f32_atomic_with_hash(&low_rate, 4_000, &[0.1, 0.2]).unwrap();
+        assert!(read_source_wav_into_universal(&low_rate).is_err());
+
+        let high_rate = root.join("bad_500k.wav");
+        write_wav_f32_atomic_with_hash(&high_rate, 500_000, &[0.1, 0.2]).unwrap();
+        assert!(read_source_wav_into_universal(&high_rate).is_err());
+
+        let empty_wav = root.join("empty.wav");
+        write_wav_f32_atomic_with_hash(&empty_wav, 48_000, &[]).unwrap();
+        assert!(read_source_wav_into_universal(&empty_wav).is_err());
+
+        assert!(sha256_file(&root).is_err());
+        let cues_stub = root.join("cues.json");
+        std::fs::write(&cues_stub, b"{}").unwrap();
+        let oversized = vec![b' '; (MAX_REPORT_MD_BYTES as usize) + 64];
+        std::fs::write(root.join("render_instructions.json"), oversized).unwrap();
+        assert!(load_sibling_render_instructions(&cues_stub).is_none());
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
 }

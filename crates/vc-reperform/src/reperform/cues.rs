@@ -145,11 +145,11 @@ pub fn hz_to_nearest_midi_cents(hz: f64) -> Option<(u8, f64)> {
     if !hz.is_finite() || hz <= 0.0 {
         return None;
     }
-    let exact = 69.0 + 12.0 * (hz / 440.0).log2();
+    let exact = 69.0 + 12.0 * (hz.log2() - 440.0_f64.log2());
     let rounded = exact.round().clamp(12.0, 127.0);
     let midi = rounded as u8;
     let target = midi_note_to_hz(midi);
-    let cents = 1200.0 * (hz / target).log2();
+    let cents = 1200.0 * (hz.log2() - target.log2());
     if !cents.is_finite() {
         return None;
     }
@@ -662,12 +662,17 @@ impl NoteSummaryReport {
     }
 
     pub fn manual_target_label(&self) -> String {
+        let safe_cents = if self.pitch_offset_cents.is_finite() {
+            self.pitch_offset_cents.clamp(-4800.0, 4800.0)
+        } else {
+            0.0
+        };
         if let Some(midi) = self.target_midi {
-            format!("MIDI {midi} ({:+.0}c)", self.pitch_offset_cents)
-        } else if let Some(hz) = self.target_hz {
-            format!("{hz:.1} Hz ({:+.0}c)", self.pitch_offset_cents)
-        } else if self.pitch_offset_cents.abs() > 0.05 {
-            format!("Offset {:+.1}c", self.pitch_offset_cents)
+            format!("MIDI {midi} ({safe_cents:+.0}c)")
+        } else if let Some(hz) = self.target_hz.filter(|h| h.is_finite() && *h > 0.0) {
+            format!("{hz:.1} Hz ({safe_cents:+.0}c)")
+        } else if safe_cents.abs() > 0.05 {
+            format!("Offset {safe_cents:+.1}c")
         } else {
             "Contour".to_owned()
         }
@@ -829,5 +834,14 @@ mod tests {
             },
         );
         assert!(err.is_err());
+
+        // Stage 4 edge cases: extreme positive f64 frequencies stay finite and manual_target_label strips NaN/Inf
+        let (sub_midi, sub_cents) = hz_to_nearest_midi_cents(1.0e-320).unwrap();
+        assert_eq!(sub_midi, 12);
+        assert!(sub_cents.is_finite());
+        let (max_midi, max_cents) = hz_to_nearest_midi_cents(f64::MAX).unwrap();
+        assert_eq!(max_midi, 127);
+        assert!(max_cents.is_finite());
+        assert_eq!(report.manual_target_label(), "Contour");
     }
 }

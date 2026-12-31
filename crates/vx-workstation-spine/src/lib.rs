@@ -136,7 +136,7 @@ pub enum SemanticZoomTier {
 }
 
 pub fn classify_semantic_zoom(pixels_per_second: f64) -> SemanticZoomTier {
-    if pixels_per_second < 45.0 {
+    if !pixels_per_second.is_finite() || pixels_per_second < 45.0 {
         SemanticZoomTier::AmplitudeSilhouette
     } else if pixels_per_second < 220.0 {
         SemanticZoomTier::NoteRibbons
@@ -234,7 +234,19 @@ pub fn solve_causal_monotone_bezier(
     }
 
     let (y_val, _) = eval_cubic_1d(safe_y0, safe_y1, safe_y2, safe_y3, s);
-    (s, y_val)
+    let safe_y_out = if y_val.is_finite() {
+        y_val
+    } else {
+        safe_y0 * (1.0 - s) + safe_y3 * s
+    };
+    (
+        s,
+        if safe_y_out.is_finite() {
+            safe_y_out
+        } else {
+            safe_y0
+        },
+    )
 }
 
 // ============================================================================
@@ -308,7 +320,7 @@ impl DualPitchReadout {
         {
             return Err(SpineError::InvalidFrequencyHz);
         }
-        let continuous_midi = 69.0 + 12.0 * (frequency_hz / concert_a4_hz).log2();
+        let continuous_midi = 69.0 + 12.0 * (frequency_hz.log2() - concert_a4_hz.log2());
         Ok(Self::from_continuous_midi(continuous_midi, concert_a4_hz))
     }
 
@@ -447,7 +459,12 @@ pub fn snap_note_contour_preserving_vibrato(
         .iter()
         .map(|&m| {
             if m.is_finite() {
-                m + delta
+                let candidate = m + delta;
+                if candidate.is_finite() {
+                    candidate
+                } else {
+                    target_midi
+                }
             } else {
                 target_midi
             }
@@ -516,8 +533,11 @@ pub fn project_heterodyne_modal_state_20ms(
     modes_out_re: &mut [f64; 19],
     modes_out_im: &mut [f64; 19],
 ) -> Result<(), SpineError> {
-    if !(8_000.0..=192_000.0).contains(&sample_rate_hz) {
+    if !sample_rate_hz.is_finite() || !(8_000.0..=192_000.0).contains(&sample_rate_hz) {
         return Err(SpineError::InvalidSampleRate);
+    }
+    if !fundamental_hz.is_finite() || fundamental_hz <= 0.0 {
+        return Err(SpineError::InvalidFrequencyHz);
     }
     let win_len = ((0.020 * sample_rate_hz).round() as usize).max(32);
     if splice_sample_idx < win_len || splice_sample_idx > vaulted_pcm.len() {
@@ -533,7 +553,7 @@ pub fn project_heterodyne_modal_state_20ms(
     let nyquist = 0.48 * sample_rate_hz;
     for m in 0..19 {
         let freq = fundamental_hz * ((m + 1) as f64);
-        if freq <= 0.0 || freq >= nyquist {
+        if !freq.is_finite() || freq <= 0.0 || freq >= nyquist {
             modes_out_re[m] = 0.0;
             modes_out_im[m] = 0.0;
             continue;
@@ -543,14 +563,22 @@ pub fn project_heterodyne_modal_state_20ms(
         let mut im = 0.0;
         for k in 0..win_len {
             let n = start + k;
+            let raw = vaulted_pcm[n];
+            let sample = if raw.is_finite() {
+                raw.clamp(-1.0e6, 1.0e6)
+            } else {
+                0.0
+            };
             let w = 0.5 * (1.0 - (2.0 * PI * (k as f64) / ((win_len - 1) as f64)).cos());
             let dt_samples = (n as f64) - (splice_sample_idx as f64);
             let ang = omega * dt_samples / sample_rate_hz;
-            re += w * vaulted_pcm[n] * ang.cos();
-            im += w * vaulted_pcm[n] * (-ang).sin();
+            re += w * sample * ang.cos();
+            im += w * sample * (-ang).sin();
         }
-        modes_out_re[m] = (2.0 / win_sum) * re;
-        modes_out_im[m] = (2.0 / win_sum) * im;
+        let out_re = (2.0 / win_sum) * re;
+        let out_im = (2.0 / win_sum) * im;
+        modes_out_re[m] = if out_re.abs() < 1.0e-15 { 0.0 } else { out_re };
+        modes_out_im[m] = if out_im.abs() < 1.0e-15 { 0.0 } else { out_im };
     }
     Ok(())
 }
@@ -622,13 +650,15 @@ pub fn write_smart_wav_dual_carrier(
     buf.extend_from_slice(&602u32.to_le_bytes());
     buf.extend_from_slice(&bext);
 
-    let block_align = channels.max(1).saturating_mul(3);
-    let byte_rate = sample_rate_hz.saturating_mul(block_align as u32);
+    let safe_channels = channels.max(1);
+    let safe_sample_rate = sample_rate_hz.max(8_000);
+    let block_align = safe_channels.saturating_mul(3);
+    let byte_rate = safe_sample_rate.saturating_mul(block_align as u32);
     buf.extend_from_slice(b"fmt ");
     buf.extend_from_slice(&16u32.to_le_bytes());
     buf.extend_from_slice(&1u16.to_le_bytes());
-    buf.extend_from_slice(&channels.to_le_bytes());
-    buf.extend_from_slice(&sample_rate_hz.to_le_bytes());
+    buf.extend_from_slice(&safe_channels.to_le_bytes());
+    buf.extend_from_slice(&safe_sample_rate.to_le_bytes());
     buf.extend_from_slice(&byte_rate.to_le_bytes());
     buf.extend_from_slice(&block_align.to_le_bytes());
     buf.extend_from_slice(&24u16.to_le_bytes());
@@ -727,8 +757,9 @@ pub fn extract_smart_wav_vxd1(wav_bytes: &[u8]) -> Result<ExtractedSmartWav<'_>,
 
 /// Wraps a `VXD1` vector payload in a standard ISO BMFF (`MP4` / `MOV`) `uuid` box for video timelines.
 pub fn pack_mp4_vxd1_uuid_box(vxd1_payload: &[u8]) -> Vec<u8> {
-    let box_len = (8 + 16 + vxd1_payload.len()) as u32;
-    let mut out = Vec::with_capacity(box_len as usize);
+    let total_len = 24usize.saturating_add(vxd1_payload.len());
+    let box_len = u32::try_from(total_len).unwrap_or(u32::MAX);
+    let mut out = Vec::with_capacity(total_len);
     out.extend_from_slice(&box_len.to_be_bytes());
     out.extend_from_slice(b"uuid");
     out.extend_from_slice(&VXD1_MP4_UUID);

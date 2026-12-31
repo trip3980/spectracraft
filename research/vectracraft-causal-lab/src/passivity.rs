@@ -46,9 +46,17 @@ pub enum EnergyAuditVerdict {
 /// Any value `> 1.0` proves exponential blow-up for that modal eigenvalue.
 #[inline]
 pub fn forward_euler_amplification_sq(alpha: f64, omega: f64, dt: f64) -> f64 {
-    let re = 1.0 - alpha * dt;
-    let im = omega * dt;
-    re * re + im * im
+    if !alpha.is_finite() || !omega.is_finite() || !dt.is_finite() {
+        return 0.0;
+    }
+    let re = (1.0 - alpha * dt).clamp(-1.0e150, 1.0e150);
+    let im = (omega * dt).clamp(-1.0e150, 1.0e150);
+    let amp_sq = re * re + im * im;
+    if amp_sq.is_finite() {
+        amp_sq
+    } else {
+        1.0e300
+    }
 }
 
 /// Linearly interpolate `/a/ -> /i/ -> /u/` formant centers for `pos in [0.0, 2.0]`.
@@ -90,11 +98,12 @@ pub fn smooth_energy_window(input: &[f64], out: &mut [f64], radius: usize) {
         let mut count = 0usize;
         for &v in &input[lo..hi] {
             if v.is_finite() {
-                sum += v;
+                sum += v.clamp(-1.0e150, 1.0e150);
                 count += 1;
             }
         }
-        *dst = if count > 0 { sum / count as f64 } else { 0.0 };
+        let avg = if count > 0 { sum / count as f64 } else { 0.0 };
+        *dst = if avg.is_finite() { avg } else { 0.0 };
     }
 }
 
@@ -106,22 +115,27 @@ pub fn max_normalized_energy_jump(energy_post_onset: &[f64]) -> f64 {
     }
     let mut init_sum = 0.0;
     for &e in &energy_post_onset[..5] {
-        init_sum += e.max(0.0);
+        init_sum += e.clamp(0.0, 1.0e150);
     }
     let ref_e = init_sum * 0.2;
-    if ref_e <= 1.0e-12 {
+    if !ref_e.is_finite() || ref_e <= 1.0e-12 {
         return 0.0;
     }
     let mut max_diff = 0.0_f64;
     for pair in energy_post_onset.windows(2) {
         if pair[0].is_finite() && pair[1].is_finite() {
-            let d = pair[1] - pair[0];
-            if d > max_diff {
+            let d = pair[1].clamp(-1.0e150, 1.0e150) - pair[0].clamp(-1.0e150, 1.0e150);
+            if d.is_finite() && d > max_diff {
                 max_diff = d;
             }
         }
     }
-    max_diff / ref_e
+    let ratio = max_diff / ref_e;
+    if ratio.is_finite() {
+        ratio
+    } else {
+        0.0
+    }
 }
 
 /// Audit whether post-onset total observable energy obeys passive monotonicity.
@@ -289,5 +303,25 @@ mod tests {
             audit_coupled_energy_passivity(&clean, f64::NAN),
             (EnergyAuditVerdict::InsufficientWindow, 0.0)
         );
+    }
+
+    #[test]
+    fn stage4_passivity_guards_f64_max_overflow_and_non_finite_euler_inputs() {
+        assert_eq!(forward_euler_amplification_sq(f64::NAN, 100.0, 1.0e-4), 0.0);
+        assert!(forward_euler_amplification_sq(1.0e300, 1.0e300, 1.0e10).is_finite());
+
+        let huge_energy = [
+            1.0e308, 1.0e308, 1.0e308, 1.0e308, 1.0e308, 1.0e308, 1.0e308,
+        ];
+        let jump = max_normalized_energy_jump(&huge_energy);
+        assert!(jump.is_finite() && jump >= 0.0);
+        let (verdict, audited_jump) =
+            audit_coupled_energy_passivity(&huge_energy, DEFAULT_ENERGY_JUMP_THRESH);
+        assert_eq!(verdict, EnergyAuditVerdict::PassiveCoupledExchange);
+        assert!(audited_jump.is_finite());
+
+        let mut smoothed = [0.0_f64; 7];
+        smooth_energy_window(&huge_energy, &mut smoothed, 2);
+        assert!(smoothed.iter().all(|v| v.is_finite()));
     }
 }

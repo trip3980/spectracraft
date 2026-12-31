@@ -135,11 +135,17 @@ impl VxPhaseLockedHumCanceler {
             *a *= scale;
             *b *= scale;
         }
+        if a.abs() < 1.0e-15 {
+            *a = 0.0;
+        }
+        if b.abs() < 1.0e-15 {
+            *b = 0.0;
+        }
     }
 
     #[inline]
     fn atan2_f32(y: f32, x: f32) -> f32 {
-        if x == 0.0 && y == 0.0 {
+        if !x.is_finite() || !y.is_finite() || (x == 0.0 && y == 0.0) {
             return 0.0;
         }
         let ax = x.abs();
@@ -306,7 +312,7 @@ impl VxPhaseLockedHumCanceler {
         self.est_hum_rms = vx_cap_sqrt_f32(pwr_sum);
         self.locked = mains_hz != 0;
         self.prelocked_from_scan = mains_hz != 0;
-        self.idle_samples = sample_rate_hz;
+        self.idle_samples = safe_sr;
         self.locked_res_env = 0.0005;
     }
 
@@ -348,13 +354,44 @@ impl VxPhaseLockedHumCanceler {
         let (hum_l, hum_r, c_harm, s_harm, c_usb, s_usb) =
             self.synth_hum_at_phases(grid_active, mono_mode, self.theta_grid, self.theta_usb);
 
-        let err_l = *dl_io - hum_l;
-        let err_r = if mono_mode { err_l } else { *dr_io - hum_r };
+        let safe_dl = if dl_io.is_finite() {
+            dl_io.clamp(-1.0e4, 1.0e4)
+        } else {
+            0.0
+        };
+        let safe_dr = if mono_mode {
+            safe_dl
+        } else if dr_io.is_finite() {
+            dr_io.clamp(-1.0e4, 1.0e4)
+        } else {
+            0.0
+        };
+        let safe_fut_l = if future_raw_l.is_finite() {
+            future_raw_l.clamp(-1.0e4, 1.0e4)
+        } else {
+            0.0
+        };
+        let safe_fut_r = if mono_mode {
+            safe_fut_l
+        } else if future_raw_r.is_finite() {
+            future_raw_r.clamp(-1.0e4, 1.0e4)
+        } else {
+            0.0
+        };
+
+        let mut err_l = safe_dl - hum_l;
+        let mut err_r = if mono_mode { err_l } else { safe_dr - hum_r };
+        if !err_l.is_finite() || err_l.abs() < 1.0e-15 {
+            err_l = 0.0;
+        }
+        if !err_r.is_finite() || err_r.abs() < 1.0e-15 {
+            err_r = 0.0;
+        }
         *dl_io = err_l;
         *dr_io = err_r;
 
         // Law 71a: Compute hum-canceled lookahead innovation `128` samples (`2.67 ms`) ahead in time!
-        let future_raw_peak = future_raw_l.abs().max(future_raw_r.abs());
+        let future_raw_peak = safe_fut_l.abs().max(safe_fut_r.abs());
         let cur_raw_peak = (err_l + hum_l).abs().max((err_r + hum_r).abs());
         let cur_res_peak = err_l.abs().max(err_r.abs());
 
@@ -364,11 +401,11 @@ impl VxPhaseLockedHumCanceler {
             let theta_u_fut = Self::wrap_two_pi(self.theta_usb + lead * self.omega_usb);
             let (fut_hum_l, fut_hum_r, _, _, _, _) =
                 self.synth_hum_at_phases(grid_active, mono_mode, theta_g_fut, theta_u_fut);
-            let fut_innov_l = (future_raw_l - fut_hum_l).abs();
+            let fut_innov_l = (safe_fut_l - fut_hum_l).abs();
             let fut_innov_r = if mono_mode {
                 fut_innov_l
             } else {
-                (future_raw_r - fut_hum_r).abs()
+                (safe_fut_r - fut_hum_r).abs()
             };
             let fut_innov_peak = fut_innov_l.max(fut_innov_r);
             let innov_ceil = (4.5 * self.locked_res_env + 0.0014).min(VX_HUM_IDLE_PEAK_CEIL);
@@ -383,9 +420,12 @@ impl VxPhaseLockedHumCanceler {
             0.004
         };
         self.env_fast += env_rate * (cur_raw_peak - self.env_fast);
+        if !self.env_fast.is_finite() || self.env_fast.abs() < 1.0e-15 {
+            self.env_fast = 0.0;
+        }
 
         if note_active {
-            let hold_samples = ((sample_rate_hz / 32).min(4_000)) as u16; // `31 ms` clean decay hold
+            let hold_samples = ((safe_sr / 32).min(4_000)) as u16; // `31 ms` clean decay hold
             self.attack_freeze_hold = hold_samples;
         } else if self.attack_freeze_hold > 0 {
             self.attack_freeze_hold -= 1;
@@ -426,7 +466,7 @@ impl VxPhaseLockedHumCanceler {
             self.probe60_theta = Self::wrap_two_pi(self.probe60_theta + w60);
             self.probe_samples += 1;
 
-            let window_len = (sample_rate_hz / 10).max(800);
+            let window_len = (safe_sr / 10).max(800);
             if self.probe_samples >= window_len {
                 let norm = 2.0 / (self.probe_samples as f32);
                 let e50 = (self.p50_i1 * self.p50_i1
@@ -473,7 +513,7 @@ impl VxPhaseLockedHumCanceler {
             // Snaps `omega_grid` onto true drifted wall frequency (e.g. `60.0300 Hz`) in `200 ms` so all 15 harmonics stay phase-coherent!
             if self.detected_mains_hz != 0 && !self.freq_snapped {
                 let raw_cur = err_l + hum_l;
-                let win_n = (sample_rate_hz / 10).max(800);
+                let win_n = (safe_sr / 10).max(800);
                 let nom_w = two_pi * (self.detected_mains_hz as f32) / fs;
                 let ph = Self::wrap_two_pi(nom_w * (self.snap_count as f32));
                 let c1 = vx_cap_cos_f32(ph);
@@ -507,8 +547,12 @@ impl VxPhaseLockedHumCanceler {
                         dphi1 / (win_n as f32)
                     };
                     let max_dw = two_pi * 0.45 / fs;
-                    self.omega_grid = (nom_w + dw_est.clamp(-max_dw, max_dw))
-                        .clamp(nom_w - max_dw, nom_w + max_dw);
+                    let safe_dw = if dw_est.is_finite() {
+                        dw_est.clamp(-max_dw, max_dw)
+                    } else {
+                        0.0
+                    };
+                    self.omega_grid = (nom_w + safe_dw).clamp(nom_w - max_dw, nom_w + max_dw);
                     self.freq_snapped = true;
                 }
             }
@@ -538,7 +582,7 @@ impl VxPhaseLockedHumCanceler {
                     let ck = c_harm[k];
                     let sk = s_harm[k];
 
-                    if k < 5 && self.idle_samples > (sample_rate_hz / 25) {
+                    if k < 5 && self.idle_samples > (safe_sr / 25) {
                         let pwr_k = self.a_l[k] * self.a_l[k] + self.b_l[k] * self.b_l[k];
                         if pwr_k > 1.0e-9 {
                             let order = (k + 1) as f32;
@@ -559,7 +603,12 @@ impl VxPhaseLockedHumCanceler {
                     }
                 }
 
-                let norm_phase_err = (phase_err_num / phase_err_den).clamp(-0.25, 0.25);
+                let raw_phase_err = phase_err_num / phase_err_den;
+                let norm_phase_err = if raw_phase_err.is_finite() {
+                    raw_phase_err.clamp(-0.25, 0.25)
+                } else {
+                    0.0
+                };
                 pll_phase_nudge = 0.0032 * norm_phase_err;
                 let nom_w = two_pi * (self.detected_mains_hz as f32) / fs;
                 let max_dw = two_pi * 0.45 / fs;
@@ -633,9 +682,14 @@ impl VxCapHermiteChannel {
     }
 
     pub(crate) fn tick(&mut self, raw_in: f32, apply_repair: bool) -> (f32, bool) {
+        let safe_in = if raw_in.is_finite() {
+            raw_in.clamp(-1.0e4, 1.0e4)
+        } else {
+            0.0
+        };
         let oldest = self.write_idx;
         let out_sample = self.buf[oldest];
-        self.buf[oldest] = raw_in;
+        self.buf[oldest] = safe_in;
         self.write_idx = (self.write_idx + 1) % VX_CAP_DECLIP_LEN;
 
         let out_abs = out_sample.abs();

@@ -212,11 +212,15 @@ impl VxUniversalCaptureState {
     #[inline]
     pub fn tick_stereo(&mut self, left_io: &mut f32, right_io: &mut f32) {
         let mono_mode = self.config.mono_capsule_mode != 0;
-        let raw_l = if left_io.is_finite() { *left_io } else { 0.0 };
+        let raw_l = if left_io.is_finite() {
+            left_io.clamp(-1.0e4, 1.0e4)
+        } else {
+            0.0
+        };
         let raw_r = if mono_mode {
             raw_l
         } else if right_io.is_finite() {
-            *right_io
+            right_io.clamp(-1.0e4, 1.0e4)
         } else {
             0.0
         };
@@ -326,6 +330,12 @@ impl VxUniversalCaptureState {
             };
         }
 
+        if !out_l.is_finite() || out_l.abs() < 1.0e-15 {
+            out_l = 0.0;
+        }
+        if !out_r.is_finite() || out_r.abs() < 1.0e-15 {
+            out_r = 0.0;
+        }
         *left_io = out_l;
         *right_io = if mono_mode { out_l } else { out_r };
     }
@@ -391,6 +401,9 @@ impl VxUniversalCaptureState {
         let tot_e = mid_e + side_e + 1.0e-12;
         let onset_flux = ((tot_e - 1.35 * self.ema_tot_energy).max(0.0) / tot_e).clamp(0.0, 1.0);
         self.ema_tot_energy = 0.80 * self.ema_tot_energy + 0.20 * tot_e;
+        if !self.ema_tot_energy.is_finite() || self.ema_tot_energy < 1.0e-15 {
+            self.ema_tot_energy = 1.0e-12;
+        }
         let side_ratio = (side_e / tot_e).clamp(0.0, 1.0);
 
         for k in 0..VX_CAP_FFT_LEN {
@@ -407,7 +420,7 @@ impl VxUniversalCaptureState {
             false,
         );
 
-        let sr = (self.config.sample_rate_hz.max(8_000)) as f32;
+        let sr = self.config.sample_rate_hz.clamp(8_000, 384_000) as f32;
         let bin_hz = sr / (VX_CAP_FFT_LEN as f32);
 
         let mut speech_band_pwr = 0.0_f32;
@@ -465,7 +478,7 @@ impl VxUniversalCaptureState {
         } else {
             self.live_speech_blend += 0.22 * (target_speech_blend - self.live_speech_blend);
         }
-        if self.live_speech_blend < 0.002 {
+        if !self.live_speech_blend.is_finite() || self.live_speech_blend < 0.002 {
             self.live_speech_blend = 0.0;
         }
 

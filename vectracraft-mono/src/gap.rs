@@ -145,7 +145,8 @@ pub fn fill(
         let r = take(end, end + context);
         let inside = take(start, end);
         let (lp, rp) = (power(&l), power(&r));
-        if lp.max(rp) < 1e-8 || lp.min(rp) < 0.16 * lp.max(rp) {
+        if !lp.is_finite() || !rp.is_finite() || lp.max(rp) < 1e-8 || lp.min(rp) < 0.16 * lp.max(rp)
+        {
             return decline("the sides disagree in level or are quiet");
         }
         if power(&inside) > 0.06 * lp.min(rp) {
@@ -190,7 +191,11 @@ pub fn fill(
     let mut out = audio.to_vec();
     for (ch, z) in repairs.iter().enumerate() {
         for (i, &v) in z.iter().enumerate() {
-            out[(start + i) * channels + ch] = v as f32;
+            out[(start + i) * channels + ch] = if !v.is_finite() || v.abs() < 1.0e-15 {
+                0.0
+            } else {
+                v as f32
+            };
         }
     }
     (out, "filled")

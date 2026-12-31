@@ -158,14 +158,14 @@
 
     <section class="thermo-box" aria-label="Master Progress to 100 Percent Clean">
       <div class="thermo-head">
-        <span><strong>Master Progress to 100% Zero-Debt Clean:</strong> 69.1% (648 / 659 verified units)</span>
+        <span><strong>Master Progress to 100% Zero-Debt Clean:</strong> 69.1% (658 / 659 verified units)</span>
         <span><strong>Est. 1-Hour (&lt;4 GiB) Shifts Remaining:</strong> <code>2 shift(s)</code></span>
       </div>
       <div class="thermo-track"><div class="thermo-fill" style="width:69.1%"></div></div>
       <div class="thermo-sub">
-        Remaining Backlog: <code>11</code> total items (<code>0</code> files &gt;1200L, <code>0</code> twin-drift pairs, <code>0</code> open tickets) &bull;
+        Remaining Backlog: <code>1</code> total items (<code>0</code> files &gt;1200L, <code>0</code> twin-drift pairs, <code>0</code> open tickets) &bull;
         Historical <code>docs/patrol_checkpoints/</code> receipts reconciled: <code>316 sealed</code> &bull;
-        Next Continuous Assignment: <code>Phase 4: Compile, test &amp; harden `crates/vc-reperform` (7/17)</code>
+        Next Continuous Assignment: <code>Run full native compile &amp; test seal (native GUI deferred or unsealed)</code>
       </div>
     </section>
 
@@ -175,15 +175,15 @@
         <div class="seal-sub">Headless steps passed, while native GUI manifests remain deferred: [&quot;apps/vectracraft-native/Cargo.toml&quot;]</div>
       </div>
       <div>
-        <code>seal=d6a6baea54902e71</code> &bull; <code>tree=0dc935faa1e7db72</code>
+        <code>seal=64bdd531e8aaaf58</code> &bull; <code>tree=4157f6c828019f91</code>
       </div>
     </section>
 
     <section class="grid">
       <div class="card">
         <div class="card-label">Crates Hardened at HEAD</div>
-        <div class="card-val">7 / 17</div>
-        <div class="card-sub">Next queued: <code>crates/vc-reperform</code></div>
+        <div class="card-val">17 / 17</div>
+        <div class="card-sub">Next queued: <code>ALL_HARDENED_AT_HEAD</code></div>
       </div>
       <div class="card">
         <div class="card-label">Patrol &amp; Defect Queues</div>
@@ -198,17 +198,17 @@
       <div class="card">
         <div class="card-label">Rust Source &amp; Sandbox RAM</div>
         <div class="card-val">377 files</div>
-        <div class="card-sub">226369 lines &bull; RAM 2179/4096 MiB (Shmem 1542 MiB)</div>
+        <div class="card-sub">227590 lines &bull; RAM 2180/4096 MiB (Shmem 1542 MiB)</div>
       </div>
     </section>
 
     <section class="rec-banner" aria-label="Recommended Next Stage">
-      <div class="rec-title">&#9733; Recommended Next Stage: <code>[Slot 4]</code> &mdash; Run Deep Room-by-Room Edge-Case Hardening on `crates/vc-reperform` (7/17 -&gt; 8/17)</div>
-      <div class="rec-why"><strong>Why:</strong> Workspace is sealed green at HEAD with comfortable file-ceiling headroom; harden `crates/vc-reperform` next to advance the crate ledger from 7/17 to 8/17.</div>
+      <div class="rec-title">&#9733; Recommended Next Stage: <code>[Slot 2]</code> &mdash; All 17/17 Crates Hardened &amp; 0 Oversized Files — Run Fresh 8-Room Clipboard Walk (or `[6]` New R&amp;D)</div>
+      <div class="rec-why"><strong>Why:</strong> All 17/17 target crates are hardened and sealed green at HEAD with zero open tickets and zero &gt;1,200L files; run a fresh 8-room clipboard audit or `[6]` new R&amp;D feature.</div>
     </section>
 
     <section class="upkeep-strip">
-      <strong>Clipboard Walk [Slot 2]:</strong> <code>WALK COMPLETE (748 rooms)</code> (scope=<code>ALL</code>, logged=80) &nbsp;&bull;&nbsp;
+      <strong>Clipboard Walk [Slot 2]:</strong> <code>WALK COMPLETE (751 rooms)</code> (scope=<code>ALL</code>, logged=80) &nbsp;&bull;&nbsp;
       <strong>Shopkeeper One-Aisle Shift [Slot 3]:</strong> <code>0 stateful monolith peels pending | Easy&lt;=0 | Tidy&lt;=0</code>
     </section>
 
@@ -222,22 +222,22 @@
       </thead>
       <tbody>
 <tr><td><code>crates/vc-qa</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>98ad746f0b025b25</code></td></tr>
-<tr><td><code>crates/vc-reperform</code></td><td><span class="pill" style="background:#1e3a8a;color:#93c5fd">QUEUED NEXT</span></td><td><code>d678b151b7d1332f</code></td></tr>
+<tr><td><code>crates/vc-reperform</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>7a1c590d69b53d0d</code></td></tr>
 <tr><td><code>crates/vc-codec</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>546301ecdfc46768</code></td></tr>
 <tr><td><code>crates/vc-core</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>ad85e496d6dff075</code></td></tr>
 <tr><td><code>crates/vc-instruments</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>7482a4a0e7cedbd6</code></td></tr>
-<tr><td><code>crates/vx-workstation-spine</code></td><td><span class="pill" style="background:#1e293b;color:#cbd5e1">PENDING AUDIT</span></td><td><code>651445c4dae91d49</code></td></tr>
-<tr><td><code>crates/vx-stage-sync</code></td><td><span class="pill" style="background:#1e293b;color:#cbd5e1">PENDING AUDIT</span></td><td><code>5900a8d174560f28</code></td></tr>
-<tr><td><code>crates/vx-stage-player</code></td><td><span class="pill" style="background:#1e293b;color:#cbd5e1">PENDING AUDIT</span></td><td><code>93dbf60f6bb0f9a5</code></td></tr>
-<tr><td><code>crates/vx-voice-oem</code></td><td><span class="pill" style="background:#1e293b;color:#cbd5e1">PENDING AUDIT</span></td><td><code>82b6d6d1de487c93</code></td></tr>
+<tr><td><code>crates/vx-workstation-spine</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>cf9dd610a6791bd4</code></td></tr>
+<tr><td><code>crates/vx-stage-sync</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>2ab9e3a11107277c</code></td></tr>
+<tr><td><code>crates/vx-stage-player</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>c72a4276cf43c6d3</code></td></tr>
+<tr><td><code>crates/vx-voice-oem</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>e30f6ec953640338</code></td></tr>
 <tr><td><code>crates/vx-system-spine</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>a5ef5b797cdf8c40</code></td></tr>
 <tr><td><code>crates/vx-recorder</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>4b9e453938c410a7</code></td></tr>
-<tr><td><code>crates/vx-universal-capture</code></td><td><span class="pill" style="background:#1e293b;color:#cbd5e1">PENDING AUDIT</span></td><td><code>b36826aa70a03f68</code></td></tr>
-<tr><td><code>crates/vx-universal-driver</code></td><td><span class="pill" style="background:#1e293b;color:#cbd5e1">PENDING AUDIT</span></td><td><code>bf25e43085367a3c</code></td></tr>
-<tr><td><code>vectracraft-mono</code></td><td><span class="pill" style="background:#1e293b;color:#cbd5e1">PENDING AUDIT</span></td><td><code>f31924a696ed53ec</code></td></tr>
+<tr><td><code>crates/vx-universal-capture</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>a743a59ef0c48206</code></td></tr>
+<tr><td><code>crates/vx-universal-driver</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>9694147d26382a4f</code></td></tr>
+<tr><td><code>vectracraft-mono</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>a19382eaba4b01a3</code></td></tr>
 <tr><td><code>apps/vectracraft-native</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>051f2b3b0b7a8d1d</code></td></tr>
-<tr><td><code>src-tauri</code></td><td><span class="pill" style="background:#1e293b;color:#cbd5e1">PENDING AUDIT</span></td><td><code>ea5c7231995e1503</code></td></tr>
-<tr><td><code>research/vectracraft-causal-lab</code></td><td><span class="pill" style="background:#1e293b;color:#cbd5e1">PENDING AUDIT</span></td><td><code>71cc06cc600216d8</code></td></tr>
+<tr><td><code>src-tauri</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>83f006aff7e24d35</code></td></tr>
+<tr><td><code>research/vectracraft-causal-lab</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>e35a255d0c317215</code></td></tr>
       </tbody>
     </table>
 

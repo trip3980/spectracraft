@@ -476,3 +476,56 @@ fn test_12_math_intrinsics_and_pa_hum_servo_guard_non_finite_and_extreme_rates()
     drv.tick_stereo(&mut l, &mut r);
     assert!(l.is_finite() && r.is_finite());
 }
+
+#[test]
+fn test_13_stage4_guards_huge_inputs_nan_punch_subnormals_and_framing() {
+    assert!(
+        VxUniversalDriverState::state_size_bytes() <= VX_DRV_STATE_MAX_BYTES,
+        "Law 72 SRAM ceiling must stay <= 24 KiB"
+    );
+
+    assert_eq!(
+        unpack_milan_avb_aaf_pcm32_be(pack_milan_avb_aaf_pcm32_be(f32::NAN)),
+        0.0
+    );
+    assert_eq!(
+        unpack_milan_avb_aaf_pcm32_be(pack_milan_avb_aaf_pcm32_be(f32::INFINITY)),
+        0.0
+    );
+    let aes_nan = pack_aes3_24bit_subframe_le(f32::NAN);
+    assert_eq!(aes_nan.count_ones() & 1, 0);
+    assert_eq!(unpack_aes3_24bit_subframe_le(aes_nan), 0.0);
+
+    for sr in [0_u32, 8_000, 384_000, u32::MAX] {
+        let mut cfg = VxUniversalDriverConfig::from_bucket(
+            VxSpeakerSizeBucket::CompactLaptopOrMobile112Hz,
+            sr,
+        );
+        cfg.sub_harmonic_punch_gain = f32::NAN;
+        cfg.dialogue_focus_gain = f32::INFINITY;
+        cfg.tweeter_glare_cooling_gain = f32::NEG_INFINITY;
+        cfg.enable_pa_line_hum_shield = 1;
+        let mut drv = VxUniversalDriverState::new(cfg);
+
+        let mut hostile = [0.0_f32; 2_048];
+        for (i, sample) in hostile.iter_mut().enumerate() {
+            *sample = match i % 5 {
+                0 => 1.0e30_f32,
+                1 => -1.0e30_f32,
+                2 => f32::NAN,
+                3 => 1.0e-30_f32,
+                _ => 0.15_f32,
+            };
+        }
+        drv.process_interleaved_stereo(&mut hostile);
+        assert!(
+            hostile.iter().all(|s| s.is_finite()),
+            "Driver outputs must stay finite under hostile spikes at rate {sr}"
+        );
+
+        drv.reset();
+        let mut tiny = [1.0e-28_f32; 1_024];
+        drv.process_interleaved_stereo(&mut tiny);
+        assert!(tiny.iter().all(|s| s.is_finite() && *s == 0.0));
+    }
+}

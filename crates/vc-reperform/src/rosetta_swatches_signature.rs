@@ -57,7 +57,7 @@ pub fn extract_sonic_signature(clip: &Vcs1VectorClip, mono: &[f64]) -> SonicSign
                 continue;
             }
             let pwr = spec[b].0 * spec[b].0 + spec[b].1 * spec[b].1;
-            if pwr <= 0.0 {
+            if !pwr.is_finite() || pwr <= 0.0 {
                 continue;
             }
             let fb = (b as f64) * bin_hz;
@@ -382,7 +382,10 @@ pub fn detect_octave_shift_semitones(observed_f0_hz: f64, metadata_midi: u8) -> 
         return None;
     }
     let meta_hz = 440.0 * 2.0_f64.powf((f64::from(metadata_midi) - 69.0) / 12.0);
-    let st = 12.0 * (observed_f0_hz / meta_hz).log2();
+    let st = 12.0 * (observed_f0_hz.log2() - meta_hz.log2());
+    if !st.is_finite() {
+        return None;
+    }
     if (10.5..=13.5).contains(&st) {
         Some(12)
     } else if (-13.5..=-10.5).contains(&st) {

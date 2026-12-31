@@ -260,7 +260,7 @@ impl FrameRateSpec {
             return Err(SyncError::ZeroDenominator);
         }
         let num_128 = (FLICKS_PER_SECOND as u128) * (self.den as u128);
-        Ok((num_128 / (self.num as u128)) as u64)
+        Ok((num_128 / (self.num as u128)).min(u64::MAX as u128) as u64)
     }
 
     /// Floating-point frames per second for telemetry and UI inspectors.
@@ -386,38 +386,25 @@ impl SmpteTimecode {
     /// Converts `HH:MM:SS:FF` back to an exact zero-based sequential frame index.
     pub fn to_total_frames(&self, rate: FrameRateSpec) -> Result<u64, SyncError> {
         let nom = rate.nominal_fps();
-        if self.hours >= 24 {
-            return Err(SyncError::InvalidTimecodeField {
-                field: "hours",
-                value: self.hours as u32,
-                max: 23,
-            });
+        if nom == 0 || rate.den == 0 || rate.num == 0 {
+            return Err(SyncError::ZeroDenominator);
         }
-        if self.minutes >= 60 {
-            return Err(SyncError::InvalidTimecodeField {
-                field: "minutes",
-                value: self.minutes as u32,
-                max: 59,
-            });
+        for (field, value, max) in [
+            ("hours", self.hours as u32, 23),
+            ("minutes", self.minutes as u32, 59),
+            ("seconds", self.seconds as u32, 59),
+            ("frame", self.frame as u32, nom.saturating_sub(1)),
+        ] {
+            if value > max {
+                return Err(SyncError::InvalidTimecodeField { field, value, max });
+            }
         }
-        if self.seconds >= 60 {
-            return Err(SyncError::InvalidTimecodeField {
-                field: "seconds",
-                value: self.seconds as u32,
-                max: 59,
-            });
-        }
-        if (self.frame as u32) >= nom {
-            return Err(SyncError::InvalidTimecodeField {
-                field: "frame",
-                value: self.frame as u32,
-                max: nom.saturating_sub(1),
-            });
-        }
-
         let total_minutes = (self.hours as u64) * 60 + (self.minutes as u64);
-        let mut frames =
-            ((total_minutes * 60 + (self.seconds as u64)) * (nom as u64)) + (self.frame as u64);
+        let mut frames = total_minutes
+            .saturating_mul(60)
+            .saturating_add(self.seconds as u64)
+            .saturating_mul(nom as u64)
+            .saturating_add(self.frame as u64);
 
         if rate.drop_frame {
             let base = rate.st12_3_superframe_base();
@@ -690,6 +677,9 @@ impl LtcBiphaseEncoder {
         let word = tc.encode_ltc_80bit(rate)?;
         let bits_per_sec = 80.0 * rate.as_f64();
         let half_bits_per_sample = (2.0 * bits_per_sec) / self.sample_rate_hz;
+        if !half_bits_per_sample.is_finite() || half_bits_per_sample <= 1.0e-6 {
+            return Err(SyncError::ZeroDenominator);
+        }
 
         // Emit ~4 lead-in samples on a brand-new stream so the very first edge has a clean baseline
         if out_samples.is_empty() {
@@ -795,8 +785,8 @@ impl LtcBiphaseDecoder {
             } else {
                 self.prev_sign
             };
-            self.total_samples_seen += 1;
-            self.samples_since_edge += 1;
+            self.total_samples_seen = self.total_samples_seen.saturating_add(1);
+            self.samples_since_edge = self.samples_since_edge.saturating_add(1);
 
             if sign != self.prev_sign {
                 self.prev_sign = sign;
@@ -808,21 +798,23 @@ impl LtcBiphaseDecoder {
                 if dt > 3.5 * self.est_bit_samples || dt < 0.15 * self.est_bit_samples {
                     // Wild dropout or startup transient: re-seed bit duration estimate
                     self.est_bit_samples =
-                        (0.85 * self.est_bit_samples + 0.15 * dt).clamp(2.0, 500.0);
+                        (0.85 * self.est_bit_samples + 0.15 * dt).clamp(1.5, 1_000.0);
                     self.waiting_second_half = false;
                     continue;
                 }
 
                 if dt >= threshold {
                     // Full-period transition -> decoded `0` bit!
-                    self.est_bit_samples = 0.92 * self.est_bit_samples + 0.08 * dt;
+                    self.est_bit_samples =
+                        (0.92 * self.est_bit_samples + 0.08 * dt).clamp(1.5, 1_000.0);
                     self.waiting_second_half = false;
                     if let Some(ev) = self.push_decoded_bit(0) {
                         events.push(ev);
                     }
                 } else if self.waiting_second_half {
                     // Second short half-period transition -> completed `1` bit!
-                    self.est_bit_samples = 0.92 * self.est_bit_samples + 0.08 * (2.0 * dt);
+                    self.est_bit_samples =
+                        (0.92 * self.est_bit_samples + 0.08 * (2.0 * dt)).clamp(1.5, 1_000.0);
                     self.waiting_second_half = false;
                     if let Some(ev) = self.push_decoded_bit(1) {
                         events.push(ev);
@@ -1090,15 +1082,22 @@ impl VxStageSyncClock {
         if sample_rate_hz == 0 {
             return Err(SyncError::ZeroSampleRate);
         }
+        if !(8_000..=384_000).contains(&sample_rate_hz) {
+            return Err(SyncError::InvalidTimecodeField {
+                field: "sample_rate_hz",
+                value: sample_rate_hz,
+                max: 384_000,
+            });
+        }
         let fs = sample_rate_hz as u64;
-        let flicks_per_sample = FLICKS_PER_SECOND / fs;
+        let flicks_per_sample = (FLICKS_PER_SECOND / fs).max(1);
         let nominal_velocity = match plan.speed_strategy {
             TimelineSpeedStrategy::KeepWallClockUnity => 1.0,
             TimelineSpeedStrategy::FrameForFramePull { num, den } => {
-                if den == 0 {
+                if num == 0 || den == 0 {
                     1.0
                 } else {
-                    (num as f64) / (den as f64)
+                    ((num as f64) / (den as f64)).clamp(0.5, 2.0)
                 }
             }
         };
@@ -1130,7 +1129,13 @@ impl VxStageSyncClock {
     pub fn advance_audio_block(&mut self, num_samples: u64) -> ResonatorTransportState {
         let block_wall_flicks = num_samples.saturating_mul(self.flicks_per_sample);
         self.wall_clock_flicks = self.wall_clock_flicks.saturating_add(block_wall_flicks);
-        self.source_pos_flicks_f64 += (block_wall_flicks as f64) * self.pll_command_velocity;
+        let next_pos =
+            self.source_pos_flicks_f64 + (block_wall_flicks as f64) * self.pll_command_velocity;
+        self.source_pos_flicks_f64 = if next_pos.is_finite() && next_pos >= 0.0 {
+            next_pos.min(u64::MAX as f64)
+        } else {
+            u64::MAX as f64
+        };
 
         let delayed_pos =
             (self.source_pos_flicks_f64 as u64).saturating_sub(self.display_delay_flicks);
@@ -1148,12 +1153,16 @@ impl VxStageSyncClock {
         if dt_wall_sec <= 0.0 || !dt_wall_sec.is_finite() {
             return;
         }
+        let safe_dt = dt_wall_sec.min(10.0);
         let wn = self.pll_omega_n;
         let kp = 2.0 * wn; // 2 * zeta * wn with zeta = 1.0
         let ki = wn * wn;
 
         let err_sec = ((external_source_flicks as f64) - self.source_pos_flicks_f64)
             / (FLICKS_PER_SECOND as f64);
+        if !err_sec.is_finite() {
+            return;
+        }
 
         // Hard jump only on genuine seek / reel change (> 250 ms jump)
         if err_sec.abs() > 0.250 {
@@ -1164,7 +1173,7 @@ impl VxStageSyncClock {
         }
 
         self.pll_velocity_integrator =
-            (self.pll_velocity_integrator + ki * err_sec * dt_wall_sec).clamp(0.5, 2.0);
+            (self.pll_velocity_integrator + ki * err_sec * safe_dt).clamp(0.5, 2.0);
         self.pll_command_velocity = (self.pll_velocity_integrator + kp * err_sec).clamp(0.5, 2.0);
     }
 }

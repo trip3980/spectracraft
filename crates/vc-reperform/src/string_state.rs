@@ -14,10 +14,18 @@ pub const MODE_COUNT: usize = 19;
 /// Fletcher (1964) stiff-string harmonic frequency ratio `n * sqrt(1 + B * n^2)`.
 #[inline]
 pub fn stiff_string_ratio(harmonic: f64, inharmonicity_b: f64) -> f64 {
+    if !harmonic.is_finite() || harmonic <= 0.0 {
+        return 0.0;
+    }
     if inharmonicity_b <= 0.0 || !inharmonicity_b.is_finite() {
         harmonic
     } else {
-        harmonic * (1.0 + inharmonicity_b * harmonic * harmonic).sqrt()
+        let ratio = harmonic * (1.0 + inharmonicity_b * harmonic * harmonic).sqrt();
+        if ratio.is_finite() {
+            ratio
+        } else {
+            harmonic
+        }
     }
 }
 
@@ -98,19 +106,37 @@ impl StringState {
         if !strength.is_finite() {
             return;
         }
+        if !self.phase.is_finite() {
+            self.phase = 0.0;
+        }
         let (sin_p, cos_p) = self.phase.sin_cos();
         for (idx, &weight_k) in excitation_weights.iter().enumerate() {
             if !weight_k.is_finite() {
                 continue;
             }
-            let amp = strength * weight_k;
-            let (re, im) = self.c[idx];
+            let amp = (strength * weight_k).clamp(-1.0e12, 1.0e12);
+            if !amp.is_finite() {
+                continue;
+            }
+            let (raw_re, raw_im) = self.c[idx];
+            let re = if raw_re.is_finite() { raw_re } else { 0.0 };
+            let im = if raw_im.is_finite() { raw_im } else { 0.0 };
             let mag = re.hypot(im);
-            if mag > 1e-12 {
+            if mag.is_finite() && mag > 1e-12 {
                 let scale = 1.0 + amp.abs() / mag;
-                self.c[idx] = (re * scale, im * scale);
+                if scale.is_finite() {
+                    let next_re = re * scale;
+                    let next_im = im * scale;
+                    if next_re.is_finite() && next_im.is_finite() {
+                        self.c[idx] = (next_re, next_im);
+                    }
+                }
             } else {
-                self.c[idx] = (re + amp * cos_p, im + amp * sin_p);
+                let next_re = re + amp * cos_p;
+                let next_im = im + amp * sin_p;
+                if next_re.is_finite() && next_im.is_finite() {
+                    self.c[idx] = (next_re, next_im);
+                }
             }
         }
     }
@@ -155,20 +181,35 @@ impl StringState {
             }
         };
         for idx in 0..max_harmonic {
-            let loss = sample_losses[idx];
+            let raw_loss = sample_losses[idx];
+            let loss = if raw_loss.is_finite() {
+                raw_loss.clamp(0.0, 1.0)
+            } else {
+                0.0
+            };
             let re = flush(self.c[idx].0 * loss);
             let im = flush(self.c[idx].1 * loss);
             self.c[idx] = (re, im);
-            sample += (re * cos_k + im * sin_k) * pickup_weights[idx];
+            let pickup = if pickup_weights[idx].is_finite() {
+                pickup_weights[idx]
+            } else {
+                0.0
+            };
+            sample += (re * cos_k + im * sin_k) * pickup;
             let next_cos = cos_k * cos_1 - sin_k * sin_1;
             let next_sin = sin_k * cos_1 + cos_k * sin_1;
             cos_k = next_cos;
             sin_k = next_sin;
         }
-        for (c_slot, &loss) in self.c[max_harmonic..]
+        for (c_slot, &raw_loss) in self.c[max_harmonic..]
             .iter_mut()
             .zip(sample_losses[max_harmonic..].iter())
         {
+            let loss = if raw_loss.is_finite() {
+                raw_loss.clamp(0.0, 1.0)
+            } else {
+                0.0
+            };
             c_slot.0 = flush(c_slot.0 * loss);
             c_slot.1 = flush(c_slot.1 * loss);
         }
@@ -225,14 +266,39 @@ impl StringState {
                 0.0
             };
             let loss = (-decay * dt).exp();
-            c_slot.0 *= loss;
-            c_slot.1 *= loss;
+            let next_re = c_slot.0 * loss;
+            let next_im = c_slot.1 * loss;
+            c_slot.0 = if !next_re.is_finite() || next_re.abs() < 1.0e-15 {
+                0.0
+            } else {
+                next_re
+            };
+            c_slot.1 = if !next_im.is_finite() || next_im.abs() < 1.0e-15 {
+                0.0
+            } else {
+                next_im
+            };
         }
     }
 
     /// Total modal energy `sum_k |c[k]|^2`.
     pub fn modal_energy(&self) -> f64 {
-        self.c.iter().map(|&(re, im)| re * re + im * im).sum()
+        let mut total = 0.0_f64;
+        for &(re, im) in &self.c {
+            if re.is_finite() && im.is_finite() {
+                let c_re = re.clamp(-1.0e150, 1.0e150);
+                let c_im = im.clamp(-1.0e150, 1.0e150);
+                let term = c_re * c_re + c_im * c_im;
+                if term.is_finite() {
+                    total += term;
+                }
+            }
+        }
+        if total.is_finite() {
+            total
+        } else {
+            f64::MAX
+        }
     }
 }
 
@@ -327,17 +393,17 @@ impl BandpassBiquad {
         let y = bx + self.z1;
         let z1 = -self.a1 * y + self.z2;
         let z2 = -bx - self.a2 * y;
-        self.z1 = if !z1.is_finite() || z1.abs() < 1e-30 {
+        self.z1 = if !z1.is_finite() || z1.abs() < 1.0e-15 {
             0.0
         } else {
             z1
         };
-        self.z2 = if !z2.is_finite() || z2.abs() < 1e-30 {
+        self.z2 = if !z2.is_finite() || z2.abs() < 1.0e-15 {
             0.0
         } else {
             z2
         };
-        if !y.is_finite() || y.abs() < 1e-30 {
+        if !y.is_finite() || y.abs() < 1.0e-15 {
             0.0
         } else {
             y
@@ -668,8 +734,37 @@ mod tests {
 
         let mut body = BodyResonator::new(48_000.0, BodyResonanceConfig::default());
         let out_nan = body.process_sample(f64::NAN);
-        assert!(out_nan.is_nan() || out_nan.is_finite());
+        assert!(out_nan.is_finite());
         let out_next = body.process_sample(0.25);
         assert!(out_next.is_finite(), "biquad state must not latch NaN");
+    }
+
+    #[test]
+    fn stage4_string_state_guards_overflow_subnormals_and_extreme_rates() {
+        assert_eq!(stiff_string_ratio(f64::NAN, 1e-4), 0.0);
+        assert_eq!(stiff_string_ratio(-2.0, 1e-4), 0.0);
+        assert!(stiff_string_ratio(1.0e200, 1.0e200).is_finite());
+
+        let (weights, decays, pickups) = default_string_mode_params(220.0);
+        let mut state = StringState::new();
+        state.phase = f64::NAN;
+        state.c[0] = (1.0e-10, 0.0);
+        state.repick(1.0e308, &weights);
+        assert!(state.phase.is_finite());
+        assert!(state.modal_energy().is_finite());
+
+        let mut bad_losses = per_sample_losses(&decays, 384_000.0);
+        bad_losses[0] = f64::NAN;
+        bad_losses[1] = 1.0e308;
+        let mut bad_pickups = pickups;
+        bad_pickups[0] = f64::INFINITY;
+        for &rate in &[8_000.0, 48_000.0, 384_000.0] {
+            let y = state.tick_cached(220.0, rate, &bad_losses, &bad_pickups);
+            assert!(y.is_finite());
+        }
+
+        state.c[0] = (1.0e-18, -1.0e-18);
+        state.decay_only(128, 220.0, 48_000.0, &decays);
+        assert_eq!(state.c[0], (0.0, 0.0));
     }
 }

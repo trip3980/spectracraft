@@ -57,6 +57,16 @@ pub(crate) async fn pipeline_render(
     let bg_res = run_blocking_cancellable(&state, job_id.as_deref(), move |cancel| {
         let (spec, cached_dry) =
             qa::read_audio(&dry_path).map_err(|e| TauriError::internal(e.to_string()))?;
+        if cached_dry.is_empty() {
+            return Err(TauriError::invalid(
+                "Dry WAV contains zero audio frames.",
+            ));
+        }
+        if !(8_000..=384_000).contains(&spec.sample_rate) {
+            return Err(TauriError::invalid(
+                "Dry WAV sample rate must be within 8,000..=384,000 Hz.",
+            ));
+        }
         let sources = studio_catalog::load_source_catalog_from_disk_or_embedded();
         let mics = studio_catalog::mic_catalog();
         let surfaces = studio_catalog::surface_catalog();

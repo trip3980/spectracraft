@@ -7,7 +7,7 @@
     "SC-RESOURCE-01"
   ],
   "baseline_revision_note": "Reconciled record_revision 19 (40/40 clean-family baselines frozen; corpus JSONs executed at SOURCE-SHA256 ef895996..., followed by surgical 10 ms edge-RMS gate verified at 34d431e7...)",
-  "expected_current_source_manifest_sha256": "5780ee0c198d92a651273565b860438eb044dc147ae0cfc4a3caaab0d2787c0b",
+  "expected_current_source_manifest_sha256": "d3f655e6cdb541120b1c18d467b04d07fec9b63cff780b1b37d6718de28b8466",
   "corpus_reports_generated_at_source_manifest_sha256": "ef8959964c5566db1a9577e97c85cf21fe0d3027d1d7bee2fb5e63b8d4ed8571",
   "measurement_dimensions": {
     "deterministic_repeatability": "Run 1 == Run 2 == V04 cues-only replay SHA-256 parity, frame-count preservation, finite PCM",

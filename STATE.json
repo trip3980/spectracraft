@@ -90,7 +90,7 @@
     ],
     "source_manifest_path": "vectracraft-mono/SOURCE-SHA256.json",
     "source_manifest_entries": 95,
-    "source_manifest_sha256": "5780ee0c198d92a651273565b860438eb044dc147ae0cfc4a3caaab0d2787c0b",
+    "source_manifest_sha256": "d3f655e6cdb541120b1c18d467b04d07fec9b63cff780b1b37d6718de28b8466",
     "whitepaper_sha256": "14b88eb45621fb601068e7a03eff45cd0bc791d56f5997e5e70f0c7d3631baea",
     "cargo_lock_sha256": "aa0cbc721790b2c65161320e3a1af0a0005172e16da91c300dd4934fcb1c12e1",
     "src_tauri_cargo_lock_sha256": "505eadff2977b0bb24997f0c2b03558b6ff287ab34790314ff83aa2fa8650760",
@@ -137,9 +137,9 @@
         "crates/vc-reperform/src/vector_bezier.rs"
       ],
       "verified_sha256_map": {
-        "crates/vc-reperform/src/region_edit.rs": "1d59dd94e7d13cd3ce88ba003c889b9cd56519cabafe1e400c7b4c7abec8c99a",
-        "crates/vc-reperform/src/string_state.rs": "782cc49a04e4eb87be09cf59c1b24619389a40c3f69b4ad94bd814f7f2defe85",
-        "crates/vc-reperform/src/vector_bezier.rs": "414def47f06c79220138bba8efce271637637a1694e56b27d8086f7ae24a1504"
+        "crates/vc-reperform/src/region_edit.rs": "16140cd0bad7df8817c0a221cc6c644472fad9016739ac92a5de31868a537894",
+        "crates/vc-reperform/src/string_state.rs": "2f7597d5256df130de37eaf23b24b5e5bc886d74f341ccaba13151a11ae2183c",
+        "crates/vc-reperform/src/vector_bezier.rs": "6d5965488dfbc03f94b72caada0db1b5c954565be6d44ec54f38a4213d91ea24"
       },
       "proof_test_symbols": [
         "region_edit::tests::anchor_locked_touchup_rejects_short_or_non_finite_and_clamps_high_marquee_at_8khz",
@@ -194,7 +194,7 @@
       "verified_sha256_map": {
         "vectracraft-mono/src/report_export.rs": "4e8003da427d760d850a53278a2b0a8c74b93505f9fa93875d2eceb21d5d6468",
         "vectracraft-mono/src/technical_report.rs": "e428140c8962cff81304caf5d32f2372fab56afd057df374cf172a06bc68598b",
-        "vectracraft-mono/src/translation_layer.rs": "8f19e48f5a4d4c900c7425f455c4c70235d7f092105e8efe4435f4335b378bdc"
+        "vectracraft-mono/src/translation_layer.rs": "87395c0e721efb321c717cf1bd936c5afeefc8edb25c2ff2f114ecac56039f47"
       },
       "proof_test_symbols": [
         "report_export::tests::export_report_pdf_sanitizes_non_finite_plot_values_without_corrupt_tokens",
@@ -211,7 +211,7 @@
       ],
       "verified_sha256_map": {
         "vectracraft-mono/src/app_jobs.rs": "d5abba9760b67bb5da7e1f2fa772dcb93b29590c9d55795c7db357a9fe669bd2",
-        "vectracraft-mono/src/pipeline.rs": "4a833880ff069d3a2778e001c878475f6028ffd090ef16ee26edb8e6f36c4309",
+        "vectracraft-mono/src/pipeline.rs": "4da30da2bfa3515dcbff08b9ea2d9bb686dd970546df623e5592458b269971a1",
         "vectracraft-mono/src/platform.rs": "9d864bd7d53b7b9542b9d7cdb585b4881627d8c82ac8776a30f04804fda2d1eb"
       },
       "proof_test_symbols": [
@@ -461,7 +461,7 @@
       ],
       "verified_sha256_map": {
         "crates/vc-reperform/src/rosetta_swatches.rs": "1d5b4f98438d85e0a8380d557968f3c38897bd2affb3a49068d4307de774f91f",
-        "crates/vc-reperform/src/rosetta_swatches_signature.rs": "32481476f1b676c35cda41ad63dd9b3349a927c7608a44d849fde186cba67e0f",
+        "crates/vc-reperform/src/rosetta_swatches_signature.rs": "6f70c89650a50641aa10a4002543e45cabcce84314b70481b0e828aafed13934",
         "crates/vc-reperform/src/rosetta_swatches_bank_and_tiers.rs": "a90877f74ba8bb7527668e55c991f08cc35670acc3c22c9feaacf9ab7424d548",
         "crates/vc-reperform/src/four_layer_triangulation.rs": "2545424b4d5e73155b7b48f9c0a4983135146aff43db482555bf4fab373bc4f7",
         "crates/vc-reperform/src/equal_depth_canvas.rs": "09f37f8247034729f48ed0e9c1d17c14ffc68b4b6cb03ca3bf830c15a577df61",
@@ -470,9 +470,9 @@
         "crates/vc-reperform/src/soft_track_rerecorder.rs": "c01cb183573a1d6bd09ef8e766adc63b8fc6eb99a55bc972fe0fb55ca2dd0d14",
         "crates/vc-reperform/src/ingest_router.rs": "a77741a526ef8e098063885b1772108026d97af03c8df98d8edb29678ebaa26b",
         "crates/vc-reperform/src/ingest_intent_body_lift.rs": "e67f7eda348989f322c5b7c33a3540eac31367a112638e33b70f66aa1174ffe4",
-        "crates/vc-reperform/src/reperform/voicing.rs": "cfc2468de6b7c23c457e547820ba7ba4c560a9fc20ee4251105ffe86410dfe86",
-        "crates/vc-reperform/src/reperform/pitch_audit.rs": "f86f7321f1608ab55b6f2f0df35d7337f1a133c4e8f3f8a5033800dc31cd5fcf",
-        "crates/vc-reperform/src/reperform/cues.rs": "01ed4350dcf3014cf80562c6a46f60466b9f138715da5f34b588eaa75cf5a70a"
+        "crates/vc-reperform/src/reperform/voicing.rs": "2e1e59ade483bf3242f7ce5103744227d35ec91b3a3f3bd9912dd2ee2f759def",
+        "crates/vc-reperform/src/reperform/pitch_audit.rs": "774abf7658ca0a844061eda2d692963dd6e901f8d73a60a65dc1e1be40c7abd7",
+        "crates/vc-reperform/src/reperform/cues.rs": "5f37070fa01e2150311ae94a0abaf3232962f075bc9737f85770bfaa15caa923"
       },
       "proof_test_symbols": [
         "rosetta_swatches_bank_and_tiers::tests::adversarial_rosetta_swatches_rejects_nan_overflow_and_unbounded_sr",

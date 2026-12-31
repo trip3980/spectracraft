@@ -328,11 +328,12 @@ impl MonotoneBezierCurve {
         let Some(last) = self.anchors.last() else {
             return first.value;
         };
+        let finite_or = |v: f64, fallback: f64| if v.is_finite() { v } else { fallback };
         if !time_s.is_finite() || time_s <= first.time_s || self.anchors.len() == 1 {
-            return first.value;
+            return finite_or(first.value, 0.0);
         }
         if time_s >= last.time_s {
-            return last.value;
+            return finite_or(last.value, 0.0);
         }
         let seg_idx = self
             .anchors
@@ -341,17 +342,26 @@ impl MonotoneBezierCurve {
             .min(self.anchors.len() - 2);
         let a0 = self.anchors[seg_idx].to_craft_anchor();
         let a1 = self.anchors[seg_idx + 1].to_craft_anchor();
-        let x0 = a0.p.x;
-        let x3 = a1.p.x;
+        let x0 = finite_or(a0.p.x, 0.0);
+        let x3 = finite_or(a1.p.x, x0 + 1.0e-9).max(x0 + 1.0e-9);
         let dt = (x3 - x0).max(1.0e-9);
-        let x1 = a0.h_out.x.clamp(x0, x3);
-        let x2 = a1.h_in.x.clamp(x0, x3);
+        let x1 = finite_or(a0.h_out.x, x0).clamp(x0, x3);
+        let x2 = finite_or(a1.h_in.x, x3).clamp(x0, x3);
         let u = if (x1 - (x0 + dt / 3.0)).abs() > 1.0e-7 || (x2 - (x3 - dt / 3.0)).abs() > 1.0e-7 {
             solve_monotonic_cubic_u_for_x(x0, x1, x2, x3, time_s.clamp(x0, x3))
         } else {
             ((time_s - x0) / dt).clamp(0.0, 1.0)
         };
-        eval_cubic_bernstein(a0.p.y, a0.h_out.y, a1.h_in.y, a1.p.y, u)
+        let y0 = finite_or(a0.p.y, 0.0);
+        let y3 = finite_or(a1.p.y, y0);
+        let y1 = finite_or(a0.h_out.y, y0);
+        let y2 = finite_or(a1.h_in.y, y3);
+        let out = eval_cubic_bernstein(y0, y1, y2, y3, u);
+        if out.is_finite() {
+            out
+        } else {
+            y0
+        }
     }
 
     /// Emits upstream `craft_geom::CubicBez` segments (`p0, p1, p2, p3`).
@@ -696,14 +706,20 @@ pub fn decompose_note_pitch_spine(
         || !note_start_s.is_finite()
         || note_start_s < 0.0
         || !hop_s.is_finite()
-        || hop_s <= 0.0
+        || hop_s < 1.0e-6
     {
         return None;
     }
     let clean_hz: Vec<f64> = hz_hops
         .iter()
         .copied()
-        .map(|v| if v.is_finite() && v >= 20.0 { v } else { 220.0 })
+        .map(|v| {
+            if v.is_finite() && v >= 20.0 {
+                v.min(192_000.0)
+            } else {
+                220.0
+            }
+        })
         .collect();
 
     let anchor_count = max_anchors.clamp(2, 8).min(n);
@@ -787,6 +803,9 @@ impl NoteVectorBezierPatch {
         if let Some(ref spine) = self.pitch_spine_hz {
             if is_unpitched_transient {
                 return Err("Bezier pitch spine cannot be applied to unpitched transients".into());
+            }
+            if !max_nyquist_hz.is_finite() || max_nyquist_hz < 20.0 {
+                return Err("max_nyquist_hz must be finite and at least 20 Hz".into());
             }
             spine.validate()?;
             let hz_bounds = 20.0..=max_nyquist_hz.min(20_000.0);
@@ -925,6 +944,36 @@ mod tests {
         };
         assert!(sub20.eval_pitch_hz(f64::NAN, f64::NAN).is_finite());
         assert!(sub20.eval_pitch_hz(0.01, 1.0) >= 20.0);
+
+        // Stage 4: non-finite unvalidated Bezier handles, tiny hop_s, extreme Hz, and NaN Nyquist
+        let poisoned_curve = MonotoneBezierCurve {
+            anchors: vec![
+                BezierAnchor2D {
+                    time_s: 0.0,
+                    value: f64::NAN,
+                    handle_in: [0.0, f64::NAN],
+                    handle_out: [0.1, f64::INFINITY],
+                    kind: BezierAnchorKind::Smooth,
+                },
+                BezierAnchor2D {
+                    time_s: 0.5,
+                    value: 440.0,
+                    handle_in: [0.4, f64::NEG_INFINITY],
+                    handle_out: [0.5, 440.0],
+                    kind: BezierAnchorKind::Smooth,
+                },
+            ],
+        };
+        assert!(poisoned_curve.eval_at(0.25).is_finite());
+        assert!(decompose_note_pitch_spine(&[440.0, 445.0, 442.0], 0.0, 1.0e-300, 4).is_none());
+        let huge_decomp = decompose_note_pitch_spine(&[1.0e308, 440.0, 442.0], 0.0, 0.01, 3);
+        assert!(huge_decomp.is_some());
+        let valid_patch = NoteVectorBezierPatch {
+            pitch_spine_hz: Some(flat_curve),
+            ..Default::default()
+        };
+        assert!(valid_patch.validate(false, f64::NAN).is_err());
+        assert!(valid_patch.validate(false, 10.0).is_err());
     }
 
     #[test]

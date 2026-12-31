@@ -324,7 +324,7 @@ pub fn stabilize_note_pitch_mild(
     sorted.sort_by(f64::total_cmp);
     let p15 = sorted[m / 7];
     let p85 = sorted[(m * 6) / 7];
-    let macro_span_st = (12.0 * (p85 / p15.max(1e-6)).log2()).abs();
+    let macro_span_st = (12.0 * (p85.log2() - p15.max(1e-6).log2())).abs();
     let median_hz = sorted[m / 2];
 
     let bend_note = preserve_bends && macro_span_st > 1.1;
@@ -487,7 +487,12 @@ pub fn apply_character_and_path_conditioning(
                     0.0
                 };
                 let sat = (drive * (x + 0.06 * x * x)).tanh() * inv_tanh;
-                *s = x * (1.0 - 0.55 * guide) + sat * (0.55 * guide);
+                let mixed = x * (1.0 - 0.55 * guide) + sat * (0.55 * guide);
+                *s = if !mixed.is_finite() || mixed.abs() < 1.0e-15 {
+                    0.0
+                } else {
+                    mixed
+                };
             }
         }
         CharacterTarget::Digital => {
@@ -511,7 +516,12 @@ pub fn apply_character_and_path_conditioning(
             let inv_tanh = 1.0 / drive.tanh();
             for s in buf.iter_mut() {
                 let x = if s.is_finite() { *s } else { 0.0 };
-                *s = (x * drive).tanh() * inv_tanh;
+                let out = (x * drive).tanh() * inv_tanh;
+                *s = if !out.is_finite() || out.abs() < 1.0e-15 {
+                    0.0
+                } else {
+                    out
+                };
             }
         }
         SignalPathStyle::CleanDigital => {
@@ -685,8 +695,15 @@ mod tests {
         assert!(sum.spectral_centroid_hz <= 192_000.0);
 
         // C5: stabilize_note_pitch_mild with 1.0e308 samples must not overflow sum to Inf/NaN
-        let huge_hz = [1.0e308_f64, 1.0e308, 1.0e308, 1.0e308, 1.0e308];
-        let out_hz = stabilize_note_pitch_mild(&huge_hz, StraightenMode::Moderate, false);
+        let huge_hz = [1.0e-5_f64, 1.0e308, 1.0e308, 1.0e308, 1.0e308];
+        let out_hz = stabilize_note_pitch_mild(&huge_hz, StraightenMode::Moderate, true);
         assert!(out_hz.iter().all(|v| v.is_finite()));
+
+        // Stage 4: subnormal inputs flush cleanly to 0.0 across Analog + AnalogPreamp conditioning
+        let mut sub_buf = [1.0e-20_f64, -1.0e-22, 1.0e-300, 0.0];
+        apply_character_and_path_conditioning(&mut sub_buf, 8_000.0, &voicing);
+        assert!(sub_buf.iter().all(|&v| v == 0.0));
+        let empty_sum = measure_spectral_summary(&[], 8_000);
+        assert_eq!(empty_sum.spectral_centroid_hz, 0.0);
     }
 }

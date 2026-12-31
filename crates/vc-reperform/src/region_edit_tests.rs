@@ -194,3 +194,39 @@ fn anchor_locked_touchup_respects_384khz_dxd_sample_rate() {
     assert_eq!(out.end_sample, 23_040);
     assert!(out.outside_bit_identical);
 }
+
+#[test]
+fn stage4_anchor_locked_touchup_guards_extreme_finite_amplitudes_across_actions() {
+    let fs = 16_000_u32;
+    let sig: Vec<f32> = (0..3_200)
+        .map(|i| {
+            let phase = std::f64::consts::TAU * 330.0 * (i as f64) / f64::from(fs);
+            (1.0e20_f64 * phase.sin()) as f32
+        })
+        .collect();
+    for action in [
+        RegionFixAction::HealGlitch,
+        RegionFixAction::QuietHiss,
+        RegionFixAction::BalanceBody,
+        RegionFixAction::TightenTail,
+    ] {
+        let edit = DryRegionEdit {
+            id: "pin-extreme".to_string(),
+            kind: "range".to_string(),
+            start_s: 0.05,
+            end_s: 0.12,
+            min_hz: None,
+            max_hz: None,
+            note: String::new(),
+            action,
+            strength: 0.85,
+            crossfade_ms: 10.0,
+            pass_step: 4,
+            target_partial_index: Some(2),
+        };
+        let out = apply_anchor_locked_vector_touchup(&sig, &sig, fs, &edit)
+            .unwrap_or_else(|e| panic!("extreme amplitude touchup failed for {action:?}: {e}"));
+        assert!(out.edited_dry.iter().all(|v| v.is_finite()));
+        assert!(out.outside_bit_identical);
+    }
+}

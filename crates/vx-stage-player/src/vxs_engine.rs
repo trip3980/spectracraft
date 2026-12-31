@@ -323,10 +323,11 @@ pub fn eval_causal_bezier_y_at_u(
         }
     }
     let om = 1.0 - s;
-    om * om * om * safe_y0
+    let out = om * om * om * safe_y0
         + 3.0 * om * om * s * safe_y1
         + 3.0 * om * s * s * safe_y2
-        + s * s * s * safe_y3
+        + s * s * s * safe_y3;
+    if out.is_finite() { out } else { safe_y0 }
 }
 
 /// Physical role of a vector event inside a `.vxs` tile.
@@ -406,7 +407,12 @@ impl ActiveResonatorVoice {
         let mode_count = if is_lfe { 4 } else { 19 };
         if !self.started {
             self.started = true;
-            let imp = self.event.pick_impulse_gain as f64;
+            let raw_imp = f64::from(self.event.pick_impulse_gain);
+            let imp = if raw_imp.is_finite() {
+                raw_imp.clamp(0.0, 4.0)
+            } else {
+                0.0
+            };
             for (m, z_re_m) in self.z_re.iter_mut().enumerate().take(mode_count) {
                 let rolloff = if is_lfe {
                     1.0 / (((m + 1) * (m + 1)) as f64)
@@ -416,9 +422,16 @@ impl ActiveResonatorVoice {
                 *z_re_m += imp * rolloff;
             }
         }
-
-        let v_clamped = timeline_velocity_v.clamp(0.1, 4.0);
-        // Continuous MIDI-cents pitch trajectory + symmetric vibrato
+        let v_clamped = if timeline_velocity_v.is_finite() {
+            timeline_velocity_v.clamp(0.1, 4.0)
+        } else {
+            1.0
+        };
+        let safe_pitch = if pitch_ratio.is_finite() && pitch_ratio > 0.0 {
+            pitch_ratio.clamp(0.25, 4.0)
+        } else {
+            1.0
+        };
         let base_midi = eval_causal_bezier_y_at_u(
             u.min(1.0),
             self.event.bezier_u1 as f64,
@@ -429,19 +442,26 @@ impl ActiveResonatorVoice {
             self.event.pitch_midi_end as f64,
         );
         let elapsed_sec = (elapsed_flicks as f64) / (FLICKS_PER_SECOND as f64);
-        let vib_semitones = ((self.event.vibrato_depth_cents as f64) / 100.0)
-            * (2.0 * PI * (self.event.vibrato_rate_hz as f64) * elapsed_sec).sin();
-        let f0_hz = 440.0 * 2.0_f64.powf((base_midi + vib_semitones - 69.0) / 12.0) * pitch_ratio;
-        let f0_clamped = if is_lfe {
-            f0_hz.clamp(16.0, 120.0)
+        let raw_vib_depth = f64::from(self.event.vibrato_depth_cents);
+        let raw_vib_rate = f64::from(self.event.vibrato_rate_hz);
+        let vib_semitones = if raw_vib_depth.is_finite() && raw_vib_rate.is_finite() {
+            (raw_vib_depth.clamp(0.0, 200.0) / 100.0)
+                * (2.0 * PI * raw_vib_rate.clamp(0.0, 30.0) * elapsed_sec).sin()
         } else {
-            f0_hz.clamp(24.0, 12_000.0)
+            0.0
+        };
+        let f0_raw = 440.0 * 2.0_f64.powf((base_midi + vib_semitones - 69.0) / 12.0) * safe_pitch;
+        let f0_finite = if f0_raw.is_finite() { f0_raw } else { 220.0 };
+        let f0_clamped = if is_lfe {
+            f0_finite.clamp(16.0, 120.0)
+        } else {
+            f0_finite.clamp(24.0, 12_000.0)
         };
 
         let gate_active = u <= 1.0;
-        // 3-Part Energy-Conserving Drive Law: coherent sustain scales linearly with v_clamped!
-        let coh_drive = if gate_active {
-            (self.event.coherent_sustain_gain as f64) * v_clamped * 0.0025
+        let raw_sustain = f64::from(self.event.coherent_sustain_gain);
+        let coh_drive = if gate_active && raw_sustain.is_finite() {
+            raw_sustain.clamp(0.0, 4.0) * v_clamped * 0.0025
         } else {
             0.0
         };
@@ -1112,7 +1132,13 @@ impl<S: ByteSource> VxStagePlayer<S> {
                 }
             }
 
-            self.playhead_flicks_f64 += (self.flicks_per_sample as f64) * self.timeline_velocity;
+            let next_playhead =
+                self.playhead_flicks_f64 + (self.flicks_per_sample as f64) * self.timeline_velocity;
+            self.playhead_flicks_f64 = if next_playhead.is_finite() {
+                next_playhead.clamp(0.0, u64::MAX as f64)
+            } else {
+                u64::MAX as f64
+            };
         }
 
         Ok(frames)

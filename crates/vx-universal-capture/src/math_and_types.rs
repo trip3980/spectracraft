@@ -286,7 +286,12 @@ pub fn encode_vxd1_chunk_header_no_heap(
     let tf_le = spec.total_frames.to_le_bytes();
     let hf_le = (VX_CAP_FFT_HOP as u16).to_le_bytes();
     let cp_le = spec.clipped_plateaus.to_le_bytes();
-    let hg_le = spec.recommended_headroom_gain.to_bits().to_le_bytes();
+    let safe_headroom_gain = if spec.recommended_headroom_gain.is_finite() {
+        spec.recommended_headroom_gain
+    } else {
+        1.0_f32
+    };
+    let hg_le = safe_headroom_gain.to_bits().to_le_bytes();
     let hc_le = spec.hop_count.to_le_bytes();
     let bc_le = spec.peak_bucket_count.to_le_bytes();
 

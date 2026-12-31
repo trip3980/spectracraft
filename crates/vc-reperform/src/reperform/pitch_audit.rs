@@ -10,7 +10,7 @@ pub fn cents_diff(a: f64, b: f64) -> f64 {
     if !a.is_finite() || !b.is_finite() || a <= 0. || b <= 0. {
         return f64::INFINITY;
     }
-    1200. * (a / b).log2()
+    1200. * (a.log2() - b.log2())
 }
 
 pub fn interp(x: &[f64], t: f64) -> f64 {
@@ -30,8 +30,13 @@ pub fn interp(x: &[f64], t: f64) -> f64 {
     if !lo.is_finite() || !hi.is_finite() {
         return 0.0;
     }
-    let a = t - i as f64;
-    lo + a * (hi - lo)
+    let a = (t - i as f64).clamp(0.0, 1.0);
+    let out = lo * (1.0 - a) + hi * a;
+    if out.is_finite() {
+        out
+    } else {
+        0.0
+    }
 }
 
 fn smooth_kernel() -> &'static [f64; 17] {
@@ -90,7 +95,7 @@ pub fn median_of_slice(values: &[f64]) -> f64 {
             .iter()
             .copied()
             .fold(f64::NEG_INFINITY, f64::max);
-        (lo + hi) * 0.5
+        lo * 0.5 + hi * 0.5
     } else {
         hi
     }
@@ -387,16 +392,36 @@ pub fn independent_pitch_check(
     let envelope_correlation = if env_ref.len() > 1 {
         let ma = env_ref.iter().sum::<f64>() / env_ref.len() as f64;
         let mb = env_dry.iter().sum::<f64>() / env_dry.len() as f64;
-        let num: f64 = env_ref
+        let sa = env_ref
             .iter()
-            .zip(&env_dry)
-            .map(|(a, b)| (a - ma) * (b - mb))
-            .sum();
-        let den = (env_ref.iter().map(|v| (v - ma).powi(2)).sum::<f64>()
-            * env_dry.iter().map(|v| (v - mb).powi(2)).sum::<f64>())
-        .sqrt();
-        if den > 1e-18 {
-            Some(num / den)
+            .map(|v| (v - ma).abs())
+            .fold(0.0_f64, f64::max);
+        let sb = env_dry
+            .iter()
+            .map(|v| (v - mb).abs())
+            .fold(0.0_f64, f64::max);
+        if sa > 1e-18 && sb > 1e-18 && sa.is_finite() && sb.is_finite() {
+            let num: f64 = env_ref
+                .iter()
+                .zip(&env_dry)
+                .map(|(a, b)| ((a - ma) / sa) * ((b - mb) / sb))
+                .sum();
+            let den = (env_ref
+                .iter()
+                .map(|v| ((v - ma) / sa).powi(2))
+                .sum::<f64>()
+                .sqrt())
+                * (env_dry
+                    .iter()
+                    .map(|v| ((v - mb) / sb).powi(2))
+                    .sum::<f64>()
+                    .sqrt());
+            if den.is_finite() && den > 1e-18 {
+                let corr = (num / den).clamp(-1.0, 1.0);
+                corr.is_finite().then_some(corr)
+            } else {
+                None
+            }
         } else {
             None
         }
@@ -468,10 +493,11 @@ pub fn local_peaks(
         return Err("Source context contains non-finite samples".into());
     }
     let x: Vec<_> = slice.iter().map(|v| *v as f64).collect();
-    let spec = crate::dsp::spectrum(&x, &crate::dsp::hann(x.len()), 16384);
+    let nfft = x.len().next_power_of_two().clamp(16384, 65536);
+    let spec = crate::dsp::spectrum(&x, &crate::dsp::hann(x.len()), nfft);
     let mut peaks: Vec<_> = crate::dsp::peaks(&spec)
         .into_iter()
-        .map(|k| (k as f64 * rate as f64 / 16384., spec[k]))
+        .map(|k| (k as f64 * rate as f64 / nfft as f64, spec[k]))
         .filter(|(hz, _)| *hz > 175. && *hz < 5500.)
         .collect();
     peaks.sort_by(|a, b| b.1.total_cmp(&a.1));
@@ -563,5 +589,17 @@ mod tests {
 
         // C10: interp with [Inf, Inf] must not return Inf - Inf = NaN
         assert!(interp(&[f64::INFINITY, f64::INFINITY], 0.5).is_finite());
+
+        // Stage 4 overflow guards on extreme finite magnitudes and 384 kHz local_peaks
+        assert!(cents_diff(1.0e300, 1.0e-300).is_finite());
+        assert!(median_of_slice(&[f64::MAX, f64::MAX]).is_finite());
+        assert!(interp(&[f64::MAX, -f64::MAX], 0.5).is_finite());
+        let rate_384k = 384_000_u32;
+        let sig_384k: Vec<f32> = (0..40_000)
+            .map(|i| (0.25 * (TAU * 440.0 * i as f64 / f64::from(rate_384k)).sin()) as f32)
+            .collect();
+        let peaks = local_peaks(&sig_384k, rate_384k, 0.05, 0.025).unwrap();
+        assert!(!peaks.is_empty());
+        assert!((peaks[0].0 - 440.0).abs() < 25.0);
     }
 }

@@ -332,15 +332,25 @@ impl VxBiquad {
 
     #[inline]
     pub fn tick(&mut self, x: f32) -> f32 {
-        let safe_x = if x.is_finite() { x } else { 0.0 };
-        let anti_denormal = 1.0e-24_f32;
-        let y = self.b0 * safe_x + self.z1;
-        self.z1 = self.b1 * safe_x - self.a1 * y + self.z2 + anti_denormal;
-        self.z2 = self.b2 * safe_x - self.a2 * y - anti_denormal;
-        if y.is_finite() {
-            y
+        let safe_x = if x.is_finite() {
+            x.clamp(-1.0e4, 1.0e4)
         } else {
             0.0
+        };
+        let mut y = self.b0 * safe_x + self.z1;
+        let mut next_z1 = self.b1 * safe_x - self.a1 * y + self.z2;
+        let mut next_z2 = self.b2 * safe_x - self.a2 * y;
+        if !y.is_finite() || y.abs() < 1.0e-15 {
+            y = 0.0;
         }
+        if !next_z1.is_finite() || next_z1.abs() < 1.0e-15 {
+            next_z1 = 0.0;
+        }
+        if !next_z2.is_finite() || next_z2.abs() < 1.0e-15 {
+            next_z2 = 0.0;
+        }
+        self.z1 = next_z1;
+        self.z2 = next_z2;
+        y
     }
 }

@@ -696,6 +696,10 @@ pub(crate) fn read_source_wav_into_universal(
         for s in ch.iter_mut() {
             if !s.is_finite() {
                 *s = 0.0;
+            } else if s.abs() < 1.0e-15 {
+                *s = 0.0;
+            } else {
+                *s = s.clamp(-1.0e4, 1.0e4);
             }
         }
     }

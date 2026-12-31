@@ -1126,7 +1126,7 @@ impl VxVoiceOemState {
 
         for sample_slot in samples.iter_mut() {
             let raw_x = if sample_slot.is_finite() {
-                *sample_slot
+                sample_slot.clamp(-1.0e4, 1.0e4)
             } else {
                 0.0
             };
@@ -1228,20 +1228,25 @@ impl VxVoiceOemState {
             let protected = if use_iir_driver_hp {
                 self.driver_protect_hp.tick(full_stroke)
             } else {
-                let y = full_stroke - self.dc_prev_x + 0.9992 * self.dc_prev_y;
+                let raw_y = full_stroke - self.dc_prev_x + 0.9992 * self.dc_prev_y;
+                let y = if raw_y.is_finite() && raw_y.abs() >= 1.0e-15 {
+                    raw_y
+                } else {
+                    0.0
+                };
                 self.dc_prev_x = full_stroke;
                 self.dc_prev_y = y;
                 y
             };
-
-            let out_sample = if protected.abs() > 0.82 {
+            let out_sample = if !protected.is_finite() || protected.abs() < 1.0e-15 {
+                0.0
+            } else if protected.abs() > 0.82 {
                 let sign = protected.signum();
                 let excess = protected.abs() - 0.82;
                 sign * (0.82 + 0.14 * (excess / (0.14 + excess)))
             } else {
                 protected
             };
-
             *sample_slot = out_sample;
         }
     }

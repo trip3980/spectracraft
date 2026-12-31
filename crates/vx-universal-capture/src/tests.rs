@@ -706,3 +706,57 @@ fn test_15_non_finite_config_phasors_and_math_intrinsics_remain_finite() {
     st.process_interleaved_stereo(&mut buf);
     assert!(buf.iter().all(|s| s.is_finite()));
 }
+
+#[test]
+fn test_16_stage4_guards_huge_inputs_extreme_rates_subnormals_and_header_nan() {
+    assert!(
+        VxUniversalCaptureState::state_size_bytes() <= VX_CAP_STATE_MAX_BYTES,
+        "Law 71 SRAM ceiling must stay <= 24 KiB"
+    );
+
+    let bad_spec = VxVxd1HeaderSpec {
+        total_frames: 1_024,
+        sample_rate_hz: 48_000,
+        clipped_plateaus: 3,
+        recommended_headroom_gain: f32::NAN,
+        hop_count: 4,
+        peak_bucket_count: 4,
+        channels: 2,
+        overall_class: 99,
+        declip_applied: 1,
+    };
+    let mut hdr = [0_u8; VX_CAP_VXD1_HEADER_BYTES];
+    encode_vxd1_chunk_header_no_heap(&bad_spec, &mut hdr);
+    let decoded_gain = f32::from_le_bytes([hdr[24], hdr[25], hdr[26], hdr[27]]);
+    assert!(decoded_gain.is_finite() && (decoded_gain - 1.0).abs() < 1.0e-6);
+
+    for sr in [0_u32, 8_000, 384_000, u32::MAX] {
+        let mut cfg = VxUniversalCaptureConfig::smart_field_and_os_mic_default(sr, false);
+        cfg.enable_hum_canceler = 1;
+        cfg.mains_hz_mode = 0;
+        let mut st = VxUniversalCaptureState::new(cfg);
+
+        // Huge finite spikes must never overflow squared COLA energy to Inf/NaN
+        let mut hostile = [0.0_f32; 2_048];
+        for (i, sample) in hostile.iter_mut().enumerate() {
+            *sample = match i % 5 {
+                0 => 1.0e30_f32,
+                1 => -1.0e30_f32,
+                2 => f32::NAN,
+                3 => 1.0e-30_f32,
+                _ => 0.12_f32,
+            };
+        }
+        st.process_interleaved_stereo(&mut hostile);
+        assert!(
+            hostile.iter().all(|s| s.is_finite()),
+            "All stereo outputs must stay finite at sample rate {sr}"
+        );
+
+        // Subnormal inputs must flush cleanly to zero without lingering denormals
+        let mut tiny = [1.0e-28_f32; 1_024];
+        st.reset();
+        st.process_mono_buffer(&mut tiny);
+        assert!(tiny.iter().all(|s| s.is_finite() && *s == 0.0));
+    }
+}

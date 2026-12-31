@@ -140,11 +140,17 @@ impl VxDrvPaHumServo {
             *a *= scale;
             *b *= scale;
         }
+        if a.abs() < 1.0e-15 {
+            *a = 0.0;
+        }
+        if b.abs() < 1.0e-15 {
+            *b = 0.0;
+        }
     }
 
     #[inline]
     fn atan2_f32(y: f32, x: f32) -> f32 {
-        if x == 0.0 && y == 0.0 {
+        if !x.is_finite() || !y.is_finite() || (x == 0.0 && y == 0.0) {
             return 0.0;
         }
         let ax = x.abs();
@@ -248,7 +254,8 @@ impl VxDrvPaHumServo {
         dl_io: &mut f32,
         dr_io: &mut f32,
     ) {
-        let fs = (sample_rate_hz.max(8_000)) as f32;
+        let safe_sr = sample_rate_hz.clamp(8_000, 384_000);
+        let fs = safe_sr as f32;
         let two_pi = 2.0 * PI;
         if self.omega_usb == 0.0 {
             self.omega_usb = two_pi * 1_000.0 / fs;
@@ -267,9 +274,36 @@ impl VxDrvPaHumServo {
         let (hum_l, hum_r, ch, sh, cu, su) =
             self.synth_line_hum(grid_active, self.theta_grid, self.theta_usb);
 
+        let safe_dl = if dl_io.is_finite() {
+            dl_io.clamp(-1.0e4, 1.0e4)
+        } else {
+            0.0
+        };
+        let safe_dr = if dr_io.is_finite() {
+            dr_io.clamp(-1.0e4, 1.0e4)
+        } else {
+            0.0
+        };
+        let safe_fut_l = if future_raw_l.is_finite() {
+            future_raw_l.clamp(-1.0e4, 1.0e4)
+        } else {
+            0.0
+        };
+        let safe_fut_r = if future_raw_r.is_finite() {
+            future_raw_r.clamp(-1.0e4, 1.0e4)
+        } else {
+            0.0
+        };
+
         // Subtract front-door stage-snake / DMX dimmer hum
-        let err_l = *dl_io - hum_l;
-        let err_r = *dr_io - hum_r;
+        let mut err_l = safe_dl - hum_l;
+        let mut err_r = safe_dr - hum_r;
+        if !err_l.is_finite() || err_l.abs() < 1.0e-15 {
+            err_l = 0.0;
+        }
+        if !err_r.is_finite() || err_r.abs() < 1.0e-15 {
+            err_r = 0.0;
+        }
 
         // Also subtract post-amp terminal-sense power-rail anti-hum servo correction if active!
         let mut servo_l = 0.0_f32;
@@ -280,10 +314,18 @@ impl VxDrvPaHumServo {
                 servo_r += self.servo_a_r[k] * ch[k] + self.servo_b_r[k] * sh[k];
             }
         }
-        *dl_io = err_l - servo_l;
-        *dr_io = err_r - servo_r;
+        let mut out_l = err_l - servo_l;
+        let mut out_r = err_r - servo_r;
+        if !out_l.is_finite() || out_l.abs() < 1.0e-15 {
+            out_l = 0.0;
+        }
+        if !out_r.is_finite() || out_r.abs() < 1.0e-15 {
+            out_r = 0.0;
+        }
+        *dl_io = out_l;
+        *dr_io = out_r;
 
-        let future_raw_peak = future_raw_l.abs().max(future_raw_r.abs());
+        let future_raw_peak = safe_fut_l.abs().max(safe_fut_r.abs());
         let cur_raw_peak = (err_l + hum_l).abs().max((err_r + hum_r).abs());
         let cur_res_peak = err_l.abs().max(err_r.abs());
 
@@ -292,9 +334,7 @@ impl VxDrvPaHumServo {
             let tg_fut = Self::wrap_two_pi(self.theta_grid + lead * self.omega_grid);
             let tu_fut = Self::wrap_two_pi(self.theta_usb + lead * self.omega_usb);
             let (fut_hl, fut_hr, _, _, _, _) = self.synth_line_hum(grid_active, tg_fut, tu_fut);
-            let fut_innov = (future_raw_l - fut_hl)
-                .abs()
-                .max((future_raw_r - fut_hr).abs());
+            let fut_innov = (safe_fut_l - fut_hl).abs().max((safe_fut_r - fut_hr).abs());
             let ceil = (4.5 * self.locked_res_env + 0.0014).min(VX_DRV_PA_IDLE_PEAK_CEIL);
             fut_innov > ceil || cur_res_peak > ceil
         } else {
@@ -307,9 +347,12 @@ impl VxDrvPaHumServo {
             0.004
         };
         self.env_fast += env_rate * (cur_raw_peak - self.env_fast);
+        if !self.env_fast.is_finite() || self.env_fast.abs() < 1.0e-15 {
+            self.env_fast = 0.0;
+        }
 
         if note_or_kick_active {
-            self.attack_freeze_hold = ((sample_rate_hz / 32).min(6_000)) as u16;
+            self.attack_freeze_hold = ((safe_sr / 32).min(6_000)) as u16;
         } else if self.attack_freeze_hold > 0 {
             self.attack_freeze_hold -= 1;
         }
@@ -339,7 +382,7 @@ impl VxDrvPaHumServo {
             self.probe60_theta = Self::wrap_two_pi(self.probe60_theta + w60);
             self.probe_samples += 1;
 
-            let win_len = (sample_rate_hz / 10).max(800);
+            let win_len = (safe_sr / 10).max(800);
             if self.probe_samples >= win_len {
                 let norm = 2.0 / (self.probe_samples as f32);
                 let e50 = (self.p50_i1 * self.p50_i1
@@ -382,7 +425,7 @@ impl VxDrvPaHumServo {
 
             if self.detected_mains_hz != 0 && !self.freq_snapped {
                 let raw_cur = err_l + hum_l;
-                let win_n = (sample_rate_hz / 10).max(800);
+                let win_n = (safe_sr / 10).max(800);
                 let nom_w = two_pi * (self.detected_mains_hz as f32) / fs;
                 let ph = Self::wrap_two_pi(nom_w * (self.snap_count as f32));
                 let c1 = vx_drv_cos_f32(ph);
@@ -416,14 +459,18 @@ impl VxDrvPaHumServo {
                         dphi1 / (win_n as f32)
                     };
                     let max_dw = two_pi * 0.45 / fs;
-                    self.omega_grid = (nom_w + dw_est.clamp(-max_dw, max_dw))
-                        .clamp(nom_w - max_dw, nom_w + max_dw);
+                    let safe_dw = if dw_est.is_finite() {
+                        dw_est.clamp(-max_dw, max_dw)
+                    } else {
+                        0.0
+                    };
+                    self.omega_grid = (nom_w + safe_dw).clamp(nom_w - max_dw, nom_w + max_dw);
                     self.freq_snapped = true;
                 }
             }
 
-            let fast_win = (((sample_rate_hz as u64).saturating_mul(38)) / 100)
-                .clamp(6_000, u32::MAX as u64) as u32;
+            let fast_win =
+                (((safe_sr as u64).saturating_mul(38)) / 100).clamp(6_000, u32::MAX as u64) as u32;
             let (mu, pll_g) = if self.idle_samples < fast_win {
                 (
                     0.0085_f32,
@@ -446,7 +493,7 @@ impl VxDrvPaHumServo {
                 for k in 0..VX_DRV_PA_HUM_HARMONICS {
                     let ck = ch[k];
                     let sk = sh[k];
-                    if k < 5 && self.idle_samples > (sample_rate_hz / 25) {
+                    if k < 5 && self.idle_samples > (safe_sr / 25) {
                         let pk = self.a_l[k] * self.a_l[k] + self.b_l[k] * self.b_l[k];
                         if pk > 1.0e-9 {
                             pe_num +=
@@ -461,7 +508,12 @@ impl VxDrvPaHumServo {
                     self.b_r[k] += mu * err_r * sk;
                     Self::clamp_phasor(&mut self.a_r[k], &mut self.b_r[k]);
                 }
-                let npe = (pe_num / pe_den).clamp(-0.25, 0.25);
+                let raw_npe = pe_num / pe_den;
+                let npe = if raw_npe.is_finite() {
+                    raw_npe.clamp(-0.25, 0.25)
+                } else {
+                    0.0
+                };
                 pll_nudge = 0.0032 * npe;
                 let nom_w = two_pi * (self.detected_mains_hz as f32) / fs;
                 let max_dw = two_pi * 0.45 / fs;

@@ -242,3 +242,58 @@ fn non_finite_inputs_and_extreme_landmark_frame_indices_stay_finite_and_panic_fr
     assert!(offset_sec.is_finite() && offset_sec < 0.0);
     assert_eq!((best_votes, runner_up), (1, 0));
 }
+
+#[test]
+fn stage4_spine_guards_zoom_log2_heterodyne_subnormals_and_wav_headers() -> Result<(), SpineError> {
+    assert_eq!(
+        classify_semantic_zoom(f64::NAN),
+        SemanticZoomTier::AmplitudeSilhouette
+    );
+    assert_eq!(
+        classify_semantic_zoom(f64::NEG_INFINITY),
+        SemanticZoomTier::AmplitudeSilhouette
+    );
+
+    let extreme_pitch = DualPitchReadout::from_hz(f64::MAX, 1.0e-300)?;
+    assert!(extreme_pitch.continuous_midi.is_finite());
+    assert!(extreme_pitch.frequency_hz.is_finite());
+
+    let (s_big, y_big) =
+        solve_causal_monotone_bezier(0.0, 0.3, 0.7, 1.0, 1.0e308, 1.0e308, 1.0e308, 1.0e308, 0.5);
+    assert!(s_big.is_finite() && y_big.is_finite());
+
+    let mut noisy_pcm = vec![1.0e-20_f64; 512];
+    noisy_pcm[100] = f64::NAN;
+    noisy_pcm[101] = f64::INFINITY;
+    let mut re = [1.0; 19];
+    let mut im = [1.0; 19];
+    assert_eq!(
+        project_heterodyne_modal_state_20ms(&noisy_pcm, 256, f64::NAN, 220.0, &mut re, &mut im),
+        Err(SpineError::InvalidSampleRate)
+    );
+    assert_eq!(
+        project_heterodyne_modal_state_20ms(&noisy_pcm, 256, 8_000.0, f64::NAN, &mut re, &mut im),
+        Err(SpineError::InvalidFrequencyHz)
+    );
+    project_heterodyne_modal_state_20ms(&noisy_pcm, 256, 8_000.0, 220.0, &mut re, &mut im)?;
+    assert!(re.iter().all(|v| v.is_finite() && *v == 0.0));
+    assert!(im.iter().all(|v| v.is_finite() && *v == 0.0));
+
+    let wav = write_smart_wav_dual_carrier(&[0u8; 6], 0, 0, &[0u8; 64], b"ok", false);
+    let extracted = extract_smart_wav_vxd1(&wav)?;
+    assert_eq!(extracted.vxd1_payload, Some(b"ok".as_slice()));
+    let fmt_pos = wav
+        .windows(4)
+        .position(|w| w == b"fmt ")
+        .ok_or(SpineError::MissingChunk("fmt "))?;
+    let written_channels = u16::from_le_bytes([wav[fmt_pos + 10], wav[fmt_pos + 11]]);
+    let written_rate = u32::from_le_bytes([
+        wav[fmt_pos + 12],
+        wav[fmt_pos + 13],
+        wav[fmt_pos + 14],
+        wav[fmt_pos + 15],
+    ]);
+    assert_eq!(written_channels, 1);
+    assert_eq!(written_rate, 8_000);
+    Ok(())
+}

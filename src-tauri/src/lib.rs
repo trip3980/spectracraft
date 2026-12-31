@@ -195,10 +195,12 @@ fn is_job_cancelled(token: &Option<Arc<AtomicBool>>) -> bool {
 }
 
 fn sha256_file(path: &Path) -> Result<String, TauriError> {
-    let meta = std::fs::metadata(path).map_err(|e| TauriError::internal(e.to_string()))?;
-    if !meta.is_file() {
+    use std::io::Read;
+
+    let meta = std::fs::symlink_metadata(path).map_err(|e| TauriError::internal(e.to_string()))?;
+    if meta.file_type().is_symlink() || !meta.file_type().is_file() {
         return Err(TauriError::invalid(
-            "Artifact path must reference a regular file.",
+            "Artifact path must reference a regular non-symlink file.",
         ));
     }
     if meta.len() > MAX_SCOPED_READ_BYTES {
@@ -206,7 +208,17 @@ fn sha256_file(path: &Path) -> Result<String, TauriError> {
             "Artifact file exceeds maximum allowed hash read size (256 MiB).",
         ));
     }
-    let bytes = std::fs::read(path).map_err(|e| TauriError::internal(e.to_string()))?;
+    let file = std::fs::File::open(path).map_err(|e| TauriError::internal(e.to_string()))?;
+    let mut bytes = Vec::new();
+    let limit = MAX_SCOPED_READ_BYTES.saturating_add(1);
+    file.take(limit)
+        .read_to_end(&mut bytes)
+        .map_err(|e| TauriError::internal(e.to_string()))?;
+    if (bytes.len() as u64) > MAX_SCOPED_READ_BYTES {
+        return Err(TauriError::invalid(
+            "Artifact file exceeds maximum allowed hash read size (256 MiB).",
+        ));
+    }
     Ok(digest::sha256(&bytes))
 }
 

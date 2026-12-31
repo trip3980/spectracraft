@@ -74,8 +74,17 @@ impl VxUniversalHermiteDeclipper {
     /// Push one `f32` PCM sample and pop one sample delayed by
     /// `VX_UNIVERSAL_DECLIP_LOOKAHEAD_SAMPLES` (`128` samples = `2.67 ms` @ `48 kHz`).
     pub fn tick(&mut self, raw_in: f32) -> f32 {
-        let raw_in = if raw_in.is_finite() { raw_in } else { 0.0 };
-        self.local_rms_sq = (0.9992 * self.local_rms_sq + 0.0008 * raw_in * raw_in).max(1.0e-6);
+        let raw_in = if raw_in.is_finite() {
+            raw_in.clamp(-1.0e4, 1.0e4)
+        } else {
+            0.0
+        };
+        let next_rms = 0.9992 * self.local_rms_sq + 0.0008 * raw_in * raw_in;
+        self.local_rms_sq = if next_rms.is_finite() {
+            next_rms.max(1.0e-6)
+        } else {
+            0.04
+        };
         let rms_amp = vx_sqrt_f32(self.local_rms_sq);
 
         let oldest_idx = self.write_idx;
@@ -471,10 +480,24 @@ impl VxZeroPhaseCola512 {
     where
         F: FnMut(&[f32; VX_SPECTRUM_BINS], &mut [f32; VX_SPECTRUM_BINS]),
     {
-        let x = if x.is_finite() { x } else { 0.0 };
+        let x = if x.is_finite() {
+            x.clamp(-1.0e4, 1.0e4)
+        } else {
+            0.0
+        };
         let hop_idx = self.pos % VX_FFT_HOP;
-        let out_prim = self.prim_fifo[hop_idx];
-        let out_resid = self.resid_fifo[hop_idx];
+        let out_prim =
+            if self.prim_fifo[hop_idx].is_finite() && self.prim_fifo[hop_idx].abs() >= 1.0e-15 {
+                self.prim_fifo[hop_idx]
+            } else {
+                0.0
+            };
+        let out_resid =
+            if self.resid_fifo[hop_idx].is_finite() && self.resid_fifo[hop_idx].abs() >= 1.0e-15 {
+                self.resid_fifo[hop_idx]
+            } else {
+                0.0
+            };
 
         self.in_ring[self.pos] = x;
         self.pos = (self.pos + 1) % VX_FFT_LEN;
@@ -637,7 +660,11 @@ pub fn analyze_audio_clip_for_engine_routing(
         let mut im = [0.0f32; VX_FFT_LEN];
         for k in 0..VX_FFT_LEN {
             let raw_s = samples[start + k];
-            let s = if raw_s.is_finite() { raw_s } else { 0.0 };
+            let s = if raw_s.is_finite() {
+                raw_s.clamp(-1.0e4, 1.0e4)
+            } else {
+                0.0
+            };
             frame_sq += s * s;
             re[k] = s * sine_win[k];
         }

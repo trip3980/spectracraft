@@ -6360,8 +6360,8 @@
     },
     "crates/vc-reperform/src/region_edit.rs": {
       "role": "production_module",
-      "lines": 1159,
-      "sha256": "1d59dd94e7d13cd3ce88ba003c889b9cd56519cabafe1e400c7b4c7abec8c99a",
+      "lines": 1207,
+      "sha256": "16140cd0bad7df8817c0a221cc6c644472fad9016739ac92a5de31868a537894",
       "blocks": [
         {
           "block_index": 0,
@@ -6372,7 +6372,7 @@
             "use crate::{",
             "use rustfft::{num_complex::Complex, FftPlanner};"
           ],
-          "note": "Verified 400-line source room `crates/vc-reperform/src/region_edit.rs` block 0 (lines 1..=400, sha256 1d59dd94e7d1)."
+          "note": "Verified 400-line source room `crates/vc-reperform/src/region_edit.rs` block 0 (lines 1..=400, sha256 16140cd0bad7)."
         },
         {
           "block_index": 1,
@@ -6383,36 +6383,47 @@
             "#[allow(clippy::needless_range_loop, clippy::too_many_arguments)]",
             "fn solve_biharmonic_log_bridge_48("
           ],
-          "note": "Verified 400-line source room `crates/vc-reperform/src/region_edit.rs` block 1 (lines 401..=800, sha256 1d59dd94e7d1)."
+          "note": "Verified 400-line source room `crates/vc-reperform/src/region_edit.rs` block 1 (lines 401..=800, sha256 16140cd0bad7)."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1159,
+          "end_line": 1200,
           "patrolled": true,
           "anchors": [
             "#[allow(clippy::needless_range_loop)]",
             "pub fn apply_anchor_locked_vector_touchup("
           ],
-          "note": "Verified 400-line source room `crates/vc-reperform/src/region_edit.rs` block 2 (lines 801..=1159, sha256 1d59dd94e7d1)."
+          "note": "Verified 400-line source room `crates/vc-reperform/src/region_edit.rs` block 2 (lines 801..=1200, sha256 16140cd0bad7)."
+        },
+        {
+          "block_index": 3,
+          "start_line": 1201,
+          "end_line": 1207,
+          "patrolled": true,
+          "anchors": [
+            "#[cfg(test)]",
+            "#[path = \"region_edit_tests.rs\"]"
+          ],
+          "note": "Verified 400-line source room `crates/vc-reperform/src/region_edit.rs` block 3 (lines 1201..=1207, sha256 16140cd0bad7)."
         }
       ]
     },
     "crates/vc-reperform/src/region_edit_tests.rs": {
       "role": "production_module",
-      "lines": 196,
-      "sha256": "51869fa3796842230b4fe331921977d068ae00bebf84a306fa692c89c079316d",
+      "lines": 232,
+      "sha256": "91d82deaf06187c3127fdef8bb4ccaaa37a9b198087f38121f4b2bcbf2d4c2a4",
       "blocks": [
         {
           "block_index": 0,
           "start_line": 1,
-          "end_line": 196,
+          "end_line": 232,
           "patrolled": true,
           "anchors": [
             "use super::*;",
             "#[test]"
           ],
-          "note": "Verified 400-line source room `crates/vc-reperform/src/region_edit_tests.rs` block 0 (lines 1..=196, sha256 51869fa37968)."
+          "note": "Verified 400-line source room `crates/vc-reperform/src/region_edit_tests.rs` block 0 (lines 1..=232, sha256 91d82deaf061)."
         }
       ]
     },
@@ -6436,8 +6447,8 @@
     },
     "crates/vc-reperform/src/reperform/cues.rs": {
       "role": "production_module",
-      "lines": 833,
-      "sha256": "01ed4350dcf3014cf80562c6a46f60466b9f138715da5f34b588eaa75cf5a70a",
+      "lines": 847,
+      "sha256": "5f37070fa01e2150311ae94a0abaf3232962f075bc9737f85770bfaa15caa923",
       "blocks": [
         {
           "block_index": 0,
@@ -6448,7 +6459,7 @@
             "use crate::Result;",
             "use serde::{Deserialize, Serialize};"
           ],
-          "note": "Verified 400-line source room `crates/vc-reperform/src/reperform/cues.rs` block 0 (lines 1..=400, sha256 01ed4350dcf3)."
+          "note": "Verified 400-line source room `crates/vc-reperform/src/reperform/cues.rs` block 0 (lines 1..=400, sha256 5f37070fa01e)."
         },
         {
           "block_index": 1,
@@ -6459,18 +6470,18 @@
             "pub fn validate_note_patch_against_notes(",
             "fn default_unit_scale() -> f64 {"
           ],
-          "note": "Verified 400-line source room `crates/vc-reperform/src/reperform/cues.rs` block 1 (lines 401..=800, sha256 01ed4350dcf3)."
+          "note": "Verified 400-line source room `crates/vc-reperform/src/reperform/cues.rs` block 1 (lines 401..=800, sha256 5f37070fa01e)."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 833,
+          "end_line": 847,
           "patrolled": true,
           "anchors": [
-            "target_midi: Some(69),",
-            "..Default::default()"
+            "// C1: NoteEditPatch::resolved_explicit_target_hz ignores non-finite target_hz",
+            "let bad_patch = NoteEditPatch {"
           ],
-          "note": "Verified 400-line source room `crates/vc-reperform/src/reperform/cues.rs` block 2 (lines 801..=833, sha256 01ed4350dcf3)."
+          "note": "Verified 400-line source room `crates/vc-reperform/src/reperform/cues.rs` block 2 (lines 801..=847, sha256 5f37070fa01e)."
         }
       ]
     },
@@ -6494,8 +6505,8 @@
     },
     "crates/vc-reperform/src/reperform/pitch_audit.rs": {
       "role": "production_module",
-      "lines": 567,
-      "sha256": "f86f7321f1608ab55b6f2f0df35d7337f1a133c4e8f3f8a5033800dc31cd5fcf",
+      "lines": 605,
+      "sha256": "774abf7658ca0a844061eda2d692963dd6e901f8d73a60a65dc1e1be40c7abd7",
       "blocks": [
         {
           "block_index": 0,
@@ -6506,25 +6517,25 @@
             "use crate::{dsp, valid_rate, Result};",
             "use rustfft::{num_complex::Complex, FftPlanner};"
           ],
-          "note": "Verified 400-line source room `crates/vc-reperform/src/reperform/pitch_audit.rs` block 0 (lines 1..=400, sha256 f86f7321f160)."
+          "note": "Verified 400-line source room `crates/vc-reperform/src/reperform/pitch_audit.rs` block 0 (lines 1..=400, sha256 774abf7658ca)."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 567,
+          "end_line": 605,
           "patrolled": true,
           "anchors": [
             "#[derive(Clone, Copy, Debug, Serialize, Deserialize)]",
             "#[serde(deny_unknown_fields)]"
           ],
-          "note": "Verified 400-line source room `crates/vc-reperform/src/reperform/pitch_audit.rs` block 1 (lines 401..=567, sha256 f86f7321f160)."
+          "note": "Verified 400-line source room `crates/vc-reperform/src/reperform/pitch_audit.rs` block 1 (lines 401..=605, sha256 774abf7658ca)."
         }
       ]
     },
     "crates/vc-reperform/src/reperform/voicing.rs": {
       "role": "production_module",
-      "lines": 692,
-      "sha256": "cfc2468de6b7c23c457e547820ba7ba4c560a9fc20ee4251105ffe86410dfe86",
+      "lines": 709,
+      "sha256": "2e1e59ade483bf3242f7ce5103744227d35ec91b3a3f3bd9912dd2ee2f759def",
       "blocks": [
         {
           "block_index": 0,
@@ -6535,18 +6546,18 @@
             "use rustfft::{num_complex::Complex, FftPlanner};",
             "use serde::{Deserialize, Serialize};"
           ],
-          "note": "Verified 400-line source room `crates/vc-reperform/src/reperform/voicing.rs` block 0 (lines 1..=400, sha256 cfc2468de6b7)."
+          "note": "Verified 400-line source room `crates/vc-reperform/src/reperform/voicing.rs` block 0 (lines 1..=400, sha256 2e1e59ade483)."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 692,
+          "end_line": 709,
           "patrolled": true,
           "anchors": [
             "pub fn apply_biquad_lowpass(buf: &mut [f64], rate: f64, f0: f64, q: f64) {",
             "pub fn apply_character_and_path_conditioning("
           ],
-          "note": "Verified 400-line source room `crates/vc-reperform/src/reperform/voicing.rs` block 1 (lines 401..=692, sha256 cfc2468de6b7)."
+          "note": "Verified 400-line source room `crates/vc-reperform/src/reperform/voicing.rs` block 1 (lines 401..=709, sha256 2e1e59ade483)."
         }
       ]
     },
@@ -6643,19 +6654,19 @@
     },
     "crates/vc-reperform/src/rosetta_swatches_signature.rs": {
       "role": "production_module",
-      "lines": 393,
-      "sha256": "32481476f1b676c35cda41ad63dd9b3349a927c7608a44d849fde186cba67e0f",
+      "lines": 396,
+      "sha256": "6f70c89650a50641aa10a4002543e45cabcce84314b70481b0e828aafed13934",
       "blocks": [
         {
           "block_index": 0,
           "start_line": 1,
-          "end_line": 393,
+          "end_line": 396,
           "patrolled": true,
           "anchors": [
             "use std::cmp::Ordering;",
             "use std::f64::consts::{PI, TAU};"
           ],
-          "note": "Verified 400-line source room `crates/vc-reperform/src/rosetta_swatches_signature.rs` block 0 (lines 1..=393, sha256 32481476f1b6)."
+          "note": "Verified 400-line source room `crates/vc-reperform/src/rosetta_swatches_signature.rs` block 0 (lines 1..=396, sha256 6f70c89650a5)."
         }
       ]
     },
@@ -6835,8 +6846,8 @@
     },
     "crates/vc-reperform/src/string_state.rs": {
       "role": "production_module",
-      "lines": 675,
-      "sha256": "782cc49a04e4eb87be09cf59c1b24619389a40c3f69b4ad94bd814f7f2defe85",
+      "lines": 770,
+      "sha256": "2f7597d5256df130de37eaf23b24b5e5bc886d74f341ccaba13151a11ae2183c",
       "blocks": [
         {
           "block_index": 0,
@@ -6847,25 +6858,25 @@
             "use std::f64::consts::{PI, TAU};",
             "pub const MODE_COUNT: usize = 19;"
           ],
-          "note": "Verified 400-line source room `crates/vc-reperform/src/string_state.rs` block 0 (lines 1..=400, sha256 782cc49a04e4)."
+          "note": "Verified 400-line source room `crates/vc-reperform/src/string_state.rs` block 0 (lines 1..=400, sha256 2f7597d5256d)."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 675,
+          "end_line": 770,
           "patrolled": true,
           "anchors": [
-            "impl Mode {",
-            "pub fn new(harmonic: f64, coupling: f64, decay: f64, rate: f64) -> Self {"
+            "#[derive(Clone, Debug)]",
+            "pub struct BodyResonator {"
           ],
-          "note": "Verified 400-line source room `crates/vc-reperform/src/string_state.rs` block 1 (lines 401..=675, sha256 782cc49a04e4)."
+          "note": "Verified 400-line source room `crates/vc-reperform/src/string_state.rs` block 1 (lines 401..=770, sha256 2f7597d5256d)."
         }
       ]
     },
     "crates/vc-reperform/src/vector_bezier.rs": {
       "role": "production_module",
-      "lines": 1073,
-      "sha256": "414def47f06c79220138bba8efce271637637a1694e56b27d8086f7ae24a1504",
+      "lines": 1122,
+      "sha256": "6d5965488dfbc03f94b72caada0db1b5c954565be6d44ec54f38a4213d91ea24",
       "blocks": [
         {
           "block_index": 0,
@@ -6876,7 +6887,7 @@
             "use craft_ease::{CustomEase, EasePoint, Vec2 as EaseVec2, MAX_EASE_POINTS, MAX_EASE_Y};",
             "use craft_geom::{Anchor, AnchorKind, CubicBez, Point, Vec2};"
           ],
-          "note": "Verified 400-line source room `crates/vc-reperform/src/vector_bezier.rs` block 0 (lines 1..=400, sha256 414def47f06c)."
+          "note": "Verified 400-line source room `crates/vc-reperform/src/vector_bezier.rs` block 0 (lines 1..=400, sha256 6d5965488dfb)."
         },
         {
           "block_index": 1,
@@ -6887,18 +6898,18 @@
             "#[inline]",
             "fn eval_cubic_bernstein(c0: f64, c1: f64, c2: f64, c3: f64, u: f64) -> f64 {"
           ],
-          "note": "Verified 400-line source room `crates/vc-reperform/src/vector_bezier.rs` block 1 (lines 401..=800, sha256 414def47f06c)."
+          "note": "Verified 400-line source room `crates/vc-reperform/src/vector_bezier.rs` block 1 (lines 401..=800, sha256 6d5965488dfb)."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1073,
+          "end_line": 1122,
           "patrolled": true,
           "anchors": [
             "#[cfg(test)]",
             "mod tests {"
           ],
-          "note": "Verified 400-line source room `crates/vc-reperform/src/vector_bezier.rs` block 2 (lines 801..=1073, sha256 414def47f06c)."
+          "note": "Verified 400-line source room `crates/vc-reperform/src/vector_bezier.rs` block 2 (lines 801..=1122, sha256 6d5965488dfb)."
         }
       ]
     },
@@ -7165,8 +7176,8 @@
     },
     "crates/vx-stage-player/src/multiformat_io.rs": {
       "role": "production_module",
-      "lines": 916,
-      "sha256": "16c2a4f75bbf61c2cb9b06c614b79114c7facea17a87b8498b70a02e5348b765",
+      "lines": 1016,
+      "sha256": "e912e6ec099dcf891ca530925e32345bc418eea91600862112f6ba751469bee5",
       "blocks": [
         {
           "block_index": 0,
@@ -7177,7 +7188,7 @@
             "use std::convert::TryFrom;",
             "use std::f64::consts::PI;"
           ],
-          "note": "Verified 400-line source room `crates/vx-stage-player/src/multiformat_io.rs` block 0 (lines 1..=400, sha256 16c2a4f75bbf)."
+          "note": "Verified 400-line source room `crates/vx-stage-player/src/multiformat_io.rs` block 0 (lines 1..=400, sha256 e912e6ec099d)."
         },
         {
           "block_index": 1,
@@ -7185,21 +7196,21 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub fn encode_stereo_flac_lossless(interleaved_lr: &[f32], sample_rate_hz: u32) -> Vec<u8> {",
-            "fn ogg_crc32(data: &[u8]) -> u32 {"
+            "fn build_flac_streaminfo_and_frames(",
+            "pub fn encode_stereo_flac_lossless(interleaved_lr: &[f32], sample_rate_hz: u32) -> Vec<u8> {"
           ],
-          "note": "Verified 400-line source room `crates/vx-stage-player/src/multiformat_io.rs` block 1 (lines 401..=800, sha256 16c2a4f75bbf)."
+          "note": "Verified 400-line source room `crates/vx-stage-player/src/multiformat_io.rs` block 1 (lines 401..=800, sha256 e912e6ec099d)."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 916,
+          "end_line": 1016,
           "patrolled": true,
           "anchors": [
             "pub fn build_synthetic_vxs_test_fixture() -> Result<Vec<u8>, PlayerError> {",
             "pub fn run_unified_player_self_verification() -> Result<(), PlayerError> {"
           ],
-          "note": "Verified 400-line source room `crates/vx-stage-player/src/multiformat_io.rs` block 2 (lines 801..=916, sha256 16c2a4f75bbf)."
+          "note": "Verified 400-line source room `crates/vx-stage-player/src/multiformat_io.rs` block 2 (lines 801..=1016, sha256 e912e6ec099d)."
         }
       ]
     },
@@ -7263,8 +7274,8 @@
     },
     "crates/vx-stage-player/src/sync_and_ltc.rs": {
       "role": "production_module",
-      "lines": 1205,
-      "sha256": "ea7ad9d5a1284ecf056a0f0133fa6397288f46a67f48b8fdd44426ed75dc43e3",
+      "lines": 1204,
+      "sha256": "46129d1e1fe944132677480c47eca931bdb43431ef09f71999eaa9960e097e7d",
       "blocks": [
         {
           "block_index": 0,
@@ -7275,7 +7286,7 @@
             "use std::fmt;",
             "use crate::{FLICKS_PER_SECOND, PlayerError};"
           ],
-          "note": "Verified 400-line source room `crates/vx-stage-player/src/sync_and_ltc.rs` block 0 (lines 1..=400, sha256 ea7ad9d5a128)."
+          "note": "Verified 400-line source room `crates/vx-stage-player/src/sync_and_ltc.rs` block 0 (lines 1..=400, sha256 46129d1e1fe9)."
         },
         {
           "block_index": 1,
@@ -7286,7 +7297,7 @@
             "pub fn to_flicks(&self, rate: FrameRateSpec) -> Result<u64, SyncError> {",
             "pub fn encode_ltc_80bit(&self, rate: FrameRateSpec) -> Result<u128, SyncError> {"
           ],
-          "note": "Verified 400-line source room `crates/vx-stage-player/src/sync_and_ltc.rs` block 1 (lines 401..=800, sha256 ea7ad9d5a128)."
+          "note": "Verified 400-line source room `crates/vx-stage-player/src/sync_and_ltc.rs` block 1 (lines 401..=800, sha256 46129d1e1fe9)."
         },
         {
           "block_index": 2,
@@ -7297,18 +7308,18 @@
             "fn push_decoded_bit(&mut self, bit: u8) -> Option<DecodedLtcEvent> {",
             "fn classify_rate("
           ],
-          "note": "Verified 400-line source room `crates/vx-stage-player/src/sync_and_ltc.rs` block 2 (lines 801..=1200, sha256 ea7ad9d5a128)."
+          "note": "Verified 400-line source room `crates/vx-stage-player/src/sync_and_ltc.rs` block 2 (lines 801..=1200, sha256 46129d1e1fe9)."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1205,
+          "end_line": 1204,
           "patrolled": true,
           "anchors": [
-            "impl From<SyncError> for PlayerError {",
-            "fn from(_err: SyncError) -> Self {"
+            "fn from(_err: SyncError) -> Self {",
+            "Self::InvalidTileOrder"
           ],
-          "note": "Verified 400-line source room `crates/vx-stage-player/src/sync_and_ltc.rs` block 3 (lines 1201..=1205, sha256 ea7ad9d5a128)."
+          "note": "Verified 400-line source room `crates/vx-stage-player/src/sync_and_ltc.rs` block 3 (lines 1201..=1204, sha256 46129d1e1fe9)."
         }
       ]
     },
@@ -7343,8 +7354,8 @@
     },
     "crates/vx-stage-player/src/vxs_engine.rs": {
       "role": "production_module",
-      "lines": 1227,
-      "sha256": "2fdc87c020a0cd61a28f8be188989cf42e51fb22ebfe3d5d7bf5fafac64c16b4",
+      "lines": 1253,
+      "sha256": "512c12d11ee140dd3513abe07349a3efcb6ac18d8ec22056ebc0fff8f3158ef3",
       "blocks": [
         {
           "block_index": 0,
@@ -7355,7 +7366,7 @@
             "use std::convert::TryFrom;",
             "use std::f64::consts::PI;"
           ],
-          "note": "Verified 400-line source room `crates/vx-stage-player/src/vxs_engine.rs` block 0 (lines 1..=400, sha256 2fdc87c020a0)."
+          "note": "Verified 400-line source room `crates/vx-stage-player/src/vxs_engine.rs` block 0 (lines 1..=400, sha256 512c12d11ee1)."
         },
         {
           "block_index": 1,
@@ -7366,7 +7377,7 @@
             "fn is_finished(&self, cur_flicks: u64) -> bool {",
             "#[derive(Debug, Clone, Copy, PartialEq, Eq)]"
           ],
-          "note": "Verified 400-line source room `crates/vx-stage-player/src/vxs_engine.rs` block 1 (lines 401..=800, sha256 2fdc87c020a0)."
+          "note": "Verified 400-line source room `crates/vx-stage-player/src/vxs_engine.rs` block 1 (lines 401..=800, sha256 512c12d11ee1)."
         },
         {
           "block_index": 2,
@@ -7374,21 +7385,21 @@
           "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "pub struct VxStagePlayer<S: ByteSource> {",
-            "pub fn open("
+            "struct CachedTile {",
+            "pub struct VxStagePlayer<S: ByteSource> {"
           ],
-          "note": "Verified 400-line source room `crates/vx-stage-player/src/vxs_engine.rs` block 2 (lines 801..=1200, sha256 2fdc87c020a0)."
+          "note": "Verified 400-line source room `crates/vx-stage-player/src/vxs_engine.rs` block 2 (lines 801..=1200, sha256 512c12d11ee1)."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1227,
+          "end_line": 1253,
           "patrolled": true,
           "anchors": [
-            "pub fn unpack_aes67_l24_packet(packet: &[u8]) -> Result<(u16, u32, Vec<f32>), PlayerError> {",
-            "let sent = socket.send_to(&scratch[..len], target)?;"
+            "pub fn send_udp_block(",
+            "pub fn unpack_aes67_l24_packet(packet: &[u8]) -> Result<(u16, u32, Vec<f32>), PlayerError> {"
           ],
-          "note": "Verified 400-line source room `crates/vx-stage-player/src/vxs_engine.rs` block 3 (lines 1201..=1227, sha256 2fdc87c020a0)."
+          "note": "Verified 400-line source room `crates/vx-stage-player/src/vxs_engine.rs` block 3 (lines 1201..=1253, sha256 512c12d11ee1)."
         }
       ]
     },
@@ -7412,8 +7423,8 @@
     },
     "crates/vx-stage-sync/src/lib.rs": {
       "role": "production_module",
-      "lines": 1176,
-      "sha256": "44c85bf9626e6658ca4942aa3100b21a7959a9580e92d9dd15c6da47fef96c2d",
+      "lines": 1185,
+      "sha256": "b607983b80a279fc5b5a5f2cd459de2ce0ccd53cc489386da281f84259723dc5",
       "blocks": [
         {
           "block_index": 0,
@@ -7424,7 +7435,7 @@
             "use std::fmt;",
             "pub const FLICKS_PER_SECOND: u64 = 705_600_000;"
           ],
-          "note": "Verified 400-line source room `crates/vx-stage-sync/src/lib.rs` block 0 (lines 1..=400, sha256 44c85bf9626e)."
+          "note": "Verified 400-line source room `crates/vx-stage-sync/src/lib.rs` block 0 (lines 1..=400, sha256 b607983b80a2)."
         },
         {
           "block_index": 1,
@@ -7435,36 +7446,36 @@
             "pub fn to_flicks(&self, rate: FrameRateSpec) -> Result<u64, SyncError> {",
             "pub fn encode_ltc_80bit(&self, rate: FrameRateSpec) -> Result<u128, SyncError> {"
           ],
-          "note": "Verified 400-line source room `crates/vx-stage-sync/src/lib.rs` block 1 (lines 401..=800, sha256 44c85bf9626e)."
+          "note": "Verified 400-line source room `crates/vx-stage-sync/src/lib.rs` block 1 (lines 401..=800, sha256 b607983b80a2)."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1176,
+          "end_line": 1185,
           "patrolled": true,
           "anchors": [
             "fn push_decoded_bit(&mut self, bit: u8) -> Option<DecodedLtcEvent> {",
             "fn classify_rate("
           ],
-          "note": "Verified 400-line source room `crates/vx-stage-sync/src/lib.rs` block 2 (lines 801..=1176, sha256 44c85bf9626e)."
+          "note": "Verified 400-line source room `crates/vx-stage-sync/src/lib.rs` block 2 (lines 801..=1185, sha256 b607983b80a2)."
         }
       ]
     },
     "crates/vx-stage-sync/src/tests.rs": {
       "role": "production_module",
-      "lines": 194,
-      "sha256": "0ef6bfbc6cf36f4e33c5c163c47e80245644d9b525683901ae5bf63b2bc3c39f",
+      "lines": 261,
+      "sha256": "f002bad50f8d15987028a36fb7bf2e7286b429e405f17ccb4d4ed0869c99c501",
       "blocks": [
         {
           "block_index": 0,
           "start_line": 1,
-          "end_line": 194,
+          "end_line": 261,
           "patrolled": true,
           "anchors": [
             "use super::*;",
             "#[test]"
           ],
-          "note": "Verified 400-line source room `crates/vx-stage-sync/src/tests.rs` block 0 (lines 1..=194, sha256 0ef6bfbc6cf3)."
+          "note": "Verified 400-line source room `crates/vx-stage-sync/src/tests.rs` block 0 (lines 1..=261, sha256 f002bad50f8d)."
         }
       ]
     },
@@ -7564,8 +7575,8 @@
     },
     "crates/vx-universal-capture/src/capture_core.rs": {
       "role": "production_module",
-      "lines": 747,
-      "sha256": "34bffb7ad6ee85e18135c2c5399d2f835b8a7e5fe9099d5b87417a49a9792f2a",
+      "lines": 760,
+      "sha256": "4ad3b3234fe412b0fb4331efd986a21cb80b14663b74ccf255edc815e53492a8",
       "blocks": [
         {
           "block_index": 0,
@@ -7576,25 +7587,25 @@
             "use crate::hum_and_whine::*;",
             "use crate::math_and_types::*;"
           ],
-          "note": "Verified 400-line source room `crates/vx-universal-capture/src/capture_core.rs` block 0 (lines 1..=400, sha256 34bffb7ad6ee)."
+          "note": "Verified 400-line source room `crates/vx-universal-capture/src/capture_core.rs` block 0 (lines 1..=400, sha256 4ad3b3234fe4)."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 747,
+          "end_line": 760,
           "patrolled": true,
           "anchors": [
-            "fft_512_in_place(",
-            "&mut self.work_re,"
+            "let tot_e = mid_e + side_e + 1.0e-12;",
+            "let onset_flux = ((tot_e - 1.35 * self.ema_tot_energy).max(0.0) / tot_e).clamp(0.0, 1.0);"
           ],
-          "note": "Verified 400-line source room `crates/vx-universal-capture/src/capture_core.rs` block 1 (lines 401..=747, sha256 34bffb7ad6ee)."
+          "note": "Verified 400-line source room `crates/vx-universal-capture/src/capture_core.rs` block 1 (lines 401..=760, sha256 4ad3b3234fe4)."
         }
       ]
     },
     "crates/vx-universal-capture/src/hum_and_whine.rs": {
       "role": "production_module",
-      "lines": 785,
-      "sha256": "473ed29c8fcd5c9959901ad69bd49dd441b82f0e6b98e547ee11c30d021b1db5",
+      "lines": 839,
+      "sha256": "d5cafee1d7b653e6e7aeea0a78935bf17aa1c53a62987c262bfd304925a7bdc5",
       "blocks": [
         {
           "block_index": 0,
@@ -7605,18 +7616,29 @@
             "use crate::math_and_types::*;",
             "use crate::*;"
           ],
-          "note": "Verified 400-line source room `crates/vx-universal-capture/src/hum_and_whine.rs` block 0 (lines 1..=400, sha256 473ed29c8fcd)."
+          "note": "Verified 400-line source room `crates/vx-universal-capture/src/hum_and_whine.rs` block 0 (lines 1..=400, sha256 d5cafee1d7b6)."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 785,
+          "end_line": 800,
           "patrolled": true,
           "anchors": [
             "#[repr(C)]",
             "#[derive(Clone, Copy, Debug)]"
           ],
-          "note": "Verified 400-line source room `crates/vx-universal-capture/src/hum_and_whine.rs` block 1 (lines 401..=785, sha256 473ed29c8fcd)."
+          "note": "Verified 400-line source room `crates/vx-universal-capture/src/hum_and_whine.rs` block 1 (lines 401..=800, sha256 d5cafee1d7b6)."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 839,
+          "patrolled": true,
+          "anchors": [
+            "if i < j {",
+            "re.swap(i, j);"
+          ],
+          "note": "Verified 400-line source room `crates/vx-universal-capture/src/hum_and_whine.rs` block 2 (lines 801..=839, sha256 d5cafee1d7b6)."
         }
       ]
     },
@@ -7640,26 +7662,26 @@
     },
     "crates/vx-universal-capture/src/math_and_types.rs": {
       "role": "production_module",
-      "lines": 304,
-      "sha256": "d54ad8934922ee5e09aa5c05b7c1bddd16b34b3685873f60345bc9bed9ce07ab",
+      "lines": 309,
+      "sha256": "f4878f7b53519c4a539f039b5507cd33935376ca4c5be46964d2a4a12ebc2f1e",
       "blocks": [
         {
           "block_index": 0,
           "start_line": 1,
-          "end_line": 304,
+          "end_line": 309,
           "patrolled": true,
           "anchors": [
             "use crate::*;",
             "use core::f32::consts::PI;"
           ],
-          "note": "Verified 400-line source room `crates/vx-universal-capture/src/math_and_types.rs` block 0 (lines 1..=304, sha256 d54ad8934922)."
+          "note": "Verified 400-line source room `crates/vx-universal-capture/src/math_and_types.rs` block 0 (lines 1..=309, sha256 f4878f7b5351)."
         }
       ]
     },
     "crates/vx-universal-capture/src/tests.rs": {
       "role": "production_module",
-      "lines": 708,
-      "sha256": "2d6a13c14907f202e8e7471774ab73f59c617967cbb156f471574d882b8932a6",
+      "lines": 762,
+      "sha256": "424bb1b7819163c0a25e8d8c30e52e81ae9af6b1fdf93b5aae4a289fe6f3a0d0",
       "blocks": [
         {
           "block_index": 0,
@@ -7670,25 +7692,25 @@
             "use core::f32::consts::PI;",
             "use super::*;"
           ],
-          "note": "Verified 400-line source room `crates/vx-universal-capture/src/tests.rs` block 0 (lines 1..=400, sha256 2d6a13c14907)."
+          "note": "Verified 400-line source room `crates/vx-universal-capture/src/tests.rs` block 0 (lines 1..=400, sha256 424bb1b78191)."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 708,
+          "end_line": 762,
           "patrolled": true,
           "anchors": [
             "#[test]",
             "fn test_11_guitar_open_b_strings_preserved_99_98_pct_over_60hz_interface_buzz() {"
           ],
-          "note": "Verified 400-line source room `crates/vx-universal-capture/src/tests.rs` block 1 (lines 401..=708, sha256 2d6a13c14907)."
+          "note": "Verified 400-line source room `crates/vx-universal-capture/src/tests.rs` block 1 (lines 401..=762, sha256 424bb1b78191)."
         }
       ]
     },
     "crates/vx-universal-driver/src/dsp_stages.rs": {
       "role": "production_module",
-      "lines": 740,
-      "sha256": "0bbd20256151ad6c3173cc8c2b9d007a34d74e0597daa1c462253c4e6cc2f686",
+      "lines": 758,
+      "sha256": "086ce0ff7b9e88e48cdc98968ac360a580fec9b742d51f18d17e3f1e8c464ec5",
       "blocks": [
         {
           "block_index": 0,
@@ -7699,18 +7721,18 @@
             "use crate::math_and_types::*;",
             "use crate::pa_hum_and_touring::*;"
           ],
-          "note": "Verified 400-line source room `crates/vx-universal-driver/src/dsp_stages.rs` block 0 (lines 1..=400, sha256 0bbd20256151)."
+          "note": "Verified 400-line source room `crates/vx-universal-driver/src/dsp_stages.rs` block 0 (lines 1..=400, sha256 086ce0ff7b9e)."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 740,
+          "end_line": 758,
           "patrolled": true,
           "anchors": [
             "#[inline]",
             "pub fn tick_stereo(&mut self, left_io: &mut f32, right_io: &mut f32) {"
           ],
-          "note": "Verified 400-line source room `crates/vx-universal-driver/src/dsp_stages.rs` block 1 (lines 401..=740, sha256 0bbd20256151)."
+          "note": "Verified 400-line source room `crates/vx-universal-driver/src/dsp_stages.rs` block 1 (lines 401..=758, sha256 086ce0ff7b9e)."
         }
       ]
     },
@@ -7734,8 +7756,8 @@
     },
     "crates/vx-universal-driver/src/math_and_types.rs": {
       "role": "production_module",
-      "lines": 559,
-      "sha256": "fee838937146438f7da900fba3629e6086b57cc3eeb672a0cc9bd95a898b150c",
+      "lines": 579,
+      "sha256": "05d0bc04533f04ca36067b59bc916176bd346ed312beb57c8f3cd528b80d3765",
       "blocks": [
         {
           "block_index": 0,
@@ -7746,25 +7768,25 @@
             "use crate::*;",
             "use core::f32::consts::PI;"
           ],
-          "note": "Verified 400-line source room `crates/vx-universal-driver/src/math_and_types.rs` block 0 (lines 1..=400, sha256 fee838937146)."
+          "note": "Verified 400-line source room `crates/vx-universal-driver/src/math_and_types.rs` block 0 (lines 1..=400, sha256 05d0bc04533f)."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 559,
+          "end_line": 579,
           "patrolled": true,
           "anchors": [
-            "pub const fn concert_touring_pa_default(sample_rate_hz: u32) -> Self {",
-            "pub const fn from_bucket(bucket: VxSpeakerSizeBucket, sample_rate_hz: u32) -> Self {"
+            "pub touring_low_latency_mode: u8,",
+            "pub enable_pa_line_hum_shield: u8,"
           ],
-          "note": "Verified 400-line source room `crates/vx-universal-driver/src/math_and_types.rs` block 1 (lines 401..=559, sha256 fee838937146)."
+          "note": "Verified 400-line source room `crates/vx-universal-driver/src/math_and_types.rs` block 1 (lines 401..=579, sha256 05d0bc04533f)."
         }
       ]
     },
     "crates/vx-universal-driver/src/pa_hum_and_touring.rs": {
       "role": "production_module",
-      "lines": 589,
-      "sha256": "8460dbe01387df9c4edefcf3dffe136168b50bd80f6e7730f19a0f7ccba14177",
+      "lines": 641,
+      "sha256": "3ca2afc260d07ebd342f43ce9254f8d79516c27af1dee26869f08039fc30fba5",
       "blocks": [
         {
           "block_index": 0,
@@ -7775,25 +7797,25 @@
             "use crate::math_and_types::*;",
             "use core::f32::consts::PI;"
           ],
-          "note": "Verified 400-line source room `crates/vx-universal-driver/src/pa_hum_and_touring.rs` block 0 (lines 1..=400, sha256 8460dbe01387)."
+          "note": "Verified 400-line source room `crates/vx-universal-driver/src/pa_hum_and_touring.rs` block 0 (lines 1..=400, sha256 3ca2afc260d0)."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 589,
+          "end_line": 641,
           "patrolled": true,
           "anchors": [
             "#[inline]",
             "pub fn pack_milan_avb_aaf_pcm32_be(sample: f32) -> [u8; 4] {"
           ],
-          "note": "Verified 400-line source room `crates/vx-universal-driver/src/pa_hum_and_touring.rs` block 1 (lines 401..=589, sha256 8460dbe01387)."
+          "note": "Verified 400-line source room `crates/vx-universal-driver/src/pa_hum_and_touring.rs` block 1 (lines 401..=641, sha256 3ca2afc260d0)."
         }
       ]
     },
     "crates/vx-universal-driver/src/tests.rs": {
       "role": "production_module",
-      "lines": 478,
-      "sha256": "1c425c814d77f51247da881093cc1251e3c7b154784857862bda6ed130cd1938",
+      "lines": 531,
+      "sha256": "3b9de1edb6891255a428e3e774eec7ea5d778d8a102f37720a849081d56c7864",
       "blocks": [
         {
           "block_index": 0,
@@ -7804,18 +7826,18 @@
             "use core::f32::consts::PI;",
             "use super::*;"
           ],
-          "note": "Verified 400-line source room `crates/vx-universal-driver/src/tests.rs` block 0 (lines 1..=400, sha256 1c425c814d77)."
+          "note": "Verified 400-line source room `crates/vx-universal-driver/src/tests.rs` block 0 (lines 1..=400, sha256 3b9de1edb689)."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 478,
+          "end_line": 531,
           "patrolled": true,
           "anchors": [
             "#[test]",
             "fn test_11_milan_avb_aaf_pcm32_and_aes3_24bit_open_concert_rack_framing_roundtrip() {"
           ],
-          "note": "Verified 400-line source room `crates/vx-universal-driver/src/tests.rs` block 1 (lines 401..=478, sha256 1c425c814d77)."
+          "note": "Verified 400-line source room `crates/vx-universal-driver/src/tests.rs` block 1 (lines 401..=531, sha256 3b9de1edb689)."
         }
       ]
     },
@@ -7839,8 +7861,8 @@
     },
     "crates/vx-voice-oem/src/engine_primitives.rs": {
       "role": "production_module",
-      "lines": 1076,
-      "sha256": "308deb61ec049c4c51d3f556775ae4219b999c61f6fe510f2aeb229e4050fccd",
+      "lines": 1103,
+      "sha256": "472cbe2cc41fddad9ac01ce7916d0db96405568cb07a3e6be371966e75e81cf8",
       "blocks": [
         {
           "block_index": 0,
@@ -7851,7 +7873,7 @@
             "use crate::oem_core::{",
             "use core::f32::consts::PI;"
           ],
-          "note": "Verified 400-line source room `crates/vx-voice-oem/src/engine_primitives.rs` block 0 (lines 1..=400, sha256 308deb61ec04)."
+          "note": "Verified 400-line source room `crates/vx-voice-oem/src/engine_primitives.rs` block 0 (lines 1..=400, sha256 472cbe2cc41f)."
         },
         {
           "block_index": 1,
@@ -7862,18 +7884,18 @@
             "#[repr(C)]",
             "#[derive(Clone, Debug)]"
           ],
-          "note": "Verified 400-line source room `crates/vx-voice-oem/src/engine_primitives.rs` block 1 (lines 401..=800, sha256 308deb61ec04)."
+          "note": "Verified 400-line source room `crates/vx-voice-oem/src/engine_primitives.rs` block 1 (lines 401..=800, sha256 472cbe2cc41f)."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1076,
+          "end_line": 1103,
           "patrolled": true,
           "anchors": [
             "#[cfg(test)]",
             "mod tests {"
           ],
-          "note": "Verified 400-line source room `crates/vx-voice-oem/src/engine_primitives.rs` block 2 (lines 801..=1076, sha256 308deb61ec04)."
+          "note": "Verified 400-line source room `crates/vx-voice-oem/src/engine_primitives.rs` block 2 (lines 801..=1103, sha256 472cbe2cc41f)."
         }
       ]
     },
@@ -7897,8 +7919,8 @@
     },
     "crates/vx-voice-oem/src/kit_zip.rs": {
       "role": "production_module",
-      "lines": 410,
-      "sha256": "8574e6fc2f1a2c8bf389e57e9e419218d191c75361b589462b7d0d9f3bba675a",
+      "lines": 418,
+      "sha256": "f5279cd774ca0681527188c04ebb24ca37b6c667b908da90d1c71f3e439068e5",
       "blocks": [
         {
           "block_index": 0,
@@ -7909,18 +7931,18 @@
             "use std::fs;",
             "use std::path::Path;"
           ],
-          "note": "Verified 400-line source room `crates/vx-voice-oem/src/kit_zip.rs` block 0 (lines 1..=400, sha256 8574e6fc2f1a)."
+          "note": "Verified 400-line source room `crates/vx-voice-oem/src/kit_zip.rs` block 0 (lines 1..=400, sha256 f5279cd774ca)."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 410,
+          "end_line": 418,
           "patrolled": true,
           "anchors": [
             "VxKitArchiveEntry {",
-            "relative_path: VX_VOICE_KIT_13_ARCHIVE_PATHS[12],"
+            "relative_path: VX_VOICE_KIT_13_ARCHIVE_PATHS[10],"
           ],
-          "note": "Verified 400-line source room `crates/vx-voice-oem/src/kit_zip.rs` block 1 (lines 401..=410, sha256 8574e6fc2f1a)."
+          "note": "Verified 400-line source room `crates/vx-voice-oem/src/kit_zip.rs` block 1 (lines 401..=418, sha256 f5279cd774ca)."
         }
       ]
     },
@@ -7973,8 +7995,8 @@
     },
     "crates/vx-voice-oem/src/oem_core.rs": {
       "role": "production_module",
-      "lines": 1252,
-      "sha256": "6fbabb97ba978590d592c67a46a1f12c431e59eb536f04a61d1d4f3decccd721",
+      "lines": 1257,
+      "sha256": "5bfa6e33cc38bef362eaed34d6937ee357ef7bb97856f56cd71e2d1c6ddf1ebc",
       "blocks": [
         {
           "block_index": 0,
@@ -7985,7 +8007,7 @@
             "use crate::oem_math_and_types::fft_in_place_512;",
             "pub use crate::oem_math_and_types::*;"
           ],
-          "note": "Verified 400-line source room `crates/vx-voice-oem/src/oem_core.rs` block 0 (lines 1..=400, sha256 6fbabb97ba97)."
+          "note": "Verified 400-line source room `crates/vx-voice-oem/src/oem_core.rs` block 0 (lines 1..=400, sha256 5bfa6e33cc38)."
         },
         {
           "block_index": 1,
@@ -7996,7 +8018,7 @@
             "slot[k] = seeded_min;",
             "*rmin_slot = seeded_min;"
           ],
-          "note": "Verified 400-line source room `crates/vx-voice-oem/src/oem_core.rs` block 1 (lines 401..=800, sha256 6fbabb97ba97)."
+          "note": "Verified 400-line source room `crates/vx-voice-oem/src/oem_core.rs` block 1 (lines 401..=800, sha256 5bfa6e33cc38)."
         },
         {
           "block_index": 2,
@@ -8007,54 +8029,65 @@
             "fn update_clean_pitch_tracker(&mut self) {",
             "fn push_and_declip_sample(&mut self, raw_in: f32) -> f32 {"
           ],
-          "note": "Verified 400-line source room `crates/vx-voice-oem/src/oem_core.rs` block 2 (lines 801..=1200, sha256 6fbabb97ba97)."
+          "note": "Verified 400-line source room `crates/vx-voice-oem/src/oem_core.rs` block 2 (lines 801..=1200, sha256 5bfa6e33cc38)."
         },
         {
           "block_index": 3,
           "start_line": 1201,
-          "end_line": 1252,
+          "end_line": 1257,
           "patrolled": true,
           "anchors": [
             "#[cfg(test)]",
             "#[path = \"oem_core_tests.rs\"]"
           ],
-          "note": "Verified 400-line source room `crates/vx-voice-oem/src/oem_core.rs` block 3 (lines 1201..=1252, sha256 6fbabb97ba97)."
+          "note": "Verified 400-line source room `crates/vx-voice-oem/src/oem_core.rs` block 3 (lines 1201..=1257, sha256 5bfa6e33cc38)."
         }
       ]
     },
     "crates/vx-voice-oem/src/oem_core_tests.rs": {
       "role": "production_module",
-      "lines": 342,
-      "sha256": "896db72e57b5cba5b79d3a2d65de98266868b84a4752a83be62028dc7dc80fec",
+      "lines": 406,
+      "sha256": "c4c301731d4f840536b8c7d713ab91623fffc3ae48147f344ac92b5fdda4cb35",
       "blocks": [
         {
           "block_index": 0,
           "start_line": 1,
-          "end_line": 342,
+          "end_line": 400,
           "patrolled": true,
           "anchors": [
             "use super::*;",
             "use core::f32::consts::PI;"
           ],
-          "note": "Verified 400-line source room `crates/vx-voice-oem/src/oem_core_tests.rs` block 0 (lines 1..=342, sha256 896db72e57b5)."
+          "note": "Verified 400-line source room `crates/vx-voice-oem/src/oem_core_tests.rs` block 0 (lines 1..=400, sha256 c4c301731d4f)."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 406,
+          "patrolled": true,
+          "anchors": [
+            "assert_eq!(",
+            "crate::kit_zip::parse_and_verify_pkzip_entries(&[0_u8; 10]),"
+          ],
+          "note": "Verified 400-line source room `crates/vx-voice-oem/src/oem_core_tests.rs` block 1 (lines 401..=406, sha256 c4c301731d4f)."
         }
       ]
     },
     "crates/vx-voice-oem/src/oem_math_and_types.rs": {
       "role": "production_module",
-      "lines": 346,
-      "sha256": "cf9974fac9bc387b94e192e7b79517c1f44479c4634de62421ce988c139d8893",
+      "lines": 356,
+      "sha256": "2f114b6eaa775aee7b3341568ffc9b5aab95459d29ec29f0439eeb49a4701e57",
       "blocks": [
         {
           "block_index": 0,
           "start_line": 1,
-          "end_line": 346,
+          "end_line": 356,
           "patrolled": true,
           "anchors": [
             "use core::f32::consts::PI;",
             "pub const VX_DECLIP_LOOKAHEAD_SAMPLES: usize = 96;"
           ],
-          "note": "Verified 400-line source room `crates/vx-voice-oem/src/oem_math_and_types.rs` block 0 (lines 1..=346, sha256 cf9974fac9bc)."
+          "note": "Verified 400-line source room `crates/vx-voice-oem/src/oem_math_and_types.rs` block 0 (lines 1..=356, sha256 2f114b6eaa77)."
         }
       ]
     },
@@ -8078,8 +8111,8 @@
     },
     "crates/vx-workstation-spine/src/lib.rs": {
       "role": "production_module",
-      "lines": 1087,
-      "sha256": "dccf805253442c540763392ceb599d6aa4b58eef732420fc96c54f8de070e01e",
+      "lines": 1118,
+      "sha256": "c18ddb80669ac500f1eb954434d085ccd60dd552937cc90c569613b4e8e98a61",
       "blocks": [
         {
           "block_index": 0,
@@ -8090,7 +8123,7 @@
             "use std::collections::{BTreeMap, BTreeSet, VecDeque};",
             "use std::f64::consts::PI;"
           ],
-          "note": "Verified 400-line source room `crates/vx-workstation-spine/src/lib.rs` block 0 (lines 1..=400, sha256 dccf80525344)."
+          "note": "Verified 400-line source room `crates/vx-workstation-spine/src/lib.rs` block 0 (lines 1..=400, sha256 c18ddb80669a)."
         },
         {
           "block_index": 1,
@@ -8101,36 +8134,36 @@
             "pub fn snap_note_contour_preserving_vibrato(",
             "#[derive(Debug, Clone, Copy, PartialEq)]"
           ],
-          "note": "Verified 400-line source room `crates/vx-workstation-spine/src/lib.rs` block 1 (lines 401..=800, sha256 dccf80525344)."
+          "note": "Verified 400-line source room `crates/vx-workstation-spine/src/lib.rs` block 1 (lines 401..=800, sha256 c18ddb80669a)."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1087,
+          "end_line": 1118,
           "patrolled": true,
           "anchors": [
-            "pub fn extract_acoustic_constellation_landmarks(",
-            "pub fn relink_subclip_by_landmarks("
+            "fn dft_magnitudes_256_96bins(frame: &[f64]) -> [f64; 96] {",
+            "pub fn extract_acoustic_constellation_landmarks("
           ],
-          "note": "Verified 400-line source room `crates/vx-workstation-spine/src/lib.rs` block 2 (lines 801..=1087, sha256 dccf80525344)."
+          "note": "Verified 400-line source room `crates/vx-workstation-spine/src/lib.rs` block 2 (lines 801..=1118, sha256 c18ddb80669a)."
         }
       ]
     },
     "crates/vx-workstation-spine/src/tests.rs": {
       "role": "production_module",
-      "lines": 244,
-      "sha256": "537fe1397cc3e2ece327dd92140350fe9081c188a7f8eb2a4dc1ec7c91e27737",
+      "lines": 299,
+      "sha256": "961d9bfb13e57351b1d1cebdb3da241cbae072e4ebf42d4e4295371aa48a4eb5",
       "blocks": [
         {
           "block_index": 0,
           "start_line": 1,
-          "end_line": 244,
+          "end_line": 299,
           "patrolled": true,
           "anchors": [
             "use super::*;",
             "#[test]"
           ],
-          "note": "Verified 400-line source room `crates/vx-workstation-spine/src/tests.rs` block 0 (lines 1..=244, sha256 537fe1397cc3)."
+          "note": "Verified 400-line source room `crates/vx-workstation-spine/src/tests.rs` block 0 (lines 1..=299, sha256 961d9bfb13e5)."
         }
       ]
     },
@@ -8266,8 +8299,8 @@
     },
     "research/vectracraft-causal-lab/src/equal_depth_archival_splicer.rs": {
       "role": "production_module",
-      "lines": 693,
-      "sha256": "9afdda007edd745efeb4129bf5aa1b9b26ec978d246ade5675cb1d1b74b1158b",
+      "lines": 699,
+      "sha256": "471e92d19fae68d879b5db52b7f85e9a9387570a40616d57eb5f3aa73bff7796",
       "blocks": [
         {
           "block_index": 0,
@@ -8278,18 +8311,18 @@
             "use super::*;",
             "pub const ARCHIVAL_STREAM_CHUNK_FRAMES: usize = 32_768;"
           ],
-          "note": "Verified 400-line source room `research/vectracraft-causal-lab/src/equal_depth_archival_splicer.rs` block 0 (lines 1..=400, sha256 9afdda007edd)."
+          "note": "Verified 400-line source room `research/vectracraft-causal-lab/src/equal_depth_archival_splicer.rs` block 0 (lines 1..=400, sha256 471e92d19fae)."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 693,
+          "end_line": 699,
           "patrolled": true,
           "anchors": [
             "#[cfg(test)]",
             "mod tests {"
           ],
-          "note": "Verified 400-line source room `research/vectracraft-causal-lab/src/equal_depth_archival_splicer.rs` block 1 (lines 401..=693, sha256 9afdda007edd)."
+          "note": "Verified 400-line source room `research/vectracraft-causal-lab/src/equal_depth_archival_splicer.rs` block 1 (lines 401..=699, sha256 471e92d19fae)."
         }
       ]
     },
@@ -8353,19 +8386,19 @@
     },
     "research/vectracraft-causal-lab/src/equal_depth_wav_io.rs": {
       "role": "production_module",
-      "lines": 370,
-      "sha256": "9799fdd6dff672d380c9297ab5446a9ce67e34d09911b843825fa9bc009fbadf",
+      "lines": 395,
+      "sha256": "3680e03cc1807e43e4eb768d146df4042a4de8aea7b7dcb9368baab2798c3be9",
       "blocks": [
         {
           "block_index": 0,
           "start_line": 1,
-          "end_line": 370,
+          "end_line": 395,
           "patrolled": true,
           "anchors": [
             "use std::f64::consts::PI;",
             "use std::fs::File;"
           ],
-          "note": "Verified 400-line source room `research/vectracraft-causal-lab/src/equal_depth_wav_io.rs` block 0 (lines 1..=370, sha256 9799fdd6dff6)."
+          "note": "Verified 400-line source room `research/vectracraft-causal-lab/src/equal_depth_wav_io.rs` block 0 (lines 1..=395, sha256 3680e03cc180)."
         }
       ]
     },
@@ -8636,19 +8669,19 @@
     },
     "research/vectracraft-causal-lab/src/inpainting.rs": {
       "role": "production_module",
-      "lines": 256,
-      "sha256": "30a4fecba1bd4e6dbf521daa4572ba42c24c91530b358ca54843b62829bb1a09",
+      "lines": 296,
+      "sha256": "8cb0e8995a73173728f5ef9c048b1cd687dc4395ce5084d546c151ab154dd915",
       "blocks": [
         {
           "block_index": 0,
           "start_line": 1,
-          "end_line": 256,
+          "end_line": 296,
           "patrolled": true,
           "anchors": [
             "use crate::{partial_shrinkage_beta, CausalMode};",
             "#[derive(Clone, Copy, Debug, PartialEq, Eq)]"
           ],
-          "note": "Verified 400-line source room `research/vectracraft-causal-lab/src/inpainting.rs` block 0 (lines 1..=256, sha256 30a4fecba1bd)."
+          "note": "Verified 400-line source room `research/vectracraft-causal-lab/src/inpainting.rs` block 0 (lines 1..=296, sha256 8cb0e8995a73)."
         }
       ]
     },
@@ -8694,19 +8727,19 @@
     },
     "research/vectracraft-causal-lab/src/passivity.rs": {
       "role": "production_module",
-      "lines": 293,
-      "sha256": "ad90fe84db9f8da9c2365dddb6bb4a81555c7f59b4e4ce75d80a77de4d8c3d53",
+      "lines": 327,
+      "sha256": "8a9852918d27055c9a691ac48f41e4dd7863427d95ce7964f25a71eac44f1225",
       "blocks": [
         {
           "block_index": 0,
           "start_line": 1,
-          "end_line": 293,
+          "end_line": 327,
           "patrolled": true,
           "anchors": [
             "use crate::ResidualDecision;",
             "pub const DEFAULT_ENERGY_JUMP_THRESH: f64 = 0.0045;"
           ],
-          "note": "Verified 400-line source room `research/vectracraft-causal-lab/src/passivity.rs` block 0 (lines 1..=293, sha256 ad90fe84db9f)."
+          "note": "Verified 400-line source room `research/vectracraft-causal-lab/src/passivity.rs` block 0 (lines 1..=327, sha256 8a9852918d27)."
         }
       ]
     },
@@ -9677,8 +9710,8 @@
     },
     "src-tauri/src/lib.rs": {
       "role": "production_module",
-      "lines": 1100,
-      "sha256": "611a0b66cee3f004f200875ec90e3346702727202647922cb742545eabfd3fc6",
+      "lines": 1112,
+      "sha256": "51618180bb814cb790ec22b4f12e1a252d1969c92a5bd5bcedb26e4a53dcb79d",
       "blocks": [
         {
           "block_index": 0,
@@ -9689,7 +9722,7 @@
             "use serde::Serialize;",
             "use std::collections::{HashMap, HashSet, VecDeque};"
           ],
-          "note": "Verified 400-line source room `src-tauri/src/lib.rs` block 0 (lines 1..=400, sha256 611a0b66cee3)."
+          "note": "Verified 400-line source room `src-tauri/src/lib.rs` block 0 (lines 1..=400, sha256 51618180bb81)."
         },
         {
           "block_index": 1,
@@ -9700,18 +9733,18 @@
             "fn ensure_session_rehydrated(&mut self, session_id: &str) -> bool {",
             "#[cfg(test)]"
           ],
-          "note": "Verified 400-line source room `src-tauri/src/lib.rs` block 1 (lines 401..=800, sha256 611a0b66cee3)."
+          "note": "Verified 400-line source room `src-tauri/src/lib.rs` block 1 (lines 401..=800, sha256 51618180bb81)."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1100,
+          "end_line": 1112,
           "patrolled": true,
           "anchors": [
             "#[cfg_attr(feature = \"tauri-native\", tauri::command(rename_all = \"camelCase\"))]",
             "fn analyze_studio_rig(rig_config: serde_json::Value) -> Result<serde_json::Value, TauriError> {"
           ],
-          "note": "Verified 400-line source room `src-tauri/src/lib.rs` block 2 (lines 801..=1100, sha256 611a0b66cee3)."
+          "note": "Verified 400-line source room `src-tauri/src/lib.rs` block 2 (lines 801..=1112, sha256 51618180bb81)."
         }
       ]
     },
@@ -9764,8 +9797,8 @@
     },
     "src-tauri/src/tauri_library_mount_commands.rs": {
       "role": "production_module",
-      "lines": 679,
-      "sha256": "efcb943860224c730563aabfcfb9993a4f243baf6bcd0b96aaba05bac2d6e6f3",
+      "lines": 732,
+      "sha256": "be940d5c1357e571abdca37ccb529f537c3f58a157336db38c31041ca07e8d5b",
       "blocks": [
         {
           "block_index": 0,
@@ -9776,25 +9809,25 @@
             "use super::*;",
             "use std::time::SystemTime;"
           ],
-          "note": "Verified 400-line source room `src-tauri/src/tauri_library_mount_commands.rs` block 0 (lines 1..=400, sha256 efcb94386022)."
+          "note": "Verified 400-line source room `src-tauri/src/tauri_library_mount_commands.rs` block 0 (lines 1..=400, sha256 be940d5c1357)."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 679,
+          "end_line": 732,
           "patrolled": true,
           "anchors": [
             "#[cfg_attr(feature = \"tauri-native\", tauri::command(rename_all = \"camelCase\"))]",
             "#[cfg(test)]"
           ],
-          "note": "Verified 400-line source room `src-tauri/src/tauri_library_mount_commands.rs` block 1 (lines 401..=679, sha256 efcb94386022)."
+          "note": "Verified 400-line source room `src-tauri/src/tauri_library_mount_commands.rs` block 1 (lines 401..=732, sha256 be940d5c1357)."
         }
       ]
     },
     "src-tauri/src/tauri_pipeline_and_repair_commands.rs": {
       "role": "production_module",
-      "lines": 461,
-      "sha256": "598724ffdf7a8abafad2928fa6c85183bf5976bddccee48c6cc98b50261c6bd3",
+      "lines": 469,
+      "sha256": "8af3ff832fd0bb2ab5b059416a2346656ddaa7c483389cedc4dc60c2fad540ed",
       "blocks": [
         {
           "block_index": 0,
@@ -9805,25 +9838,25 @@
             "use super::*;",
             "use vectracraft_mono::{"
           ],
-          "note": "Verified 400-line source room `src-tauri/src/tauri_pipeline_and_repair_commands.rs` block 0 (lines 1..=400, sha256 598724ffdf7a)."
+          "note": "Verified 400-line source room `src-tauri/src/tauri_pipeline_and_repair_commands.rs` block 0 (lines 1..=400, sha256 8af3ff832fd0)."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 461,
+          "end_line": 469,
           "patrolled": true,
           "anchors": [
-            ".lock()",
-            ".map_err(|_| TauriError::internal(\"State lock poisoned\"))?;"
+            "if !dry_approved {",
+            "return Err(TauriError::invalid("
           ],
-          "note": "Verified 400-line source room `src-tauri/src/tauri_pipeline_and_repair_commands.rs` block 1 (lines 401..=461, sha256 598724ffdf7a)."
+          "note": "Verified 400-line source room `src-tauri/src/tauri_pipeline_and_repair_commands.rs` block 1 (lines 401..=469, sha256 8af3ff832fd0)."
         }
       ]
     },
     "src-tauri/src/tauri_render_and_export_commands.rs": {
       "role": "production_module",
-      "lines": 919,
-      "sha256": "93afd6370510cf238764e39b4fc36decd70f40f75936fb8f5424ef20f33ab028",
+      "lines": 929,
+      "sha256": "2062941ed72d180b76df6898ba8f1c3a1fa4562f9c519fef355e0c64ad86c191",
       "blocks": [
         {
           "block_index": 0,
@@ -9834,7 +9867,7 @@
             "use super::*;",
             "use vectracraft_mono::{"
           ],
-          "note": "Verified 400-line source room `src-tauri/src/tauri_render_and_export_commands.rs` block 0 (lines 1..=400, sha256 93afd6370510)."
+          "note": "Verified 400-line source room `src-tauri/src/tauri_render_and_export_commands.rs` block 0 (lines 1..=400, sha256 2062941ed72d)."
         },
         {
           "block_index": 1,
@@ -9845,18 +9878,18 @@
             "#[allow(clippy::too_many_arguments)]",
             "#[cfg_attr(feature = \"tauri-native\", tauri::command(rename_all = \"camelCase\"))]"
           ],
-          "note": "Verified 400-line source room `src-tauri/src/tauri_render_and_export_commands.rs` block 1 (lines 401..=800, sha256 93afd6370510)."
+          "note": "Verified 400-line source room `src-tauri/src/tauri_render_and_export_commands.rs` block 1 (lines 401..=800, sha256 2062941ed72d)."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 919,
+          "end_line": 929,
           "patrolled": true,
           "anchors": [
-            "write_wav_f32_atomic_with_hash(&out_before, spec.sample_rate, &res.before_slice)",
-            ".map_err(|e| TauriError::internal(e.to_string()))?"
+            "ensure_private_dir(&run_dir_bg).map_err(|e| TauriError::internal(e.to_string()))?;",
+            "let out_edited = run_dir_bg.join(\"edited-dry.wav\");"
           ],
-          "note": "Verified 400-line source room `src-tauri/src/tauri_render_and_export_commands.rs` block 2 (lines 801..=919, sha256 93afd6370510)."
+          "note": "Verified 400-line source room `src-tauri/src/tauri_render_and_export_commands.rs` block 2 (lines 801..=929, sha256 2062941ed72d)."
         }
       ]
     },
@@ -9891,8 +9924,8 @@
     },
     "src-tauri/src/tauri_rig_and_payload_helpers.rs": {
       "role": "production_module",
-      "lines": 449,
-      "sha256": "4ac921f95941a53b053da9120094717b8eebc6fd442ca6d1ffa935052389fa1b",
+      "lines": 446,
+      "sha256": "950ec970fc6d007a80f674fd49ac6ce4dd223c7f41de6e65eac3d3ed5b999fad",
       "blocks": [
         {
           "block_index": 0,
@@ -9903,25 +9936,25 @@
             "use super::*;",
             "fn parse_pattern(s: &str) -> Option<studio_catalog::Pattern> {"
           ],
-          "note": "Verified 400-line source room `src-tauri/src/tauri_rig_and_payload_helpers.rs` block 0 (lines 1..=400, sha256 4ac921f95941)."
+          "note": "Verified 400-line source room `src-tauri/src/tauri_rig_and_payload_helpers.rs` block 0 (lines 1..=400, sha256 950ec970fc6d)."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 449,
+          "end_line": 446,
           "patrolled": true,
           "anchors": [
-            "\"id\": rec.id,",
-            "\"label\": rec.label,"
+            "\"attribution\": if rec.is_reference {",
+            "Some(\"Built-in deterministic six-note engineering fixture (48 kHz mono)\")"
           ],
-          "note": "Verified 400-line source room `src-tauri/src/tauri_rig_and_payload_helpers.rs` block 1 (lines 401..=449, sha256 4ac921f95941)."
+          "note": "Verified 400-line source room `src-tauri/src/tauri_rig_and_payload_helpers.rs` block 1 (lines 401..=446, sha256 950ec970fc6d)."
         }
       ]
     },
     "src-tauri/src/tauri_vector_and_session_commands.rs": {
       "role": "production_module",
-      "lines": 708,
-      "sha256": "357a60d826cdbe8bd85c3f948e3f6e83aed593cac16398d3cff9652aa84fcf74",
+      "lines": 712,
+      "sha256": "f7db5a5c14c78d0c2cbf471c4a48ac6006d9725ad747b153ed186c6f4dcdcbbe",
       "blocks": [
         {
           "block_index": 0,
@@ -9932,18 +9965,18 @@
             "use super::*;",
             "use std::path::Component;"
           ],
-          "note": "Verified 400-line source room `src-tauri/src/tauri_vector_and_session_commands.rs` block 0 (lines 1..=400, sha256 357a60d826cd)."
+          "note": "Verified 400-line source room `src-tauri/src/tauri_vector_and_session_commands.rs` block 0 (lines 1..=400, sha256 f7db5a5c14c7)."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 708,
+          "end_line": 712,
           "patrolled": true,
           "anchors": [
             "#[allow(clippy::too_many_arguments)]",
             "#[cfg_attr(feature = \"tauri-native\", tauri::command(rename_all = \"camelCase\"))]"
           ],
-          "note": "Verified 400-line source room `src-tauri/src/tauri_vector_and_session_commands.rs` block 1 (lines 401..=708, sha256 357a60d826cd)."
+          "note": "Verified 400-line source room `src-tauri/src/tauri_vector_and_session_commands.rs` block 1 (lines 401..=712, sha256 f7db5a5c14c7)."
         }
       ]
     },
@@ -10834,8 +10867,8 @@
     },
     "vectracraft-mono/src/gap.rs": {
       "role": "production_module",
-      "lines": 437,
-      "sha256": "14d3d7e6dd2c29c7fd4bd4674605c0b1905cce0829dcc6294992ef0abb142257",
+      "lines": 442,
+      "sha256": "33206d16c211f8cca7959e121e00c30e9881be71e75052f4b55ad5c439b4efa6",
       "blocks": [
         {
           "block_index": 0,
@@ -10846,18 +10879,18 @@
             "use crate::Result;",
             "use std::path::Path;"
           ],
-          "note": "Verified 400-line source room `vectracraft-mono/src/gap.rs` block 0 (lines 1..=400, sha256 14d3d7e6dd2c)."
+          "note": "Verified 400-line source room `vectracraft-mono/src/gap.rs` block 0 (lines 1..=400, sha256 33206d16c211)."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 437,
+          "end_line": 442,
           "patrolled": true,
           "anchors": [
-            "// Householder QR on the original augmented design, no A^T A.",
-            "for k in 0..n {"
+            "for j in 0..n {",
+            "a[n + p + j][j] = 1e-4;"
           ],
-          "note": "Verified 400-line source room `vectracraft-mono/src/gap.rs` block 1 (lines 401..=437, sha256 14d3d7e6dd2c)."
+          "note": "Verified 400-line source room `vectracraft-mono/src/gap.rs` block 1 (lines 401..=442, sha256 33206d16c211)."
         }
       ]
     },
@@ -11149,8 +11182,8 @@
     },
     "vectracraft-mono/src/pipeline.rs": {
       "role": "production_module",
-      "lines": 1012,
-      "sha256": "4a833880ff069d3a2778e001c878475f6028ffd090ef16ee26edb8e6f36c4309",
+      "lines": 1000,
+      "sha256": "4da30da2bfa3515dcbff08b9ea2d9bb686dd970546df623e5592458b269971a1",
       "blocks": [
         {
           "block_index": 0,
@@ -11161,7 +11194,7 @@
             "#[cfg(test)]",
             "use crate::studio_catalog::{Pattern, RoomPreset};"
           ],
-          "note": "Verified 400-line source room `vectracraft-mono/src/pipeline.rs` block 0 (lines 1..=400, sha256 4a833880ff06)."
+          "note": "Verified 400-line source room `vectracraft-mono/src/pipeline.rs` block 0 (lines 1..=400, sha256 4da30da2bfa3)."
         },
         {
           "block_index": 1,
@@ -11172,18 +11205,18 @@
             "fn apply_biquad_shelf_with_tail(",
             "const TAIL_FLOOR: f64 = 1.584_893_192e-5; // -96 dBFS"
           ],
-          "note": "Verified 400-line source room `vectracraft-mono/src/pipeline.rs` block 1 (lines 401..=800, sha256 4a833880ff06)."
+          "note": "Verified 400-line source room `vectracraft-mono/src/pipeline.rs` block 1 (lines 401..=800, sha256 4da30da2bfa3)."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1012,
+          "end_line": 1000,
           "patrolled": true,
           "anchors": [
-            "pub fn resynthesize_dry_from_cues(&mut self) -> Result<&[f32]> {",
-            "pub fn apply_dry_region_edit(&mut self, edit: &DryRegionEdit) -> Result<RegionEditOutput> {"
+            "pub fn apply_dry_region_edit(&mut self, edit: &DryRegionEdit) -> Result<RegionEditOutput> {",
+            "pub fn process_post_dry_buffer("
           ],
-          "note": "Verified 400-line source room `vectracraft-mono/src/pipeline.rs` block 2 (lines 801..=1012, sha256 4a833880ff06)."
+          "note": "Verified 400-line source room `vectracraft-mono/src/pipeline.rs` block 2 (lines 801..=1000, sha256 4da30da2bfa3)."
         }
       ]
     },
@@ -12544,8 +12577,8 @@
     },
     "vectracraft-mono/src/translation_layer.rs": {
       "role": "production_module",
-      "lines": 889,
-      "sha256": "8f19e48f5a4d4c900c7425f455c4c70235d7f092105e8efe4435f4335b378bdc",
+      "lines": 939,
+      "sha256": "87395c0e721efb321c717cf1bd936c5afeefc8edb25c2ff2f114ecac56039f47",
       "blocks": [
         {
           "block_index": 0,
@@ -12556,7 +12589,7 @@
             "use crate::{",
             "use rustfft::{num_complex::Complex, FftPlanner};"
           ],
-          "note": "Verified 400-line source room `vectracraft-mono/src/translation_layer.rs` block 0 (lines 1..=400, sha256 8f19e48f5a4d)."
+          "note": "Verified 400-line source room `vectracraft-mono/src/translation_layer.rs` block 0 (lines 1..=400, sha256 87395c0e721e)."
         },
         {
           "block_index": 1,
@@ -12567,18 +12600,18 @@
             "pub fn extract_spectral_envelope_trajectory(",
             "pub fn analyze_from_bedroom_recording(input: &[f32], rate: u32) -> Result<TranslatedPerformance> {"
           ],
-          "note": "Verified 400-line source room `vectracraft-mono/src/translation_layer.rs` block 1 (lines 401..=800, sha256 8f19e48f5a4d)."
+          "note": "Verified 400-line source room `vectracraft-mono/src/translation_layer.rs` block 1 (lines 401..=800, sha256 87395c0e721e)."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 889,
+          "end_line": 939,
           "patrolled": true,
           "anchors": [
             "#[test]",
-            "fn short_buffers_and_non_finite_hop_never_panic_in_translation_layer() {"
+            "fn stationary_snr_estimator_is_calibrated_across_clean_and_noisy_sustaining_melodies() {"
           ],
-          "note": "Verified 400-line source room `vectracraft-mono/src/translation_layer.rs` block 2 (lines 801..=889, sha256 8f19e48f5a4d)."
+          "note": "Verified 400-line source room `vectracraft-mono/src/translation_layer.rs` block 2 (lines 801..=939, sha256 87395c0e721e)."
         }
       ]
     },
@@ -12845,19 +12878,19 @@
     },
     "vectracraft-mono/src/workspace.rs": {
       "role": "production_module",
-      "lines": 361,
-      "sha256": "b30846171b5bd3c9ea918311dc42af26fb6e63ea7ad1e32c9c0b3809bb9311fb",
+      "lines": 380,
+      "sha256": "ed346835583ab5a5db9ab49dfe19033a6fbb4faab57b9b81ce3cc8c8a8ce7e01",
       "blocks": [
         {
           "block_index": 0,
           "start_line": 1,
-          "end_line": 361,
+          "end_line": 380,
           "patrolled": true,
           "anchors": [
             "use crate::{",
             "use serde::{Deserialize, Serialize};"
           ],
-          "note": "Verified 400-line source room `vectracraft-mono/src/workspace.rs` block 0 (lines 1..=361, sha256 b30846171b5b)."
+          "note": "Verified 400-line source room `vectracraft-mono/src/workspace.rs` block 0 (lines 1..=380, sha256 ed346835583a)."
         }
       ]
     },

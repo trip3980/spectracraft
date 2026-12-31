@@ -94,16 +94,18 @@ pub fn extract_contamination_features(
         if !obs_db[i].is_finite() || !phys_db[i].is_finite() {
             continue;
         }
+        let obs = obs_db[i].clamp(-1.0e6, 1.0e6);
+        let phys = phys_db[i].clamp(-1.0e6, 1.0e6);
         valid += 1;
-        let diff = obs_db[i] - phys_db[i];
+        let diff = obs - phys;
         sum_diff += diff;
         if diff > safe_excess_db {
             pos += 1;
         }
-        if diff < -safe_deficit_db && phys_db[i] > floor_db + 6.0 {
+        if diff < -safe_deficit_db && phys > floor_db + 6.0 {
             neg += 1;
         }
-        if obs_db[i] <= floor_db && phys_db[i] > floor_db + 10.0 {
+        if obs <= floor_db && phys > floor_db + 10.0 {
             clamped += 1;
         }
     }
@@ -175,7 +177,17 @@ pub fn inpaint_eroded_envelope_db(
             continue;
         }
         let beta = partial_shrinkage_beta(beta_max, w, 1.0, sigma_obs_sq, sigma_phys_sq);
-        out_db[i] = (1.0 - beta) * obs_db[i] + beta * phys_db[i];
+        let blended = if beta.is_finite() {
+            let b = beta.clamp(0.0, 1.0);
+            (1.0 - b) * obs_db[i] + b * phys_db[i]
+        } else {
+            obs_db[i]
+        };
+        out_db[i] = if blended.is_finite() {
+            blended
+        } else {
+            obs_db[i]
+        };
     }
     if n < out_len {
         out_db[n..out_len].copy_from_slice(&obs_db[n..out_len]);
@@ -252,5 +264,33 @@ mod tests {
             ),
             RepairAction::ModalInpaintDeficitOnly
         );
+    }
+
+    #[test]
+    fn stage4_inpainting_guards_extreme_db_overflow_and_empty_slices() {
+        let feat = extract_contamination_features(
+            &[1.0e308, -1.0e308, f64::NAN],
+            &[-1.0e308, 1.0e308, 0.0],
+            4.5,
+            6.0,
+            -45.0,
+        );
+        assert!(feat.mean_signed_diff_db.is_finite());
+        assert!(feat.excess_pos_ratio.is_finite());
+        assert!(feat.deficit_hole_ratio.is_finite());
+
+        let mut out = [0.0_f64; 3];
+        inpaint_eroded_envelope_db(
+            &[-1.0e308, -20.0, f64::NAN],
+            &[1.0e308, -10.0, -10.0],
+            &[1.0, 1.0, 1.0],
+            &mut out,
+            0.65,
+            9.0,
+            1.0,
+        );
+        assert!(out[0].is_finite());
+        assert!(out[1].is_finite() && out[1] > -20.0);
+        assert!(out[2].is_nan());
     }
 }

@@ -192,3 +192,70 @@ fn ltc_rejects_out_of_range_sample_rates_and_invalid_bcd_nibbles() {
     assert!(SmpteTimecode::decode_ltc_80bit(0x0A << 16).is_err());
     assert!(SmpteTimecode::decode_ltc_80bit((3u128 << 8) | 2u128).is_err());
 }
+
+#[test]
+fn stage4_sync_guards_zero_rates_extreme_clocks_and_nan_ltc_streams() -> Result<(), SyncError> {
+    let zero_den = FrameRateSpec {
+        num: 24,
+        den: 0,
+        drop_frame: false,
+        label: "bad-zero-den",
+    };
+    let tiny_rate = FrameRateSpec {
+        num: 1,
+        den: u64::MAX,
+        drop_frame: false,
+        label: "tiny-rate",
+    };
+    assert_eq!(
+        tiny_rate.frame_duration_flicks()?,
+        u64::MAX,
+        "Extreme denominator must saturate Flicks duration cleanly"
+    );
+
+    let tc_zero = SmpteTimecode::from_total_frames(0, FrameRateSpec::DCI_24)?;
+    assert_eq!(
+        tc_zero.to_total_frames(zero_den),
+        Err(SyncError::ZeroDenominator)
+    );
+    let mut enc = LtcBiphaseEncoder::new(8_000)?;
+    let mut out = Vec::new();
+    assert_eq!(
+        enc.encode_frame(&tc_zero, zero_den, &mut out),
+        Err(SyncError::ZeroDenominator)
+    );
+    assert!(out.is_empty());
+
+    let mut dec_384 = LtcBiphaseDecoder::new(384_000)?;
+    let hostile_samples = [
+        f32::NAN,
+        f32::INFINITY,
+        f32::NEG_INFINITY,
+        0.0,
+        1.0e-30,
+        -1.0e-30,
+    ];
+    let _ = dec_384.push_samples(&hostile_samples);
+
+    let plan = DisplaySyncPlan {
+        cadence: TvRefreshCadence::ExactIntegerPulldown {
+            repeats_per_frame: 1,
+        },
+        speed_strategy: TimelineSpeedStrategy::FrameForFramePull {
+            num: u64::MAX,
+            den: 1,
+        },
+        audio_delay_offset_flicks: 0,
+    };
+    assert!(VxStageSyncClock::new(u32::MAX, &plan).is_err());
+    assert!(VxStageSyncClock::new(4_000, &plan).is_err());
+    let mut clock = VxStageSyncClock::new(384_000, &plan)?;
+    let state = clock.advance_audio_block(u64::MAX);
+    assert!(state.timeline_velocity.is_finite());
+    assert!((0.5..=2.0).contains(&state.timeline_velocity));
+    clock.observe_external_timecode(1_000_000, 1.0e308);
+    let after = clock.advance_audio_block(480);
+    assert!(after.timeline_velocity.is_finite());
+    assert_eq!(after.acoustic_pitch_ratio, 1.0);
+    Ok(())
+}

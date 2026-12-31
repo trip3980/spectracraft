@@ -331,7 +331,13 @@ pub fn stream_full_mix_archival_spliced_master(
     let mut chunks_processed = 0_usize;
     let mut first_hop_primed = false;
 
-    let flush_sub = |v: f64| if v.abs() < 1.0e-15 { 0.0 } else { v };
+    let flush_sub = |v: f64| {
+        if !v.is_finite() || v.abs() < 1.0e-15 {
+            0.0
+        } else {
+            v
+        }
+    };
 
     let mut process_hop = |new_l: &[f64], new_r: &[f64], emit_count: usize| {
         for n in 0..hop_len {
@@ -488,15 +494,15 @@ pub fn stream_full_mix_archival_spliced_master(
             for idx in chunk_start..chunk_end {
                 let l_raw = left_src[idx];
                 let r_raw = right_src[idx];
-                let l = if l_raw.is_finite() {
+                let l = if !l_raw.is_finite() || l_raw.abs() < 1.0e-15 {
+                    0.0
+                } else {
                     l_raw.clamp(-1.0e6, 1.0e6)
-                } else {
-                    0.0
                 };
-                let r = if r_raw.is_finite() {
-                    r_raw.clamp(-1.0e6, 1.0e6)
-                } else {
+                let r = if !r_raw.is_finite() || r_raw.abs() < 1.0e-15 {
                     0.0
+                } else {
+                    r_raw.clamp(-1.0e6, 1.0e6)
                 };
                 dc_sum_l += l;
                 dc_sum_r += r;

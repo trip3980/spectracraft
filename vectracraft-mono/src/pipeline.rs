@@ -161,7 +161,7 @@ pub(super) fn flush_subnormal_f64(x: f64) -> f64 {
 
 #[inline]
 pub(super) fn flush_subnormal_f32(x: f32) -> f32 {
-    if x.is_finite() && x.abs() >= f32::MIN_POSITIVE {
+    if x.is_finite() && f64::from(x).abs() >= 1.0e-15 {
         x
     } else {
         0.0
@@ -366,7 +366,7 @@ fn apply_biquad_shelf(buf: &mut [f32], rate: f64, f0: f64, gain_db: f64, high_sh
     {
         return;
     }
-    let a = 10.0_f64.powf(gain_db / 40.0);
+    let a = 10.0_f64.powf(gain_db.clamp(-24.0, 24.0) / 40.0);
     let w0 = TAU * f0 / rate;
     let cos_w = w0.cos();
     let alpha = w0.sin() * 0.5 * 2.0_f64.sqrt();
@@ -411,11 +411,7 @@ fn apply_biquad_shelf(buf: &mut [f32], rate: f64, f0: f64, gain_db: f64, high_sh
         y2 = y1;
         y1 = y0;
         let s_f32 = y0.clamp(-f64::from(f32::MAX), f64::from(f32::MAX)) as f32;
-        *s = if !s_f32.is_finite() || s_f32.abs() < f32::MIN_POSITIVE {
-            0.0
-        } else {
-            s_f32
-        };
+        *s = flush_subnormal_f32(s_f32);
     }
 }
 
@@ -443,7 +439,7 @@ fn apply_biquad_shelf_with_tail(
     {
         return (true, false);
     }
-    let a = 10.0_f64.powf(gain_db / 40.0);
+    let a = 10.0_f64.powf(gain_db.clamp(-24.0, 24.0) / 40.0);
     let w0 = TAU * f0 / rate;
     let cos_w = w0.cos();
     let alpha = w0.sin() * 0.5 * 2.0_f64.sqrt();
@@ -488,11 +484,7 @@ fn apply_biquad_shelf_with_tail(
         y2 = y1;
         y1 = y0;
         let s_f32 = y0.clamp(-f64::from(f32::MAX), f64::from(f32::MAX)) as f32;
-        *s = if !s_f32.is_finite() || s_f32.abs() < f32::MIN_POSITIVE {
-            0.0
-        } else {
-            s_f32
-        };
+        *s = flush_subnormal_f32(s_f32);
     }
 
     // Drain IIR impulse tail while state or output remains above -96 dBFS (up to 2.0 s at up to 384 kHz).
@@ -511,11 +503,7 @@ fn apply_biquad_shelf_with_tail(
         y2 = y1;
         y1 = y0;
         let s_f32 = y0.clamp(-f64::from(f32::MAX), f64::from(f32::MAX)) as f32;
-        buf.push(if !s_f32.is_finite() || s_f32.abs() < f32::MIN_POSITIVE {
-            0.0
-        } else {
-            s_f32
-        });
+        buf.push(flush_subnormal_f32(s_f32));
         let state_peak = y0.abs().max(y1.abs()).max(y2.abs());
         if state_peak > TAIL_FLOOR {
             quiet_run = 0;

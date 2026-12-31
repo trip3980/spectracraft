@@ -289,11 +289,8 @@ pub(crate) fn load_sibling_render_instructions(
     cues_path: &Path,
 ) -> Option<reperform::DryRenderInstructions> {
     let instr_path = cues_path.parent()?.join("render_instructions.json");
-    if !instr_path.is_file() {
-        return None;
-    }
-    let file = std::fs::File::open(instr_path).ok()?;
-    serde_json::from_reader(file).ok()
+    let raw = read_bounded_regular_file_to_string(&instr_path, MAX_REPORT_MD_BYTES).ok()?;
+    serde_json::from_str(&raw).ok()
 }
 
 /// Delegate note summarization and transition evidence extraction strictly to

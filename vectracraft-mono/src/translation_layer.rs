@@ -55,6 +55,20 @@ pub struct TranslatedPerformance {
     pub envelope_trajectory: Vec<SpectralEnvelopeFrame>,
 }
 
+#[inline]
+fn sanitize_input_f64(s: f32) -> f64 {
+    if !s.is_finite() {
+        0.0
+    } else {
+        let v = f64::from(s);
+        if v.abs() < 1.0e-15 {
+            0.0
+        } else {
+            v.clamp(-1.0e4, 1.0e4)
+        }
+    }
+}
+
 fn rms_dbfs(samples: &[f32]) -> f64 {
     if samples.is_empty() {
         return -120.0;
@@ -62,7 +76,7 @@ fn rms_dbfs(samples: &[f32]) -> f64 {
     let sum_sq: f64 = samples
         .iter()
         .map(|&s| {
-            let v = if s.is_finite() { f64::from(s) } else { 0.0 };
+            let v = sanitize_input_f64(s);
             v * v
         })
         .sum();
@@ -92,11 +106,7 @@ fn detect_mains_hum_hz(input: &[f32], fs: f64) -> Option<f64> {
         let mut re = 0.0_f64;
         let mut im = 0.0_f64;
         for (i, &s) in slice.iter().enumerate() {
-            let v = if s.is_finite() {
-                f64::from(s) * win[i]
-            } else {
-                0.0
-            };
+            let v = sanitize_input_f64(s) * win[i];
             let (sn, cs) = (w * i as f64).sin_cos();
             re += v * cs;
             im -= v * sn;
@@ -117,7 +127,7 @@ fn detect_mains_hum_hz(input: &[f32], fs: f64) -> Option<f64> {
             let blk_p = seg
                 .iter()
                 .map(|&s| {
-                    let v = if s.is_finite() { f64::from(s) } else { 0.0 };
+                    let v = sanitize_input_f64(s);
                     v * v
                 })
                 .sum::<f64>()
@@ -179,7 +189,7 @@ fn apply_notch_inplace(buf: &mut [f64], rate: f64, center_hz: f64, q: f64) {
     let (mut x1, mut x2, mut y1, mut y2) = (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
     for s in buf.iter_mut() {
         let x0 = if s.is_finite() && s.abs() >= 1.0e-15 {
-            *s
+            s.clamp(-1.0e4, 1.0e4)
         } else {
             0.0
         };
@@ -187,7 +197,7 @@ fn apply_notch_inplace(buf: &mut [f64], rate: f64, center_hz: f64, q: f64) {
         let y0 = if !raw_y0.is_finite() || raw_y0.abs() < 1.0e-15 {
             0.0
         } else {
-            raw_y0
+            raw_y0.clamp(-1.0e6, 1.0e6)
         };
         x2 = x1;
         x1 = x0;
@@ -219,7 +229,7 @@ fn estimate_stationary_noise_and_active_power(input: &[f32], rate: u32) -> (f64,
         let p = input
             .iter()
             .map(|&s| {
-                let v = if s.is_finite() { f64::from(s) } else { 0.0 };
+                let v = sanitize_input_f64(s);
                 v * v
             })
             .sum::<f64>()
@@ -251,7 +261,7 @@ fn estimate_stationary_noise_and_active_power(input: &[f32], rate: u32) -> (f64,
         let start = f_idx * hop;
         for i in 0..win_len {
             let s = input[start + i];
-            let v = if s.is_finite() { f64::from(s) } else { 0.0 };
+            let v = sanitize_input_f64(s);
             fft_buf[i] = Complex::new(v * win[i], 0.0);
         }
         fft.process(&mut fft_buf);
@@ -362,7 +372,7 @@ pub fn condition_bedroom_for_analysis(input: &[f32], rate: u32) -> (Vec<f32>, Be
         let start = f_idx * hop;
         for i in 0..win_len {
             let s = input.get(start + i).copied().unwrap_or(0.0);
-            let clean = if s.is_finite() { f64::from(s) } else { 0.0 };
+            let clean = sanitize_input_f64(s);
             fft_buf[i] = Complex::new(clean * win[i], 0.0);
         }
         fft.process(&mut fft_buf);
@@ -393,10 +403,7 @@ pub fn condition_bedroom_for_analysis(input: &[f32], rate: u32) -> (Vec<f32>, Be
     let mains_hum_hz = detect_mains_hum_hz(input, fs);
 
     // Optional clean notch pre-pass for detected 50/60 Hz hum + 2nd/3rd harmonics
-    let mut work: Vec<f64> = input
-        .iter()
-        .map(|&s| if s.is_finite() { f64::from(s) } else { 0.0 })
-        .collect();
+    let mut work: Vec<f64> = input.iter().map(|&s| sanitize_input_f64(s)).collect();
     if let Some(hum) = mains_hum_hz {
         for harmonic in [1.0, 2.0, 3.0] {
             apply_notch_inplace(&mut work, fs, hum * harmonic, 22.0);
@@ -608,8 +615,8 @@ pub fn extract_spectral_envelope_trajectory(
     let mut start = 0_usize;
     while start + win_len <= n {
         for i in 0..win_len {
-            let s = f64::from(analysis_audio[start + i]);
-            buf[i] = Complex::new(if s.is_finite() { s * win[i] } else { 0.0 }, 0.0);
+            let s = sanitize_input_f64(analysis_audio[start + i]);
+            buf[i] = Complex::new(s * win[i], 0.0);
         }
         fft.process(&mut buf);
 
@@ -884,6 +891,49 @@ mod tests {
             assert!(s.is_finite());
             assert!(!s.is_subnormal());
             assert!(s == 0.0 || f64::from(s).abs() >= 1.0e-15);
+        }
+    }
+
+    #[test]
+    fn stage4_translation_layer_guards_huge_inputs_and_extreme_rates() {
+        let (empty_out, empty_prof) = condition_bedroom_for_analysis(&[], 48_000);
+        assert!(empty_out.is_empty());
+        assert!(empty_prof.raw_rms_dbfs.is_finite());
+        assert!(extract_spectral_envelope_trajectory(&[], 48_000, 0.01).is_empty());
+
+        for rate in [8_000_u32, 384_000_u32] {
+            let len = 4_096_usize;
+            let mut extreme = vec![0.0_f32; len];
+            for (i, slot) in extreme.iter_mut().enumerate() {
+                *slot = match i % 7 {
+                    0 => f32::MAX,
+                    1 => f32::MIN,
+                    2 => f32::NAN,
+                    3 => f32::INFINITY,
+                    4 => 1.0e-30_f32,
+                    5 => -1.0e-30_f32,
+                    _ => 0.25 * (TAU * 220.0 * i as f64 / f64::from(rate)).sin() as f32,
+                };
+            }
+            let (cleaned, prof) = condition_bedroom_for_analysis(&extreme, rate);
+            assert_eq!(cleaned.len(), len);
+            assert!(prof.raw_rms_dbfs.is_finite());
+            assert!(prof.noise_floor_dbfs.is_finite());
+            assert!(prof.estimated_snr_db.is_finite());
+            assert!(prof.spectral_tilt_db_per_oct.is_finite());
+            assert!(cleaned
+                .iter()
+                .all(|&v| v.is_finite() && (v == 0.0 || f64::from(v).abs() >= 1.0e-15)));
+
+            let env = extract_spectral_envelope_trajectory(&extreme, rate, 0.01);
+            assert!(!env.is_empty());
+            for frame in &env {
+                assert!(frame.time_s.is_finite());
+                assert!(frame.centroid_hz.is_finite());
+                assert!(frame.tilt_db_per_oct.is_finite());
+                assert!(frame.attack_flux.is_finite());
+                assert!(frame.resonance_peaks_hz.iter().all(|p| p.is_finite()));
+            }
         }
     }
 }

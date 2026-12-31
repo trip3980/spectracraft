@@ -132,10 +132,15 @@ pub fn decode_universal_wav_bytes(
                         raw_data[off + 2],
                         raw_data[off + 3],
                     ]);
-                    if s.is_finite() {
-                        f64::from(s)
-                    } else {
+                    if !s.is_finite() {
                         0.0
+                    } else {
+                        let v = f64::from(s);
+                        if v.abs() < 1.0e-15 {
+                            0.0
+                        } else {
+                            v.clamp(-1.0e4, 1.0e4)
+                        }
                     }
                 }
                 _ => {
@@ -160,9 +165,13 @@ pub fn decode_universal_wav_bytes(
 
 /// Reads a disk `.wav` file into a `UniversalWav` and closes the file descriptor immediately.
 pub fn read_universal_wav(path: &Path, max_frames: Option<usize>) -> Result<UniversalWav, String> {
-    let meta = std::fs::metadata(path).map_err(|err| format!("stat {}: {err}", path.display()))?;
-    if !meta.is_file() {
-        return Err(format!("not a regular file: {}", path.display()));
+    let meta =
+        std::fs::symlink_metadata(path).map_err(|err| format!("stat {}: {err}", path.display()))?;
+    if meta.file_type().is_symlink() || !meta.file_type().is_file() {
+        return Err(format!(
+            "not a regular non-symlink file: {}",
+            path.display()
+        ));
     }
     if meta.len() > MAX_UNIVERSAL_WAV_FILE_BYTES {
         return Err(format!(
@@ -216,7 +225,11 @@ pub fn encode_stereo_24bit_tpdf_wav_bytes(left: &[f64], right: &[f64], sr: u32) 
 
     for idx in 0..frames {
         for &sample in &[left[idx], right[idx]] {
-            let clean = if sample.is_finite() { sample } else { 0.0 };
+            let clean = if sample.is_finite() {
+                sample.clamp(-2.0, 2.0)
+            } else {
+                0.0
+            };
             let q24 = ((clean + next_tpdf()) * 8_388_607.0)
                 .round()
                 .clamp(-8_388_608.0, 8_388_607.0) as i32;
@@ -313,14 +326,26 @@ pub fn build_locked_two_take_ab_wav_24bit(
         }
         if raw_sr == safe_sr {
             let v = ch[out_idx.min(ch.len() - 1)];
-            return if v.is_finite() { v } else { 0.0 };
+            return if v.is_finite() {
+                v.clamp(-1.0e4, 1.0e4)
+            } else {
+                0.0
+            };
         }
         let pos = (out_idx as f64) * sr_ratio;
         let i0 = (pos.floor() as usize).min(ch.len() - 1);
         let i1 = (i0 + 1).min(ch.len() - 1);
         let frac = (pos - (i0 as f64)).clamp(0.0, 1.0);
-        let v0 = if ch[i0].is_finite() { ch[i0] } else { 0.0 };
-        let v1 = if ch[i1].is_finite() { ch[i1] } else { 0.0 };
+        let v0 = if ch[i0].is_finite() {
+            ch[i0].clamp(-1.0e4, 1.0e4)
+        } else {
+            0.0
+        };
+        let v1 = if ch[i1].is_finite() {
+            ch[i1].clamp(-1.0e4, 1.0e4)
+        } else {
+            0.0
+        };
         v0 + frac * (v1 - v0)
     };
 

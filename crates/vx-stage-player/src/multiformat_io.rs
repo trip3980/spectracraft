@@ -88,7 +88,10 @@ pub fn import_simple_audio_bytes(raw: &[u8]) -> Result<SimpleImportedAsset, Play
 
         match cid {
             b"ds64" => {
-                if csize_u32 < 28 || payload_start + 28 > raw.len() {
+                let ds64_end = payload_start
+                    .checked_add(28)
+                    .ok_or(PlayerError::TruncatedInput)?;
+                if csize_u32 < 28 || ds64_end > raw.len() {
                     return Err(PlayerError::TruncatedInput);
                 }
                 let d64 = u64::from_le_bytes([
@@ -106,10 +109,13 @@ pub fn import_simple_audio_bytes(raw: &[u8]) -> Result<SimpleImportedAsset, Play
             b"bext" => has_bext = true,
             b"VXD1" => has_vxd1 = true,
             b"fmt " => {
-                if csize_u32 < 16 || payload_start + csize_u32 > raw.len() {
+                let fmt_end = payload_start
+                    .checked_add(csize_u32)
+                    .ok_or(PlayerError::TruncatedInput)?;
+                if csize_u32 < 16 || fmt_end > raw.len() {
                     return Err(PlayerError::TruncatedInput);
                 }
-                let f = &raw[payload_start..payload_start + csize_u32];
+                let f = &raw[payload_start..fmt_end];
                 format_tag = u16::from_le_bytes([f[0], f[1]]);
                 channels = u16::from_le_bytes([f[2], f[3]]);
                 sample_rate_hz = u32::from_le_bytes([f[4], f[5], f[6], f[7]]);
@@ -203,10 +209,10 @@ pub fn import_simple_audio_bytes(raw: &[u8]) -> Result<SimpleImportedAsset, Play
         (3, 32) => {
             for &chunk in pcm_bytes[..total_frames * frame_stride].as_chunks::<4>().0 {
                 let v = f32::from_le_bytes(chunk);
-                samples.push(if v.is_finite() {
-                    v.clamp(-1.0, 1.0)
-                } else {
+                samples.push(if !v.is_finite() || f64::from(v).abs() < 1.0e-15 {
                     0.0
+                } else {
+                    v.clamp(-1.0, 1.0)
                 });
             }
         }
@@ -247,6 +253,7 @@ pub fn encode_stereo_wav_24bit(
         .saturating_add(pad)
         .saturating_add(vxd1_extra);
 
+    let safe_sr = sample_rate_hz.clamp(8_000, 384_000);
     let mut out = Vec::with_capacity((riff_body + 8) as usize);
     out.extend_from_slice(b"RIFF");
     out.extend_from_slice(&riff_body.to_le_bytes());
@@ -254,8 +261,8 @@ pub fn encode_stereo_wav_24bit(
     out.extend_from_slice(&16u32.to_le_bytes());
     out.extend_from_slice(&1u16.to_le_bytes());
     out.extend_from_slice(&2u16.to_le_bytes());
-    out.extend_from_slice(&sample_rate_hz.to_le_bytes());
-    out.extend_from_slice(&(sample_rate_hz.saturating_mul(6)).to_le_bytes());
+    out.extend_from_slice(&safe_sr.to_le_bytes());
+    out.extend_from_slice(&(safe_sr.saturating_mul(6)).to_le_bytes());
     out.extend_from_slice(&6u16.to_le_bytes());
     out.extend_from_slice(&24u16.to_le_bytes());
 
@@ -269,7 +276,12 @@ pub fn encode_stereo_wav_24bit(
     out.extend_from_slice(&pcm_bytes.to_le_bytes());
     for &pair in interleaved_lr[..frames * 2].as_chunks::<2>().0 {
         for s in pair {
-            let q = (s.clamp(-1.0, 1.0) * 8_388_607.0).round() as i32;
+            let clean = if !s.is_finite() || f64::from(s).abs() < 1.0e-15 {
+                0.0
+            } else {
+                s.clamp(-1.0, 1.0)
+            };
+            let q = (clean * 8_388_607.0).round() as i32;
             let le = q.to_le_bytes();
             out.extend_from_slice(&[le[0], le[1], le[2]]);
         }
@@ -309,7 +321,12 @@ pub fn encode_stereo_aiff_24bit(interleaved_lr: &[f32], sample_rate_hz: u32) -> 
 
     for &pair in interleaved_lr[..frames * 2].as_chunks::<2>().0 {
         for s in pair {
-            let q = (s.clamp(-1.0, 1.0) * 8_388_607.0).round() as i32;
+            let clean = if !s.is_finite() || f64::from(s).abs() < 1.0e-15 {
+                0.0
+            } else {
+                s.clamp(-1.0, 1.0)
+            };
+            let q = (clean * 8_388_607.0).round() as i32;
             let be = q.to_be_bytes();
             out.extend_from_slice(&[be[1], be[2], be[3]]);
         }
@@ -402,14 +419,15 @@ fn build_flac_streaminfo_and_frames(
     si.extend_from_slice(&block_size.to_be_bytes());
     si.extend_from_slice(&block_size.to_be_bytes());
     si.extend_from_slice(&[0u8; 6]);
-    let val64: u64 = (((sample_rate_hz as u64) & 0xFFFFF) << 44)
+    let safe_sr = sample_rate_hz.clamp(8_000, 384_000);
+    let val64: u64 = (((safe_sr as u64) & 0xFFFFF) << 44)
         | (1u64 << 41)
         | (15u64 << 36)
         | ((total_frames as u64) & 0xF_FFFF_FFFF);
     si.extend_from_slice(&val64.to_be_bytes());
     si.extend_from_slice(&[0u8; 16]);
 
-    let sr_code: u8 = match sample_rate_hz {
+    let sr_code: u8 = match safe_sr {
         44_100 => 0x09,
         96_000 => 0x0B,
         _ => 0x0A,
@@ -913,4 +931,86 @@ pub fn run_unified_player_self_verification() -> Result<(), PlayerError> {
     assert!(audio_buf.iter().any(|&s| s.abs() > 1e-3));
 
     Ok(())
+}
+
+#[cfg(test)]
+mod stage4_tests {
+    use super::*;
+    use crate::{
+        DisplaySyncPlan, LtcBiphaseDecoder, LtcBiphaseEncoder, SmpteTimecode, SyncError,
+        TimelineSpeedStrategy, TvRefreshCadence, VxStageSyncClock, eval_causal_bezier_y_at_u,
+    };
+
+    #[test]
+    fn stage4_player_guards_hostile_wav_nan_pcm_zero_ltc_and_extreme_bezier()
+    -> Result<(), PlayerError> {
+        let mut hostile_wav = Vec::new();
+        hostile_wav.extend_from_slice(b"RIFF");
+        hostile_wav.extend_from_slice(&44u32.to_le_bytes());
+        hostile_wav.extend_from_slice(b"WAVEfmt ");
+        hostile_wav.extend_from_slice(&u32::MAX.to_le_bytes());
+        hostile_wav.extend_from_slice(&[0u8; 32]);
+        assert!(import_simple_audio_bytes(&hostile_wav).is_err());
+
+        let hostile_pcm = [
+            f32::NAN,
+            f32::INFINITY,
+            1.0e-20_f32,
+            -1.0e-20_f32,
+            0.25,
+            -0.25,
+        ];
+        let wav_bytes = encode_stereo_wav_24bit(&hostile_pcm, 0, true);
+        let imported = import_simple_audio_bytes(&wav_bytes)?;
+        if let SimpleImportedAsset::LinearWav(clip) = imported {
+            assert_eq!(clip.summary.sample_rate_hz, 8_000);
+            assert!(clip.summary.has_vxd1_smart_wav);
+            assert!(clip.interleaved_samples.iter().all(|s| s.is_finite()));
+            assert_eq!(clip.interleaved_samples[0], 0.0);
+            assert_eq!(clip.interleaved_samples[2], 0.0);
+        } else {
+            return Err(PlayerError::BadMagic);
+        }
+        let aiff_bytes = encode_stereo_aiff_24bit(&hostile_pcm, 0);
+        assert!(aiff_bytes.starts_with(b"FORM"));
+        let flac_bytes = encode_stereo_flac_lossless(&hostile_pcm, 0);
+        assert!(flac_bytes.starts_with(b"fLaC"));
+        let ogg_bytes = encode_stereo_ogg_lossless(&hostile_pcm, 384_000);
+        assert!(ogg_bytes.starts_with(b"OggS"));
+
+        let bez = eval_causal_bezier_y_at_u(0.5, 0.3, 1.0e308, 0.7, 1.0e308, 1.0e308, 1.0e308);
+        assert!(bez.is_finite());
+
+        let zero_den = FrameRateSpec {
+            num: 24,
+            den: 0,
+            drop_frame: false,
+            label: "zero-den",
+        };
+        let tc = SmpteTimecode::from_total_frames(0, FrameRateSpec::DCI_24)?;
+        let mut enc = LtcBiphaseEncoder::new(8_000)?;
+        let mut ltc_out = Vec::new();
+        assert_eq!(
+            enc.encode_frame(&tc, zero_den, &mut ltc_out),
+            Err(SyncError::ZeroDenominator)
+        );
+        let mut dec = LtcBiphaseDecoder::new(384_000)?;
+        let _ = dec.push_samples(&hostile_pcm);
+
+        let plan = DisplaySyncPlan {
+            cadence: TvRefreshCadence::ExactIntegerPulldown {
+                repeats_per_frame: 1,
+            },
+            speed_strategy: TimelineSpeedStrategy::FrameForFramePull {
+                num: u64::MAX,
+                den: 1,
+            },
+            audio_delay_offset_flicks: 0,
+        };
+        assert!(VxStageSyncClock::new(u32::MAX, &plan).is_err());
+        let mut clock = VxStageSyncClock::new(384_000, &plan)?;
+        let st = clock.advance_audio_block(u64::MAX);
+        assert!(st.timeline_velocity.is_finite());
+        Ok(())
+    }
 }

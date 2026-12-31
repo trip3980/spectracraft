@@ -1,5 +1,5 @@
 {
   "schema_version": 1,
-  "locked_oracle_sha256": "737977ab093880e5efaa23ace07f317b788d301b482879526f8762d9cd4cb24b",
+  "locked_oracle_sha256": "3a4d951c42c37eb3f222875d1d96ee72b3355bc0767b89d61c86579201c6a4df",
   "anchor_files": ["STATE.json", "docs/MATH_SPEC.md", "vectracraft-mono/source-qualification/baseline-repeatability-v1.json"]
 }

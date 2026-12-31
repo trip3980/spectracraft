@@ -50,7 +50,7 @@ pub struct Rendered {
 }
 #[inline]
 fn clean_f32(v: f32) -> f32 {
-    if v.is_finite() && v.abs() >= f32::MIN_POSITIVE {
+    if v.is_finite() && v.abs() >= 1.0e-15 {
         v
     } else {
         0.0
@@ -76,10 +76,10 @@ impl Rendered {
         let ref_peak = reference
             .iter()
             .filter(|v| v.is_finite())
-            .map(|v| v.abs())
-            .fold(0.0_f32, f32::max);
+            .map(|v| f64::from(*v).abs())
+            .fold(0.0_f64, f64::max);
         let max_len = self.stems.iter().map(Vec::len).max().unwrap_or(0);
-        let gain_6db = 10_f32.powf(6. / 20.);
+        let gain_6db = 10.0_f64.powf(6.0 / 20.0);
         let stem_peak = (0..max_len)
             .map(|i| {
                 self.stems
@@ -88,13 +88,19 @@ impl Rendered {
                         s.get(i)
                             .copied()
                             .filter(|v| v.is_finite())
-                            .map_or(0.0_f32, f32::abs)
+                            .map_or(0.0_f64, |v| f64::from(v).abs())
                     })
-                    .sum::<f32>()
+                    .sum::<f64>()
                     * gain_6db
             })
-            .fold(0.0_f32, f32::max);
-        0.95 / ref_peak.max(stem_peak).max(0.95)
+            .fold(0.0_f64, f64::max);
+        let peak = ref_peak.max(stem_peak).clamp(0.95, 1.0e12);
+        let ratio = (0.95 / peak) as f32;
+        if ratio.is_finite() && ratio > 0.0 {
+            ratio
+        } else {
+            1.0e-6
+        }
     }
     /// Sample-local edit with zero effect outside the requested exclusive range.
     pub fn apply_region_gain(
@@ -357,5 +363,18 @@ mod tests {
         assert!(tiny.stems[0]
             .iter()
             .all(|&v| v == 0.0 || v.abs() >= f32::MIN_POSITIVE));
+    }
+
+    #[test]
+    fn stage4_headroom_and_subnormal_guards_stay_finite_and_positive() {
+        let extreme = Rendered {
+            stems: std::array::from_fn(|_| vec![f32::MAX, 1.0e-20_f32, 0.0]),
+            breath_onsets: Vec::new(),
+            spans: std::array::from_fn(|_| Vec::new()),
+        };
+        let hr = extreme.headroom(&[f32::MAX, f32::NAN, f32::INFINITY]);
+        assert!(hr.is_finite() && hr > 0.0 && hr <= 1.0);
+        assert_eq!(clean_f32(1.0e-20_f32), 0.0);
+        assert_eq!(clean_f32(-1.0e-20_f32), 0.0);
     }
 }

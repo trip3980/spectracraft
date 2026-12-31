@@ -68,7 +68,7 @@ impl VxUniversalDriverState {
     }
 
     fn sanitize_config(mut cfg: VxUniversalDriverConfig) -> VxUniversalDriverConfig {
-        cfg.sample_rate_hz = cfg.sample_rate_hz.clamp(8_000, 192_000);
+        cfg.sample_rate_hz = cfg.sample_rate_hz.clamp(8_000, 384_000);
         let finite_or = |v: f32, lo: f32, hi: f32, fb: f32| {
             if v.is_finite() {
                 v.clamp(lo, hi)
@@ -80,6 +80,7 @@ impl VxUniversalDriverState {
         cfg.auto_voice_hiss_peel_amount =
             finite_or(cfg.auto_voice_hiss_peel_amount, 0.0, 0.95, 0.0);
         cfg.dialogue_focus_gain = finite_or(cfg.dialogue_focus_gain, 0.0, 1.0, 0.0);
+        cfg.sub_harmonic_punch_gain = finite_or(cfg.sub_harmonic_punch_gain, 0.0, 1.0, 0.0);
         cfg.tweeter_glare_cooling_gain = finite_or(cfg.tweeter_glare_cooling_gain, 0.0, 1.0, 0.0);
         cfg
     }
@@ -532,8 +533,16 @@ impl VxUniversalDriverState {
     /// Process one stereo sample frame `(left, right)` in place with zero heap allocations.
     #[inline]
     pub fn tick_stereo(&mut self, left_io: &mut f32, right_io: &mut f32) {
-        let raw_l = if left_io.is_finite() { *left_io } else { 0.0 };
-        let raw_r = if right_io.is_finite() { *right_io } else { 0.0 };
+        let raw_l = if left_io.is_finite() {
+            left_io.clamp(-1.0e4, 1.0e4)
+        } else {
+            0.0
+        };
+        let raw_r = if right_io.is_finite() {
+            right_io.clamp(-1.0e4, 1.0e4)
+        } else {
+            0.0
+        };
         let declip_on = self.config.enable_hermite_declip != 0;
         let touring_ll = self.config.touring_low_latency_mode != 0;
 
@@ -617,6 +626,9 @@ impl VxUniversalDriverState {
             let sub_abs = sub_delayed.abs();
             let env_rate = if sub_abs > self.sub_env { 0.04 } else { 0.002 };
             self.sub_env += env_rate * (sub_abs - self.sub_env);
+            if !self.sub_env.is_finite() || self.sub_env.abs() < 1.0e-15 {
+                self.sub_env = 0.0;
+            }
             let norm_u = sub_delayed / (1.10 * self.sub_env + 1.0e-4);
             let soft_u = norm_u / vx_drv_sqrt_f32(1.0 + norm_u * norm_u);
             let p2 = (soft_u * soft_u - 0.32) * self.sub_env;
@@ -640,6 +652,12 @@ impl VxUniversalDriverState {
         };
         self.bass_env_fast += f_rate * (bass_s - self.bass_env_fast);
         self.bass_env_slow += s_rate * (bass_s - self.bass_env_slow);
+        if !self.bass_env_fast.is_finite() || self.bass_env_fast.abs() < 1.0e-15 {
+            self.bass_env_fast = 0.0;
+        }
+        if !self.bass_env_slow.is_finite() || self.bass_env_slow.abs() < 1.0e-15 {
+            self.bass_env_slow = 0.0;
+        }
 
         let atk_open = ((self.bass_env_fast - 1.12 * self.bass_env_slow)
             / (0.55 * self.bass_env_fast + 1.0e-5))
@@ -708,12 +726,12 @@ impl VxUniversalDriverState {
         out_r *= self.ceiling_gain_smooth;
 
         // Final hard DAC rail safety (`<= dac_ceil` if sudden ultrasonic step exceeded lookahead ramp)
-        *left_io = if out_l.is_finite() {
+        *left_io = if out_l.is_finite() && out_l.abs() >= 1.0e-15 {
             out_l.clamp(-dac_ceil, dac_ceil)
         } else {
             0.0
         };
-        *right_io = if out_r.is_finite() {
+        *right_io = if out_r.is_finite() && out_r.abs() >= 1.0e-15 {
             out_r.clamp(-dac_ceil, dac_ceil)
         } else {
             0.0

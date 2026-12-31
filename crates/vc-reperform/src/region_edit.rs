@@ -541,16 +541,23 @@ where
         for (k, (&f, &l)) in note.hz.iter().zip(note.level_steps.iter()).enumerate() {
             let t = note.start + k as f64 * hop_s;
             if t >= start_s && t <= end_s {
-                reg_hz.push(f);
-                reg_lvl.push(l);
+                if f.is_finite() && f > 0.0 {
+                    reg_hz.push(f);
+                }
+                if l.is_finite() {
+                    reg_lvl.push(l);
+                }
             }
         }
-        if reg_hz.is_empty() {
+        if reg_hz.is_empty() || reg_lvl.is_empty() {
             continue;
         }
         reg_hz.sort_by(f64::total_cmp);
         let median_hz = reg_hz[reg_hz.len() / 2];
         let mean_lvl = reg_lvl.iter().sum::<f64>() / reg_lvl.len() as f64;
+        if !median_hz.is_finite() || median_hz <= 0.0 || !mean_lvl.is_finite() {
+            continue;
+        }
 
         let orig_hz = note.hz.clone();
         let orig_lvl = note.level_steps.clone();
@@ -561,25 +568,45 @@ where
             }
             match eff_action {
                 RegionFixAction::Straighten => {
-                    let semi_diff = 12.0 * (orig_hz[k] / median_hz.max(1e-6)).log2();
-                    if semi_diff.abs() < 1.2 {
+                    if !orig_hz[k].is_finite() || orig_hz[k] <= 0.0 {
+                        continue;
+                    }
+                    let semi_diff = 12.0 * (orig_hz[k].log2() - median_hz.max(1e-6).log2());
+                    if semi_diff.is_finite() && semi_diff.abs() < 1.2 {
                         let pull = (0.55 * strength).clamp(0.1, 0.72);
-                        note.hz[k] = orig_hz[k] + (median_hz - orig_hz[k]) * pull;
+                        let cand = orig_hz[k] + (median_hz - orig_hz[k]) * pull;
+                        if cand.is_finite() && cand > 0.0 {
+                            note.hz[k] = cand;
+                        }
                     }
                 }
                 RegionFixAction::Stabilize => {
                     let prev = orig_hz[k.saturating_sub(1)];
                     let next = orig_hz[(k + 1).min(n_frames - 1)];
-                    let avg_hz = (prev + orig_hz[k] + next) / 3.0;
-                    note.hz[k] = orig_hz[k] + (avg_hz - orig_hz[k]) * (0.65 * strength);
-                    note.level_steps[k] =
-                        orig_lvl[k] + (mean_lvl - orig_lvl[k]) * (0.35 * strength);
+                    if prev.is_finite() && orig_hz[k].is_finite() && next.is_finite() {
+                        let avg_hz = prev / 3.0 + orig_hz[k] / 3.0 + next / 3.0;
+                        let cand_hz = orig_hz[k] + (avg_hz - orig_hz[k]) * (0.65 * strength);
+                        if cand_hz.is_finite() && cand_hz > 0.0 {
+                            note.hz[k] = cand_hz;
+                        }
+                    }
+                    if orig_lvl[k].is_finite() {
+                        let cand_lvl = orig_lvl[k] + (mean_lvl - orig_lvl[k]) * (0.35 * strength);
+                        if cand_lvl.is_finite() {
+                            note.level_steps[k] = cand_lvl;
+                        }
+                    }
                 }
                 RegionFixAction::Smooth => {
                     let prev = orig_lvl[k.saturating_sub(1)];
                     let next = orig_lvl[(k + 1).min(n_frames - 1)];
-                    let avg_lvl = (prev + orig_lvl[k] + next) / 3.0;
-                    note.level_steps[k] = orig_lvl[k] + (avg_lvl - orig_lvl[k]) * (0.7 * strength);
+                    if prev.is_finite() && orig_lvl[k].is_finite() && next.is_finite() {
+                        let avg_lvl = prev / 3.0 + orig_lvl[k] / 3.0 + next / 3.0;
+                        let cand_lvl = orig_lvl[k] + (avg_lvl - orig_lvl[k]) * (0.7 * strength);
+                        if cand_lvl.is_finite() {
+                            note.level_steps[k] = cand_lvl;
+                        }
+                    }
                 }
                 RegionFixAction::ReduceNoise
                 | RegionFixAction::NoteOnly
@@ -974,24 +1001,40 @@ pub fn apply_anchor_locked_vector_touchup(
                         let pos = u_norm * 47.0;
                         let k0 = (pos.floor() as usize).min(46);
                         let fr = pos - (k0 as f64);
-                        let ln_a = u_bridge[k0] + fr * (u_bridge[k0 + 1] - u_bridge[k0]);
+                        let raw_ln_a = u_bridge[k0] + fr * (u_bridge[k0 + 1] - u_bridge[k0]);
+                        let ln_a = if raw_ln_a.is_finite() {
+                            raw_ln_a.clamp(-40.0, 20.0)
+                        } else {
+                            -40.0
+                        };
                         let tau = (idx as f64) * dt;
                         patch[idx] += ln_a.exp() * (w * tau + phi_l).cos();
                     }
                 }
                 // Match boundary RMS cleanly to anchor edges so narrow/broad bridges sit flush.
-                let edge_rms = ((base_seg[0] * base_seg[0]
-                    + base_seg[seg_len - 1] * base_seg[seg_len - 1])
+                let edge_rms = ((base_seg[0].clamp(-1.0e6, 1.0e6).powi(2)
+                    + base_seg[seg_len - 1].clamp(-1.0e6, 1.0e6).powi(2))
                     * 0.5)
                     .sqrt()
                     .max(0.02);
-                let patch_rms = (patch.iter().map(|&v| v * v).sum::<f64>() / (seg_len as f64))
+                let patch_rms = (patch
+                    .iter()
+                    .map(|&v| {
+                        let c = if v.is_finite() {
+                            v.clamp(-1.0e6, 1.0e6)
+                        } else {
+                            0.0
+                        };
+                        c * c
+                    })
+                    .sum::<f64>()
+                    / (seg_len as f64))
                     .sqrt()
                     .max(1.0e-9);
-                if patch_rms > 2.2 * edge_rms {
+                if patch_rms.is_finite() && patch_rms > 2.2 * edge_rms {
                     let scale = (1.35 * edge_rms) / patch_rms;
                     for v in &mut patch {
-                        *v *= scale;
+                        *v = if v.is_finite() { *v * scale } else { 0.0 };
                     }
                 }
                 base_seg
@@ -1134,8 +1177,13 @@ fn estimate_partial_band_from_slice(
                 e0 += a * a;
                 e1 += b * b;
             }
-            let r = num / (e0 * e1).sqrt();
-            if r > best_corr {
+            let den = e0.sqrt() * e1.sqrt();
+            let r = if den.is_finite() && den > 1.0e-15 {
+                num / den
+            } else {
+                -1.0
+            };
+            if r.is_finite() && r > best_corr {
                 best_corr = r;
                 best_lag = lag;
             }

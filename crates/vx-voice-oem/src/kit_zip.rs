@@ -285,10 +285,18 @@ pub fn parse_and_verify_pkzip_entries(
             zip_bytes[pos + 28],
             zip_bytes[pos + 29],
         ]));
-        let name_start = pos + 30;
-        let name_end = name_start.saturating_add(name_len);
-        let payload_start = name_end.saturating_add(extra_len);
-        let payload_end = payload_start.saturating_add(comp_size);
+        let name_start = pos
+            .checked_add(30)
+            .ok_or(VxKitZipError::MalformedZipHeader)?;
+        let name_end = name_start
+            .checked_add(name_len)
+            .ok_or(VxKitZipError::MalformedZipHeader)?;
+        let payload_start = name_end
+            .checked_add(extra_len)
+            .ok_or(VxKitZipError::MalformedZipHeader)?;
+        let payload_end = payload_start
+            .checked_add(comp_size)
+            .ok_or(VxKitZipError::MalformedZipHeader)?;
         if payload_end > cd_offset {
             return Err(VxKitZipError::MalformedZipHeader);
         }
