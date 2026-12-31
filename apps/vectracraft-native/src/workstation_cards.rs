@@ -211,7 +211,7 @@ pub fn render_center_two_take_ab_strip(
 }
 
 /// Right-pane Volume V Multi-Signal `VCS1MSB1` Body-Lift Dial, Rosetta 204 Healer & 5-Layer Sampler Export card.
-fn render_right_volume_v_inspector_card(
+pub fn render_right_volume_v_inspector_card(
     ui: &mut Ui,
     app: &mut VectraCraftGpuiApp,
     palette: &StudioPalette,
@@ -286,14 +286,12 @@ fn render_right_volume_v_inspector_card(
     );
 }
 
-/// Right-pane Phase-4, `VX-Voice v3.2`, and `VX-System-Spine` (`Laws 35–72`) cards.
-pub fn render_phase4_inspector_cards(
+/// Floating processor module card for `VX-System-Spine` (`Laws 71–72`).
+pub fn render_vx_system_spine_card(
     ui: &mut Ui,
     app: &mut VectraCraftGpuiApp,
     palette: &StudioPalette,
 ) {
-    render_right_volume_v_inspector_card(ui, app, palette);
-
     card_box(
         ui,
         palette,
@@ -335,7 +333,14 @@ pub fn render_phase4_inspector_cards(
             }
         },
     );
+}
 
+/// Floating processor module card for `VX-Voice v3.2` C1 Hermite De-Clip & Vocal Rescue.
+pub fn render_vx_voice_declip_card(
+    ui: &mut Ui,
+    app: &mut VectraCraftGpuiApp,
+    palette: &StudioPalette,
+) {
     card_box(
         ui,
         palette,
@@ -380,7 +385,14 @@ pub fn render_phase4_inspector_cards(
             });
         },
     );
+}
 
+/// Floating processor module card for `Laws 35–44` Triangulation, Bedroom Conditioning & Layer Flatten.
+pub fn render_triangulation_layers_card(
+    ui: &mut Ui,
+    app: &mut VectraCraftGpuiApp,
+    palette: &StudioPalette,
+) {
     card_box(
         ui,
         palette,

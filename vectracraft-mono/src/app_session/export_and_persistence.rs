@@ -78,10 +78,11 @@ impl AppSession {
             }
         };
 
-        let wav = pipeline::write_wav_f32_atomic_with_hash(
+        let wav = pipeline::write_wav_planar_f32_atomic_with_hash(
             out_path,
             artifact.sample_rate,
             &artifact.samples,
+            artifact.right_samples.as_deref(),
         )
         .map_err(|e| format!("Atomic WAV export failed: {e}"))?;
 
@@ -92,6 +93,75 @@ impl AppSession {
             wav,
             path: out_path.to_path_buf(),
         })
+    }
+
+    /// Atomically export the true delivery-recipe Master WAV (`16/24/32-bit`, target `LUFS`, `dBTP` ceiling,
+    /// stereo `L/R` or mono) AND write the companion `.before_after_proof.html` + `.before_after_proof.json`
+    /// receipt bundle proving exact `Layer 1 Raw -> Layer 2 Live Grade` deltas.
+    pub fn export_live_graded_master_and_receipt_atomic(
+        &mut self,
+        out_wav_path: &Path,
+    ) -> Result<(PathBuf, PathBuf), String> {
+        let before = self
+            .source
+            .clone()
+            .ok_or_else(|| "Load a source WAV before exporting a Master WAV Receipt".to_owned())?;
+        let parent = out_wav_path.parent().unwrap_or_else(|| Path::new("."));
+        let stem = out_wav_path
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("vectracraft_master");
+        let planned = vec![
+            out_wav_path.to_path_buf(),
+            parent.join(format!("{stem}.before_after_proof.json")),
+            parent.join(format!("{stem}.before_after_proof.html")),
+        ];
+        self.preflight_export_paths(&planned)?;
+
+        let basis = self
+            .capture
+            .as_ref()
+            .filter(|_| !self.capture_stale)
+            .or(self.dry.as_ref())
+            .unwrap_or(&before)
+            .clone();
+        let (master_l, master_r, comparison) =
+            super::live_vector_grade::render_live_graded_stereo_buffers(
+                &before,
+                &basis,
+                &self.fault_scan,
+                self.expressive_dials,
+                self.grade_nodes,
+                super::live_vector_grade::LiveGradeMonitorMode::MasterDeliveryRecipe,
+                super::live_vector_grade::TransducerPreviewTarget::StudioNeutral,
+            );
+        self.last_layer_comparison = Some(comparison);
+
+        let is_stereo = basis.is_true_stereo() || before.is_true_stereo();
+        let wav_receipt = pipeline::write_wav_planar_f32_atomic_with_hash(
+            out_wav_path,
+            basis.sample_rate,
+            &master_l,
+            is_stereo.then_some(master_r.as_slice()),
+        )
+        .map_err(|e| format!("Master WAV atomic export failed: {e}"))?;
+
+        let pcm_sha = if is_stereo {
+            super::artifact_import::sha256_planar_stereo_f32_slices(&master_l, &master_r)
+        } else {
+            sha256_f32_slice(&master_l)
+        };
+        let _ = wav_receipt;
+        super::layer_export_receipt::write_before_after_export_proof_bundle(
+            out_wav_path,
+            &before,
+            &master_l,
+            is_stereo.then_some(master_r.as_slice()),
+            &pcm_sha,
+            self.expressive_dials,
+            self.grade_nodes,
+            &comparison,
+        )
     }
 
     /// Build the in-memory `SessionPresetFile` snapshot for off-thread serialization (Audit M05).

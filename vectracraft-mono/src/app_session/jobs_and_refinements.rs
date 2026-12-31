@@ -393,9 +393,11 @@ impl AppSession {
             config_digest: self.dry_config_digest_for(render_instructions.as_deref()),
         };
 
+        let (coherent_mono, fresh_scan) = build_coherent_stage1_analysis_mono(&source);
+        self.fault_scan = fresh_scan;
         Ok(DryJobSpec {
             guard,
-            source_samples: source.samples.clone(),
+            source_samples: coherent_mono,
             sample_rate: source.sample_rate,
             excerpt_span,
             source_entry,
@@ -470,14 +472,33 @@ impl AppSession {
         }
 
         let id = self.allocate_artifact_id();
-        let artifact = AudioArtifact::new_mono(
-            id,
-            AudioOrigin::Stage1Dry,
-            performance.rate(),
-            samples,
-            expected_parent,
-            guard.config_digest.clone(),
-        )
+        let stereo_pair = self.source.as_deref().and_then(|src| {
+            project_stage1_dry_stereo_channels(
+                &samples,
+                src,
+                &self.fault_scan,
+                f64::from(self.expressive_dials.stereo_stage_width),
+            )
+        });
+        let artifact = match stereo_pair {
+            Some((st_l, st_r)) => AudioArtifact::new_stereo(
+                id,
+                AudioOrigin::Stage1Dry,
+                performance.rate(),
+                st_l,
+                st_r,
+                expected_parent,
+                guard.config_digest.clone(),
+            ),
+            None => AudioArtifact::new_mono(
+                id,
+                AudioOrigin::Stage1Dry,
+                performance.rate(),
+                samples,
+                expected_parent,
+                guard.config_digest.clone(),
+            ),
+        }
         .map_err(StaleCompletionError::InvalidArtifact)?;
         let arc = Arc::new(artifact);
         let summaries: Arc<[reperform::NoteSummaryReport]> = Arc::from(
@@ -657,14 +678,33 @@ impl AppSession {
         }
 
         let id = self.allocate_artifact_id();
-        let artifact = AudioArtifact::new_mono(
-            id,
-            AudioOrigin::Stage1Dry,
-            performance.rate(),
-            samples,
-            expected_parent,
-            guard.config_digest.clone(),
-        )
+        let stereo_pair = self.source.as_deref().and_then(|src| {
+            project_stage1_dry_stereo_channels(
+                &samples,
+                src,
+                &self.fault_scan,
+                f64::from(self.expressive_dials.stereo_stage_width),
+            )
+        });
+        let artifact = match stereo_pair {
+            Some((st_l, st_r)) => AudioArtifact::new_stereo(
+                id,
+                AudioOrigin::Stage1Dry,
+                performance.rate(),
+                st_l,
+                st_r,
+                expected_parent,
+                guard.config_digest.clone(),
+            ),
+            None => AudioArtifact::new_mono(
+                id,
+                AudioOrigin::Stage1Dry,
+                performance.rate(),
+                samples,
+                expected_parent,
+                guard.config_digest.clone(),
+            ),
+        }
         .map_err(StaleCompletionError::InvalidArtifact)?;
         let arc = Arc::new(artifact);
         let summaries: Arc<[reperform::NoteSummaryReport]> =
@@ -904,18 +944,43 @@ impl AppSession {
             ));
         }
 
-        let rate = self.dry.as_ref().map(|d| d.sample_rate).ok_or_else(|| {
+        let prior_dry = self.dry.clone().ok_or_else(|| {
             StaleCompletionError::InvalidArtifact("Dry buffer missing".to_owned())
         })?;
+        let rate = prior_dry.sample_rate;
         let id = self.allocate_artifact_id();
-        let artifact = AudioArtifact::new_mono(
-            id,
-            AudioOrigin::Stage2SurgicalDry,
-            rate,
-            output.edited_dry,
-            expected_parent,
-            guard.config_digest.clone(),
-        )
+        let artifact = if prior_dry.is_true_stereo() {
+            let feather = ((0.008 * f64::from(rate)).round() as usize).clamp(4, 1024);
+            let (next_l, next_r) = apply_channel_targeted_splice(
+                &prior_dry.samples,
+                prior_dry.right_samples.as_ref(),
+                &output.edited_dry,
+                None,
+                self.channel_domain,
+                self.channel_edit_target,
+                output.start_sample,
+                output.end_sample.max(output.start_sample + 1),
+                feather,
+            );
+            AudioArtifact::new_planar_arcs(
+                id,
+                AudioOrigin::Stage2SurgicalDry,
+                rate,
+                next_l,
+                next_r,
+                expected_parent,
+                guard.config_digest.clone(),
+            )
+        } else {
+            AudioArtifact::new_mono(
+                id,
+                AudioOrigin::Stage2SurgicalDry,
+                rate,
+                output.edited_dry,
+                expected_parent,
+                guard.config_digest.clone(),
+            )
+        }
         .map_err(StaleCompletionError::InvalidArtifact)?;
         let arc = Arc::new(artifact);
 

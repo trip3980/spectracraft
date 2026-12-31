@@ -267,28 +267,54 @@ pub fn write_wav_f32_atomic(path: &Path, rate: u32, samples: &[f32]) -> Result<(
     write_wav_f32_atomic_with_hash(path, rate, samples).map(|_| ())
 }
 
-/// Write a 32-bit float stereo WAV crash-safely via `craft_atomic::atomic_write`.
-pub fn write_wav_stereo_f32_atomic(
+/// Write a 32-bit float stereo WAV crash-safely and return SHA-256 & byte length without re-reading disk.
+pub fn write_wav_stereo_f32_atomic_with_hash(
     path: &Path,
     rate: u32,
-    audio: &capture::StereoAudio,
-) -> Result<()> {
+    left: &[f32],
+    right: &[f32],
+) -> Result<AtomicWavReceipt> {
     check_valid_wav_rate(rate)?;
-    check_finite_stereo(audio)?;
+    if left.len() != right.len() {
+        return Err("Stereo left and right channels must have equal length".into());
+    }
+    check_finite_mono(left)?;
+    check_finite_mono(right)?;
     let spec = hound::WavSpec {
         channels: 2,
         sample_rate: rate,
         bits_per_sample: 32,
         sample_format: hound::SampleFormat::Float,
     };
-    write_wav_buf_atomic(path, spec, audio.left.len() * 8 + 64, |w| {
-        for (&l, &r) in audio.left.iter().zip(audio.right.iter()) {
+    write_wav_buf_atomic(path, spec, left.len() * 8 + 64, |w| {
+        for (&l, &r) in left.iter().zip(right.iter()) {
             w.write_sample(l)?;
             w.write_sample(r)?;
         }
         Ok(())
     })
-    .map(|_| ())
+}
+
+/// Dispatch 1-channel mono or 2-channel planar stereo 32-bit float atomic WAV write with receipt.
+pub fn write_wav_planar_f32_atomic_with_hash(
+    path: &Path,
+    rate: u32,
+    left: &[f32],
+    right: Option<&[f32]>,
+) -> Result<AtomicWavReceipt> {
+    match right {
+        Some(r) => write_wav_stereo_f32_atomic_with_hash(path, rate, left, r),
+        None => write_wav_f32_atomic_with_hash(path, rate, left),
+    }
+}
+
+/// Write a 32-bit float stereo WAV crash-safely via `craft_atomic::atomic_write`.
+pub fn write_wav_stereo_f32_atomic(
+    path: &Path,
+    rate: u32,
+    audio: &capture::StereoAudio,
+) -> Result<()> {
+    write_wav_stereo_f32_atomic_with_hash(path, rate, &audio.left, &audio.right).map(|_| ())
 }
 
 /// Write a 24-bit integer PCM mono WAV with TPDF dither crash-safely and return its SHA-256 & byte length.

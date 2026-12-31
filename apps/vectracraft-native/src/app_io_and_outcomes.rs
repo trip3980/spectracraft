@@ -79,6 +79,7 @@ impl VectraCraftNativeApp {
                         let _ = self.bridge.submit_overview_visual(active, max_hz);
                     }
                     self.request_vector_stems_prewarm();
+                    self.on_clip_loaded_focus_canvas();
                     self.error_banner = None;
                     self.status_line = format!(
                         "Reopened native project from {} (SHA-256 verified, active take: {}).",
@@ -146,6 +147,7 @@ impl VectraCraftNativeApp {
                                 let _ = self.bridge.submit_overview_visual(src, max_hz);
                             }
                             self.refresh_stage0_acoustic_routing_telemetry();
+                            self.on_clip_loaded_focus_canvas();
                             self.error_banner = None;
                             self.status_line =
                                 format!("Loaded {name} (immutable original reference).");
@@ -593,6 +595,7 @@ impl VectraCraftNativeApp {
                     let _ = self.bridge.submit_overview_visual(src, max_hz);
                 }
                 self.refresh_stage0_acoustic_routing_telemetry();
+                self.on_clip_loaded_focus_canvas();
                 self.error_banner = None;
                 self.status_line =
                     "Loaded built-in six-note reference (ready for Stage 1 Dry Regeneration)."

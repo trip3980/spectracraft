@@ -14,18 +14,23 @@
 
 mod app;
 mod audio_canvas;
+mod audio_canvas_layer_geometry;
+mod audio_canvas_stereo_layers;
 mod bridge;
 mod help_about;
 mod inspector;
+mod live_grade_inspector;
 mod shell_help_cards_catalog;
 mod shell_menu_and_help_catalog;
 mod shell_toasts;
+mod spectral_console_bars;
 mod theme;
 mod transport;
 mod volume_v_intent_spokes;
 mod volume_v_spokes;
 mod vx_voice_foundation;
 mod workstation_panels;
+mod zero_scroll_drawer;
 
 use app::VectraCraftNativeApp;
 use bridge::BridgeShutdownHandle;

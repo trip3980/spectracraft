@@ -92,6 +92,7 @@ impl AppSession {
         self.project_bundle_dir = None;
         self.source_name = Some(name);
         self.fallback_visual_pyramid = Some(build_quick_visual_pyramid(&artifact.samples));
+        self.fault_scan = scan_artifact_fault_ghosts(&artifact);
         self.source = Some(Arc::new(artifact));
         self.import_inspection = Some(computed_inspection);
         self.performance = None;
@@ -125,6 +126,7 @@ impl AppSession {
         self.last_region_edit = None;
         self.dry_review.clear();
         self.history.clear();
+        self.live_graded_overlay = None;
         self.display.take = DisplayTake::Original;
         self.display.view_range = [0.0, dur];
         self.recompute_vector_diagnostics();
@@ -176,6 +178,9 @@ impl AppSession {
         self.display.take = DisplayTake::Original;
         self.display.view_range = [0.0, 1.0];
         self.vector_diagnostics = None;
+        self.fault_scan = StereoFaultScanReport::default();
+        self.last_layer_comparison = None;
+        self.live_graded_overlay = None;
     }
 
     /// Record that the active session has been committed into an owned native project bundle

@@ -248,21 +248,32 @@ impl VectraCraftGpuiApp {
         let sr = current_art.sample_rate;
         let cap_cfg = VxUniversalCaptureConfig::musician_xlr_hiz_interface_default(sr, hiz);
 
-        let (conditioned_mono, rep) = if let Some((st_sr, left, right)) = &prior_stereo
-            && !left.is_empty()
-            && left.len() == right.len()
-            && left.len() == current_art.samples.len()
-            && *st_sr == current_art.sample_rate
+        let resolved_stereo: Option<(&[f32], &[f32])> = if let Some(ref r_arc) =
+            current_art.right_samples
+            && r_arc.len() == current_art.samples.len()
         {
+            Some((&current_art.samples, r_arc))
+        } else if let Some((st_sr, left, right)) = &prior_stereo
+            && *st_sr == sr
+            && !left.is_empty()
+            && left.len() == current_art.samples.len()
+            && left.len() == right.len()
+        {
+            Some((left.as_slice(), right.as_slice()))
+        } else {
+            None
+        };
+
+        let new_id = self.session.allocate_artifact_id();
+        let (next_artifact_res, rep) = if let Some((left, right)) = resolved_stereo {
             let frames = left.len();
             let mut interleaved = Vec::with_capacity(frames * 2);
             for i in 0..frames {
                 interleaved.push(left[i]);
                 interleaved.push(right[i]);
             }
-            let st_cfg = VxUniversalCaptureConfig::musician_xlr_hiz_interface_default(*st_sr, hiz);
             let report =
-                match condition_imported_engine_clip_latency_aligned(&interleaved, 2, st_cfg) {
+                match condition_imported_engine_clip_latency_aligned(&interleaved, 2, cap_cfg) {
                     Ok(r) => r,
                     Err(err) => {
                         self.error_banner = Some(format!("XLR/Hi-Z Hum Cleanse failed: {err}"));
@@ -276,17 +287,19 @@ impl VectraCraftGpuiApp {
                 out_l.push(pair[0]);
                 out_r.push(pair[1]);
             }
-            let mono_fold = if out_l.len() == current_art.samples.len() {
-                out_l
-                    .iter()
-                    .zip(out_r.iter())
-                    .map(|(&l, &r)| 0.5 * (l + r))
-                    .collect()
-            } else {
-                current_art.samples.to_vec()
-            };
-            self.hub.active_carrier_stereo = Some((*st_sr, out_l, out_r));
-            (mono_fold, report)
+            self.hub.active_carrier_stereo = Some((sr, out_l.clone(), out_r.clone()));
+            (
+                AudioArtifact::new_stereo(
+                    new_id,
+                    AudioOrigin::OriginalSource,
+                    sr,
+                    out_l,
+                    out_r,
+                    Some(current_art.id),
+                    "vx-universal-capture-xlr-hiz-hum-cleanse".to_owned(),
+                ),
+                report,
+            )
         } else {
             self.hub.active_carrier_stereo = None;
             let report = match condition_imported_engine_clip_latency_aligned(
@@ -301,18 +314,21 @@ impl VectraCraftGpuiApp {
                     return;
                 }
             };
-            (report.aligned_samples.clone(), report)
+            let conditioned_mono = report.aligned_samples.clone();
+            (
+                AudioArtifact::new_mono(
+                    new_id,
+                    AudioOrigin::OriginalSource,
+                    sr,
+                    conditioned_mono,
+                    Some(current_art.id),
+                    "vx-universal-capture-xlr-hiz-hum-cleanse".to_owned(),
+                ),
+                report,
+            )
         };
 
-        let new_id = self.session.allocate_artifact_id();
-        let next_artifact = match AudioArtifact::new_mono(
-            new_id,
-            AudioOrigin::OriginalSource,
-            current_art.sample_rate,
-            conditioned_mono,
-            Some(current_art.id),
-            "vx-universal-capture-xlr-hiz-hum-cleanse".to_owned(),
-        ) {
+        let next_artifact = match next_artifact_res {
             Ok(a) => a,
             Err(err) => {
                 self.hub.active_carrier_stereo = prior_stereo;
@@ -399,19 +415,31 @@ impl VectraCraftGpuiApp {
         let prior_stereo = self.hub.active_carrier_stereo.clone();
         let sr = current_art.sample_rate;
 
-        let translated_mono = if let Some((st_sr, left, right)) = &prior_stereo
-            && !left.is_empty()
-            && left.len() == right.len()
-            && left.len() == current_art.samples.len()
-            && *st_sr == current_art.sample_rate
+        let resolved_stereo: Option<(&[f32], &[f32])> = if let Some(ref r_arc) =
+            current_art.right_samples
+            && r_arc.len() == current_art.samples.len()
         {
+            Some((&current_art.samples, r_arc))
+        } else if let Some((st_sr, left, right)) = &prior_stereo
+            && *st_sr == sr
+            && !left.is_empty()
+            && left.len() == current_art.samples.len()
+            && left.len() == right.len()
+        {
+            Some((left.as_slice(), right.as_slice()))
+        } else {
+            None
+        };
+
+        let new_id = self.session.allocate_artifact_id();
+        let next_artifact_res = if let Some((left, right)) = resolved_stereo {
             let frames = left.len();
             let mut interleaved = Vec::with_capacity(frames * 2);
             for i in 0..frames {
                 interleaved.push(left[i]);
                 interleaved.push(right[i]);
             }
-            let cfg = VxUniversalDriverConfig::from_bucket(bucket, *st_sr);
+            let cfg = VxUniversalDriverConfig::from_bucket(bucket, sr);
             let out_interleaved =
                 match preview_speaker_driver_clip_latency_aligned(&interleaved, 2, cfg) {
                     Ok(v) => v,
@@ -427,39 +455,39 @@ impl VectraCraftGpuiApp {
                 out_l.push(pair[0]);
                 out_r.push(pair[1]);
             }
-            let mono_fold = if out_l.len() == current_art.samples.len() {
-                out_l
-                    .iter()
-                    .zip(out_r.iter())
-                    .map(|(&l, &r)| 0.5 * (l + r))
-                    .collect()
-            } else {
-                current_art.samples.to_vec()
-            };
-            self.hub.active_carrier_stereo = Some((*st_sr, out_l, out_r));
-            mono_fold
+            self.hub.active_carrier_stereo = Some((sr, out_l.clone(), out_r.clone()));
+            AudioArtifact::new_stereo(
+                new_id,
+                AudioOrigin::OriginalSource,
+                sr,
+                out_l,
+                out_r,
+                Some(current_art.id),
+                "vx-universal-driver-speaker-translation".to_owned(),
+            )
         } else {
             self.hub.active_carrier_stereo = None;
             let cfg = VxUniversalDriverConfig::from_bucket(bucket, sr);
-            match preview_speaker_driver_clip_latency_aligned(&current_art.samples, 1, cfg) {
-                Ok(v) => v,
-                Err(err) => {
-                    self.error_banner = Some(format!("Speaker translation failed: {err}"));
-                    self.request_repaint();
-                    return;
-                }
-            }
+            let translated_mono =
+                match preview_speaker_driver_clip_latency_aligned(&current_art.samples, 1, cfg) {
+                    Ok(v) => v,
+                    Err(err) => {
+                        self.error_banner = Some(format!("Speaker translation failed: {err}"));
+                        self.request_repaint();
+                        return;
+                    }
+                };
+            AudioArtifact::new_mono(
+                new_id,
+                AudioOrigin::OriginalSource,
+                sr,
+                translated_mono,
+                Some(current_art.id),
+                "vx-universal-driver-speaker-translation".to_owned(),
+            )
         };
 
-        let new_id = self.session.allocate_artifact_id();
-        let next_artifact = match AudioArtifact::new_mono(
-            new_id,
-            AudioOrigin::OriginalSource,
-            sr,
-            translated_mono,
-            Some(current_art.id),
-            "vx-universal-driver-speaker-translation".to_owned(),
-        ) {
+        let next_artifact = match next_artifact_res {
             Ok(a) => a,
             Err(err) => {
                 self.hub.active_carrier_stereo = prior_stereo;

@@ -943,7 +943,8 @@ mod workstation_modals_core;
 
 pub use workstation_cards::{
     render_center_two_take_ab_strip, render_left_zero_handle_library_card,
-    render_phase4_inspector_cards, render_zero_copy_toolbar_pill,
+    render_right_volume_v_inspector_card, render_triangulation_layers_card,
+    render_vx_system_spine_card, render_vx_voice_declip_card, render_zero_copy_toolbar_pill,
 };
 pub use workstation_modals_core::render_active_workstation_modal;
 pub(crate) use workstation_modals_vx_labs::{
@@ -959,15 +960,15 @@ mod tests {
     fn mic_pagination_resets_and_clamps_and_flatten_duration_and_export_stem_sanitize() {
         let mut hub = WorkstationHubState::new(&VectraCraftSettings::default());
         hub.mic_page_offset = 120;
-        hub.mic_filter_query = "Neumann".to_owned();
-        let neumann_total = hub.sync_and_clamp_mic_pagination(24);
-        assert!(neumann_total > 0);
+        hub.mic_filter_query = "Cardioid".to_owned();
+        let cardioid_total = hub.sync_and_clamp_mic_pagination(24);
+        assert!(cardioid_total > 0);
         assert_eq!(hub.mic_page_offset, 0);
 
         for _ in 0..32 {
             hub.advance_mic_page(24);
         }
-        assert!(hub.mic_page_offset < neumann_total);
+        assert!(hub.mic_page_offset < cardioid_total);
 
         let four_sec_ticks = 4 * MASTER_TICKS_PER_SEC;
         let pan = SteffenSpline::constant(four_sec_ticks, 0.0);

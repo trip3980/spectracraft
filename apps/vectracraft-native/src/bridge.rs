@@ -563,6 +563,16 @@ impl GpuiJobBridge {
         artifact: &Arc<AudioArtifact>,
         req: TileViewportRequest,
     ) -> Option<Arc<SpectrogramTile>> {
+        self.get_or_request_tile_for_channel(artifact, 0, req)
+    }
+
+    /// Channel-plane-aware spectrogram tile lookup (`0 = L/Mono`, `1 = R`, `2 = Mid`, `3 = Side`).
+    pub fn get_or_request_tile_for_channel(
+        &mut self,
+        artifact: &Arc<AudioArtifact>,
+        channel: u16,
+        req: TileViewportRequest,
+    ) -> Option<Arc<SpectrogramTile>> {
         let safe_rate = artifact.sample_rate.clamp(8_000, 384_000);
         let safe_max_hz = sanitize_tile_max_hz(safe_rate, req.max_hz);
         let avail_frames = artifact.frames.min(artifact.samples.len());
@@ -571,7 +581,7 @@ impl GpuiJobBridge {
         let key = SpectrogramTileKey {
             artifact_id: artifact.id,
             sample_rate: safe_rate,
-            channel: 0,
+            channel,
             frame_start: clamped_start,
             frame_end: clamped_end,
             fft_size: req.resolution.fft_size_for(safe_rate),
@@ -1028,6 +1038,7 @@ mod tests {
                     parent_id: None,
                     config_digest: "micro-tile".into(),
                     samples: Arc::from(vec![0.0_f32; 1]),
+                    right_samples: None,
                 }
             });
             let req = TileViewportRequest {

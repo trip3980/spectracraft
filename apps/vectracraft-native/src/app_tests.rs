@@ -497,6 +497,7 @@ mod tests {
             playhead_secs: f64::NAN,
             selection: None,
             accent_hex: 0x2d81ff,
+            stereo_layers: Default::default(),
         };
         let mut harness = Harness::builder()
             .with_size(egui::vec2(640.0, 320.0))
@@ -592,5 +593,273 @@ mod tests {
         assert!(app.hub.active_multi_signal_bundle.is_none());
         assert!(app.hub.equal_depth_result.is_none());
         assert!(app.hub.equal_depth_raw_wav.is_none());
+    }
+
+    #[test]
+    fn kittest_zero_scroll_spectral_workstation_dual_themes_tool_palette_and_four_bay_console() {
+        use crate::app::{
+            FloatingStudioModule, InspectorDrawerTab, LayerComparisonViewMode, ProductionWorkspace,
+            RightDrawerMode, SpectralCanvasTool, WorkspaceMenu,
+        };
+        use crate::spectral_console_bars::format_hms_millis;
+        use vectracraft_mono::visualization::SpectrogramColorMap;
+
+        assert_eq!(format_hms_millis(27.793), "00:00:27.793");
+
+        let mut app = new_seeded_test_app();
+        assert!(app.left_sidebar_open);
+        assert_eq!(app.right_drawer_mode, RightDrawerMode::IconRail);
+        assert_eq!(app.production_workspace, ProductionWorkspace::VectorEdit);
+        assert_eq!(app.layer_view_mode, LayerComparisonViewMode::TwoLayerStack);
+        assert_eq!(app.active_canvas_tool, SpectralCanvasTool::TimeFreqBox);
+        assert_eq!(
+            app.session.display.color_map,
+            SpectrogramColorMap::ThermalAmber
+        );
+        assert!(app.session.display.show_bezier_pitch_overlay);
+        assert_eq!(app.module_sections_open, [true, true, true]);
+        assert_eq!(InspectorDrawerTab::ALL.len(), 3);
+
+        // Loading audio automatically tucks the 232 px left library rail out of sight and renders live Layer 2.
+        app.load_builtin_reference();
+        assert!(!app.left_sidebar_open);
+        let initial_live_id = app
+            .session
+            .live_graded_overlay
+            .as_ref()
+            .expect("live graded overlay ready on load")
+            .id;
+
+        let mut harness = Harness::builder()
+            .with_size(egui::vec2(1360.0, 860.0))
+            .build_ui_state(
+                |ui, state: &mut VectraCraftNativeApp| {
+                    state.render_ui_frame(ui);
+                },
+                app,
+            );
+        harness.step();
+        harness.step();
+
+        let total_area_1360 = 1360.0_f32 * 860.0_f32;
+        let rail_canvas = harness
+            .state()
+            .last_canvas_rect
+            .expect("canvas rect populated in IconRail mode");
+        let rail_ratio = (rail_canvas.width() * rail_canvas.height()) / total_area_1360;
+        assert!(
+            rail_ratio >= 0.85,
+            "expected >= 85% canvas area in 34 px IconRail mode with 56 px Four-Bay Console, got {:.3}",
+            rail_ratio
+        );
+
+        // Click right-side docked vertical Tool Palette buttons (Bezier Pen ✒ and Grab/Pan ✋)
+        // and verify synchronization with the horizontal under-canvas tool bar.
+        harness.get_by_label("✒").click();
+        harness.step();
+        assert_eq!(
+            harness.state().active_canvas_tool,
+            SpectralCanvasTool::BezierVector
+        );
+        harness.get_by_label("✋").click();
+        harness.step();
+        assert_eq!(
+            harness.state().active_canvas_tool,
+            SpectralCanvasTool::HandPan
+        );
+        harness.get_by_label("⬚ Box").click();
+        harness.step();
+        assert_eq!(
+            harness.state().active_canvas_tool,
+            SpectralCanvasTool::TimeFreqBox
+        );
+
+        // Toggle between ArtCraft Classic (Arts & Crafts obsidian/blue) and VX Luxury Gold (Heritage Trunk)
+        // while rendering the live two-layer thermal spectrogram canvas.
+        harness.get_by_label("Theme: ArtCraft Classic").click();
+        harness.step();
+        harness.step();
+        assert_eq!(
+            harness.state().theme_mode,
+            StudioThemeMode::VxLuxuryHeritage
+        );
+        harness.get_by_label("Theme: VX Luxury Gold").click();
+        harness.step();
+        harness.step();
+        assert_eq!(harness.state().theme_mode, StudioThemeMode::ArtCraftClassic);
+
+        // Opening a top menu or the 3-mode Workspace dropdown overlays in Order::Foreground (0.0 px canvas shift).
+        harness.state_mut().open_menu = Some(WorkspaceMenu::Tools);
+        harness.step();
+        harness.step();
+        let menu_open_canvas = harness
+            .state()
+            .last_canvas_rect
+            .expect("canvas rect with floating top menu");
+        assert!(
+            (menu_open_canvas.height() - rail_canvas.height()).abs() < 0.5,
+            "floating top menu must not push or shrink audio canvas height"
+        );
+        harness
+            .state_mut()
+            .dispatch_studio_action(StudioAction::StopTransport);
+        assert!(harness.state().open_menu.is_none());
+
+        harness.get_by_label("Workspace: Vector Edit ▾").click();
+        harness.step();
+        harness.step();
+        assert!(harness.state().workspace_dropdown_open);
+        harness
+            .get_by_label("2 · Capture (VXD1 Record & XLR Shield)")
+            .click();
+        harness.step();
+        harness.step();
+        assert_eq!(
+            harness.state().production_workspace,
+            ProductionWorkspace::CaptureVxd1
+        );
+        assert_eq!(harness.state().right_drawer_mode, RightDrawerMode::Expanded);
+        assert_eq!(
+            harness.state().inspector_tab,
+            InspectorDrawerTab::NodesAndFaults
+        );
+
+        // Exercise collapsible categorized processor accordion headers (▾ Repair -> ▸ Repair -> ▾ Repair).
+        harness.get_by_label("▾ Repair").click();
+        harness.step();
+        harness.step();
+        assert!(!harness.state().module_sections_open[0]);
+        harness.get_by_label("▸ Repair").click();
+        harness.step();
+        harness.step();
+        assert!(harness.state().module_sections_open[0]);
+
+        // Switch to Stage & Space (Cmd/Ctrl+3 action) and verify drawer + >= 66% canvas area.
+        harness
+            .state_mut()
+            .dispatch_studio_action(StudioAction::SelectWorkspaceStage);
+        harness.step();
+        harness.step();
+        assert_eq!(
+            harness.state().production_workspace,
+            ProductionWorkspace::StageAndSpace
+        );
+        assert_eq!(
+            harness.state().inspector_tab,
+            InspectorDrawerTab::StageAndSpace
+        );
+
+        let open_canvas = harness
+            .state()
+            .last_canvas_rect
+            .expect("canvas rect with 308 px drawer open");
+        let open_ratio = (open_canvas.width() * open_canvas.height()) / total_area_1360;
+        assert!(
+            open_ratio >= 0.66,
+            "expected >= 66% canvas area even with 308 px right drawer open, got {:.3}",
+            open_ratio
+        );
+
+        // Verify all 3 right-drawer tabs stay strictly under available drawer viewport height (0 px vertical scroll).
+        let max_zero_scroll_tab_h = 860.0_f32 - 34.0 - 48.0 - 24.0;
+        for tab in InspectorDrawerTab::ALL {
+            harness.state_mut().inspector_tab = tab;
+            harness.step();
+            harness.step();
+            let used_h = harness.state().last_right_drawer_content_height_px;
+            assert!(
+                used_h > 40.0 && used_h <= max_zero_scroll_tab_h,
+                "tab {tab:?} overflowed zero-scroll budget: {used_h:.1} px > {max_zero_scroll_tab_h:.1} px"
+            );
+        }
+
+        // Cycle Two-Layer comparison view (TwoLayerStack -> SplitWipe -> CleanAfter -> TwoLayerStack) and toggle Signal Node 01.
+        harness.get_by_label("Wipe ◄|►").click();
+        harness.step();
+        assert_eq!(
+            harness.state().layer_view_mode,
+            LayerComparisonViewMode::SplitWipe
+        );
+        harness
+            .state_mut()
+            .dispatch_studio_action(StudioAction::CycleLayerViewMode);
+        assert_eq!(
+            harness.state().layer_view_mode,
+            LayerComparisonViewMode::CleanAfter
+        );
+        harness
+            .state_mut()
+            .dispatch_studio_action(StudioAction::CycleLayerViewMode);
+        assert_eq!(
+            harness.state().layer_view_mode,
+            LayerComparisonViewMode::TwoLayerStack
+        );
+
+        harness.state_mut().toggle_serial_grade_node(1);
+        let after_node_id = harness
+            .state()
+            .session
+            .live_graded_overlay
+            .as_ref()
+            .expect("live overlay rebuilt after node toggle")
+            .id;
+        assert_ne!(initial_live_id, after_node_id);
+
+        // Verify single-instance floating processor rule: opening a second processor replaces the first rather than stacking.
+        harness
+            .state_mut()
+            .toggle_floating_studio_module(FloatingStudioModule::Stage1InstrumentPrior);
+        harness.step();
+        assert_eq!(
+            harness.state().active_floating_module,
+            Some(FloatingStudioModule::Stage1InstrumentPrior)
+        );
+        harness
+            .state_mut()
+            .toggle_floating_studio_module(FloatingStudioModule::ToneStemsAndVolumeV);
+        harness.step();
+        assert_eq!(
+            harness.state().active_floating_module,
+            Some(FloatingStudioModule::ToneStemsAndVolumeV)
+        );
+        harness
+            .state_mut()
+            .dispatch_studio_action(StudioAction::StopTransport);
+        assert_eq!(harness.state().active_floating_module, None);
+
+        // Full-bleed Hidden mode reaches >= 88% at 1360x860 and >= 80% even at 960x620 minimum window.
+        harness.state_mut().right_drawer_mode = RightDrawerMode::Hidden;
+        harness.step();
+        harness.step();
+        let full_canvas = harness.state().last_canvas_rect.expect("full-bleed rect");
+        let full_ratio = (full_canvas.width() * full_canvas.height()) / total_area_1360;
+        assert!(
+            full_ratio >= 0.88,
+            "expected >= 88% full-bleed canvas share, got {:.3}",
+            full_ratio
+        );
+
+        let mut app_small = new_seeded_test_app();
+        app_small.load_builtin_reference();
+        let mut small_harness = Harness::builder()
+            .with_size(egui::vec2(960.0, 620.0))
+            .build_ui_state(
+                |ui, state: &mut VectraCraftNativeApp| {
+                    state.render_ui_frame(ui);
+                },
+                app_small,
+            );
+        small_harness.step();
+        small_harness.step();
+        let small_rect = small_harness
+            .state()
+            .last_canvas_rect
+            .expect("960x620 canvas rect");
+        let small_ratio = (small_rect.width() * small_rect.height()) / (960.0 * 620.0);
+        assert!(
+            small_ratio >= 0.80,
+            "expected >= 80% canvas share at 960x620 minimum window, got {:.3}",
+            small_ratio
+        );
     }
 }

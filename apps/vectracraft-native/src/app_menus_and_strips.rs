@@ -11,10 +11,10 @@ use super::{
     format_platform_chord_badge, macos_leading_traffic_light_inset_px, menu_entries_for_index,
     render_zero_copy_toolbar_pill,
 };
-use crate::app::StudioPalette;
+use crate::app::{RightDrawerMode, StudioPalette};
 use crate::theme;
 use craft_keymap::Platform;
-use egui::{Key, Rect, RichText, Sense, Stroke, TextureHandle, Ui, pos2, vec2};
+use egui::{Id, Key, Order, Rect, RichText, Sense, Stroke, TextureHandle, Ui, pos2, vec2};
 use vectracraft_mono::app_session::{DisplayTake, ExportTarget};
 
 const fn menu_to_catalog_index(menu: WorkspaceMenu) -> u8 {
@@ -70,13 +70,15 @@ fn is_shell_command_toggle_active(app: &VectraCraftGpuiApp, cmd: ShellCommandId)
 /// toggle checkmarks and platform-formatted chord badges.
 fn render_hamburger_quick_settings_button(
     ui: &mut Ui,
-    app: &VectraCraftGpuiApp,
+    app: &mut VectraCraftGpuiApp,
     palette: &StudioPalette,
 ) -> Option<ShellCommandId> {
     let mut chosen = None;
     let platform = Platform::current();
-    ui.menu_button("☰ Settings", |ui| {
-        ui.set_min_width(256.0);
+    ui.menu_button("☰", |ui| {
+        ui.set_min_width(264.0);
+        render_zero_copy_toolbar_pill(ui, app, palette);
+        ui.separator();
         let mut last_group = "";
         for spec in HAMBURGER_QUICK_SETTINGS_SPECS {
             if spec.section_group != last_group {
@@ -111,7 +113,7 @@ fn render_hamburger_quick_settings_button(
     chosen
 }
 
-/// Sectioned menu-panel renderer returning `Option<ShellCommandId>` with Mac/Adobe progressive
+/// Sectioned menu-panel renderer returning `Option<ShellCommandId>` with Storytold ArtCraft progressive
 /// disclosure, active `✓ ` toggle checkmarks, and disabled clip guidance tooltips.
 fn render_grouped_menu_panel(
     ui: &mut Ui,
@@ -287,14 +289,18 @@ impl VectraCraftGpuiApp {
 
         let mut pending_cmd: Option<ShellCommandId> = None;
 
-        // Row 1: ArtCraft Shell Bar (macOS traffic-light inset + 28x28 VX Monogram + Rail + Breadcrumb + Transport + Quick Settings)
-        ui.horizontal_wrapped(|ui| {
-            let mac_inset = macos_leading_traffic_light_inset_px();
+        let mac_inset = macos_leading_traffic_light_inset_px();
+        let wide_menus = ui.available_width() >= 1180.0;
+
+        // Single-Row 40 px ArtCraft Application, Menu & Transport Bar (Zero Vertical Wrap)
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 3.5;
+            ui.spacing_mut().button_padding = vec2(5.0, 2.5);
             if mac_inset > 0.0 {
                 ui.add_space(mac_inset);
             }
 
-            let (mark_rect, mark_resp) = ui.allocate_exact_size(vec2(28.0, 28.0), Sense::click());
+            let (mark_rect, mark_resp) = ui.allocate_exact_size(vec2(26.0, 26.0), Sense::click());
             if mark_resp.hovered() {
                 ui.painter()
                     .rect_filled(mark_rect, theme::RADIUS, palette.wash_hover);
@@ -302,7 +308,7 @@ impl VectraCraftGpuiApp {
             if let Some(tex) = emblem_tex {
                 ui.painter().image(
                     tex.id(),
-                    mark_rect.shrink(1.5),
+                    mark_rect.shrink(1.0),
                     Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)),
                     egui::Color32::WHITE,
                 );
@@ -315,108 +321,24 @@ impl VectraCraftGpuiApp {
                 );
             }
             if mark_resp
-                .on_hover_text("VectraCraft VX Home (Vector Studio)")
+                .on_hover_text({
+                    let (sec, lf) = self.active_workspace.crumbs();
+                    format!("VectraCraft VX Home ({sec} › {lf})")
+                })
                 .clicked()
             {
                 self.active_workspace = StudioWorkspacePage::VectorStudio;
             }
 
             if ui
-                .selectable_label(self.left_sidebar_open, "◧ Rail")
-                .on_hover_text("Toggle 232 px ArtCraft Left Workspace Rail")
+                .selectable_label(self.left_sidebar_open, RichText::new("◧").size(12.0))
+                .on_hover_text("Toggle 232 px ArtCraft Left Workspace & Library Rail (Cmd/Ctrl+\\)")
                 .clicked()
             {
                 self.left_sidebar_open = !self.left_sidebar_open;
             }
 
-            let (section, leaf) = self.active_workspace.crumbs();
-            ui.label(
-                RichText::new(section)
-                    .size(11.0)
-                    .monospace()
-                    .color(palette.muted),
-            );
-            ui.label(RichText::new("›").size(11.0).color(palette.dim));
-            ui.label(
-                RichText::new(leaf)
-                    .size(11.5)
-                    .strong()
-                    .monospace()
-                    .color(palette.accent_ink),
-            );
-
-            ui.separator();
-
-            if ui.button("Demo Ref").clicked() {
-                self.load_builtin_reference();
-            }
-            if ui.button("Open WAV…").clicked() {
-                self.trigger_open_wav_dialog();
-            }
-
-            let play_lbl = if is_playing { "⏸ Pause" } else { "▶ Play" };
-            let play_btn =
-                egui::Button::new(RichText::new(play_lbl).strong().color(palette.on_accent))
-                    .fill(palette.accent);
-            if ui.add(play_btn).clicked() {
-                self.toggle_playback();
-            }
-            if ui.button("⏹ Stop").clicked() {
-                self.stop_playback();
-                self.stop_unified_recorder_bus();
-            }
-            if ui
-                .button(format!(
-                    "● Rec ({:?})",
-                    self.hub.vx_system_spine_hub.record_transport_phase
-                ))
-                .on_hover_text("Arm / Start VXD1 Power-Loss-Safe Recording")
-                .clicked()
-            {
-                self.arm_unified_recorder_ready();
-                self.start_unified_recorder_capture();
-            }
-
-            ui.label(
-                RichText::new(format!("{playhead_secs:05.2}s / {duration_secs:05.2}s"))
-                    .size(11.5)
-                    .monospace()
-                    .color(palette.ink),
-            );
-
-            render_zero_copy_toolbar_pill(ui, self, palette);
-
-            if ui
-                .button("Commands")
-                .on_hover_text("Open Searchable 56-Command Palette (Cmd/Ctrl+K)")
-                .clicked()
-            {
-                self.open_workstation_modal(ActiveWorkstationModal::ShortcutOverlay);
-            }
-
-            if let Some(cmd) = render_hamburger_quick_settings_button(ui, self, palette) {
-                pending_cmd = Some(cmd);
-            }
-
-            if ui
-                .button(format!("Theme: {}", self.theme_mode.label()))
-                .on_hover_text("Toggle between ArtCraft Classic (Obsidian/Blue) and VX Luxury Gold (Espresso/Champagne)")
-                .clicked()
-            {
-                self.theme_mode = self.theme_mode.toggle();
-                theme::apply_studio_theme(&egui_ctx, self.theme_mode);
-            }
-
-            if ui.button("White Pages & Help").clicked() {
-                self.open_help_modal(HelpAboutTab::TechnicalWhitePaper);
-            }
-        });
-
-        ui.separator();
-
-        // Row 2: 11-Category Cascading Workstation Menu Bar
-        ui.horizontal_wrapped(|ui| {
-            for m in [
+            let all_menus = [
                 WorkspaceMenu::File,
                 WorkspaceMenu::Edit,
                 WorkspaceMenu::View,
@@ -428,29 +350,218 @@ impl VectraCraftGpuiApp {
                 WorkspaceMenu::Export,
                 WorkspaceMenu::Tools,
                 WorkspaceMenu::Help,
-            ] {
-                let is_open = self.open_menu == Some(m);
-                if ui.selectable_label(is_open, m.label()).clicked() {
-                    self.toggle_menu(m);
+            ];
+            if wide_menus {
+                for m in all_menus {
+                    let is_open = self.open_menu == Some(m);
+                    if ui
+                        .selectable_label(
+                            is_open,
+                            RichText::new(m.compact_bar_label()).size(11.0),
+                        )
+                        .on_hover_text(m.label())
+                        .clicked()
+                    {
+                        self.toggle_menu(m);
+                    }
+                }
+            } else {
+                ui.menu_button(RichText::new("▾ Menus").size(11.0), |ui| {
+                    for m in all_menus {
+                        let is_open = self.open_menu == Some(m);
+                        if ui.selectable_label(is_open, m.label()).clicked() {
+                            self.toggle_menu(m);
+                            ui.close();
+                        }
+                    }
+                });
+            }
+
+            ui.separator();
+
+            if ui
+                .button(RichText::new("Demo").size(11.0))
+                .on_hover_text("Load Built-In Six-Note Acoustic Calibration Reference")
+                .clicked()
+            {
+                self.load_builtin_reference();
+            }
+            if ui
+                .button(RichText::new("Open…").size(11.0))
+                .on_hover_text("Open Mono or Stereo WAV Audio File (Cmd/Ctrl+O)")
+                .clicked()
+            {
+                self.trigger_open_wav_dialog();
+            }
+
+            if let Some(src) = &self.session.source {
+                let raw_name = self
+                    .session
+                    .source_path
+                    .as_deref()
+                    .and_then(|p| p.file_name())
+                    .and_then(|n| n.to_str())
+                    .unwrap_or_else(|| src.origin.label());
+                let short_name: String = raw_name.chars().take(24).collect();
+                let state_dot = if is_playing { "▶ " } else { "" };
+                let dirty_mark = if self.hub.is_dirty { " •" } else { "" };
+                let tab_btn = egui::Button::new(
+                    RichText::new(format!("×  {state_dot}{short_name}{dirty_mark}"))
+                        .size(10.8)
+                        .strong()
+                        .color(palette.ink_strong),
+                )
+                .fill(palette.panel);
+                if ui
+                    .add(tab_btn)
+                    .on_hover_text(format!(
+                        "Active audio document tab ({raw_name} · {playhead_secs:05.2}/{duration_secs:05.2}s) — click to close session cleanly"
+                    ))
+                    .clicked()
+                {
+                    self.request_close_session_guarded();
                 }
             }
-            if self.open_menu.is_some() && ui.small_button("Close Menu (Esc) ×").clicked() {
-                self.close_menu();
+
+            ui.separator();
+
+            // Compact 3-Mode Production Workspace Switcher (Cmd/Ctrl+1..3)
+            if ui
+                .selectable_label(
+                    self.workspace_dropdown_open,
+                    RichText::new(self.production_workspace.short_button_label())
+                        .size(11.0)
+                        .strong(),
+                )
+                .on_hover_text(
+                    "Switch Production Workspace: 1 · Vector Edit (Cmd+1) | 2 · Capture VXD1 (Cmd+2) | 3 · Stage & Space (Cmd+3)",
+                )
+                .clicked()
+            {
+                self.workspace_dropdown_open = !self.workspace_dropdown_open;
+                if self.workspace_dropdown_open {
+                    self.open_menu = None;
+                }
+                self.request_repaint();
+            }
+
+            ui.separator();
+
+            if ui
+                .button(RichText::new("Commands").size(11.0))
+                .on_hover_text("Open Searchable 56-Command Palette (Cmd/Ctrl+K)")
+                .clicked()
+            {
+                self.open_workstation_modal(ActiveWorkstationModal::ShortcutOverlay);
+            }
+
+            if let Some(cmd) = render_hamburger_quick_settings_button(ui, self, palette) {
+                pending_cmd = Some(cmd);
+            }
+
+            if ui
+                .button(RichText::new(format!("Theme: {}", self.theme_mode.label())).size(11.0))
+                .on_hover_text("Toggle between ArtCraft Classic (Obsidian/Blue) and VX Luxury Gold (Espresso/Champagne)")
+                .clicked()
+            {
+                self.theme_mode = self.theme_mode.toggle();
+                theme::apply_studio_theme(&egui_ctx, self.theme_mode);
+            }
+
+            if ui
+                .button(RichText::new("White Pages & Help").size(11.0))
+                .on_hover_text("Open Searchable Nine-Volume Technical White Paper & Studio Guide")
+                .clicked()
+            {
+                self.open_help_modal(HelpAboutTab::TechnicalWhitePaper);
+            }
+
+            let drawer_active = self.right_drawer_mode == RightDrawerMode::Expanded;
+            if ui
+                .selectable_label(drawer_active, RichText::new("◨").size(12.0))
+                .on_hover_text("Cycle Right Inspector Dock: 38 px Icon Rail · 308 px Single-Tab Drawer · 0 px Full Canvas (Tab / Cmd+I)")
+                .clicked()
+            {
+                self.cycle_right_drawer_mode();
             }
         });
 
+        // Floating Foreground 3-Mode Workspace Dropdown (Never pushes or shrinks the audio canvas)
+        if self.workspace_dropdown_open {
+            let screen = egui_ctx.content_rect();
+            let drop_x = (screen.max.x - 420.0).max(mac_inset + 64.0);
+            egui::Area::new(Id::new("artcraft-top-workspace-dropdown-overlay"))
+                .order(Order::Foreground)
+                .fixed_pos(pos2(drop_x, theme::TITLEBAR_HEIGHT_PX + 2.0))
+                .show(&egui_ctx, |ui| {
+                    egui::Frame::new()
+                        .fill(palette.chrome)
+                        .stroke(Stroke::new(1.0, palette.accent))
+                        .corner_radius(theme::RADIUS)
+                        .inner_margin(egui::Margin::symmetric(10, 8))
+                        .show(ui, |ui| {
+                            ui.set_min_width(276.0);
+                            ui.label(
+                                RichText::new("PRODUCTION WORKSPACES (CMD/CTRL+1..3)")
+                                    .size(10.0)
+                                    .strong()
+                                    .color(palette.accent_ink),
+                            );
+                            ui.add_space(3.0);
+                            for ws in crate::app::ProductionWorkspace::ALL {
+                                let active = self.production_workspace == ws;
+                                if ui
+                                    .selectable_label(
+                                        active,
+                                        RichText::new(ws.menu_row_label()).size(11.0),
+                                    )
+                                    .clicked()
+                                {
+                                    self.set_production_workspace(ws);
+                                }
+                            }
+                            ui.separator();
+                            if ui
+                                .small_button("Tools > Voice & Living OEM Kits…")
+                                .clicked()
+                            {
+                                self.workspace_dropdown_open = false;
+                                pending_cmd = Some(ShellCommandId::ToolsOpenVxVoiceLab);
+                            }
+                        });
+                });
+        }
+
+        // Floating Foreground Cascading Menu Dropdown (Never pushes or shrinks the audio canvas)
         if let Some(open) = self.open_menu {
-            egui::Frame::new()
-                .fill(palette.panel)
-                .stroke(Stroke::new(1.0, palette.accent))
-                .corner_radius(theme::RADIUS)
-                .inner_margin(egui::Margin::symmetric(10, 6))
-                .show(ui, |ui| {
-                    if let Some(cmd) =
-                        render_grouped_menu_panel(ui, self, palette, open, clip_loaded)
-                    {
-                        pending_cmd = Some(cmd);
-                    }
+            egui::Area::new(Id::new("artcraft-top-cascading-menu-overlay"))
+                .order(Order::Foreground)
+                .fixed_pos(pos2(mac_inset + 34.0, theme::TITLEBAR_HEIGHT_PX + 2.0))
+                .show(&egui_ctx, |ui| {
+                    egui::Frame::new()
+                        .fill(palette.chrome)
+                        .stroke(Stroke::new(1.0, palette.accent))
+                        .corner_radius(theme::RADIUS)
+                        .inner_margin(egui::Margin::symmetric(10, 8))
+                        .show(ui, |ui| {
+                            ui.horizontal(|ui| {
+                                ui.label(
+                                    RichText::new(format!("{} Menu", open.label()))
+                                        .size(11.0)
+                                        .strong()
+                                        .color(palette.accent_ink),
+                                );
+                                if ui.small_button("Close (Esc) ×").clicked() {
+                                    self.close_menu();
+                                }
+                            });
+                            ui.separator();
+                            if let Some(cmd) =
+                                render_grouped_menu_panel(ui, self, palette, open, clip_loaded)
+                            {
+                                pending_cmd = Some(cmd);
+                            }
+                        });
                 });
         }
 
@@ -458,75 +569,5 @@ impl VectraCraftGpuiApp {
             self.close_menu();
             self.execute_shell_command(cmd, &egui_ctx);
         }
-    }
-
-    pub(crate) fn render_cursor_and_take_strip(
-        &mut self,
-        ui: &mut Ui,
-        palette: &StudioPalette,
-        nyquist_text: &str,
-        peak_text: &str,
-    ) {
-        ui.horizontal_wrapped(|ui| {
-            for (tk, lbl) in [
-                (DisplayTake::Original, "1 · Original"),
-                (DisplayTake::Dry, "2 · Vector Dry"),
-                (DisplayTake::Capture, "3 · Studio Capture"),
-                (DisplayTake::CandidatePreview, "4 · Draft Preview"),
-            ] {
-                let active = self.session.display.take == tk;
-                if ui.selectable_label(active, lbl).clicked() {
-                    self.select_take(tk);
-                }
-            }
-            if ui
-                .selectable_label(
-                    self.session.display.compare_original_and_dry,
-                    "Split Compare",
-                )
-                .clicked()
-            {
-                self.toggle_compare_original_and_dry();
-            }
-            if ui.small_button("Zoom +").clicked() {
-                self.zoom_timeline(0.65);
-            }
-            if ui.small_button("Zoom -").clicked() {
-                self.zoom_timeline(1.5);
-            }
-            if ui.small_button("Fit").clicked() {
-                self.fit_timeline();
-            }
-
-            ui.separator();
-            ui.label(
-                RichText::new(format!("{nyquist_text}  |  Peak {peak_text}"))
-                    .size(11.0)
-                    .monospace()
-                    .color(palette.muted),
-            );
-            if let Some((aid, [a0, a1])) = self.transport.last_audition_request() {
-                ui.label(
-                    RichText::new(format!("Audition #{aid} [{a0:.2}s..{a1:.2}s]"))
-                        .size(10.5)
-                        .monospace()
-                        .color(palette.dim),
-                );
-            }
-            if let Some(ro) = &self.cursor_readout {
-                let hz_str = ro
-                    .freq_hz
-                    .map_or_else(|| "-- Hz".to_owned(), |f| format!("{f:.1} Hz"));
-                ui.label(
-                    RichText::new(format!(
-                        "Cursor {:.3}s · {} · Local RMS {:.1} dBFS",
-                        ro.time_s, hz_str, ro.window_rms_dbfs
-                    ))
-                    .size(11.0)
-                    .monospace()
-                    .color(palette.accent_ink),
-                );
-            }
-        });
     }
 }

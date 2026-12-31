@@ -1062,6 +1062,15 @@ impl VectraCraftGpuiApp {
         } else if self.open_menu.is_some() {
             self.open_menu = None;
             self.request_repaint();
+        } else if self.workspace_dropdown_open {
+            self.workspace_dropdown_open = false;
+            self.request_repaint();
+        } else if self.active_floating_module.is_some() {
+            self.active_floating_module = None;
+            self.request_repaint();
+        } else if self.ab_transducer_popover_open {
+            self.ab_transducer_popover_open = false;
+            self.request_repaint();
         } else if self.transport.is_playing() {
             self.stop_playback();
         } else if self.session.selection.is_some() || self.session.marquee_hz.is_some() {

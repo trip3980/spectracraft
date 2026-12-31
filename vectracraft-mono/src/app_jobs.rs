@@ -14,7 +14,9 @@ use crate::metrics::{self, ArtifactMeasurement};
 use crate::pipeline::{self, PipelineRenderOutput};
 use crate::region_edit::{self, RegionEditOutput};
 use crate::reperform::{self, Performance};
-use crate::visualization::{self, SpectrogramTile, SpectrogramTileKey, Visual};
+#[cfg(test)]
+use crate::visualization;
+use crate::visualization::{SpectrogramTile, SpectrogramTileKey, Visual};
 use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -1009,10 +1011,13 @@ pub fn execute_job(req: JobRequest) -> Option<JobOutcome> {
             if cancel.is_cancelled() {
                 return Some(JobOutcome::SpectrogramTileCancelled { key });
             }
-            let tile = Arc::new(visualization::compute_spectrogram_tile(
-                &artifact.samples,
-                key,
-            ));
+            let tile = Arc::new(
+                crate::visualization_stereo::compute_planar_spectrogram_tile(
+                    &artifact.samples,
+                    artifact.right_samples.as_deref(),
+                    key,
+                ),
+            );
             if cancel.is_cancelled() {
                 return Some(JobOutcome::SpectrogramTileCancelled { key });
             }

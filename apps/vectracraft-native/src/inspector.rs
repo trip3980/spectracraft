@@ -16,7 +16,9 @@ use vectracraft_mono::studio_catalog::SourceCategory;
 
 #[path = "inspector_pro_spokes.rs"]
 mod inspector_pro_spokes;
-pub(crate) use inspector_pro_spokes::render_pro_inspector_spokes;
+pub(crate) use inspector_pro_spokes::{
+    render_pro_tone_body_card, render_stage2_surgical_pins_card, render_stages3_to_5_room_rig_card,
+};
 
 /// Format the 6-stage pitch lineage line (`Priority 11`) distinguishing measured evidence,
 /// neutral (`A0`) interpretation, contextual (`A1`/consistency) selection, manual patch target,
@@ -126,12 +128,10 @@ pub(crate) fn section_card(
     ui.add_space(6.0);
 }
 
-pub fn render_inspector(
+pub(crate) fn render_stage1_instrument_card(
     ui: &mut Ui,
     app: &mut VectraCraftGpuiApp,
     palette: &StudioPalette,
-    active_measurement: Option<&ArtifactMeasurement>,
-    rendered_pitch_measurement: Option<&ArtifactMeasurement>,
 ) {
     // 1. Stage 1 Physical Instrument & Dry Regeneration Card
     section_card(
@@ -304,7 +304,14 @@ pub fn render_inspector(
             });
         },
     );
+}
 
+pub(crate) fn render_note_chord_lineage_card(
+    ui: &mut Ui,
+    app: &mut VectraCraftGpuiApp,
+    palette: &StudioPalette,
+    rendered_pitch_measurement: Option<&ArtifactMeasurement>,
+) {
     // 2. Selected Note & Chord Pitch Lineage Card
     section_card(ui, palette, "NOTE & CHORD VECTOR REFINEMENT", |ui| {
         let notes = app.session.active_note_summaries();
@@ -416,10 +423,13 @@ pub fn render_inspector(
             );
         }
     });
+}
 
-    // 3. Tone & Body Studio + Touch-Up + Stages 3-5 + Measurement Spokes
-    render_pro_inspector_spokes(ui, app, palette, active_measurement);
-
+pub(crate) fn render_sc_gov04_export_card(
+    ui: &mut Ui,
+    app: &mut VectraCraftGpuiApp,
+    palette: &StudioPalette,
+) {
     // 4. SC-GOV-04 Human-Ear Review Gate & Atomic WAV / Report / DAW Export
     section_card(ui, palette, "SC-GOV-04 EAR REVIEW & ATOMIC EXPORT", |ui| {
         let cl = app.session.dry_review.checklist;

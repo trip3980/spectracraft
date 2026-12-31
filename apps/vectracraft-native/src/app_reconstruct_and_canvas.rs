@@ -752,6 +752,9 @@ impl VectraCraftGpuiApp {
             self.request_repaint();
             return;
         }
+        if self.try_handle_spectral_smart_pointer_down(bounds, pos, modifiers) {
+            return;
+        }
         let px_x = pos.x;
         let can_edit_dry_overlays = self.session.display.take == DisplayTake::Dry || split_active;
         if !modifiers.shift
@@ -861,7 +864,13 @@ impl VectraCraftGpuiApp {
         }
         let secs = x_to_time_secs(px_x, inner_x, inner_w, self.session.display.view_range);
         self.drag_anchor_secs = Some(secs);
-        if modifiers.shift {
+        let wants_freq_box = modifiers.shift
+            || matches!(
+                self.active_canvas_tool,
+                crate::app::SpectralCanvasTool::TimeFreqBox
+                    | crate::app::SpectralCanvasTool::FreqBand
+            );
+        if wants_freq_box {
             let hz = self.pointer_y_to_main_lane_thread_hz(bounds, click_y);
             self.drag_anchor_hz = Some(hz);
         } else {
@@ -879,6 +888,9 @@ impl VectraCraftGpuiApp {
         pos: Pos2,
         modifiers: Modifiers,
     ) {
+        if self.try_handle_spectral_smart_pointer_move(bounds, pos, modifiers) {
+            return;
+        }
         let cursor_updated = self.update_cursor_readout_in_rect(bounds, pos);
         if let Some((note_idx, knot_idx, is_out)) = self.dragging_bezier_handle {
             let split_active = self.session.display.compare_original_and_dry
@@ -1002,22 +1014,36 @@ impl VectraCraftGpuiApp {
             (bounds.width() - 12.0).max(1.0),
             self.session.display.view_range,
         );
-        if modifiers.shift {
+        let is_freq_band_only =
+            !modifiers.shift && self.active_canvas_tool == crate::app::SpectralCanvasTool::FreqBand;
+        let wants_freq_box = modifiers.shift
+            || is_freq_band_only
+            || self.active_canvas_tool == crate::app::SpectralCanvasTool::TimeFreqBox;
+        if wants_freq_box {
             let cur_hz = self.pointer_y_to_main_lane_thread_hz(bounds, pos.y);
             let anchor_hz = *self.drag_anchor_hz.get_or_insert(cur_hz);
-            let lo_hz = anchor_hz.min(cur_hz).clamp(40.0, 16_000.0);
-            let hi_hz = anchor_hz
-                .max(cur_hz)
-                .clamp((lo_hz + 15.0).min(16_000.0), 16_000.0);
-            self.session.set_marquee_hz(Some([lo_hz, hi_hz]));
+            if modifiers.shift || is_freq_band_only || (cur_hz - anchor_hz).abs() > 18.0 {
+                let lo_hz = anchor_hz.min(cur_hz).clamp(40.0, 16_000.0);
+                let hi_hz = anchor_hz
+                    .max(cur_hz)
+                    .clamp((lo_hz + 15.0).min(16_000.0), 16_000.0);
+                self.session.set_marquee_hz(Some([lo_hz, hi_hz]));
+            }
         } else {
             self.drag_anchor_hz = None;
             self.session.set_marquee_hz(None);
         }
-        if (secs - anchor).abs() > 0.01 {
+        if is_freq_band_only {
+            let dur = self
+                .session
+                .active_display_artifact()
+                .map_or(1.0, |a| a.duration_s().max(0.02));
+            self.session.set_selection(Some([0.0, dur]));
+            self.request_repaint();
+        } else if (secs - anchor).abs() > 0.01 {
             self.session.set_selection(Some([anchor, secs]));
             self.request_repaint();
-        } else if modifiers.shift || cursor_updated {
+        } else if wants_freq_box || cursor_updated {
             self.request_repaint();
         }
     }
@@ -1051,6 +1077,9 @@ impl VectraCraftGpuiApp {
 
     pub(crate) fn handle_canvas_pointer_up(&mut self) {
         self.is_dragging_selection = false;
+        self.dragging_split_wipe = false;
+        self.dragging_right_axis_anchor = None;
+        self.pan_drag_anchor = None;
         self.drag_anchor_secs = None;
         self.drag_anchor_hz = None;
         self.finish_active_pointer_gestures();

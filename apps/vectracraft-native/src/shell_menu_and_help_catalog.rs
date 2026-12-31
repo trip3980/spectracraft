@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
-//! Declarative Storytold ArtCraft & Mac/Adobe Workstation Menu, Hamburger Quick-Settings & Help Catalog.
+//! Declarative Storytold ArtCraft Workstation Menu, Hamburger Quick-Settings & Help Catalog.
 //!
 //! Pure data leaf (`PureDataBank`, `<= 24 KiB`, `0` `&mut` state, `0` `egui` or audio-engine imports):
 //! - Follows live upstream `storytold/artcraft` (`artcraft-native/src/shell.rs`, `ui/window.rs`,
 //!   `pages/toolbar.rs`) and `storytold/craft-libs` (`craft-keymap` dotted command identifiers):
 //!   macOS `76.0`-pixel leading traffic-light inset awareness, `232.0`-pixel left workspace rail,
 //!   `40.0`-pixel titlebar height, progressive disclosure (`requires_loaded_clip` dims or hides
-//!   irrelevant controls when no clip is open), and grouped Mac/Adobe menu columns replacing flat
+//!   irrelevant controls when no clip is open), and grouped ArtCraft menu columns replacing flat
 //!   15-button horizontal dumps.
 //! - Protected by `CraftRig v1.2.0` Command-Spine SHA-256 Lock (`qol_leaf_files`): smaller stations
 //!   may refine static labels, section groupings, shortcut captions, tooltips, and architectural help
@@ -114,7 +114,7 @@ macro_rules! menu_item {
     };
 }
 
-/// Grouped Mac/Adobe progressive-disclosure workstation menu catalog (`0..=10` matching `WorkspaceMenu`).
+/// Grouped ArtCraft progressive-disclosure workstation menu catalog (`0..=10` matching `WorkspaceMenu`).
 pub const SHELL_MENU_CATALOG: &[ShellMenuEntrySpec] = &[
     // 0: File
     menu_item!(
@@ -218,7 +218,7 @@ pub const SHELL_MENU_CATALOG: &[ShellMenuEntrySpec] = &[
         false,
         EditOpenPreferences
     ),
-    // 2: View (Grouped into 3 calm Mac/Adobe columns instead of 15 flat buttons)
+    // 2: View (Grouped into 3 calm ArtCraft columns instead of 15 flat buttons)
     menu_item!(
         2,
         "Canvas Lanes",
@@ -571,7 +571,7 @@ pub const SHELL_MENU_CATALOG: &[ShellMenuEntrySpec] = &[
         "Export DAW Vector-Stem Bundle…",
         "",
         "export.daw_bundle",
-        "Export Law-29 multi-track stems and surgical markers for REAPER, Resolve, or Audacity",
+        "Export Law-29 multi-track stems and surgical markers for ArtCraft SoundCraft or external DAWs",
         true,
         ExportDawStemBundle
     ),

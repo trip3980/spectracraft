@@ -15,7 +15,7 @@ use vectracraft_mono::metrics::ArtifactMeasurement;
 use vectracraft_mono::region_edit::RegionFixAction;
 use vectracraft_mono::studio_catalog::RoomPreset;
 
-pub(crate) fn render_pro_inspector_spokes(
+pub(crate) fn render_pro_tone_body_card(
     ui: &mut Ui,
     app: &mut VectraCraftGpuiApp,
     palette: &StudioPalette,
@@ -127,9 +127,28 @@ pub(crate) fn render_pro_inspector_spokes(
                     }
                 });
             }
+            if let Some(m) = active_measurement {
+                let pk = m.sample_peak_dbfs.unwrap_or(0.0);
+                let rms = m.rms_dbfs.unwrap_or(0.0);
+                let crest = m.crest_factor_db.unwrap_or(0.0);
+                ui.label(
+                    RichText::new(format!(
+                        "Peak {pk:.2} dBFS  |  RMS {rms:.2} dBFS  |  Crest {crest:.2} dB"
+                    ))
+                    .size(10.0)
+                    .monospace()
+                    .color(palette.muted),
+                );
+            }
         },
     );
+}
 
+pub(crate) fn render_stage2_surgical_pins_card(
+    ui: &mut Ui,
+    app: &mut VectraCraftGpuiApp,
+    palette: &StudioPalette,
+) {
     // 2. Stage 2 Surgical Vector Touch-Up (P1..P8 Locked Stage-1 Anchor Pins)
     section_card(
         ui,
@@ -182,7 +201,13 @@ pub(crate) fn render_pro_inspector_spokes(
             }
         },
     );
+}
 
+pub(crate) fn render_stages3_to_5_room_rig_card(
+    ui: &mut Ui,
+    app: &mut VectraCraftGpuiApp,
+    palette: &StudioPalette,
+) {
     // 3. Stages 3–5 972-Mic Locker, 3-Axis Roll Aim & Acoustic Room Rig
     section_card(
         ui,
@@ -314,35 +339,4 @@ pub(crate) fn render_pro_inspector_spokes(
             }
         },
     );
-
-    // 4. Observational Audio Telemetry Card
-    if let Some(m) = active_measurement {
-        section_card(
-            ui,
-            palette,
-            "OBSERVATIONAL TELEMETRY (NON-MUTATING)",
-            |ui| {
-                let pk_str = match m.sample_peak_dbfs {
-                    Some(pk) if pk.is_finite() => format!("{pk:.2} dBFS"),
-                    _ => "-inf dBFS".to_owned(),
-                };
-                let rms_str = match m.rms_dbfs {
-                    Some(rms) if rms.is_finite() => format!("{rms:.2} dBFS"),
-                    _ => "-inf dBFS".to_owned(),
-                };
-                let crest_str = match m.crest_factor_db {
-                    Some(crest) if crest.is_finite() => format!("{crest:.2} dB"),
-                    _ => "N/A".to_owned(),
-                };
-                ui.label(
-                    RichText::new(format!(
-                        "Peak {pk_str}  |  RMS {rms_str}  |  Crest {crest_str}"
-                    ))
-                    .size(10.5)
-                    .monospace()
-                    .color(palette.muted),
-                );
-            },
-        );
-    }
 }

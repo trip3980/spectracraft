@@ -12,14 +12,34 @@
 #![forbid(unsafe_code)]
 
 pub use crate::audio_canvas::{
-    AudioCanvasData, TileTextureCache, canvas_point_to_time_and_spec_y, compute_canvas_lane_rects,
-    hit_test_bezier_pitch_handle, hit_test_bezier_pitch_knot, hit_test_vector_pin_badge,
-    lane_y_frac_top_to_thread_hz, paint_audio_canvas, pointer_x_to_spectrogram_time_secs,
-    pointer_y_to_spectrogram_hz, sanitize_spectrogram_ceilings, x_to_time_secs,
+    AudioCanvasData, TileTextureCache, artifact_visible_subrect, canvas_point_to_time_and_spec_y,
+    compute_canvas_lane_rects, hit_test_bezier_pitch_handle, hit_test_bezier_pitch_knot,
+    hit_test_vector_pin_badge, lane_y_frac_top_to_thread_hz, paint_audio_canvas,
+    pointer_x_to_spectrogram_time_secs, pointer_y_to_spectrogram_hz, sanitize_spectrogram_ceilings,
+    time_secs_to_frac, x_to_time_secs,
 };
+pub use crate::audio_canvas_layer_geometry::{
+    LEFT_PILL_GUTTER_W, LayerComparisonViewMode, RIGHT_AXIS_GUTTER_W, SmartVectorHoverZone,
+    SpectralCanvasTool, StereoLayerCanvasOverlay, classify_smart_pointer_hover,
+    compute_left_channel_pill_rects, compute_right_db_colorbar_rect,
+    compute_serial_grade_node_pill_rects, compute_stereo_channel_sublanes, split_wipe_x_px,
+};
+pub(crate) use crate::audio_canvas_layer_geometry::{
+    paint_bottom_hms_timeline_ruler, paint_heritage_dashed_seam, paint_per_channel_hz_ruler,
+    paint_vertical_db_thermal_colorbar, sample_peak_span,
+};
+pub use crate::audio_canvas_stereo_layers::paint_stereo_spectral_layers;
 pub use crate::bridge::{BridgeShutdownHandle, GpuiJobBridge, TileViewportRequest, UtilityOutcome};
 pub use crate::help_about::{HelpAboutTab, render_help_about_modal};
-pub use crate::inspector::{artcraft_slider_row, render_inspector};
+pub use crate::inspector::artcraft_slider_row;
+pub(crate) use crate::inspector::{
+    render_note_chord_lineage_card, render_pro_tone_body_card, render_sc_gov04_export_card,
+    render_stage1_instrument_card, render_stage2_surgical_pins_card,
+    render_stages3_to_5_room_rig_card,
+};
+pub use crate::live_grade_inspector::{
+    render_grade_and_bezier_tab_body, render_right_icon_rail, render_stage_and_space_export_strip,
+};
 pub use crate::shell_help_cards_catalog::{
     HAMBURGER_QUICK_SETTINGS_SPECS, help_cards_for_tab_index,
 };
@@ -32,6 +52,10 @@ pub use crate::shell_toasts::{
     collect_filtered_command_palette_rows, format_platform_chord_badge,
     mirror_shell_prefs_to_craft_settings_dir, render_shell_toast_stack,
 };
+pub use crate::spectral_console_bars::{
+    render_floating_ab_transducer_popover, render_floating_processor_window,
+    render_spectral_console_footer,
+};
 use crate::theme;
 pub use crate::theme::{RADIUS, StudioPalette, StudioThemeMode, apply_studio_theme};
 pub use crate::transport::{LiveStemStreamBundle, TransportController};
@@ -39,8 +63,13 @@ pub use crate::vx_voice_foundation::*;
 pub use crate::workstation_panels::{
     ActiveWorkstationModal, BatchStemJobRow, ExportContainerChoice, TriangulationAuditSummary,
     WorkstationHubState, render_active_workstation_modal, render_center_two_take_ab_strip,
-    render_left_zero_handle_library_card, render_phase4_inspector_cards,
+    render_left_zero_handle_library_card, render_right_volume_v_inspector_card,
+    render_triangulation_layers_card, render_vx_system_spine_card, render_vx_voice_declip_card,
     render_zero_copy_toolbar_pill,
+};
+pub use crate::zero_scroll_drawer::{
+    FloatingStudioModule, InspectorDrawerTab, ProductionWorkspace, RightDrawerMode,
+    render_single_focus_right_drawer,
 };
 
 use egui::{Context as EguiContext, Key, Rect, TextureHandle, ViewportCommand};
@@ -257,6 +286,18 @@ pub enum StudioAction {
     SelectDryTake,
     SelectCaptureTake,
     SelectPreviewTake,
+    ToggleRightDrawer,
+    ToggleLeftRail,
+    CycleLayerViewMode,
+    SelectWorkspaceEdit,
+    SelectWorkspaceCapture,
+    SelectWorkspaceStage,
+    SelectToolBox,
+    SelectToolTime,
+    SelectToolFreq,
+    SelectToolHarmonic,
+    SelectToolBezier,
+    SelectToolPan,
     QuitApp,
 }
 
@@ -290,6 +331,14 @@ impl WorkspaceMenu {
             Self::Export => "Export",
             Self::Tools => "Tools",
             Self::Help => "Help",
+        }
+    }
+
+    pub const fn compact_bar_label(self) -> &'static str {
+        match self {
+            Self::NoteChord => "Notes",
+            Self::Reconstruct => "Recon",
+            other => other.label(),
         }
     }
 }
@@ -331,6 +380,23 @@ pub struct VectraCraftNativeApp {
     dragging_bezier_handle: Option<(usize, usize, bool)>,
     peaks_cache: Option<(u64, Arc<Peaks>)>,
     compare_peaks_cache: Option<(u64, Arc<Peaks>)>,
+    pub superimposed_spectral_canvas: bool,
+    pub layer_view_mode: LayerComparisonViewMode,
+    pub active_canvas_tool: SpectralCanvasTool,
+    pub module_sections_open: [bool; 3],
+    pub split_wipe_frac: f32,
+    pub(crate) dragging_split_wipe: bool,
+    pub(crate) dragging_right_axis_anchor: Option<(f32, f32, f32, bool)>,
+    pub(crate) pan_drag_anchor: Option<(f32, [f64; 2])>,
+    pub smart_pointer_hover_hint: String,
+    pub production_workspace: ProductionWorkspace,
+    pub workspace_dropdown_open: bool,
+    pub right_drawer_mode: RightDrawerMode,
+    pub inspector_tab: InspectorDrawerTab,
+    pub active_floating_module: Option<FloatingStudioModule>,
+    pub ab_transducer_popover_open: bool,
+    pub auto_collapse_left_rail_on_load: bool,
+    pub last_right_drawer_content_height_px: f32,
     preset_request_seq: u64,
     shutdown_sink: Option<Arc<Mutex<Vec<BridgeShutdownHandle>>>>,
 }
@@ -385,13 +451,19 @@ impl VectraCraftNativeApp {
             48_000.0,
             12_000.0,
         );
+        let pref_cmap = settings_snap.settings.workspace.color_map.as_str();
         session.display.color_map =
-            SpectrogramColorMap::from_pref_str(&settings_snap.settings.workspace.color_map);
+            if pref_cmap.is_empty() || pref_cmap.eq_ignore_ascii_case("spectra_dark") {
+                SpectrogramColorMap::ThermalAmber
+            } else {
+                SpectrogramColorMap::from_pref_str(pref_cmap)
+            };
         session.display.spec_resolution = SpectrogramResolution::from_pref_str(
             &settings_snap.settings.workspace.spectrogram_resolution,
         );
         session.display.show_piano_roll_overlay =
             settings_snap.settings.workspace.show_piano_roll_overlay;
+        session.display.show_bezier_pitch_overlay = true;
         session.voicing.pitch_placement_mode = if settings_snap
             .settings
             .reconstruct
@@ -453,6 +525,23 @@ impl VectraCraftNativeApp {
             dragging_bezier_handle: None,
             peaks_cache: None,
             compare_peaks_cache: None,
+            superimposed_spectral_canvas: true,
+            layer_view_mode: LayerComparisonViewMode::TwoLayerStack,
+            active_canvas_tool: SpectralCanvasTool::TimeFreqBox,
+            module_sections_open: [true, true, true],
+            split_wipe_frac: 0.50,
+            dragging_split_wipe: false,
+            dragging_right_axis_anchor: None,
+            pan_drag_anchor: None,
+            smart_pointer_hover_hint: String::new(),
+            production_workspace: ProductionWorkspace::VectorEdit,
+            workspace_dropdown_open: false,
+            right_drawer_mode: RightDrawerMode::IconRail,
+            inspector_tab: InspectorDrawerTab::GradeAndBezier,
+            active_floating_module: None,
+            ab_transducer_popover_open: false,
+            auto_collapse_left_rail_on_load: true,
+            last_right_drawer_content_height_px: 0.0,
             preset_request_seq: 0,
             shutdown_sink: None,
         };
@@ -519,6 +608,39 @@ impl VectraCraftNativeApp {
             StudioAction::SelectDryTake => self.select_take(DisplayTake::Dry),
             StudioAction::SelectCaptureTake => self.select_take(DisplayTake::Capture),
             StudioAction::SelectPreviewTake => self.select_take(DisplayTake::CandidatePreview),
+            StudioAction::ToggleRightDrawer => self.cycle_right_drawer_mode(),
+            StudioAction::ToggleLeftRail => {
+                self.left_sidebar_open = !self.left_sidebar_open;
+                self.request_repaint();
+            }
+            StudioAction::CycleLayerViewMode => self.cycle_layer_comparison_view_mode(),
+            StudioAction::SelectWorkspaceEdit => {
+                self.set_production_workspace(ProductionWorkspace::VectorEdit);
+            }
+            StudioAction::SelectWorkspaceCapture => {
+                self.set_production_workspace(ProductionWorkspace::CaptureVxd1);
+            }
+            StudioAction::SelectWorkspaceStage => {
+                self.set_production_workspace(ProductionWorkspace::StageAndSpace);
+            }
+            StudioAction::SelectToolBox => {
+                self.set_active_canvas_tool(SpectralCanvasTool::TimeFreqBox);
+            }
+            StudioAction::SelectToolTime => {
+                self.set_active_canvas_tool(SpectralCanvasTool::TimeRange);
+            }
+            StudioAction::SelectToolFreq => {
+                self.set_active_canvas_tool(SpectralCanvasTool::FreqBand);
+            }
+            StudioAction::SelectToolHarmonic => {
+                self.set_active_canvas_tool(SpectralCanvasTool::HarmonicWand);
+            }
+            StudioAction::SelectToolBezier => {
+                self.set_active_canvas_tool(SpectralCanvasTool::BezierVector);
+            }
+            StudioAction::SelectToolPan => {
+                self.set_active_canvas_tool(SpectralCanvasTool::HandPan);
+            }
             StudioAction::QuitApp => self.request_quit_app_guarded(),
         }
     }
@@ -582,6 +704,44 @@ impl VectraCraftNativeApp {
             if !cmd && i.key_pressed(Key::Num4) {
                 actions_to_run.push(StudioAction::SelectPreviewTake);
             }
+            if cmd && i.key_pressed(Key::Num1) {
+                actions_to_run.push(StudioAction::SelectWorkspaceEdit);
+            }
+            if cmd && i.key_pressed(Key::Num2) {
+                actions_to_run.push(StudioAction::SelectWorkspaceCapture);
+            }
+            if cmd && i.key_pressed(Key::Num3) {
+                actions_to_run.push(StudioAction::SelectWorkspaceStage);
+            }
+            if (!cmd && i.key_pressed(Key::Tab)) || (cmd && i.key_pressed(Key::I)) {
+                actions_to_run.push(StudioAction::ToggleRightDrawer);
+            }
+            if !cmd && i.key_pressed(Key::Backslash) {
+                actions_to_run.push(StudioAction::CycleLayerViewMode);
+            }
+            if cmd && i.key_pressed(Key::Backslash) {
+                actions_to_run.push(StudioAction::ToggleLeftRail);
+            }
+            if !cmd && !i.modifiers.alt && !i.modifiers.shift {
+                if i.key_pressed(Key::R) {
+                    actions_to_run.push(StudioAction::SelectToolBox);
+                }
+                if i.key_pressed(Key::T) {
+                    actions_to_run.push(StudioAction::SelectToolTime);
+                }
+                if i.key_pressed(Key::F) {
+                    actions_to_run.push(StudioAction::SelectToolFreq);
+                }
+                if i.key_pressed(Key::W) {
+                    actions_to_run.push(StudioAction::SelectToolHarmonic);
+                }
+                if i.key_pressed(Key::P) {
+                    actions_to_run.push(StudioAction::SelectToolBezier);
+                }
+                if i.key_pressed(Key::G) {
+                    actions_to_run.push(StudioAction::SelectToolPan);
+                }
+            }
         });
         for act in actions_to_run {
             self.dispatch_studio_action(act);
@@ -640,6 +800,9 @@ mod app_io_and_outcomes;
 
 #[path = "app_report_and_daw_export.rs"]
 mod app_report_and_daw_export;
+
+#[path = "app_stereo_layer_actions.rs"]
+mod app_stereo_layer_actions;
 
 #[cfg(test)]
 #[path = "app_tests.rs"]

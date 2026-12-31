@@ -59,6 +59,39 @@ pub fn paint_audio_canvas(
             Stroke::new(1.0, palette.line),
             StrokeKind::Inside,
         );
+        if let Some(lp) = data.peaks.as_ref()
+            && !lp.is_empty()
+        {
+            let rp = data.stereo_layers.right_peaks.as_ref().unwrap_or(lp);
+            let cols = (inner_w as usize / 3).clamp(24, 320);
+            let col_w = (inner_w / cols as f32).max(1.0);
+            let top_mid = ov_y + ov_h * 0.27;
+            let bot_mid = ov_y + ov_h * 0.73;
+            let amp_h = (ov_h * 0.20).max(1.5);
+            let mini_col = Color32::from_rgba_unmultiplied(
+                palette.accent_400.r(),
+                palette.accent_400.g(),
+                palette.accent_400.b(),
+                170,
+            );
+            for c in 0..cols {
+                let li = (c * lp.len()) / cols;
+                let ri = (c * rp.len()) / cols;
+                let (lmn, lmx) = lp[li.min(lp.len() - 1)];
+                let (rmn, rmx) = rp[ri.min(rp.len() - 1)];
+                let x0 = inner_x + (c as f32) * col_w;
+                let la = lmx.abs().max(lmn.abs()).clamp(0.04, 1.0) * amp_h;
+                let ra = rmx.abs().max(rmn.abs()).clamp(0.04, 1.0) * amp_h;
+                painter.line_segment(
+                    [pos2(x0, top_mid - la), pos2(x0, top_mid + la)],
+                    Stroke::new(1.0, mini_col),
+                );
+                painter.line_segment(
+                    [pos2(x0, bot_mid - ra), pos2(x0, bot_mid + ra)],
+                    Stroke::new(1.0, mini_col),
+                );
+            }
+        }
         if data.duration_secs > 0.0 && data.duration_secs.is_finite() {
             let raw_v0 = if data.view_range[0].is_finite() {
                 data.view_range[0]
@@ -97,6 +130,7 @@ pub fn paint_audio_canvas(
                 [pos2(ph_x, ov_y), pos2(ph_x, ov_y + ov_h)],
                 Stroke::new(1.5, palette.warning),
             );
+            painter.circle_filled(pos2(ph_x, ov_y + ov_h - 2.0), 3.2, palette.warning);
         }
     }
 
@@ -129,37 +163,66 @@ pub fn paint_audio_canvas(
         );
     }
 
-    // 3. Primary Active Take Lane
+    // 3. Primary Active Take Lane (Live Thermal Stereo Spectrogram + Two-Layer Waveform + Front-and-Center Bezier)
     let (prim_y, prim_h) = layout.primary_lane;
-    paint_take_lane(
-        &painter,
-        palette,
-        inner_x,
-        inner_w,
-        prim_y,
-        prim_h,
-        data.show_waveform,
-        data.show_spectrogram,
-        data.wave_spec_blend,
-        data.show_piano_roll_overlay,
-        &data.bezier_pitch_strokes,
-        &data.bezier_pitch_handles,
-        data.visual_pyramid.as_deref(),
-        &data.realtime_sliders,
-        data.scale,
-        data.display_max_hz,
-        data.nyquist_hz,
-        data.view_range,
-        data.duration_secs,
-        data.peaks.as_ref(),
-        data.tile_image.as_ref(),
-        data.accent_hex,
-        if split_compare {
-            "TAKE 2 · REBUILT VECTOR DRY"
-        } else {
-            ""
-        },
-    );
+    if data.stereo_layers.superimposed_waveform_over_spec || data.stereo_layers.is_true_stereo {
+        let wave_col = Color32::from_rgb(
+            ((data.accent_hex >> 16) & 0xFF) as u8,
+            ((data.accent_hex >> 8) & 0xFF) as u8,
+            (data.accent_hex & 0xFF) as u8,
+        );
+        crate::app::paint_stereo_spectral_layers(
+            &painter,
+            palette,
+            inner_x,
+            inner_w,
+            prim_y,
+            prim_h,
+            data.view_range,
+            data.duration_secs,
+            data.show_waveform,
+            data.show_spectrogram,
+            data.wave_spec_blend,
+            data.display_max_hz,
+            data.scale,
+            data.peaks.as_ref(),
+            data.tile_image.as_ref(),
+            &data.bezier_pitch_strokes,
+            &data.bezier_pitch_handles,
+            wave_col,
+            &data.stereo_layers,
+        );
+    } else {
+        paint_take_lane(
+            &painter,
+            palette,
+            inner_x,
+            inner_w,
+            prim_y,
+            prim_h,
+            data.show_waveform,
+            data.show_spectrogram,
+            data.wave_spec_blend,
+            data.show_piano_roll_overlay,
+            &data.bezier_pitch_strokes,
+            &data.bezier_pitch_handles,
+            data.visual_pyramid.as_deref(),
+            &data.realtime_sliders,
+            data.scale,
+            data.display_max_hz,
+            data.nyquist_hz,
+            data.view_range,
+            data.duration_secs,
+            data.peaks.as_ref(),
+            data.tile_image.as_ref(),
+            data.accent_hex,
+            if split_compare {
+                "TAKE 2 · REBUILT VECTOR DRY"
+            } else {
+                ""
+            },
+        );
+    }
 
     // 4. Surgical Vector Pin Arcs & Badges (P1..P8)
     for pin in &data.vector_pins {

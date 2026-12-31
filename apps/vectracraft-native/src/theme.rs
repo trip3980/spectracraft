@@ -4,7 +4,7 @@
 //!    tokens (`storytold/artcraft` `artcraft-native/src/theme.rs` & `shell.rs`: near-black `#121316`
 //!    background, `#101014` panel, `#0a0a0c` chrome, `#1e1f22` controls, `#2d81ff` electric blue,
 //!    `3 px` pressable corners, `1 px` `white/15` hairlines).
-//! 2. `StudioThemeMode::VxLuxuryHeritage`: Louis Vuitton-inspired warm espresso, stitched leather,
+//! 2. `StudioThemeMode::VxLuxuryHeritage`: bespoke trunk-craft warm espresso, stitched saddle leather,
 //!    and champagne gold tokens derived directly from `vx_stage_player::WarmClusterSolidTheme::canonical()`
 //!    (`#140F0D` canvas, `#1A1412` shell, `#211916` leather panel, `#453630` cluster core,
 //!    `#C8A464` champagne gold, `#DFC088` luminous gold, `#FAF6F0` vellum ink).
@@ -45,8 +45,10 @@ pub const RADIUS: CornerRadius = CornerRadius::same(3);
 pub const CONTROL_H_PX: f32 = 34.0;
 pub const HUD_SIZE_PX: f32 = 11.0;
 pub const SIDEBAR_WIDTH_PX: f32 = 232.0;
-pub const RIGHT_INSPECTOR_WIDTH_PX: f32 = 356.0;
-pub const TITLEBAR_HEIGHT_PX: f32 = 40.0;
+pub const RIGHT_DRAWER_COMPACT_WIDTH_PX: f32 = 308.0;
+pub const RIGHT_ICON_RAIL_WIDTH_PX: f32 = 34.0;
+pub const CONSOLE_FOOTER_HEIGHT_PX: f32 = 48.0;
+pub const TITLEBAR_HEIGHT_PX: f32 = 34.0;
 pub const HEADER_HEIGHT_PX: f32 = 44.0;
 pub const ROW_HEIGHT_PX: f32 = 32.0;
 
@@ -169,33 +171,33 @@ pub const fn palette_for(mode: StudioThemeMode) -> StudioPalette {
             compare_wave_hex: 0x9ca3af,
         },
         StudioThemeMode::VxLuxuryHeritage => {
-            let lv = WarmClusterSolidTheme::canonical();
+            let trunk = WarmClusterSolidTheme::canonical();
             StudioPalette {
-                chrome: from_vx_rgba(lv.surface_menubar),
-                sunken: from_vx_rgba(lv.surface_well),
-                panel: from_vx_rgba(lv.surface_shell),
-                bg: from_vx_rgba(lv.bg_canvas),
-                controls: from_vx_rgba(lv.cluster_core),
-                ink: from_vx_rgba(lv.ink_vellum),
+                chrome: from_vx_rgba(trunk.surface_menubar),
+                sunken: from_vx_rgba(trunk.surface_well),
+                panel: from_vx_rgba(trunk.surface_shell),
+                bg: from_vx_rgba(trunk.bg_canvas),
+                controls: from_vx_rgba(trunk.cluster_core),
+                ink: from_vx_rgba(trunk.ink_vellum),
                 ink_strong: hex_color(INK_STRONG_HEX),
-                muted: from_vx_rgba(lv.ink_sand),
-                dim: from_vx_rgba(lv.ink_muted),
+                muted: from_vx_rgba(trunk.ink_sand),
+                dim: from_vx_rgba(trunk.ink_muted),
                 faint: hex_alpha(0xd8cbb8, 112),
-                sidebar_ink: from_vx_rgba(lv.ink_sand),
-                line: from_vx_rgba(lv.border_subtle),
-                line_strong: from_vx_rgba(lv.border_cluster),
+                sidebar_ink: from_vx_rgba(trunk.ink_sand),
+                line: from_vx_rgba(trunk.border_subtle),
+                line_strong: from_vx_rgba(trunk.border_cluster),
                 wash: hex_alpha(0xc8a464, 18),
                 wash_selected: hex_alpha(0xc8a464, 38),
-                wash_hover: from_vx_rgba(lv.cluster_hover),
-                accent: from_vx_rgba(lv.gold_champagne),
-                accent_400: from_vx_rgba(lv.gold_luminous),
-                accent_ink: from_vx_rgba(lv.gold_luminous),
+                wash_hover: from_vx_rgba(trunk.cluster_hover),
+                accent: from_vx_rgba(trunk.gold_champagne),
+                accent_400: from_vx_rgba(trunk.gold_luminous),
+                accent_ink: from_vx_rgba(trunk.gold_luminous),
                 accent_wash: hex_alpha(0xc8a464, 48),
-                on_accent: from_vx_rgba(lv.ink_on_gold),
+                on_accent: from_vx_rgba(trunk.ink_on_gold),
                 good: hex_color(GOOD_HEX),
                 bad: hex_color(BAD_HEX),
                 danger: hex_color(DANGER_HEX),
-                warning: from_vx_rgba(lv.gold_luminous),
+                warning: from_vx_rgba(trunk.gold_luminous),
                 primary_wave_hex: 0xc8a464,
                 compare_wave_hex: 0x9b7e4b,
             }

@@ -11,11 +11,12 @@
 #![forbid(unsafe_code)]
 
 use super::{
-    ALL_SPEAKER_BUCKETS, ActiveWorkstationModal, AudioCanvasData, HelpAboutTab,
+    ALL_SPEAKER_BUCKETS, ActiveWorkstationModal, AudioCanvasData, HelpAboutTab, RightDrawerMode,
     StudioWorkspacePage, TileViewportRequest, VectraCraftGpuiApp, paint_audio_canvas,
-    render_active_workstation_modal, render_center_two_take_ab_strip, render_help_about_modal,
-    render_inspector, render_left_zero_handle_library_card, render_phase4_inspector_cards,
-    speaker_bucket_label, view_range_to_frame_bounds,
+    render_active_workstation_modal, render_floating_ab_transducer_popover,
+    render_floating_processor_window, render_help_about_modal,
+    render_left_zero_handle_library_card, render_right_icon_rail, render_single_focus_right_drawer,
+    render_spectral_console_footer, speaker_bucket_label, view_range_to_frame_bounds,
 };
 use crate::app::StudioPalette;
 use crate::theme;
@@ -46,7 +47,14 @@ impl VectraCraftGpuiApp {
         }
         let emblem_clone = self.vx_emblem_texture.clone();
 
-        let active_artifact = self.session.active_display_artifact();
+        let active_artifact = if self.hub.bypass.active {
+            self.session
+                .source
+                .clone()
+                .or_else(|| self.session.active_display_artifact())
+        } else {
+            self.session.live_canvas_display_artifact()
+        };
         let duration_secs = active_artifact
             .as_ref()
             .map(|a| a.duration_s())
@@ -77,10 +85,18 @@ impl VectraCraftGpuiApp {
                 art.sample_rate,
                 art.frames.min(art.samples.len()),
             );
+            let primary_ch = match self.session.channel_domain {
+                vectracraft_mono::app_session::ChannelDomain::MidSideOrthonormal => {
+                    vectracraft_mono::visualization_stereo::ChannelPlane::MidOrthonormal
+                        .to_tile_channel()
+                }
+                _ => 0,
+            };
             let tex = self
                 .bridge
-                .get_or_request_tile(
+                .get_or_request_tile_for_channel(
                     art,
+                    primary_ch,
                     TileViewportRequest {
                         frame_start: f0,
                         frame_end: f1,
@@ -181,13 +197,15 @@ impl VectraCraftGpuiApp {
             (None, None, 0.0, 0.0)
         };
 
-        // Top Bar: ArtCraft Chrome + Cascading Menu Bar
+        // Top Bar: Single-Row 40 px ArtCraft Application & Menu Bar
         egui::Panel::top("artcraft-top-header")
+            .exact_size(theme::TITLEBAR_HEIGHT_PX)
+            .resizable(false)
             .frame(
                 egui::Frame::new()
                     .fill(palette.chrome)
                     .stroke(Stroke::new(1.0, palette.line))
-                    .inner_margin(egui::Margin::symmetric(10, 6)),
+                    .inner_margin(egui::Margin::symmetric(8, 2)),
             )
             .show(root_ui, |ui| {
                 self.render_artcraft_top_chrome(
@@ -200,65 +218,27 @@ impl VectraCraftGpuiApp {
                 );
             });
 
-        // Bottom Status & Provenance Footer
+        // Bottom Console: Two-Row 56 px Four-Bay Spectral Console (Clock/Transport, Stereo Meters, Sel/View/Cursor, History)
         egui::Panel::bottom("artcraft-status-footer")
+            .exact_size(theme::CONSOLE_FOOTER_HEIGHT_PX)
+            .resizable(false)
             .frame(
                 egui::Frame::new()
                     .fill(palette.chrome)
                     .stroke(Stroke::new(1.0, palette.line))
-                    .inner_margin(egui::Margin::symmetric(10, 5)),
+                    .inner_margin(egui::Margin::symmetric(8, 2)),
             )
             .show(root_ui, |ui| {
-                if let Some(err) = self.error_banner.clone() {
-                    ui.horizontal(|ui| {
-                        ui.label(
-                            RichText::new(format!("⚠ {err}"))
-                                .size(11.5)
-                                .color(palette.bad),
-                        );
-                        if ui.small_button("Dismiss").clicked() {
-                            self.error_banner = None;
-                        }
-                    });
-                }
-                ui.horizontal_wrapped(|ui| {
-                    if self.hub.bypass.active {
-                        let bypass_btn = egui::Button::new(
-                            RichText::new("⚠ A/B BYPASS ACTIVE (B)")
-                                .size(11.0)
-                                .strong()
-                                .color(palette.bg),
-                        )
-                        .fill(palette.warning);
-                        if ui
-                            .add(bypass_btn)
-                            .on_hover_text(
-                                "Loudness-matched Original monitor active — click or press B to restore processed take",
-                            )
-                            .clicked()
-                        {
-                            self.toggle_loudness_matched_bypass();
-                        }
-                    }
-                    ui.label(
-                        RichText::new(&self.status_line)
-                            .size(11.5)
-                            .color(palette.ink),
-                    );
-                    ui.separator();
-                    ui.label(
-                        RichText::new(format!(
-                            "Workers: {} active / {} queued / {} tiles  |  {}",
-                            self.bridge.in_flight_count(),
-                            self.bridge.queued_count(),
-                            self.bridge.tile_cache().len(),
-                            self.hub.vx_provenance_and_attribution_summary()
-                        ))
-                        .size(10.5)
-                        .monospace()
-                        .color(palette.dim),
-                    );
-                });
+                render_spectral_console_footer(
+                    ui,
+                    self,
+                    &palette,
+                    is_playing,
+                    playhead_secs,
+                    duration_secs,
+                    &nyquist_text,
+                    &peak_text,
+                );
             });
 
         // Left Pane: Official ArtCraft 232 px Collapsible Workspace & Zero-Handle Library Rail
@@ -330,45 +310,47 @@ impl VectraCraftGpuiApp {
                 });
         }
 
-        // Right Pane: 356 px ArtCraft Inspector
-        egui::Panel::right("artcraft-right-inspector")
-            .default_size(theme::RIGHT_INSPECTOR_WIDTH_PX)
-            .min_size(310.0)
-            .max_size(440.0)
-            .frame(
-                egui::Frame::new()
-                    .fill(palette.bg)
-                    .stroke(Stroke::new(1.0, palette.line))
-                    .inner_margin(egui::Margin::same(10)),
-            )
-            .show(root_ui, |ui| {
-                ScrollArea::vertical()
-                    .id_salt("right-inspector-scroll")
-                    .show(ui, |ui| {
-                        render_inspector(
-                            ui,
-                            self,
-                            &palette,
-                            active_measurement.as_deref(),
-                            rendered_pitch_measurement.as_deref(),
-                        );
-                        render_phase4_inspector_cards(ui, self, &palette);
+        // Right Dock: Progressive-Disclosure 38 px Icon Rail, 308 px Zero-Scroll Drawer, or 0 px Full Canvas
+        match self.right_drawer_mode {
+            RightDrawerMode::IconRail => {
+                egui::Panel::right("artcraft-right-icon-rail")
+                    .exact_size(theme::RIGHT_ICON_RAIL_WIDTH_PX)
+                    .resizable(false)
+                    .frame(
+                        egui::Frame::new()
+                            .fill(palette.chrome)
+                            .stroke(Stroke::new(1.0, palette.line))
+                            .inner_margin(egui::Margin::symmetric(4, 6)),
+                    )
+                    .show(root_ui, |ui| {
+                        render_right_icon_rail(ui, self, &palette);
                     });
-            });
+            }
+            RightDrawerMode::Expanded => {
+                egui::Panel::right("artcraft-right-inspector")
+                    .exact_size(theme::RIGHT_DRAWER_COMPACT_WIDTH_PX)
+                    .resizable(false)
+                    .frame(
+                        egui::Frame::new()
+                            .fill(palette.bg)
+                            .stroke(Stroke::new(1.0, palette.line))
+                            .inner_margin(egui::Margin::symmetric(8, 6)),
+                    )
+                    .show(root_ui, |ui| {
+                        render_single_focus_right_drawer(ui, self, &palette);
+                    });
+            }
+            RightDrawerMode::Hidden => {}
+        }
 
-        // Center Stage: Active Workspace Surface + Audio Canvas
+        // Center Stage: Zero-Subheader Full-Bleed Stereo Audio Canvas
         egui::CentralPanel::default()
             .frame(
                 egui::Frame::new()
                     .fill(palette.bg)
-                    .inner_margin(egui::Margin::same(10)),
+                    .inner_margin(egui::Margin::symmetric(3, 2)),
             )
             .show(root_ui, |ui| {
-                self.render_cursor_and_take_strip(ui, &palette, &nyquist_text, &peak_text);
-                ui.add_space(4.0);
-                render_center_two_take_ab_strip(ui, self, &palette);
-                ui.add_space(6.0);
-
                 // Workspace-specific focused deck above the shared vector canvas
                 if self.active_workspace != StudioWorkspacePage::VectorStudio {
                     self.render_focused_workspace_deck(ui, &palette);
@@ -388,6 +370,8 @@ impl VectraCraftGpuiApp {
                     Vec::new()
                 };
 
+                let stereo_layers =
+                    self.build_stereo_layer_canvas_overlay(&ctx, active_artifact.as_ref());
                 let canvas_data = AudioCanvasData {
                     peaks: peaks_arc,
                     tile_image: tile_tex,
@@ -419,6 +403,7 @@ impl VectraCraftGpuiApp {
                     playhead_secs,
                     selection: self.session.selection,
                     accent_hex: palette.primary_wave_hex,
+                    stereo_layers,
                 };
 
                 let desired_h = ui.available_height().max(200.0);
@@ -450,6 +435,14 @@ impl VectraCraftGpuiApp {
         if let Some(help_tab) = self.help_modal_tab {
             render_help_about_modal(&ctx, self, help_tab, &palette, emblem_clone.as_ref());
         }
+        render_floating_processor_window(
+            &ctx,
+            self,
+            &palette,
+            active_measurement.as_deref(),
+            rendered_pitch_measurement.as_deref(),
+        );
+        render_floating_ab_transducer_popover(&ctx, self, &palette);
         crate::app::render_shell_toast_stack(&ctx, &mut self.hub.toasts, &palette);
     }
 

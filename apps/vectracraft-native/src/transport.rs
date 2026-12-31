@@ -9,7 +9,9 @@
 #![forbid(unsafe_code)]
 
 use std::sync::Arc;
-use vectracraft_mono::app_session::{ArtifactId, AudioArtifact};
+use vectracraft_mono::app_session::{
+    ArtifactId, AudioArtifact, ChannelDomain, ChannelEditTarget, StereoMonitorRoute,
+};
 use vectracraft_mono::book_priors::CachedHdrVectorStems;
 #[cfg(not(feature = "os-audio-dialogs"))]
 use vectracraft_mono::platform::AtomicRealtimeSliderBus;
@@ -36,6 +38,21 @@ impl AudioPlayback {
         _start_sample: usize,
         _end_sample: Option<usize>,
         _started_at: f64,
+    ) -> Result<Self, String> {
+        Err("OS audio hardware disabled in headless container build".to_owned())
+    }
+    #[allow(clippy::too_many_arguments)]
+    fn play_routed_stereo_slice(
+        _sample_rate: u32,
+        _left_samples: &[f32],
+        _right_samples: Option<&[f32]>,
+        _start_sample: usize,
+        _end_sample: Option<usize>,
+        _started_at: f64,
+        _domain: ChannelDomain,
+        _target: ChannelEditTarget,
+        _route: StereoMonitorRoute,
+        _band_hz: Option<[f64; 2]>,
     ) -> Result<Self, String> {
         Err("OS audio hardware disabled in headless container build".to_owned())
     }
@@ -323,13 +340,195 @@ impl TransportController {
             }
         });
 
-        let playback =
-            Self::start_stream_guarded(rate, &artifact.samples, start_sample, end_sample, start_s)?;
+        let playback = if artifact.is_true_stereo() {
+            Self::start_routed_stereo_guarded(
+                rate,
+                &artifact.samples,
+                artifact.right_samples.as_deref(),
+                start_sample,
+                end_sample,
+                start_s,
+                ChannelDomain::LeftRight,
+                ChannelEditTarget::StereoLinked,
+                StereoMonitorRoute::TrueStereo,
+                None,
+            )?
+        } else {
+            Self::start_stream_guarded(rate, &artifact.samples, start_sample, end_sample, start_s)?
+        };
         self.cursor_secs = start_s;
         self.active = Some(playback);
         self.active_artifact_id = Some(artifact.id);
         self.active_live_stem_basis_id = None;
         Ok(())
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn start_routed_stereo_guarded(
+        rate: u32,
+        left_samples: &[f32],
+        right_samples: Option<&[f32]>,
+        start_sample: usize,
+        end_sample: Option<usize>,
+        start_s: f64,
+        domain: ChannelDomain,
+        target: ChannelEditTarget,
+        route: StereoMonitorRoute,
+        band_hz: Option<[f64; 2]>,
+    ) -> Result<AudioPlayback, String> {
+        #[cfg(all(test, target_os = "windows"))]
+        {
+            let _ = (
+                rate,
+                left_samples,
+                right_samples,
+                start_sample,
+                end_sample,
+                start_s,
+                domain,
+                target,
+                route,
+                band_hz,
+            );
+            Err("Audio output skipped in headless Windows unit tests".to_owned())
+        }
+        #[cfg(not(all(test, target_os = "windows")))]
+        {
+            match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                AudioPlayback::play_routed_stereo_slice(
+                    rate,
+                    left_samples,
+                    right_samples,
+                    start_sample,
+                    end_sample,
+                    start_s,
+                    domain,
+                    target,
+                    route,
+                    band_hz,
+                )
+            })) {
+                Ok(Ok(playback)) => Ok(playback),
+                Ok(Err(err)) => Err(format!("Audio output unavailable ({err})")),
+                Err(_) => Err("Audio output driver panicked during initialization".to_owned()),
+            }
+        }
+    }
+
+    /// Play `artifact` through the stereo/solo/mono-check monitor router (`TrueStereo`, `Center Solo`, `Mono Check`).
+    pub fn play_routed_stereo_artifact(
+        &mut self,
+        artifact: &Arc<AudioArtifact>,
+        selection: Option<[f64; 2]>,
+        domain: ChannelDomain,
+        target: ChannelEditTarget,
+        route: StereoMonitorRoute,
+    ) -> Result<(), String> {
+        self.saved_full_take_cursor_secs = None;
+        self.stop();
+        let rate = artifact.sample_rate.clamp(8_000, 384_000);
+        let duration = artifact.duration_s();
+        let (start_s, end_opt) = resolve_playback_window(duration, self.cursor_secs, selection);
+        let avail_frames = artifact.frames.min(artifact.samples.len());
+        let start_sample = ((start_s * f64::from(rate)).round() as usize).min(avail_frames);
+        let end_sample = end_opt.map(|e| {
+            let raw = ((e * f64::from(rate)).round() as usize).min(avail_frames);
+            if start_sample < avail_frames {
+                raw.max(start_sample + 1).min(avail_frames)
+            } else {
+                raw
+            }
+        });
+        let playback = Self::start_routed_stereo_guarded(
+            rate,
+            &artifact.samples,
+            artifact.right_samples.as_deref(),
+            start_sample,
+            end_sample,
+            start_s,
+            domain,
+            target,
+            route,
+            None,
+        )?;
+        self.cursor_secs = start_s;
+        self.active = Some(playback);
+        self.active_artifact_id = Some(artifact.id);
+        self.active_live_stem_basis_id = None;
+        Ok(())
+    }
+
+    /// Audition a 2-D `[t0..t1] × [f0..f1]` box through the stereo/center-solo router while preserving cursor.
+    pub fn audition_routed_stereo_span(
+        &mut self,
+        artifact: &Arc<AudioArtifact>,
+        span_s: [f64; 2],
+        domain: ChannelDomain,
+        target: ChannelEditTarget,
+        route: StereoMonitorRoute,
+        band_hz: Option<[f64; 2]>,
+    ) -> Result<(), String> {
+        let duration = artifact.duration_s();
+        let safe_dur = if duration.is_finite() && duration > 0.0 {
+            duration
+        } else {
+            0.0
+        };
+        let raw_prior = self.saved_full_take_cursor_secs.unwrap_or(self.cursor_secs);
+        let prior_cursor = if raw_prior.is_finite() {
+            raw_prior.clamp(0.0, safe_dur)
+        } else {
+            0.0
+        };
+        if let Some(play) = self.active.take() {
+            let _ = play.stop(prior_cursor);
+        }
+        self.active_artifact_id = None;
+        self.active_live_stem_basis_id = None;
+        if !span_s[0].is_finite() || !span_s[1].is_finite() || safe_dur <= 0.0 {
+            self.cursor_secs = prior_cursor;
+            return Err("Invalid audition time span".to_owned());
+        }
+        let lo = span_s[0].min(span_s[1]).clamp(0.0, safe_dur);
+        let hi = span_s[0].max(span_s[1]).clamp(lo, safe_dur);
+        if hi <= lo + 0.005 {
+            self.cursor_secs = prior_cursor;
+            return Err("Audition span is shorter than 5 ms or outside take bounds".to_owned());
+        }
+        self.last_audition_request = Some((artifact.id, [lo, hi]));
+        self.saved_full_take_cursor_secs = Some(prior_cursor);
+
+        let rate = artifact.sample_rate.clamp(8_000, 384_000);
+        let avail_frames = artifact.frames.min(artifact.samples.len());
+        let start_sample = ((lo * f64::from(rate)).round() as usize).min(avail_frames);
+        let end_sample = Some(
+            ((hi * f64::from(rate)).round() as usize)
+                .clamp((start_sample + 1).min(avail_frames), avail_frames),
+        );
+        match Self::start_routed_stereo_guarded(
+            rate,
+            &artifact.samples,
+            artifact.right_samples.as_deref(),
+            start_sample,
+            end_sample,
+            lo,
+            domain,
+            target,
+            route,
+            band_hz,
+        ) {
+            Ok(playback) => {
+                self.cursor_secs = lo;
+                self.active = Some(playback);
+                self.active_artifact_id = Some(artifact.id);
+                Ok(())
+            }
+            Err(err) => {
+                let _ = self.saved_full_take_cursor_secs.take();
+                self.cursor_secs = prior_cursor;
+                Err(err)
+            }
+        }
     }
 
     /// Start gapless live playback backed directly by `CachedHdrVectorStems` and
@@ -613,6 +812,7 @@ mod tests {
                         parent_id: None,
                         config_digest: "micro".into(),
                         samples: Arc::from(vec![0.02_f32; len]),
+                        right_samples: None,
                     }
                 });
                 tc.cursor_secs = f64::NAN;
@@ -639,6 +839,7 @@ mod tests {
             parent_id: None,
             config_digest: "truncated".into(),
             samples: Arc::from(vec![0.1_f32; 64]),
+            right_samples: None,
         });
         let _ = tc.play_artifact(&truncated, Some([0.0, 1.0]));
         let _ = tc.audition_span(&truncated, [0.0, 0.5]);

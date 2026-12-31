@@ -449,20 +449,22 @@ impl NativeProjectSaveSpec {
         let stage_result = (|| -> Result<Vec<&'static str>, String> {
             let mut staged_non_manifest: Vec<&'static str> = Vec::with_capacity(7);
 
-            pipeline::write_wav_f32_atomic_with_hash(
+            pipeline::write_wav_planar_f32_atomic_with_hash(
                 &stage_dir.join("source.wav"),
                 self.source.sample_rate,
                 &self.source.samples,
+                self.source.right_samples.as_deref(),
             )
             .map_err(|e| format!("Atomic project source.wav write failed: {e}"))?;
             staged_non_manifest.push("source.wav");
             check_failpoint(1)?;
 
             if let (Some(dry), Some(perf)) = (&self.dry, &self.performance) {
-                pipeline::write_wav_f32_atomic_with_hash(
+                pipeline::write_wav_planar_f32_atomic_with_hash(
                     &stage_dir.join("dry.wav"),
                     dry.sample_rate,
                     &dry.samples,
+                    dry.right_samples.as_deref(),
                 )
                 .map_err(|e| format!("Atomic project dry.wav write failed: {e}"))?;
                 staged_non_manifest.push("dry.wav");
@@ -493,10 +495,11 @@ impl NativeProjectSaveSpec {
             }
 
             if let Some(cap) = &self.capture {
-                pipeline::write_wav_f32_atomic_with_hash(
+                pipeline::write_wav_planar_f32_atomic_with_hash(
                     &stage_dir.join("capture.wav"),
                     cap.sample_rate,
                     &cap.samples,
+                    cap.right_samples.as_deref(),
                 )
                 .map_err(|e| format!("Atomic project capture.wav write failed: {e}"))?;
                 staged_non_manifest.push("capture.wav");
@@ -504,20 +507,22 @@ impl NativeProjectSaveSpec {
             }
 
             if let Some(anchor) = &self.locked_anchor_dry {
-                pipeline::write_wav_f32_atomic_with_hash(
+                pipeline::write_wav_planar_f32_atomic_with_hash(
                     &stage_dir.join("anchor_dry.wav"),
                     anchor.sample_rate,
                     &anchor.samples,
+                    anchor.right_samples.as_deref(),
                 )
                 .map_err(|e| format!("Atomic project anchor_dry.wav write failed: {e}"))?;
                 staged_non_manifest.push("anchor_dry.wav");
             }
 
             if let Some(basis) = &self.unmixed_basis_dry {
-                pipeline::write_wav_f32_atomic_with_hash(
+                pipeline::write_wav_planar_f32_atomic_with_hash(
                     &stage_dir.join("unmixed_basis_dry.wav"),
                     basis.sample_rate,
                     &basis.samples,
+                    basis.right_samples.as_deref(),
                 )
                 .map_err(|e| format!("Atomic project unmixed_basis_dry.wav write failed: {e}"))?;
                 staged_non_manifest.push("unmixed_basis_dry.wav");

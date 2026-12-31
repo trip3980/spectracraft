@@ -575,10 +575,10 @@ pub mod dialogs {
 /// `rodio::OutputStream` is dropped on its creation thread (`RD-PLAT-001`).
 #[cfg(feature = "playback")]
 pub struct AudioPlayback {
-    sink: Option<rodio::Sink>,
-    shutdown_tx: Option<std::sync::mpsc::SyncSender<()>>,
-    stream_owner: Option<std::thread::JoinHandle<()>>,
-    started_at: f64,
+    pub(crate) sink: Option<rodio::Sink>,
+    pub(crate) shutdown_tx: Option<std::sync::mpsc::SyncSender<()>>,
+    pub(crate) stream_owner: Option<std::thread::JoinHandle<()>>,
+    pub(crate) started_at: f64,
 }
 
 #[cfg(feature = "playback")]

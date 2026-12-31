@@ -12,15 +12,64 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const repoRoot = path.resolve(__dirname, '..');
 const manifestPath = path.join(repoRoot, 'vectracraft-mono', 'SOURCE-SHA256.json');
 const scoreboardPath = path.join(repoRoot, 'craft-rig', 'CLOUD_BUILD_SCOREBOARD.html');
+const metadataPath = path.join(repoRoot, 'metadata.json');
 
-function readManifestStatus() {
+function escapeHtmlAttr(value) {
+  return String(value)
+    .replaceAll('&', '&amp;')
+    .replaceAll('"', '&quot;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;');
+}
+
+export function readAppMetadata() {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(metadataPath, 'utf8'));
+    const name = typeof parsed.name === 'string' && parsed.name.trim() ? parsed.name.trim() : 'VectraCraft';
+    const description =
+      typeof parsed.description === 'string' && parsed.description.trim()
+        ? parsed.description.trim()
+        : 'VectraCraft VX native Rust Acoustic Vector & Physical Instrument Studio';
+    return { name, description };
+  } catch {
+    return {
+      name: 'VectraCraft',
+      description: 'VectraCraft VX native Rust Acoustic Vector & Physical Instrument Studio',
+    };
+  }
+}
+
+export function injectMetadataTags(rawHtml, meta = readAppMetadata()) {
+  const safeTitle = escapeHtmlAttr(meta.name);
+  const safeDesc = escapeHtmlAttr(meta.description);
+  let html = rawHtml;
+  if (/<title>[\s\S]*?<\/title>/i.test(html)) {
+    html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${safeTitle}</title>`);
+  }
+  const extraTags = [];
+  if (!/name=["']description["']/i.test(html)) {
+    extraTags.push(`  <meta name="description" content="${safeDesc}">`);
+  }
+  if (!/property=["']og:title["']/i.test(html)) {
+    extraTags.push(`  <meta property="og:title" content="${safeTitle}">`);
+  }
+  if (!/property=["']og:description["']/i.test(html)) {
+    extraTags.push(`  <meta property="og:description" content="${safeDesc}">`);
+  }
+  if (extraTags.length > 0 && html.includes('</head>')) {
+    html = html.replace('</head>', `${extraTags.join('\n')}\n</head>`);
+  }
+  return html;
+}
+
+export function readManifestStatus() {
   try {
     const raw = fs.readFileSync(manifestPath);
     const parsed = JSON.parse(raw.toString('utf8'));
@@ -32,21 +81,27 @@ function readManifestStatus() {
   }
 }
 
-function readScoreboardBuffer() {
+export function readScoreboardBuffer() {
+  const meta = readAppMetadata();
   try {
     if (fs.existsSync(scoreboardPath)) {
-      return { synced: true, htmlBuffer: fs.readFileSync(scoreboardPath) };
+      const rawHtml = fs.readFileSync(scoreboardPath, 'utf8');
+      return {
+        synced: true,
+        htmlBuffer: Buffer.from(injectMetadataTags(rawHtml, meta), 'utf8'),
+      };
     }
   } catch {
     // Fall through to bootstrap notice when scoreboard file has not yet been written.
   }
   const status = readManifestStatus();
-  const fallback = `<!doctype html>
+  const fallback = injectMetadataTags(
+    `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>vectracraft-vx — CraftRig v0.8 Cloud Build Scoreboard</title>
+  <title>${escapeHtmlAttr(meta.name)}</title>
   <style>
     :root { color-scheme: dark; }
     body { margin: 0; padding: 32px 24px; background: #0b1120; color: #f8fafc; font-family: system-ui, sans-serif; }
@@ -62,18 +117,41 @@ function readScoreboardBuffer() {
   </main>
 </body>
 </html>
-`;
+`,
+    meta,
+  );
   return { synced: false, htmlBuffer: Buffer.from(fallback, 'utf8') };
 }
 
-const port = Number.parseInt(process.env.PORT || '3000', 10) || 3000;
-const explicitHost = process.env.HOST ? process.env.HOST.trim() : '';
+export function parseRuntimeBindConfig(argv = process.argv.slice(2), env = process.env) {
+  let portArg = env.PORT || '3000';
+  let hostArg = env.HOST ? env.HOST.trim() : '0.0.0.0';
+  for (let idx = 0; idx < argv.length; idx += 1) {
+    const token = argv[idx];
+    if (token === '--port' && argv[idx + 1]) {
+      portArg = argv[idx + 1];
+      idx += 1;
+    } else if (token.startsWith('--port=')) {
+      portArg = token.slice('--port='.length);
+    } else if (token === '--host' && argv[idx + 1]) {
+      hostArg = argv[idx + 1].trim();
+      idx += 1;
+    } else if (token.startsWith('--host=')) {
+      hostArg = token.slice('--host='.length).trim();
+    }
+  }
+  const parsedPort = Number.parseInt(portArg, 10);
+  return {
+    port: Number.isFinite(parsedPort) && parsedPort > 0 ? parsedPort : 3000,
+    host: hostArg,
+  };
+}
 
 const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'Content-Security-Policy':
-    "default-src 'none'; script-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'",
+    "default-src 'self'; script-src 'self'; connect-src 'self' ws: wss:; img-src 'self' data:; style-src 'self' 'unsafe-inline'",
 };
 
 function sendResponse(req, res, statusCode, headers, bodyBuffer) {
@@ -90,79 +168,78 @@ function sendResponse(req, res, statusCode, headers, bodyBuffer) {
   }
 }
 
-const server = http.createServer((req, res) => {
-  let pathname = '/';
-  try {
-    pathname = new URL(req.url || '/', 'http://localhost').pathname;
-  } catch {
-    pathname = '/';
-  }
+export function createPreviewServer() {
+  return http.createServer((req, res) => {
+    let pathname = '/';
+    try {
+      pathname = new URL(req.url || '/', 'http://localhost').pathname;
+    } catch {
+      pathname = '/';
+    }
 
-  if (pathname === '/favicon.ico') {
-    res.writeHead(204, {
-      ...SECURITY_HEADERS,
-      'Cache-Control': 'public, max-age=86400',
-    });
-    res.end();
-    return;
-  }
+    if (pathname === '/favicon.ico') {
+      res.writeHead(204, {
+        ...SECURITY_HEADERS,
+        'Cache-Control': 'public, max-age=86400',
+      });
+      res.end();
+      return;
+    }
 
-  if (pathname === '/healthz' || pathname === '/health') {
-    const status = readManifestStatus();
-    const scoreboardReady = fs.existsSync(scoreboardPath);
-    const payload = Buffer.from(
-      JSON.stringify({
-        ok: true,
-        mode: 'craftrig-v08-cloud-build-scoreboard',
-        scoreboardReady,
-        manifestVerified: status.ok,
-        trackedRustEntries: status.entryCount,
-      }),
-      'utf8',
-    );
+    if (pathname === '/healthz' || pathname === '/health') {
+      const status = readManifestStatus();
+      const scoreboardReady = fs.existsSync(scoreboardPath);
+      const payload = Buffer.from(
+        JSON.stringify({
+          ok: true,
+          mode: 'craftrig-v08-cloud-build-scoreboard',
+          scoreboardReady,
+          manifestVerified: status.ok,
+          trackedRustEntries: status.entryCount,
+        }),
+        'utf8',
+      );
+      sendResponse(
+        req,
+        res,
+        200,
+        {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+        },
+        payload,
+      );
+      return;
+    }
+
+    const { htmlBuffer } = readScoreboardBuffer();
     sendResponse(
       req,
       res,
       200,
       {
-        'Content-Type': 'application/json; charset=utf-8',
+        'Content-Type': 'text/html; charset=utf-8',
         'Cache-Control': 'no-store',
       },
-      payload,
+      htmlBuffer,
     );
-    return;
-  }
+  });
+}
 
-  const { htmlBuffer } = readScoreboardBuffer();
-  sendResponse(
-    req,
-    res,
-    200,
-    {
-      'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'no-store',
-    },
-    htmlBuffer,
-  );
-});
-
-function startServer(bindHost) {
+function startServer(server, port, bindHost) {
   const onListening = () => {
     const addr = server.address();
     const shownHost =
-      typeof addr === 'object' && addr ? addr.address : bindHost || '::';
+      typeof addr === 'object' && addr ? addr.address : bindHost || '0.0.0.0';
     console.log(
-      `CraftRig v0.8 Cloud Build Scoreboard listening on http://localhost:${port} (bound ${shownHost}:${port})`,
+      `CraftRig Cloud Build Scoreboard listening on http://localhost:${port} (bound ${shownHost}:${port})`,
     );
   };
 
-  if (bindHost) {
-    server.listen(port, bindHost, onListening);
-    return;
-  }
-
   const onInitialError = (err) => {
     if (
+      bindHost &&
+      bindHost !== '0.0.0.0' &&
       err &&
       (err.code === 'EAFNOSUPPORT' ||
         err.code === 'EADDRNOTAVAIL' ||
@@ -177,20 +254,37 @@ function startServer(bindHost) {
   };
 
   server.once('error', onInitialError);
+  if (bindHost) {
+    server.listen(port, bindHost, () => {
+      server.removeListener('error', onInitialError);
+      onListening();
+    });
+    return;
+  }
+
   server.listen(port, () => {
     server.removeListener('error', onInitialError);
     onListening();
   });
 }
 
-function shutdown() {
-  const forceTimer = setTimeout(() => process.exit(0), 1000);
-  forceTimer.unref();
-  server.close(() => process.exit(0));
+const isMainModule =
+  Boolean(process.argv[1]) &&
+  import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
+
+if (isMainModule) {
+  const { port, host } = parseRuntimeBindConfig();
+  const server = createPreviewServer();
+
+  const shutdown = () => {
+    const forceTimer = setTimeout(() => process.exit(0), 1000);
+    forceTimer.unref();
+    server.close(() => process.exit(0));
+  };
+
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
+
+  startServer(server, port, host);
 }
-
-process.on('SIGTERM', shutdown);
-process.on('SIGINT', shutdown);
-
-startServer(explicitHost);
 

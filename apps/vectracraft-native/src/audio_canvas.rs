@@ -93,6 +93,7 @@ pub struct AudioCanvasData {
     pub playhead_secs: f64,
     pub selection: Option<[f64; 2]>,
     pub accent_hex: u32,
+    pub stereo_layers: crate::app::StereoLayerCanvasOverlay,
 }
 
 /// Deterministic vertical lane geometry inside the padded audio canvas.

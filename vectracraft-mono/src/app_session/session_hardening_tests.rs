@@ -196,6 +196,7 @@ fn apply_loaded_project_rejects_non_finite_selection_marquee_and_draft_without_m
         channels: 1,
         frames: samples.len(),
         samples: Arc::from(samples),
+        right_samples: None,
     };
     let mut base_preset = session.build_preset_file();
     base_preset.kind = SaveKind::FullSession;

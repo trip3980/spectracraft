@@ -1,0 +1,6 @@
+{
+  "card_id": "V4-T1_PEON-HUM_CLEANSE_AND_SPEAKER_DRIVER_NOOP_ON_STALE_STEREO-L277",
+  "status": "fixed",
+  "verified_commit_base": "4b91e66752659d874a8138869b5e231276feaa02",
+  "resolution_note": "AudioArtifact now carries planar right_samples Option<Arc<[f32]>>; vx_system_spine_hub resolves stereo directly from current_art.right_samples (validating frame count and sample_rate on fallback active_carrier_stereo) and clears stale active_carrier_stereo buffers instead of silently no-oping."
+}

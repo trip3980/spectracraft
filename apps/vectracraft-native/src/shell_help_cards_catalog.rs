@@ -14,7 +14,7 @@ pub struct HamburgerQuickSettingSpec {
     pub command: ShellCommandId,
 }
 
-/// ArtCraft top-right `☰ Quick Settings` drawer items (calm Mac/Adobe progressive disclosure).
+/// ArtCraft top-right `☰ Quick Settings` drawer items (calm progressive disclosure).
 pub const HAMBURGER_QUICK_SETTINGS_SPECS: &[HamburgerQuickSettingSpec] = &[
     HamburgerQuickSettingSpec {
         section_group: "Workspace & Appearance",
@@ -78,7 +78,7 @@ pub struct ShellHelpCardSpec {
 pub const SHELL_HELP_CARDS: &[ShellHelpCardSpec] = &[
     ShellHelpCardSpec {
         tab_index: 0,
-        heading: "THE ILLUSTRATOR SHIFT FOR RECORDED SOUND",
+        heading: "THE PHYSICAL VECTOR SHIFT FOR RECORDED SOUND",
         body: "Pixel paint editors store fixed grids of colored squares that blur whenever brushed, whereas vector illustration traces mathematical Bezier curves that remain crisp at any zoom. VectraCraft VX brings that exact mathematical discipline to recorded music, dialogue, and live concert audio.",
     },
     ShellHelpCardSpec {
@@ -109,7 +109,7 @@ pub const SHELL_HELP_CARDS: &[ShellHelpCardSpec] = &[
     ShellHelpCardSpec {
         tab_index: 3,
         heading: "BEZIER PITCH KNOTS, 4-BAND STREAMING & DAW BUNDLES",
-        body: "Drag Bezier pitch knots or tangent handles on the spectrogram (Cmd/Ctrl = 12-TET semitone snap, Alt = corner inflection), stream 4-band stereo transducer splits, or export multi-track Law-29 vector stems + P1..P8 surgical markers to REAPER, Audacity, DaVinci Resolve, or Generic DAW bundles.",
+        body: "Drag Bezier pitch knots or tangent handles on the spectrogram (Cmd/Ctrl = 12-TET semitone snap, Alt = corner inflection), stream 4-band stereo transducer splits, or export multi-track Law-29 vector stems + P1..P8 surgical markers to ArtCraft SoundCraft or standard multitrack DAW bundles.",
     },
     ShellHelpCardSpec {
         tab_index: 3,

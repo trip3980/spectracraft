@@ -44,11 +44,15 @@ const MAX_HISTORY_UNIQUE_DRY_BUFFERS: usize = 8;
 const MAX_HISTORY_AUDIO_BYTES: usize = 128 * 1024 * 1024;
 
 mod artifact_import;
-pub use self::artifact_import::{
-    compute_import_inspection, config_digest, load_validated_wav_artifact,
-    load_validated_wav_artifact_with_inspection, sha256_f32_slice, AudioArtifact, AudioOrigin,
-    ImportInspectionSummary, MAX_IMPORT_SECONDS,
-};
+pub mod layer_export_receipt;
+pub mod live_vector_grade;
+pub mod stereo_planes;
+pub mod stereo_surgical_splice;
+pub use self::artifact_import::*;
+pub use self::layer_export_receipt::*;
+pub use self::live_vector_grade::*;
+pub use self::stereo_planes::*;
+pub use self::stereo_surgical_splice::*;
 
 /// Five-criterion human listening checklist for Stage 1/2 dry review (`SC-GOV-04`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -889,6 +893,16 @@ pub struct AppSession {
     pub display: DisplayState,
     pub vector_mix: crate::vector_audit::VectorLayerMixControls,
     pub vector_diagnostics: Option<crate::vector_audit::VectorDiagnosticsSnapshot>,
+    pub channel_domain: ChannelDomain,
+    pub channel_edit_target: ChannelEditTarget,
+    pub stereo_monitor_route: StereoMonitorRoute,
+    pub fault_scan: StereoFaultScanReport,
+    pub expressive_dials: ExpressiveVectorDials,
+    pub grade_nodes: GradeNodeChain,
+    pub live_monitor_mode: LiveGradeMonitorMode,
+    pub speaker_target: TransducerPreviewTarget,
+    pub last_layer_comparison: Option<BeforeAfterMetricsComparison>,
+    pub live_graded_overlay: Option<Arc<AudioArtifact>>,
 }
 
 impl AppSession {
@@ -983,6 +997,16 @@ impl AppSession {
             display: DisplayState::default(),
             vector_mix: crate::vector_audit::VectorLayerMixControls::default(),
             vector_diagnostics: None,
+            channel_domain: ChannelDomain::LeftRight,
+            channel_edit_target: ChannelEditTarget::StereoLinked,
+            stereo_monitor_route: StereoMonitorRoute::TrueStereo,
+            fault_scan: StereoFaultScanReport::default(),
+            expressive_dials: ExpressiveVectorDials::default(),
+            grade_nodes: GradeNodeChain::default(),
+            live_monitor_mode: LiveGradeMonitorMode::LiveLayer2LoudnessMatched,
+            speaker_target: TransducerPreviewTarget::StudioNeutral,
+            last_layer_comparison: None,
+            live_graded_overlay: None,
         }
     }
 
@@ -1011,6 +1035,7 @@ impl AppSession {
             f0_hint,
             self.vector_mix,
         );
+        self.recompute_layer_comparison();
     }
 
     pub fn toggle_base_clean_solo(&mut self) {
