@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "ff5ecd6a329f4f0d",
+  "block_reports": [
+    {
+      "file": "vectracraft-mono/src/visualization_tests.rs",
+      "file_sha256": "5b0b6dbeb14b54c3201771f097f1054974012e3700d566506f29a38f89ddd980",
+      "block_index": 0,
+      "verified_anchors": [
+        "fn peak_dbfs_and_half_amplitude_scale_accurately",
+        "fn oversized_fft_and_tile_dimensions_clamp_without_overflow_or_oom"
+      ],
+      "audit_note": "Verified visualization_tests.rs lines 1..228: 6.02 dBFS half-amplitude calibration, 8 kHz above-Nyquist NaN rows, Mel/Log/Linear roundtrips, zero-FFT playhead LRU cache, and u32::MAX tile clamp.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/visualization.rs",
+      "file_sha256": "6e67f5a5b052bc98cf5928e182f4cf0ac08f1dc97801e98b8a0344812671ff9e",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn spectrum_color_rgb_mapped",
+        "pub fn measure_cursor_at"
+      ],
+      "audit_note": "Verified visualization.rs lines 1..400: 5 perceptual spectrogram ramps, above-Nyquist dark-slate NaN guard, Linear/Log/Mel frequency mapping, MIDI pitch cents readout, and 20 ms cursor RMS/peak.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/visualization.rs",
+      "file_sha256": "6e67f5a5b052bc98cf5928e182f4cf0ac08f1dc97801e98b8a0344812671ff9e",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub struct SpectrogramTileKey",
+        "pub fn compute_spectrogram_tile"
+      ],
+      "audit_note": "Verified visualization.rs lines 401..800: SpectrogramTileKey zero-FFT playhead invariance, 4 MiB MAX_SPECTROGRAM_TILE_PIXELS overflow clamp, and u128-safe column offset in fill_fft_grid.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/visualization.rs",
+      "file_sha256": "6e67f5a5b052bc98cf5928e182f4cf0ac08f1dc97801e98b8a0344812671ff9e",
+      "block_index": 2,
+      "verified_anchors": [
+        "pub struct SpectrogramTileCache",
+        "fn evict_to_budget"
+      ],
+      "audit_note": "Verified visualization.rs lines 801..986: AdaptiveSparse multi-resolution harmonic ridge sharpening and SpectrogramTileCache dual tile-count and byte-budget LRU eviction.",
+      "findings": []
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "faa6d1a71cd3cdab",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-native/src/vx_system_spine_hub.rs",
+      "file_sha256": "d2dbafe796e7031f5fbb1208941a23cbd174001bc547b325082181f1921aeded",
+      "block_index": 2,
+      "verified_anchors": [
+        "FLICKS_PER_SECOND",
+        "Active Studio Session Take"
+      ],
+      "audit_note": "Verified load_active_take_into_docked_vx_player 705.6 MHz rational flick conversion, non-negative cursor clamp, and docked player receipt update.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/workstation_cards.rs",
+      "file_sha256": "54efd14a42249c054b128a74b6b7ff81a0f9cf04989e18c5cbd5ee0a5ba2dcd2",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn render_zero_copy_toolbar_pill",
+        "pub fn render_center_two_take_ab_strip"
+      ],
+      "audit_note": "Verified 0-FD virtual mount toolbar pill, left-pane 24-codec discovery card, Equal-Depth -16 LUFS A/B strip, Volume V Body-Lift card, and VX-Voice v3.2 firewall gate UI.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/workstation_cards.rs",
+      "file_sha256": "54efd14a42249c054b128a74b6b7ff81a0f9cf04989e18c5cbd5ee0a5ba2dcd2",
+      "block_index": 1,
+      "verified_anchors": [
+        "TriangulationLayerFocus::ALL",
+        "app.run_four_layer_triangulation_audit()"
+      ],
+      "audit_note": "Verified Laws 35-44 triangulation focus selector, 4-layer audit trigger, bedroom conditioning button, vector layer flatten/unflatten controls, and Dual-Codec Export launcher.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/zero_scroll_drawer.rs",
+      "file_sha256": "4af01805f0483df7abb4d3925d7a3030e62c3dc27463c48c7c38005085c8f8f6",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub enum ProductionWorkspace",
+        "pub fn render_single_focus_right_drawer"
+      ],
+      "audit_note": "Verified 3-mode ProductionWorkspace switcher, RightDrawerMode state transitions, single-instance FloatingStudioModule enforcement, and Grade/Chain tab headers.",
+      "findings": []
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "8d7e9c98a4ba635d",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-native/src/audio_canvas.rs",
+      "file_sha256": "dc52a7cfa409e944dab65af8a45ab5859f0cf6922ed390c678e00359838b21ac",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn sanitize_spectrogram_ceilings",
+        "pub fn compute_canvas_lane_rects"
+      ],
+      "audit_note": "Verified sanitize_spectrogram_ceilings, logarithmic 40..16kHz thread box mapping, TileTextureCache bounded LRU eviction, artifact_visible_subrect proportional clamping, and wave-spec sublane geometry.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/audio_canvas.rs",
+      "file_sha256": "dc52a7cfa409e944dab65af8a45ab5859f0cf6922ed390c678e00359838b21ac",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn hit_test_vector_pin_badge",
+        "pub fn pointer_y_to_spectrogram_hz"
+      ],
+      "audit_note": "Verified VectorRegionPin arc and P1..P8 badge bounding rects, reverse-order badge hit-testing, cubic Bezier pitch knot and tangent handle hit-testing, and pointer time/Hz inverse mappings.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/audio_canvas.rs",
+      "file_sha256": "dc52a7cfa409e944dab65af8a45ab5859f0cf6922ed390c678e00359838b21ac",
+      "block_index": 2,
+      "verified_anchors": [
+        "fn logarithmic_thread_box_frequency_roundtrips_40_to_16000_hz",
+        "fn seam09_canvas_handles_nan_inf_geometry_micro_buffers_and_384khz_ceilings"
+      ],
+      "audit_note": "Verified unit tests covering 40..16kHz roundtrip, pin badge and Bezier knot/handle hit-testing, NaN/Inf coordinate rejection, 384 kHz micro-buffers, and non-inverted pin arc rects.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/bridge.rs",
+      "file_sha256": "b6e33fc2a3be452c6db86f2b0a80975da83cc56fddc9234dd9aa1ca7ae224f12",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn sanitize_tile_max_hz",
+        "pub struct GpuiJobBridge"
+      ],
+      "audit_note": "Verified sanitize_tile_max_hz, UtilityOutcome variants, BridgeShutdownHandle thread joining, non-blocking WorkerWakeup waker registration, and GpuiJobBridge bounded worker initialization.",
+      "findings": []
+    }
+  ]
+}

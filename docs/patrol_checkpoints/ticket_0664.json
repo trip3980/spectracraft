@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "68ec0e0f0b58d82c",
+  "block_reports": [
+    {
+      "file": "vectracraft-mono/src/app_session.rs",
+      "file_sha256": "3a9b6f8b34a322f84e524d88657d1f293cc95fe109d773ce994358b7568272f5",
+      "block_index": 1,
+      "verified_anchors": [
+        "fn region_pin_overlaps_60pct",
+        "pub struct SessionHistory"
+      ],
+      "audit_note": "Verified subnormal-flushing zero-phase RBJ bandpass tail, 60% time and 50% log-Hz region_pin_overlaps_60pct predicate, DisplayState isolation, and bounded SessionHistory byte budget.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/app_session.rs",
+      "file_sha256": "3a9b6f8b34a322f84e524d88657d1f293cc95fe109d773ce994358b7568272f5",
+      "block_index": 2,
+      "verified_anchors": [
+        "pub struct AppSession",
+        "pub fn paths_refer_to_same_file"
+      ],
+      "audit_note": "Verified AppSession default initialization, 24-Bark vector diagnostics recomputation, solo/mute layer toggles, Windows verbatim path stripping, and Unix inode overwrite protection.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/app_session/artifact_import.rs",
+      "file_sha256": "b232b5ba63a773c59e94972cb2e49e2307160d31e5d05b7d9b3233fd2015231c",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn sha256_planar_stereo_f32_slices",
+        "pub fn compute_import_inspection"
+      ],
+      "audit_note": "Verified domain-separated planar stereo SHA-256 digest, zero-copy new_planar_arcs channel validation, O(1) rebind_provenance, and explicit channel-basis ImportInspectionSummary.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/app_session/artifact_import.rs",
+      "file_sha256": "b232b5ba63a773c59e94972cb2e49e2307160d31e5d05b7d9b3233fd2015231c",
+      "block_index": 1,
+      "verified_anchors": [
+        "Invalid or out-of-range WAV samples",
+        "pub fn load_validated_wav_artifact"
+      ],
+      "audit_note": "Verified bounded 600-second / 512 MiB float and integer WAV decoding, planar stereo L/R separation, multichannel mono downmix, and +/-4.0 finite sample range enforcement.",
+      "findings": []
+    }
+  ]
+}

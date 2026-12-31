@@ -158,14 +158,14 @@
 
     <section class="thermo-box" aria-label="Master Progress to 100 Percent Clean">
       <div class="thermo-head">
-        <span><strong>Master Progress to 100% Zero-Debt Clean:</strong> 54.8% (714 / 821 verified units)</span>
-        <span><strong>Est. 1-Hour (&lt;4 GiB) Shifts Remaining:</strong> <code>13 shift(s)</code></span>
+        <span><strong>Master Progress to 100% Zero-Debt Clean:</strong> 55.7% (714 / 721 verified units)</span>
+        <span><strong>Est. 1-Hour (&lt;4 GiB) Shifts Remaining:</strong> <code>12 shift(s)</code></span>
       </div>
-      <div class="thermo-track"><div class="thermo-fill" style="width:54.8%"></div></div>
+      <div class="thermo-track"><div class="thermo-fill" style="width:55.7%"></div></div>
       <div class="thermo-sub">
-        Remaining Backlog: <code>107</code> total items (<code>0</code> files &gt;1200L, <code>0</code> twin-drift pairs, <code>0</code> open tickets) &bull;
-        Historical <code>docs/patrol_checkpoints/</code> receipts reconciled: <code>334 sealed</code> &bull;
-        Next Continuous Assignment: <code>Phase 2: Clear 0 open FLEET_BATON ticket(s) &amp; 100 unread 400L room(s)</code>
+        Remaining Backlog: <code>7</code> total items (<code>0</code> files &gt;1200L, <code>0</code> twin-drift pairs, <code>0</code> open tickets) &bull;
+        Historical <code>docs/patrol_checkpoints/</code> receipts reconciled: <code>351 sealed</code> &bull;
+        Next Continuous Assignment: <code>Phase 4: Compile, test &amp; harden `crates/vc-reperform` (11/17)</code>
       </div>
     </section>
 
@@ -175,7 +175,7 @@
         <div class="seal-sub">docs/FLEET_BATON.json has clean_baseline_green_gate_verified=false</div>
       </div>
       <div>
-        <code>seal=575f8972891be4d8</code> &bull; <code>tree=e0d6fc02d348beb3</code>
+        <code>seal=af85e7b417cf6ab5</code> &bull; <code>tree=9c9b6fb97c084eb7</code>
       </div>
     </section>
 
@@ -188,7 +188,7 @@
       <div class="card">
         <div class="card-label">Patrol &amp; Defect Queues</div>
         <div class="card-val">0 open</div>
-        <div class="card-sub">Unread 400L rooms: 100 (E=0, M=0, H=0)</div>
+        <div class="card-sub">Unread 400L rooms: 0 (E=0, M=0, H=0)</div>
       </div>
       <div class="card">
         <div class="card-label">Discipline &amp; UI Contracts</div>
@@ -198,13 +198,13 @@
       <div class="card">
         <div class="card-label">Rust Source &amp; Sandbox RAM</div>
         <div class="card-val">406 files</div>
-        <div class="card-sub">235836 lines &bull; RAM 3038/4096 MiB (Shmem 681 MiB)</div>
+        <div class="card-sub">235835 lines &bull; RAM 3166/4096 MiB (Shmem 684 MiB)</div>
       </div>
     </section>
 
     <section class="rec-banner" aria-label="Recommended Next Stage">
-      <div class="rec-title">&#9733; Recommended Next Stage: <code>[Slot 1]</code> &mdash; Patrol All 100 Unread / Modified 400-Line Room(s)</div>
-      <div class="rec-why"><strong>Why:</strong> 100 modified or unpatrolled 400-line room(s) lack proof-of-reading anchors at HEAD; complete room patrol before sealing.</div>
+      <div class="rec-title">&#9733; Recommended Next Stage: <code>[Slot 1]</code> &mdash; Complete Full Native Compile, Test &amp; Scoreboard Seal</div>
+      <div class="rec-why"><strong>Why:</strong> Workspace Merkle changed (docs/FLEET_BATON.json has clean_baseline_green_gate_verified=false); run `craft-rig verify-green` so the release receipt matches HEAD.</div>
     </section>
 
     <section class="upkeep-strip">
@@ -235,7 +235,7 @@
 <tr><td><code>crates/vx-universal-capture</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>a743a59ef0c48206</code></td></tr>
 <tr><td><code>crates/vx-universal-driver</code></td><td><span class="pill" style="background:#1e293b;color:#cbd5e1">PENDING AUDIT</span></td><td><code>14bced3a2e7ae2ac</code></td></tr>
 <tr><td><code>vectracraft-mono</code></td><td><span class="pill" style="background:#1e293b;color:#cbd5e1">PENDING AUDIT</span></td><td><code>77ca0a021c60c4c8</code></td></tr>
-<tr><td><code>apps/vectracraft-native</code></td><td><span class="pill" style="background:#1e293b;color:#cbd5e1">PENDING AUDIT</span></td><td><code>d2811dcf8bfab4a1</code></td></tr>
+<tr><td><code>apps/vectracraft-native</code></td><td><span class="pill" style="background:#1e293b;color:#cbd5e1">PENDING AUDIT</span></td><td><code>33bcfa804029af8b</code></td></tr>
 <tr><td><code>src-tauri</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>83f006aff7e24d35</code></td></tr>
 <tr><td><code>research/vectracraft-causal-lab</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>1bba65384c3d5e7f</code></td></tr>
       </tbody>

@@ -89,8 +89,8 @@
       "CSB-S6-ROOM-MIKED-TEMPLATE"
     ],
     "source_manifest_path": "vectracraft-mono/SOURCE-SHA256.json",
-    "source_manifest_entries": 95,
-    "source_manifest_sha256": "77649f0ccea22c9ea6ae51f44633dea785df2f5b353979867c230a3569d77222",
+    "source_manifest_entries": 134,
+    "source_manifest_sha256": "fd35cb7b5222bda37aa5f61817a28337b099bc05d636fd43bed061eafcc6104d",
     "whitepaper_sha256": "14b88eb45621fb601068e7a03eff45cd0bc791d56f5997e5e70f0c7d3631baea",
     "cargo_lock_sha256": "aa0cbc721790b2c65161320e3a1af0a0005172e16da91c300dd4934fcb1c12e1",
     "src_tauri_cargo_lock_sha256": "505eadff2977b0bb24997f0c2b03558b6ff287ab34790314ff83aa2fa8650760",
@@ -157,7 +157,7 @@
         "vectracraft-mono/src/session_ledger.rs"
       ],
       "verified_sha256_map": {
-        "vectracraft-mono/src/app_session.rs": "aeb3d97f450692b32beadf8f81c2a47b13696b4cb4a8c1350f1872b31d90289f",
+        "vectracraft-mono/src/app_session.rs": "3a9b6f8b34a322f84e524d88657d1f293cc95fe109d773ce994358b7568272f5",
         "vectracraft-mono/src/session_ledger.rs": "a31223a114d9e81f3d69cf2f4ebfd40c3f887d570db9a6018193aab8366eca5f"
       },
       "proof_test_symbols": [
@@ -210,9 +210,9 @@
         "vectracraft-mono/src/platform.rs"
       ],
       "verified_sha256_map": {
-        "vectracraft-mono/src/app_jobs.rs": "d5abba9760b67bb5da7e1f2fa772dcb93b29590c9d55795c7db357a9fe669bd2",
-        "vectracraft-mono/src/pipeline.rs": "4da30da2bfa3515dcbff08b9ea2d9bb686dd970546df623e5592458b269971a1",
-        "vectracraft-mono/src/platform.rs": "9d864bd7d53b7b9542b9d7cdb585b4881627d8c82ac8776a30f04804fda2d1eb"
+        "vectracraft-mono/src/app_jobs.rs": "94280d34a6e7ba44637abf7342657e0863fc59a8e21d37b8e2e044af8d5e1968",
+        "vectracraft-mono/src/pipeline.rs": "8fbf40febc0c9babba470a0887da10cfedd12d5c1edfa17d659a4ebf97c5d599",
+        "vectracraft-mono/src/platform.rs": "a8ca596de688de2d8545cc1bb60987082928eb0b80dcc379a3c8d6b20e41e0b8"
       },
       "proof_test_symbols": [
         "app_jobs::tests::cancel_all_pending_cancels_in_flight_worker_and_evicts_measurements_and_sanitizes_inf_hz",
@@ -270,10 +270,10 @@
         "apps/vectracraft-native/src/help_about.rs"
       ],
       "verified_sha256_map": {
-        "apps/vectracraft-native/src/audio_canvas.rs": "9cef9840f08ab2023b10360bb68c0e08d3571725a41b69f158e12820177f70ef",
-        "apps/vectracraft-native/src/audio_canvas_lane_painter.rs": "23c3bcb6b810d72230c763236c556bfc804f8b4195af9be38b833217bcfd2df9",
-        "apps/vectracraft-native/src/transport.rs": "151cd6549d1d5c2857306adc7fce20b263c8dd8b35610fb8fae26f4346f6d43f",
-        "apps/vectracraft-native/src/bridge.rs": "a37fa7c3f97802edff5841b2980b716bff02eb18117e0d08e7f3fabde9b682dd",
+        "apps/vectracraft-native/src/audio_canvas.rs": "dc52a7cfa409e944dab65af8a45ab5859f0cf6922ed390c678e00359838b21ac",
+        "apps/vectracraft-native/src/audio_canvas_lane_painter.rs": "4105cca1f0543094b09530aeea1ae0fc82d8008df0b339a9e21ea7eb86a84c64",
+        "apps/vectracraft-native/src/transport.rs": "3eafa9b21c10757273cf60c7a392dd26d0b4aacd8e6614eca769c4c62e2acbfd",
+        "apps/vectracraft-native/src/bridge.rs": "b6e33fc2a3be452c6db86f2b0a80975da83cc56fddc9234dd9aa1ca7ae224f12",
         "apps/vectracraft-native/src/help_about.rs": "c8b2a76f473417a0111e2b64bb8b1f9e992815e8ce03363bd3297d6a1dfba07a"
       },
       "proof_test_symbols": [

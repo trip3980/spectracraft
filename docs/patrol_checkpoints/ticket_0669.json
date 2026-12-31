@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "5e2aaf9dd1f3089f",
+  "block_reports": [
+    {
+      "file": "vectracraft-mono/src/platform.rs",
+      "file_sha256": "a8ca596de688de2d8545cc1bb60987082928eb0b80dcc379a3c8d6b20e41e0b8",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub enum HostPlatform",
+        "pub fn validate_safe_local_asset_path"
+      ],
+      "audit_note": "Verified platform.rs lines 1..400: 5-platform capability matrix, user_home_dir and app_data_dir environment sanitization, tilde/quote path normalization, and craft-docpath local asset guard.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/platform.rs",
+      "file_sha256": "a8ca596de688de2d8545cc1bb60987082928eb0b80dcc379a3c8d6b20e41e0b8",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub struct AtomicRealtimeSliderBus",
+        "pub fn play_live_vector_stems_slice"
+      ],
+      "audit_note": "Verified platform.rs lines 401..800: wait-free AtomicRealtimeSliderBus non-finite coordinate sanitization, rfd dialog wrappers, and RD-PLAT-001 stream-owner thread teardown ordering.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/platform.rs",
+      "file_sha256": "a8ca596de688de2d8545cc1bb60987082928eb0b80dcc379a3c8d6b20e41e0b8",
+      "block_index": 2,
+      "verified_anchors": [
+        "fn refill_chunk",
+        "fn live_vector_stem_source_responds_to_mid_stream_slider_bus_scrub_within_256_samples"
+      ],
+      "audit_note": "Verified platform.rs lines 801..1160: zero-allocation 256-frame LiveVectorStemSource refill_chunk with subnormal flush, rodio Source duration traits, and mid-stream slider scrub unit proofs.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/visualization_stereo.rs",
+      "file_sha256": "f40105278b98d52c106308d58277df8d9aee05f72663dad4a7a2eb9b02e1e682",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn extract_plane_samples",
+        "pub fn measure_stereo_peaks_and_correlation"
+      ],
+      "audit_note": "Verified visualization_stereo.rs lines 1..371: Parseval-preserving 1/sqrt(2) orthonormal Mid/Side plane extraction, inverse transform, and 3-band Pearson stereo correlation summary.",
+      "findings": []
+    }
+  ]
+}

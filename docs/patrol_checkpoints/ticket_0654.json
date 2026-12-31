@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "86983f1ba5d739cf",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-native/src/app_menus_and_strips.rs",
+      "file_sha256": "0038991bcae510cc2fface279d2f77d3ad4915ccb676950e40a19ebcff5394e8",
+      "block_index": 0,
+      "verified_anchors": [
+        "fn render_hamburger_quick_settings_button",
+        "pub(crate) fn execute_shell_command"
+      ],
+      "audit_note": "Verified menu_to_catalog_index, is_shell_command_toggle_active, render_hamburger_quick_settings_button, render_grouped_menu_panel, and execute_shell_command across all 56 ShellCommandId routes with #![forbid(unsafe_code)] and zero unwrap calls.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/app_menus_and_strips.rs",
+      "file_sha256": "0038991bcae510cc2fface279d2f77d3ad4915ccb676950e40a19ebcff5394e8",
+      "block_index": 1,
+      "verified_anchors": [
+        "artcraft-top-workspace-dropdown-overlay",
+        "artcraft-top-cascading-menu-overlay"
+      ],
+      "audit_note": "Verified 3-mode ProductionWorkspace header switcher, Order::Foreground workspace and cascading menu overlays without canvas displacement, theme toggle wiring, and RightDrawerMode cycling.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/app_render_shell.rs",
+      "file_sha256": "f9af91dc4b8c3c6045ab7f57e836439a341e254a4552c16d342d59787ef4b8c7",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub(crate) fn render_studio_shell",
+        "render_spectral_console_footer"
+      ],
+      "audit_note": "Verified render_studio_shell overview peak and channel-aware spectrogram tile caching, view_range_to_frame_bounds clamping, 34 px top bar, 56 px Four-Bay Spectral Console footer, left library rail, and 3-state right inspector dock.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/app_render_shell.rs",
+      "file_sha256": "f9af91dc4b8c3c6045ab7f57e836439a341e254a4552c16d342d59787ef4b8c7",
+      "block_index": 1,
+      "verified_anchors": [
+        "fn render_focused_workspace_deck",
+        "render_floating_ab_transducer_popover"
+      ],
+      "audit_note": "Verified full-bleed central stereo canvas pointer routing, single-instance floating processor window, transducer A/B popover, and focused workspace decks for VXD1 Recorder, Law 72 Concert PA, Docked VX Player, and Voice OEM Kits.",
+      "findings": []
+    }
+  ]
+}

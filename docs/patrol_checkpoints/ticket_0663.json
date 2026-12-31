@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "1cecc1719f1d5c5f",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-native/src/zero_scroll_drawer.rs",
+      "file_sha256": "4af01805f0483df7abb4d3925d7a3030e62c3dc27463c48c7c38005085c8f8f6",
+      "block_index": 1,
+      "verified_anchors": [
+        "Heal All Detected Fault Ghosts",
+        "Render Stages 3–5 Studio Capture"
+      ],
+      "audit_note": "Verified zero-scroll NodesAndFaults fault-ghost heal controls, Repair/Utility/Measurements processor accordions, StageAndSpace mic/room locker, and drawer height measurement.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/app_jobs.rs",
+      "file_sha256": "94280d34a6e7ba44637abf7342657e0863fc59a8e21d37b8e2e044af8d5e1968",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub enum JobRequest",
+        "pub struct JobRunner"
+      ],
+      "audit_note": "Verified Send+Sync JobError, CoalesceLane preview coalescing keys, explicit terminal cancellation outcomes for dropped queued jobs, and bounded 1..=4 worker pool construction.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/app_jobs.rs",
+      "file_sha256": "94280d34a6e7ba44637abf7342657e0863fc59a8e21d37b8e2e044af8d5e1968",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn cancel_all_pending",
+        "pub fn execute_job"
+      ],
+      "audit_note": "Verified bounded queue overflow eviction with terminal cancel outcomes, cancel_all_pending and clean worker join on Drop, catch_unwind worker recovery, and LoadWav pre-decode cancel.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/app_jobs.rs",
+      "file_sha256": "94280d34a6e7ba44637abf7342657e0863fc59a8e21d37b8e2e044af8d5e1968",
+      "block_index": 2,
+      "verified_anchors": [
+        "JobRequest::RegionEdit",
+        "fn execute_dry_job"
+      ],
+      "audit_note": "Verified post-DSP cancellation re-checks across RegionEdit, PostDry, PrewarmVectorStems, OverviewVisual, SpectrogramTile, ComputeMeasurement, and source-free execute_dry_job.",
+      "findings": []
+    }
+  ]
+}

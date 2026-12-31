@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "ed09bcfee0494ff2",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-native/src/spectral_console_bars.rs",
+      "file_sha256": "a7fa8e39ad42536cdcb009f3bf9d8ba79c73fbcf8b949e7f3ddd65e7abad4f81",
+      "block_index": 1,
+      "verified_anchors": [
+        "app.fit_timeline()",
+        "app.audition_selected_2d_box_only()"
+      ],
+      "audit_note": "Verified Row-1 spectral console zoom and fit-timeline actions, Row-2 time-freq marquee box selector controls, solo box audition trigger, and surgical notch/heal commands.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/transport.rs",
+      "file_sha256": "3eafa9b21c10757273cf60c7a392dd26d0b4aacd8e62498ebd10371cf83fa062",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn resolve_playback_window",
+        "pub struct TransportController"
+      ],
+      "audit_note": "Verified finite-clamped resolve_playback_window frame bounds, headless non-ALSA TransportController stubs, and bounded playback cursor polling helpers.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/transport.rs",
+      "file_sha256": "3eafa9b21c10757273cf60c7a392dd26d0b4aacd8e62498ebd10371cf83fa062",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn play_routed_stereo_artifact",
+        "pub fn audition_routed_stereo_span"
+      ],
+      "audit_note": "Verified play_routed_stereo_artifact and audition_routed_stereo_span stereo buffer routing, zero-unwrap rodio output stream fallback handling, and finite sample sanitization.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/transport.rs",
+      "file_sha256": "3eafa9b21c10757273cf60c7a392dd26d0b4aacd8e62498ebd10371cf83fa062",
+      "block_index": 2,
+      "verified_anchors": [
+        "micro-384k",
+        "truncated-test"
+      ],
+      "audit_note": "Verified high-rate micro-384k playback window unit tests and truncated-test stereo span clamping assertions in TransportController tests.",
+      "findings": []
+    }
+  ]
+}

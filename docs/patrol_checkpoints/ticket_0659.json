@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "822a31becdcaab85",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-native/src/inspector.rs",
+      "file_sha256": "70f624107b29a8b45fd0e85801c20453ef7e406c0e69649be222013972d705b7",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub(crate) fn render_sc_gov04_export_card",
+        "ExportTarget::CurrentCapture"
+      ],
+      "audit_note": "Verified chord MIDI snap and level refinement buttons, SC-GOV-04 five-criterion human ear checklist checkboxes, stale-capture export guard, and DAW stem bundle target controls.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/live_grade_inspector.rs",
+      "file_sha256": "6ef41e83b5ced73bfe6e0676af2b2df22a941f8a02d34865cc0a6d5564a6503f",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn render_grade_and_bezier_tab_body",
+        "pub fn render_right_icon_rail"
+      ],
+      "audit_note": "Verified 7-Vertical Intent selector, stereo L/R and Mid/Side target routing, four live vector dials, Stage & Space 5-speaker check strip, 34 px right icon rail, and StereoLayerCanvasOverlay builder.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/live_grade_inspector.rs",
+      "file_sha256": "6ef41e83b5ced73bfe6e0676af2b2df22a941f8a02d34865cc0a6d5564a6503f",
+      "block_index": 1,
+      "verified_anchors": [
+        "StereoLayerCanvasOverlay",
+        "fn live_two_layer_workstation_updates_live_grade_toggles_serial_nodes_and_exports_master"
+      ],
+      "audit_note": "Verified capture L/R headroom meter computation and end-to-end stereo Two-Layer live grade, serial node toggle, XLR/Hi-Z hum cleanse, fault ghost healing, and Master WAV receipt export test.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/main.rs",
+      "file_sha256": "8c5d9be601158b696f2521c5002d999e89953c978ce733ee75d5ecdc6bb1d04e",
+      "block_index": 0,
+      "verified_anchors": [
+        "fn parse_launch_args",
+        "fn build_vx_window_icon"
+      ],
+      "audit_note": "Verified eframe 0.36 native entry point, CLI launch argument parser (--platform-info, --luxury, --theme, --open), embedded 192x192 VX emblem window icon, and worker thread join on window close.",
+      "findings": []
+    }
+  ]
+}

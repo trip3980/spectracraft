@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "5842a226b044b280",
+  "block_reports": [
+    {
+      "file": "vectracraft-mono/src/app_session/presets_and_project_io.rs",
+      "file_sha256": "9b6c3c3d36a4c56e16b7364662e93f07129975c0273a33cf7c3760d1c1742583",
+      "block_index": 2,
+      "verified_anchors": [
+        "Project capture.wav sample rate",
+        "unmixed_basis_dry_artifact"
+      ],
+      "audit_note": "Verified presets_and_project_io.rs tail lines 801..826: capture.wav sample-rate validation against manifest metadata and unmixed_basis_dry_artifact restoration preserve exact session lineage.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/app_session/session_hardening_tests.rs",
+      "file_sha256": "ee7ba5c1d816585590c54fcf525f677f0dddac0338080093d5f675c67a74a392",
+      "block_index": 0,
+      "verified_anchors": [
+        "fn scproj_roundtrip_preserves_unmixed_pinned_spine_and_undo_redo_across_slider_mix",
+        "fn dst_seeded_interleaved_sliders_pins_bezier_undo_redo_and_scproj_roundtrip"
+      ],
+      "audit_note": "Verified session_hardening_tests.rs lines 1..400: deterministic DST seeded interleaved slider mixing, Bezier spine mutations, undo/redo stacks, and .scproj roundtrip invariants hold cleanly.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/app_session/session_hardening_tests.rs",
+      "file_sha256": "ee7ba5c1d816585590c54fcf525f677f0dddac0338080093d5f675c67a74a392",
+      "block_index": 1,
+      "verified_anchors": [
+        "StaleCompletionError::ParentMismatch",
+        "fn wave2_session_controls_candidate_preview_history_budget_and_orphan_capture_guards"
+      ],
+      "audit_note": "Verified session_hardening_tests.rs lines 401..768: stale worker parent mismatch rejection, candidate preview toggle safety, history byte-budget eviction, and orphan capture cleanup assertions pass.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/app_session/stereo_planes.rs",
+      "file_sha256": "2bd9f9882ad817039a1b0906456a56c32b6de847b21d3ea078cb07254fceb356",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub enum ChannelDomain",
+        "pub fn scan_artifact_fault_ghosts"
+      ],
+      "audit_note": "Verified stereo_planes.rs lines 1..400: ChannelDomain routing and scan_artifact_fault_ghosts digital clip, 50/60 Hz mains hum, and ORTF interchannel delay detectors stay bounded and panic-free.",
+      "findings": []
+    }
+  ]
+}
