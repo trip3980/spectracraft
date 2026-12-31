@@ -1,0 +1,150 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "c6718a49e02b5d1f",
+  "block_reports": [
+    {
+      "file": "research/vectracraft-causal-lab/src/frontier.rs",
+      "file_sha256": "cead93b05cdc6ed80f7e3815eeccbbd71cdc65628c28414cae5d7009f419e340",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn hull_gated_three_term_alpha",
+        "let est = three_term_string_alpha(sigma_neg1_hat, f_m_hz, sigma0_hat, sigma1_hat, mode_index);"
+      ],
+      "audit_note": "Audited frontier.rs lines 401..800 covering Law 10 convex-hull leverage gating and three-term string damping; logged unbounded sigma1_hat overflow in hull_gated_three_term_alpha.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 619,
+          "breaking_input": "hull_gated_three_term_alpha(16, 2, 110.0, 0.0, 1.0, 1.0e308, 4.2)",
+          "summary": "three_term_string_alpha clamps sigma_neg1_hz_per_s, sigma0_per_s, and sigma1_per_s only from below (.max(0.0)), so large finite estimates such as sigma1_hat = 1.0e308 overflow est to f64::INFINITY and cause hull_gated_three_term_alpha to return f64::INFINITY instead of shrinking non-finite est back to safe_prior (4.2) under Law 10."
+        }
+      ]
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/ingest_intent_body_lift.rs",
+      "file_sha256": "c713af6df36aa4f1bf17a4327d0bb0617f898a3321d46ba8cea4b72adff3d4e9",
+      "block_index": 2,
+      "verified_anchors": [
+        "pub fn execute_engineer_audio_import",
+        "let safe_sr = wav.sample_rate.clamp(8_000, 384_000);"
+      ],
+      "audit_note": "Audited ingest_intent_body_lift.rs lines 801..1196 covering engineer-intent import routing and upward body lift; logged unclamped sample_rate and sibling-channel leak on empty channel-0 early return.",
+      "findings": [
+        {
+          "tier": "TIER_2_STRUCTURAL",
+          "line": 834,
+          "breaking_input": "execute_engineer_audio_import(&UniversalWav { channels: 2, sample_rate: 0, bits_per_sample: 24, format_tag: 1, sub_format: 1, ch_data: vec![vec![], vec![0.5; 64]] }, EngineerImportOptions::archival_passthrough(UserImportIntent::SoloMicrophoneTake), IngestPolicy::default())",
+          "summary": "When wav.ch_data[0].is_empty() on a multi-channel input, the early return in execute_engineer_audio_import clones wav verbatim without setting wav.sample_rate = safe_sr (leaving sample_rate == 0 or u32::MAX) and without clearing non-empty sibling channels across Track-A and Track-B twin modules."
+        }
+      ]
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/lib.rs",
+      "file_sha256": "f4e4acc9e7babd76e2af043abf0c3e349351e629c386704cb8f158e3b97adf1d",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn inject_local_residual_delta",
+        "y_obs[i] += w * (s_part[i] - s_obs[i]);"
+      ],
+      "audit_note": "Audited causal-lab lib.rs lines 1..400 covering residual synthesis delta injection and physical consistency decision partitions; logged finite subtraction overflow in inject_local_residual_delta.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 234,
+          "breaking_input": "inject_local_residual_delta(&mut [0.5_f64], &[-1.0e308], &[1.0e308], &[1.0])",
+          "summary": "inject_local_residual_delta checks finiteness of y_obs[i], s_obs[i], s_part[i], and mask[i] individually before computing s_part[i] - s_obs[i], so extreme finite opposite-signed partials overflow the difference to f64::INFINITY and corrupt finite y_obs[i] into non-finite f64::INFINITY."
+        }
+      ]
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/lib.rs",
+      "file_sha256": "f4e4acc9e7babd76e2af043abf0c3e349351e629c386704cb8f158e3b97adf1d",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn set_params(&mut self, center_hz: f64, q: f64)",
+        "let w0 = 2.0 * PI * fc / self.sample_rate;"
+      ],
+      "audit_note": "Audited causal-lab lib.rs lines 401..800 covering FormantBiquad parameterization and recursive filter updates; logged sub-microhertz sample_rate division overflow in FormantBiquad::set_params.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 670,
+          "breaking_input": "FormantBiquad::new(1.0e-305, 520.0, 5.5)",
+          "summary": "FormantBiquad::new accepts any positive finite sample_rate > 0.0 without a minimum studio floor, while set_params sets hi = (0.45 * self.sample_rate).max(1.0e-6); when sample_rate = 1.0e-305, fc clamps to 1.0e-6 (above Nyquist) and w0 = 2.0 * PI * fc / self.sample_rate overflows to f64::INFINITY, poisoning b0, b2, a1, and a2 to NaN."
+        }
+      ]
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer/healer.rs",
+      "file_sha256": "dd14d68c526af47bccafd683e5913746608969c6aac5c2b68e0a737d0beb4eea",
+      "block_index": 0,
+      "verified_anchors": [
+        "let bridge = (left_ref.max(0.0) * right_ref.max(0.0)).sqrt();",
+        "pub fn auto_detect_and_heal_micro_dropouts"
+      ],
+      "audit_note": "Audited real_recording_acoustic_guard_and_healer/healer.rs lines 1..400 covering sub-6-frame micro-dropout collar bridging; logged geometric-mean product overflow on large stationary RMS frames.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 68,
+          "breaking_input": "RealRecordingWassersteinHealer::detect_sub6frame_micro_dropouts(&[1.0e200_f64; 9], -12.0)",
+          "summary": "detect_sub6frame_micro_dropouts computes bridge = (left_ref.max(0.0) * right_ref.max(0.0)).sqrt(), so on a flat stationary signal [1.0e200; 9] with zero dropout, left_ref * right_ref overflows to f64::INFINITY, making frame_rms[m] < bridge * lin_thresh evaluate true and falsely flagging every interior frame vec![3, 4, 5] as a micro-dropout."
+        }
+      ]
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/scvec_v2_engine/rosetta_outgest.rs",
+      "file_sha256": "7b2d534387720ab724636fcac9d227bb56e7a7af8d1ef0075c8b8d781141e1c8",
+      "block_index": 1,
+      "verified_anchors": [
+        "let rend_rms = (rendered.iter().map(|&x| x * x).sum::<f64>() / (rendered.len() as f64)).sqrt();",
+        "let rend_valleys = measure_valley_median_psds_db(rendered, sr, center_sample);"
+      ],
+      "audit_note": "Audited scvec_v2_engine/rosetta_outgest.rs lines 401..539 covering MirrorReceiptV2 loudness parity and Blackman valley PSD gates; logged unscaled x*x RMS overflow wrapping to -120 dBFS silence.",
+      "findings": [
+        {
+          "tier": "TIER_2_STRUCTURAL",
+          "line": 436,
+          "breaking_input": "audit_outgest_with_rosetta_receipt(&[1.0e200_f64; 16_384], 48_000, &ingest_with_rosetta_prior(&[0.0; 16_384], 48_000, &flute_prior).receipt, &flute_prior, 440.0)",
+          "summary": "audit_outgest_with_rosetta_receipt computes unscaled x * x without peak normalization, overflowing rend_rms to f64::INFINITY when |x| > 1.34e154; because amp_to_db maps non-finite values to -120.0 dBFS, an exploded 1.0e200 DC buffer wraps around to fake -120.0 dBFS silence and passes PassedCleanPerceptualParity against a silent continuous-excitation MirrorReceiptV2 under Law 34."
+        }
+      ]
+    },
+    {
+      "file": "src-tauri/src/tauri_library_mount_commands.rs",
+      "file_sha256": "be940d5c1357e571abdca37ccb529f537c3f58a157336db38c31041ca07e8d5b",
+      "block_index": 0,
+      "verified_anchors": [
+        "let take2_path = run_dir_bg.join(\"take2-equal-depth.wav\");",
+        "build_locked_two_take_ab_wav_24bit(&raw_wav, &eq_res, None, gap_frames);"
+      ],
+      "audit_note": "Audited tauri_library_mount_commands.rs lines 1..400 covering Equal-Depth re-recording and 24-bit A/B comparison WAV export; logged unblended eq_res passed into build_locked_two_take_ab_wav_24bit.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 343,
+          "breaking_input": "rerecord_equal_depth_take(\"slow-solo-ref\".into(), Some(1.0), Some(-2.20), None, state)",
+          "summary": "rerecord_equal_depth_take applies apply_dynamic_velocity_blend(..., blend) only when writing mono take2-equal-depth.wav, then passes unblended &eq_res into build_locked_two_take_ab_wav_24bit(&raw_wav, &eq_res, None, gap_frames), so locked-two-take-ab-24bit.wav silently ignores non-zero velocity_offset_blend and diverges from take2EqualDepthWavUrl."
+        }
+      ]
+    },
+    {
+      "file": "src-tauri/src/tauri_pipeline_and_repair_commands.rs",
+      "file_sha256": "8af3ff832fd0bb2ab5b059416a2346656ddaa7c483389cedc4dc60c2fad540ed",
+      "block_index": 0,
+      "verified_anchors": [
+        "let (dry_path, work_dir) = {",
+        "let (dry, _cues) = rec.resolve_cues_run(cues_run_id.as_deref())?;"
+      ],
+      "audit_note": "Audited tauri_pipeline_and_repair_commands.rs lines 1..400 covering pipeline_render, repair_gap, and render_variants; logged missing ensure_session_rehydrated call before LRU session lookup.",
+      "findings": [
+        {
+          "tier": "TIER_2_STRUCTURAL",
+          "line": 45,
+          "breaking_input": "pipeline_render(\"slow-solo-ref\".into(), true, true, serde_json::json!({}), None, None, Some(0.0), None, state) after 8 import_wav calls",
+          "summary": "Unlike load_reference_session and tauri_library_mount_commands (which call guard.ensure_session_rehydrated(&session_id) before lookup), pipeline_render, repair_gap, render_variants, tauri_render_and_export_commands, and tauri_report_and_daw_commands query guard.sessions.get(&session_id) directly and return ARTIFACT_NOT_FOUND for persisted reference sessions evicted from the 8-slot in-memory LRU cache."
+        }
+      ]
+    }
+  ]
+}

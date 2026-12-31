@@ -1,8 +1,8 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "updated_at": "2026-12-31T21:49:40.000Z",
-  "last_ticket_seq": 670,
+  "updated_at": "2026-12-31T22:08:07.966Z",
+  "last_ticket_seq": 671,
   "post_v4_initial_patrol_complete": true,
   "clean_baseline_green_gate_verified": true,
   "active_ticket": null,
@@ -2700,6 +2700,61 @@
       "summary": "In VxUniversalDriverState::tick_stereo, touring_low_latency_mode bypasses process_mid_side_cola_hop() so hop_peak_cur, hop_peak_prev1, and hop_peak_prev2 never reset or rotate after recording a frame peak above dac_safe_ceiling. Once any loud transient enters under concert_touring_pa_default or PoweredStageWedgeAndPaCabinet65Hz, pipe_max permanently stays pinned to that historical peak and ceiling_gain_smooth locks at attenuated gain down to 0.50 (-6 dB) for all subsequent quiet audio. Rotate or decay the 3-hop peak window on an explicit sample counter even when touring_low_latency_mode is enabled. [Breaking input: VxUniversalDriverConfig::concert_touring_pa_default(96_000) receives a 1.50 sample impulse on tick_stereo() followed by 0.10 steady tone]",
       "owner": "GEMINI CARBON",
       "resolution_note": "Added modulo-hop 3-hop peak window rotation inside touring_low_latency_mode in crates/vx-universal-driver/src/dsp_stages.rs and added test_14_touring_low_latency_recovers_after_transient_impulse (14/14 passing)."
+    },
+    {
+      "id": "V4-T1_PEON-FRONTIER-L619",
+      "status": "open",
+      "files": [
+        "research/vectracraft-causal-lab/src/frontier.rs"
+      ],
+      "line": 619,
+      "breaking_input": "hull_gated_three_term_alpha(16, 2, 110.0, 0.0, 1.0, 1.0e308, 4.2)",
+      "summary": "three_term_string_alpha clamps sigma_neg1_hz_per_s, sigma0_per_s, and sigma1_per_s only from below (.max(0.0)), so large finite estimates such as sigma1_hat = 1.0e308 overflow est to f64::INFINITY and cause hull_gated_three_term_alpha to return f64::INFINITY instead of shrinking non-finite est back to safe_prior (4.2) under Law 10. [Breaking input: hull_gated_three_term_alpha(16, 2, 110.0, 0.0, 1.0, 1.0e308, 4.2)]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-LIB-L234",
+      "status": "open",
+      "files": [
+        "research/vectracraft-causal-lab/src/lib.rs"
+      ],
+      "line": 234,
+      "breaking_input": "inject_local_residual_delta(&mut [0.5_f64], &[-1.0e308], &[1.0e308], &[1.0])",
+      "summary": "inject_local_residual_delta checks finiteness of y_obs[i], s_obs[i], s_part[i], and mask[i] individually before computing s_part[i] - s_obs[i], so extreme finite opposite-signed partials overflow the difference to f64::INFINITY and corrupt finite y_obs[i] into non-finite f64::INFINITY. [Breaking input: inject_local_residual_delta(&mut [0.5_f64], &[-1.0e308], &[1.0e308], &[1.0])]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-LIB-L670",
+      "status": "open",
+      "files": [
+        "research/vectracraft-causal-lab/src/lib.rs"
+      ],
+      "line": 670,
+      "breaking_input": "FormantBiquad::new(1.0e-305, 520.0, 5.5)",
+      "summary": "FormantBiquad::new accepts any positive finite sample_rate > 0.0 without a minimum studio floor, while set_params sets hi = (0.45 * self.sample_rate).max(1.0e-6); when sample_rate = 1.0e-305, fc clamps to 1.0e-6 (above Nyquist) and w0 = 2.0 * PI * fc / self.sample_rate overflows to f64::INFINITY, poisoning b0, b2, a1, and a2 to NaN. [Breaking input: FormantBiquad::new(1.0e-305, 520.0, 5.5)]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-HEALER-L68",
+      "status": "open",
+      "files": [
+        "research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer/healer.rs"
+      ],
+      "line": 68,
+      "breaking_input": "RealRecordingWassersteinHealer::detect_sub6frame_micro_dropouts(&[1.0e200_f64; 9], -12.0)",
+      "summary": "detect_sub6frame_micro_dropouts computes bridge = (left_ref.max(0.0) * right_ref.max(0.0)).sqrt(), so on a flat stationary signal [1.0e200; 9] with zero dropout, left_ref * right_ref overflows to f64::INFINITY, making frame_rms[m] < bridge * lin_thresh evaluate true and falsely flagging every interior frame vec![3, 4, 5] as a micro-dropout. [Breaking input: RealRecordingWassersteinHealer::detect_sub6frame_micro_dropouts(&[1.0e200_f64; 9], -12.0)]",
+      "owner": "GEMINI HELIUM"
+    },
+    {
+      "id": "V4-T1_PEON-TAURI_LIBRARY_MOUNT_COMMANDS-L343",
+      "status": "open",
+      "files": [
+        "src-tauri/src/tauri_library_mount_commands.rs"
+      ],
+      "line": 343,
+      "breaking_input": "rerecord_equal_depth_take(\"slow-solo-ref\".into(), Some(1.0), Some(-2.20), None, state)",
+      "summary": "rerecord_equal_depth_take applies apply_dynamic_velocity_blend(..., blend) only when writing mono take2-equal-depth.wav, then passes unblended &eq_res into build_locked_two_take_ab_wav_24bit(&raw_wav, &eq_res, None, gap_frames), so locked-two-take-ab-24bit.wav silently ignores non-zero velocity_offset_blend and diverges from take2EqualDepthWavUrl. [Breaking input: rerecord_equal_depth_take(\"slow-solo-ref\".into(), Some(1.0), Some(-2.20), None, state)]",
+      "owner": "GEMINI HELIUM"
     }
   ],
   "tier2_structural_queue": [
@@ -2858,6 +2913,39 @@
       "summary": "WorkstationHubState::equal_depth_raw_wav and equal_depth_result are never cleared when opening a new WAV or closing a session; after re-recording WAV A, loading WAV B and clicking Take B or exporting a Locked Two-Take A/B WAV silently plays and exports stale WAV A audio under WAV B filename. [Breaking input: Run run_equal_depth_studio_rerecord() on WAV A, open WAV B, then click Take B or invoke export_locked_two_take_ab_to_path]",
       "owner": "GEMINI NEON",
       "resolution_note": "Verified all 3 Tier-2 Structural fixes in apps/vectracraft-native source modules (sanitize_spectrogram_ceilings shared across painter, hit-testing, and cursor readout; clear_source_derived_audio_caches clearing active_multi_signal_bundle, equal_depth_raw_wav, and equal_depth_result on WAV load, built-in ref, project load, and session close) and passed 33/33 cargo test checks on apps/vectracraft-native (--no-default-features --bin vectracraft-native)."
+    },
+    {
+      "id": "V4-T2_STRUCTURAL-INGEST_INTENT_BODY_LIFT-L834",
+      "status": "open",
+      "files": [
+        "research/vectracraft-causal-lab/src/ingest_intent_body_lift.rs"
+      ],
+      "line": 834,
+      "breaking_input": "execute_engineer_audio_import(&UniversalWav { channels: 2, sample_rate: 0, bits_per_sample: 24, format_tag: 1, sub_format: 1, ch_data: vec![vec![], vec![0.5; 64]] }, EngineerImportOptions::archival_passthrough(UserImportIntent::SoloMicrophoneTake), IngestPolicy::default())",
+      "summary": "When wav.ch_data[0].is_empty() on a multi-channel input, the early return in execute_engineer_audio_import clones wav verbatim without setting wav.sample_rate = safe_sr (leaving sample_rate == 0 or u32::MAX) and without clearing non-empty sibling channels across Track-A and Track-B twin modules. [Breaking input: execute_engineer_audio_import(&UniversalWav { channels: 2, sample_rate: 0, bits_per_sample: 24, format_tag: 1, sub_format: 1, ch_data: vec![vec![], vec![0.5; 64]] }, EngineerImportOptions::archival_passthrough(UserImportIntent::SoloMicrophoneTake), IngestPolicy::default())]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T2_STRUCTURAL-ROSETTA_OUTGEST-L436",
+      "status": "open",
+      "files": [
+        "research/vectracraft-causal-lab/src/scvec_v2_engine/rosetta_outgest.rs"
+      ],
+      "line": 436,
+      "breaking_input": "audit_outgest_with_rosetta_receipt(&[1.0e200_f64; 16_384], 48_000, &ingest_with_rosetta_prior(&[0.0; 16_384], 48_000, &flute_prior).receipt, &flute_prior, 440.0)",
+      "summary": "audit_outgest_with_rosetta_receipt computes unscaled x * x without peak normalization, overflowing rend_rms to f64::INFINITY when |x| > 1.34e154; because amp_to_db maps non-finite values to -120.0 dBFS, an exploded 1.0e200 DC buffer wraps around to fake -120.0 dBFS silence and passes PassedCleanPerceptualParity against a silent continuous-excitation MirrorReceiptV2 under Law 34. [Breaking input: audit_outgest_with_rosetta_receipt(&[1.0e200_f64; 16_384], 48_000, &ingest_with_rosetta_prior(&[0.0; 16_384], 48_000, &flute_prior).receipt, &flute_prior, 440.0)]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T2_STRUCTURAL-TAURI_PIPELINE_AND_REPAIR_COMMANDS-L45",
+      "status": "open",
+      "files": [
+        "src-tauri/src/tauri_pipeline_and_repair_commands.rs"
+      ],
+      "line": 45,
+      "breaking_input": "pipeline_render(\"slow-solo-ref\".into(), true, true, serde_json::json!({}), None, None, Some(0.0), None, state) after 8 import_wav calls",
+      "summary": "Unlike load_reference_session and tauri_library_mount_commands (which call guard.ensure_session_rehydrated(&session_id) before lookup), pipeline_render, repair_gap, render_variants, tauri_render_and_export_commands, and tauri_report_and_daw_commands query guard.sessions.get(&session_id) directly and return ARTIFACT_NOT_FOUND for persisted reference sessions evicted from the 8-slot in-memory LRU cache. [Breaking input: pipeline_render(\"slow-solo-ref\".into(), true, true, serde_json::json!({}), None, None, Some(0.0), None, state) after 8 import_wav calls]",
+      "owner": "GEMINI NEON"
     }
   ],
   "tier3_kingpin_queue": [],
@@ -9530,10 +9618,10 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub fn heterodyned_time_domain_inpaint(",
-            "#[inline]"
+            "pub fn hull_gated_three_term_alpha",
+            "let est = three_term_string_alpha(sigma_neg1_hat, f_m_hz, sigma0_hat, sigma1_hat, mode_index);"
           ],
-          "note": "Verified 400-line source room `research/vectracraft-causal-lab/src/frontier.rs` block 1 (lines 401..=800, sha256 cead93b05cdc)."
+          "note": "Audited frontier.rs lines 401..800 covering Law 10 convex-hull leverage gating and three-term string damping; logged unbounded sigma1_hat overflow in hull_gated_three_term_alpha."
         },
         {
           "block_index": 2,
@@ -9581,10 +9669,10 @@
           "end_line": 1195,
           "patrolled": true,
           "anchors": [
-            "pub fn execute_engineer_audio_import(",
-            "pub fn execute_idempotent_engineer_audio_import("
+            "pub fn execute_engineer_audio_import",
+            "let safe_sr = wav.sample_rate.clamp(8_000, 384_000);"
           ],
-          "note": "Verified 400-line source room `research/vectracraft-causal-lab/src/ingest_intent_body_lift.rs` block 2 (lines 801..=1195, sha256 c713af6df36a)."
+          "note": "Audited ingest_intent_body_lift.rs lines 801..1196 covering engineer-intent import routing and upward body lift; logged unclamped sample_rate and sibling-channel leak on empty channel-0 early return."
         }
       ]
     },
@@ -9646,10 +9734,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "use std::f64::consts::PI;",
-            "pub mod acoustic_evolve_adapter;"
+            "pub fn inject_local_residual_delta",
+            "y_obs[i] += w * (s_part[i] - s_obs[i]);"
           ],
-          "note": "Verified 400-line source room `research/vectracraft-causal-lab/src/lib.rs` block 0 (lines 1..=400, sha256 f4e4acc9e7ba)."
+          "note": "Audited causal-lab lib.rs lines 1..400 covering residual synthesis delta injection and physical consistency decision partitions; logged finite subtraction overflow in inject_local_residual_delta."
         },
         {
           "block_index": 1,
@@ -9657,10 +9745,10 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "fn recompute_sherman_morrison(&mut self, k_c: f64, d_c: f64) -> Result<(), &'static str> {",
-            "pub fn set_coupling(&mut self, k_c: f64, d_c: f64) -> Result<(), &'static str> {"
+            "pub fn set_params(&mut self, center_hz: f64, q: f64)",
+            "let w0 = 2.0 * PI * fc / self.sample_rate;"
           ],
-          "note": "Verified 400-line source room `research/vectracraft-causal-lab/src/lib.rs` block 1 (lines 401..=800, sha256 f4e4acc9e7ba)."
+          "note": "Audited causal-lab lib.rs lines 401..800 covering FormantBiquad parameterization and recursive filter updates; logged sub-microhertz sample_rate division overflow in FormantBiquad::set_params."
         },
         {
           "block_index": 2,
@@ -9785,11 +9873,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "ReassignedSpectralAtom",
-            "RealWassersteinHealTelemetry",
-            "RealRecordingWassersteinHealer"
+            "let bridge = (left_ref.max(0.0) * right_ref.max(0.0)).sqrt();",
+            "pub fn auto_detect_and_heal_micro_dropouts"
           ],
-          "note": "Verified verbatim Stage-1 spoke-split block 0 (research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer/healer.rs L1..400, anchors: ReassignedSpectralAtom, RealWassersteinHealTelemetry, RealRecordingWassersteinHealer): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
+          "note": "Audited real_recording_acoustic_guard_and_healer/healer.rs lines 1..400 covering sub-6-frame micro-dropout collar bridging; logged geometric-mean product overflow on large stationary RMS frames."
         },
         {
           "block_index": 1,
@@ -10057,11 +10144,10 @@
           "end_line": 538,
           "patrolled": true,
           "anchors": [
-            "decay_verdict",
-            "auditor",
-            "audit_free_decay_note"
+            "let rend_rms = (rendered.iter().map(|&x| x * x).sum::<f64>() / (rendered.len() as f64)).sqrt();",
+            "let rend_valleys = measure_valley_median_psds_db(rendered, sr, center_sample);"
           ],
-          "note": "Verified verbatim Stage-1 spoke-split block 1 (research/vectracraft-causal-lab/src/scvec_v2_engine/rosetta_outgest.rs L401..515, anchors: decay_verdict, auditor, audit_free_decay_note): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
+          "note": "Audited scvec_v2_engine/rosetta_outgest.rs lines 401..539 covering MirrorReceiptV2 loudness parity and Blackman valley PSD gates; logged unscaled x*x RMS overflow wrapping to -120 dBFS silence."
         }
       ]
     },
@@ -10824,10 +10910,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "use super::*;",
-            "use std::time::SystemTime;"
+            "let take2_path = run_dir_bg.join(\"take2-equal-depth.wav\");",
+            "build_locked_two_take_ab_wav_24bit(&raw_wav, &eq_res, None, gap_frames);"
           ],
-          "note": "Verified 400-line source room `src-tauri/src/tauri_library_mount_commands.rs` block 0 (lines 1..=400, sha256 be940d5c1357)."
+          "note": "Audited tauri_library_mount_commands.rs lines 1..400 covering Equal-Depth re-recording and 24-bit A/B comparison WAV export; logged unblended eq_res passed into build_locked_two_take_ab_wav_24bit."
         },
         {
           "block_index": 1,
@@ -10853,10 +10939,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "use super::*;",
-            "use vectracraft_mono::{"
+            "let (dry_path, work_dir) = {",
+            "let (dry, _cues) = rec.resolve_cues_run(cues_run_id.as_deref())?;"
           ],
-          "note": "Verified 400-line source room `src-tauri/src/tauri_pipeline_and_repair_commands.rs` block 0 (lines 1..=400, sha256 8af3ff832fd0)."
+          "note": "Audited tauri_pipeline_and_repair_commands.rs lines 1..400 covering pipeline_render, repair_gap, and render_variants; logged missing ensure_session_rehydrated call before LRU session lookup."
         },
         {
           "block_index": 1,
