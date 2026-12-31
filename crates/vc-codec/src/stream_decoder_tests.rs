@@ -102,3 +102,75 @@ fn resonator_respects_intra_block_start_tick_and_decoder_flushes_subnormals() {
         "decoded stereo output must flush subnormals below 1.0e-15"
     );
 }
+
+#[test]
+fn prepared_tube_delayed_onset_preserves_phase_continuity_at_knot0() {
+    let tps = MASTER_TICKS_PER_SEC / 48_000;
+    let onset_tick = 24_000 * tps; // 0.5 s = 28_224_000 ticks
+    let end_tick = 30_000 * tps;
+    let pitch_cents = crate::tick_spline::hz_to_cents(441.0) as f32;
+    let tube = TonalTubePrimitive {
+        spine_id: 1,
+        start_tick: onset_tick,
+        end_tick,
+        pan_azimuth: SteffenSpline::constant(MASTER_TICKS_PER_SEC, 0.0),
+        spine_cents: SteffenSpline {
+            knots: vec![
+                SteffenKnot {
+                    tick: onset_tick,
+                    val: pitch_cents,
+                    slope_per_sec: 0.0,
+                },
+                SteffenKnot {
+                    tick: end_tick,
+                    val: pitch_cents,
+                    slope_per_sec: 0.0,
+                },
+            ],
+        },
+        partials: vec![PartialStroke {
+            freq_ratio: 1.0,
+            initial_phase_rad: 0.0,
+            amp_lin: SteffenSpline::constant(MASTER_TICKS_PER_SEC, 0.8),
+        }],
+    };
+    let pt = PreparedTube::new(tube.clone());
+    let ph_before = pt.phase_at_tick(onset_tick);
+    let ph_after = pt.phase_at_tick(onset_tick + 32 * tps);
+    let expected_delta = TAU * cents_to_hz(f64::from(pitch_cents)) * (32.0 / 48_000.0);
+    assert!(
+        ((ph_after - ph_before) - expected_delta).abs() < 1.0e-6,
+        "phase discontinuity at knot0: ph_before={ph_before}, ph_after={ph_after}, expected_delta={expected_delta}"
+    );
+
+    let layer = VectorCanvasLayer {
+        layer_id: 1,
+        role_folder: 0,
+        optional_brush_hint: None,
+        live_filters: Vec::new(),
+        live_filter_ref_sr: 48_000,
+        tonal_tubes: vec![tube],
+        resonators: Vec::new(),
+        transients: Vec::new(),
+    };
+    let scene = VectorCodecSceneV1 {
+        duration_ticks: MASTER_TICKS_PER_SEC,
+        preroll_ticks: 0,
+        master_glue_gain_lin: SteffenSpline::constant(MASTER_TICKS_PER_SEC, 1.0),
+        layers: vec![layer],
+    };
+    let mut dec = VcStreamDecoder::open(scene, 48_000);
+    dec.seek_to_frame(24_000);
+    let mut stereo = vec![0.0_f32; 96 * 2];
+    let n = dec.decode_stereo_interleaved_f32(&mut stereo);
+    assert_eq!(n, 96);
+    // Block boundary sample 31->32 transition must follow continuous 441 Hz derivative without a polarity flip
+    let s31 = f64::from(stereo[31 * 2]);
+    let s32 = f64::from(stereo[32 * 2]);
+    let s30 = f64::from(stereo[30 * 2]);
+    let expected_step = (s31 - s30).abs().max(0.05);
+    assert!(
+        (s32 - s31).abs() < expected_step * 2.0,
+        "hard click detected across 32-sample block seam at delayed knot0: s30={s30}, s31={s31}, s32={s32}"
+    );
+}

@@ -343,7 +343,8 @@ impl AcousticHdrSolidPipeline {
                 0.0
             };
             let edge_weight = 1.0 / (1.0 + (grad / 0.0020).powf(1.35));
-            state_b += (base_alpha * edge_weight) * (v_di[idx] - state_b);
+            state_b =
+                flush_subnormal_f64(state_b + (base_alpha * edge_weight) * (v_di[idx] - state_b));
             v_base[idx] = state_b;
         }
 
@@ -398,8 +399,8 @@ impl AcousticHdrSolidPipeline {
 
         for &g_samp in &graded_mono {
             let s2 = g_samp * g_samp;
-            sq_20 += alpha_20 * (s2 - sq_20);
-            sq_90 += alpha_90 * (s2 - sq_90);
+            sq_20 = flush_subnormal_f64(sq_20 + alpha_20 * (s2 - sq_20));
+            sq_90 = flush_subnormal_f64(sq_90 + alpha_90 * (s2 - sq_90));
             let e20 = sq_20.max(0.0).sqrt();
             let e90 = sq_90.max(0.0).sqrt();
             let rapid_choke = if e90 < 0.18 * rms_ref {
@@ -410,7 +411,7 @@ impl AcousticHdrSolidPipeline {
             let quiet_rest =
                 ((0.015 * rms_ref - e20) / (0.012 * rms_ref).max(1.0e-12)).clamp(0.0, 1.0);
             let pm_raw = rapid_choke.max(quiet_rest);
-            pm_smooth += alpha_pm * (pm_raw - pm_smooth);
+            pm_smooth = flush_subnormal_f64(pm_smooth + alpha_pm * (pm_raw - pm_smooth));
             let pm = pm_smooth.clamp(0.0, 1.0);
 
             let force = if g_samp.abs() > 1.0e-7 {
@@ -604,7 +605,7 @@ impl AcousticHdrSolidPipeline {
                 0.0
             };
             let edge_w = 1.0 / (1.0 + (grad / 0.0018).powf(1.35));
-            state_b += (base_alpha * edge_w) * (v_di[idx] - state_b);
+            state_b = flush_subnormal_f64(state_b + (base_alpha * edge_w) * (v_di[idx] - state_b));
             v_base[idx] = state_b;
         }
 
@@ -650,8 +651,8 @@ impl AcousticHdrSolidPipeline {
 
         for idx in 0..n_len {
             let s2 = dry_core[idx] * dry_core[idx];
-            sq_20 += alpha_20 * (s2 - sq_20);
-            sq_90 += alpha_90 * (s2 - sq_90);
+            sq_20 = flush_subnormal_f64(sq_20 + alpha_20 * (s2 - sq_20));
+            sq_90 = flush_subnormal_f64(sq_90 + alpha_90 * (s2 - sq_90));
             let e20 = sq_20.max(0.0).sqrt();
             let e90 = sq_90.max(0.0).sqrt();
             let rapid_choke = if e90 < 0.18 * dry_rms {
@@ -662,7 +663,7 @@ impl AcousticHdrSolidPipeline {
             let quiet_rest =
                 ((0.015 * dry_rms - e20) / (0.012 * dry_rms).max(1.0e-12)).clamp(0.0, 1.0);
             let pm_raw = rapid_choke.max(quiet_rest);
-            pm_smooth += alpha_pm * (pm_raw - pm_smooth);
+            pm_smooth = flush_subnormal_f64(pm_smooth + alpha_pm * (pm_raw - pm_smooth));
             palm_mute_vec[idx] = pm_smooth.clamp(0.0, 1.0);
 
             let base_lin = davinci_intermediate_decode(v_base[idx]) * dry_rms / 0.18 + 1.0e-9;

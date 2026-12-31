@@ -8,7 +8,8 @@ use super::{
     VectraCraftGpuiApp, WorkspaceMenu, canvas_point_to_time_and_spec_y, compute_canvas_lane_rects,
     hit_test_bezier_pitch_handle, hit_test_bezier_pitch_knot, hit_test_vector_pin_badge,
     lane_y_frac_top_to_thread_hz, pointer_x_to_spectrogram_time_secs, pointer_y_to_spectrogram_hz,
-    safe_wrap_index, sanitize_clamped_f64, short_sha_prefix, x_to_time_secs,
+    safe_wrap_index, sanitize_clamped_f64, sanitize_spectrogram_ceilings, short_sha_prefix,
+    x_to_time_secs,
 };
 use egui::{Modifiers, Pos2, Rect};
 use vectracraft_mono::app_session::{
@@ -306,6 +307,7 @@ impl VectraCraftGpuiApp {
                     let max_hz = self.session.display.display_max_hz;
                     let _ = self.bridge.submit_overview_visual(dry.clone(), max_hz);
                     self.request_vector_stems_prewarm();
+                    self.mark_workstation_dirty("Stage 1 Dry Preview Commit");
                     self.error_banner = None;
                     self.status_line = format!(
                         "Committed Candidate Preview to Stage 1 Dry (SHA {}, Undo recorded).",
@@ -367,7 +369,9 @@ impl VectraCraftGpuiApp {
                 69
             }
         });
-        let next = (i16::from(base_midi) + delta_semi).clamp(12, 115) as u8;
+        let next = i16::from(base_midi)
+            .saturating_add(delta_semi)
+            .clamp(12, 115) as u8;
         patch.target_midi = Some(next);
         patch.target_hz = None;
         self.submit_note_patch(patch, &format!("explicit target MIDI {next}"));
@@ -608,13 +612,17 @@ impl VectraCraftGpuiApp {
             self.cursor_readout = None;
             return;
         };
+        let (safe_display_max_hz, _) = sanitize_spectrogram_ceilings(
+            self.session.display.display_max_hz,
+            art.sample_rate as f32 * 0.5,
+        );
         let hover_freq_hz = spec_y_frac
             .filter(|top_frac| top_frac.is_finite())
             .map(|top_frac| {
                 let frac_from_bottom = (1.0 - top_frac.clamp(0.0, 1.0)).clamp(0.0, 1.0);
                 y_frac_to_freq_hz(
                     frac_from_bottom,
-                    self.session.display.display_max_hz,
+                    safe_display_max_hz,
                     self.session.display.scale,
                 )
             });
@@ -673,11 +681,14 @@ impl VectraCraftGpuiApp {
             self.session.display.show_spectrogram,
             self.session.display.wave_spec_blend,
         );
-        let nyquist_hz = art.sample_rate as f32 * 0.5;
+        let (safe_display_max_hz, _) = sanitize_spectrogram_ceilings(
+            self.session.display.display_max_hz,
+            art.sample_rate as f32 * 0.5,
+        );
         let hover_freq_hz = spec_y_frac.map(|yf| {
             y_frac_to_freq_hz(
                 yf,
-                self.session.display.display_max_hz.min(nyquist_hz),
+                safe_display_max_hz,
                 self.session.display.scale,
             )
         });

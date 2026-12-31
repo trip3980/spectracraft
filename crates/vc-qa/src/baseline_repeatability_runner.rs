@@ -178,23 +178,9 @@ pub fn run_repeat_baseline_with_backend(
 
     let mut contract_checks = Vec::new();
     let mut contracts_ok = true;
-    let repo_root_hint = manifest_path
-        .parent()
-        .and_then(Path::parent)
-        .and_then(Path::parent);
-    let resolve_hash = |rel_str: &str| -> Result<Option<String>> {
-        let direct = Path::new(rel_str);
-        if let Some(h) = sha256_file_if_exists(direct)? {
-            return Ok(Some(h));
-        }
-        if let Some(root) = repo_root_hint {
-            return sha256_file_if_exists(&root.join(rel_str));
-        }
-        Ok(None)
-    };
-
     for (name, cref) in &manifest.frozen_contracts {
-        let actual = resolve_hash(&cref.path)?;
+        let resolved_contract = resolve_manifest_relative_path(manifest_path, &cref.path);
+        let actual = sha256_file_if_exists(&resolved_contract)?;
         let status = match actual.as_deref() {
             Some(a) if a == cref.sha256 => "PASS",
             Some(_) => {
@@ -215,7 +201,9 @@ pub fn run_repeat_baseline_with_backend(
         });
     }
 
-    let current_source_manifest_sha256 = resolve_hash("vectracraft-mono/SOURCE-SHA256.json")?;
+    let resolved_source_sha =
+        resolve_manifest_relative_path(manifest_path, "vectracraft-mono/SOURCE-SHA256.json");
+    let current_source_manifest_sha256 = sha256_file_if_exists(&resolved_source_sha)?;
 
     let wav_index = match corpus_dir {
         Some(dir) if dir.is_dir() => Some(index_corpus_wavs(dir)?),
@@ -234,7 +222,8 @@ pub fn run_repeat_baseline_with_backend(
     let mut verified_failed = 0_usize;
 
     for slot in &selected_verified {
-        let report_actual = resolve_hash(&slot.report_path)?;
+        let resolved_report = resolve_manifest_relative_path(manifest_path, &slot.report_path);
+        let report_actual = sha256_file_if_exists(&resolved_report)?;
         let report_integrity = match report_actual.as_deref() {
             Some(a) if a == slot.report_sha256 => "PASS",
             Some(_) => "FAIL",

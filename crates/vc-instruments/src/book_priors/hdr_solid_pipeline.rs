@@ -808,6 +808,7 @@ fn synthesize_100pct_concert_frames(
         t_loc[idx] = ((idx as f64) + 0.5 - 0.5 * (win_len as f64)) * dt;
     }
     let mut out_pad = vec![0.0_f64; n_len + 2 * pad];
+    let mut sub_tracks: Vec<(f64, usize, f64)> = Vec::new();
     for (fr, atoms) in frames.iter().enumerate() {
         if atoms.is_empty() {
             continue;
@@ -833,7 +834,47 @@ fn synthesize_100pct_concert_frames(
             {
                 let w_sub = TAU * (0.5 * atom.freq_hz);
                 let a_sub = 0.24 * atom.amp;
-                let p_sub = 0.5 * atom.phase_rad;
+                let best_track = sub_tracks
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, &(prev_f, prev_s0, _))| {
+                        s0 > prev_s0
+                            && (s0 - prev_s0) <= win_len
+                            && ((atom.freq_hz - prev_f).abs() / atom.freq_hz.max(1.0)) <= 0.08
+                    })
+                    .min_by(|(_, &(fa, sa, _)), (_, &(fb, sb, _))| {
+                        let da = (atom.freq_hz - fa).abs() + ((s0 - sa) as f64) * 1.0e-4;
+                        let db = (atom.freq_hz - fb).abs() + ((s0 - sb) as f64) * 1.0e-4;
+                        da.partial_cmp(&db).unwrap_or(std::cmp::Ordering::Equal)
+                    })
+                    .map(|(idx, &tr)| (idx, tr));
+
+                let p_sub = if let Some((track_idx, (prev_f, prev_s0, prev_p))) = best_track {
+                    let dt_fr = ((s0 - prev_s0) as f64) * dt;
+                    let p_pred = prev_p + TAU * 0.5 * (0.5 * (prev_f + atom.freq_hz)) * dt_fr;
+                    let cand0 = 0.5 * atom.phase_rad;
+                    let cand1 = cand0 + PI;
+                    let wrap_signed = |c: f64| -> f64 {
+                        let mut d = (c - p_pred).rem_euclid(TAU);
+                        if d > PI {
+                            d -= TAU;
+                        }
+                        d
+                    };
+                    let d0 = wrap_signed(cand0);
+                    let d1 = wrap_signed(cand1);
+                    let chosen = if d0.abs() <= d1.abs() {
+                        p_pred + d0
+                    } else {
+                        p_pred + d1
+                    };
+                    sub_tracks[track_idx] = (atom.freq_hz, s0, chosen);
+                    chosen
+                } else {
+                    let init_p = 0.5 * atom.phase_rad;
+                    sub_tracks.push((atom.freq_hz, s0, init_p));
+                    init_p
+                };
                 let w_quad = TAU * (2.0 * atom.freq_hz);
                 let a_quad = 0.16 * atom.amp;
                 let p_quad = 2.0 * atom.phase_rad;

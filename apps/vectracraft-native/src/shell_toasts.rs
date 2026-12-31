@@ -182,6 +182,20 @@ pub fn render_shell_toast_stack(
     if stack.active_count() == 0 {
         return;
     }
+    let min_remaining_ms = stack
+        .entries
+        .iter()
+        .map(|(_, _, _, expires_at_ms)| {
+            if now_ms == 0 || *expires_at_ms == 0 {
+                50_u64
+            } else {
+                expires_at_ms.saturating_sub(now_ms).max(16)
+            }
+        })
+        .min();
+    if let Some(delay_ms) = min_remaining_ms {
+        ctx.request_repaint_after(std::time::Duration::from_millis(delay_ms));
+    }
 
     let latest_summary = stack.latest_message().unwrap_or("").to_owned();
     let queue_rev = stack.revision();

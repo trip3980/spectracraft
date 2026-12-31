@@ -181,9 +181,8 @@ pub fn import_and_validate_dspreset(
         "tags",
         "controlStyles",
     ] {
-        let open_pat = format!("<{blk_name}");
         let close_pat = format!("</{blk_name}>");
-        if let Some(s) = xml.find(&open_pat) {
+        if let Some(s) = find_xml_open_tag(xml, blk_name) {
             if let Some(rel_e) = xml[s..].find(&close_pat) {
                 let end_idx = s + rel_e + close_pat.len();
                 passthrough_blocks.push(xml[s..end_idx].to_owned());
@@ -367,4 +366,18 @@ pub fn import_dslibrary_archive(
     cat.source_format = "DecentSampler .dslibrary";
     cat.healed_path_fixes = fixes;
     Ok(cat)
+}
+
+#[cfg(test)]
+mod passthrough_block_tests {
+    use super::*;
+
+    #[test]
+    fn passthrough_blocks_ignores_prefix_tag_midicc_inside_ui() {
+        let xml = "<DecentSampler><ui><midiCC number=\"1\"/></ui><midi><cc number=\"7\"/></midi><groups><group><sample path=\"a.wav\" rootNote=\"60\"/></group></groups></DecentSampler>";
+        let cat = import_and_validate_dspreset(xml, &DsEngineVocabulary::default_embedded())
+            .expect("valid dspreset");
+        assert_eq!(cat.passthrough_blocks[0], "<ui><midiCC number=\"1\"/></ui>");
+        assert_eq!(cat.passthrough_blocks[1], "<midi><cc number=\"7\"/></midi>");
+    }
 }

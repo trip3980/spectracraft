@@ -322,16 +322,23 @@ pub(crate) fn render_pro_inspector_spokes(
             palette,
             "OBSERVATIONAL TELEMETRY (NON-MUTATING)",
             |ui| {
-                let pk = m.sample_peak_dbfs.unwrap_or(0.0);
-                let rms = m.rms_dbfs.unwrap_or(0.0);
-                let crest = m.crest_factor_db.unwrap_or(0.0);
+                let pk_str = match m.sample_peak_dbfs {
+                    Some(pk) if pk.is_finite() => format!("{pk:.2} dBFS"),
+                    _ => "-inf dBFS".to_owned(),
+                };
+                let rms_str = match m.rms_dbfs {
+                    Some(rms) if rms.is_finite() => format!("{rms:.2} dBFS"),
+                    _ => "-inf dBFS".to_owned(),
+                };
+                let crest_str = match m.crest_factor_db {
+                    Some(crest) if crest.is_finite() => format!("{crest:.2} dB"),
+                    _ => "N/A".to_owned(),
+                };
                 ui.label(
-                    RichText::new(format!(
-                        "Peak {pk:.2} dBFS  |  RMS {rms:.2} dBFS  |  Crest {crest:.2} dB"
-                    ))
-                    .size(10.5)
-                    .monospace()
-                    .color(palette.muted),
+                    RichText::new(format!("Peak {pk_str}  |  RMS {rms_str}  |  Crest {crest_str}"))
+                        .size(10.5)
+                        .monospace()
+                        .color(palette.muted),
                 );
             },
         );

@@ -21,7 +21,7 @@
     {"path": "vectracraft-mono/src/platform.rs", "pronoun_comment_lines": [575], "undocumented_pub_items": 16},
     {"path": "crates/vc-instruments/src/shape_profile.rs", "pronoun_comment_lines": [269], "undocumented_pub_items": 9},
     {"path": "crates/vc-reperform/src/region_edit.rs", "pronoun_comment_lines": [312], "undocumented_pub_items": 4},
-    {"path": "crates/vc-codec/src/full_song_band_splicer.rs", "pronoun_comment_lines": [953], "undocumented_pub_items": 0},
+    {"path": "crates/vc-codec/src/full_song_band_splicer.rs", "pronoun_comment_lines": [958], "undocumented_pub_items": 0},
     {"path": "crates/vc-instruments/src/book_priors/rosetta_v2_contract.rs", "pronoun_comment_lines": [109], "undocumented_pub_items": 0},
     {"path": "crates/vc-qa/src/source_qualification/capability.rs", "pronoun_comment_lines": [12], "undocumented_pub_items": 0},
     {"path": "crates/vc-reperform/src/rosetta_v2_contract.rs", "pronoun_comment_lines": [126], "undocumented_pub_items": 0},

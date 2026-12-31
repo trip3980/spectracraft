@@ -12,6 +12,14 @@ use vectracraft_mono::technical_report;
 impl VectraCraftGpuiApp {
     /// Generate blind Before/After technical report & PDF/Markdown off the UI thread (Audit M05, H02).
     pub fn trigger_export_report_dialog(&mut self) {
+        if !self.is_clickwrap_eula_accepted() {
+            self.error_banner = Some(
+                "Affirmative VCSAL-1.0 license acceptance required before exporting blind reports."
+                    .to_owned(),
+            );
+            self.request_repaint();
+            return;
+        }
         if let Some(path) = crate::app::host_dialogs::save_report_file("vectracraft_report.pdf") {
             if let Err(err) = self
                 .session
@@ -84,6 +92,14 @@ impl VectraCraftGpuiApp {
 
     /// Export verified DAW interchange bundle off the UI thread (Audit M05, H02, H04).
     pub fn trigger_export_daw_dialog(&mut self) {
+        if !self.is_clickwrap_eula_accepted() {
+            self.error_banner = Some(
+                "Affirmative VCSAL-1.0 license acceptance required before exporting DAW bundles."
+                    .to_owned(),
+            );
+            self.request_repaint();
+            return;
+        }
         if let Some(dir) = crate::app::host_dialogs::pick_export_folder() {
             let Some(dry) = self.session.dry.clone() else {
                 self.error_banner =

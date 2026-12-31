@@ -198,7 +198,8 @@ pub fn extract_pitch_invariant_digest_probe(
         };
     }
 
-    let cap_len = mono_pcm.len().min(16_384);
+    let safe_sr = sample_rate.clamp(8_000, 384_000);
+    let cap_len = mono_pcm.len().min(262_144);
     let mut clean = Vec::with_capacity(cap_len);
     let mut peak = 0.0_f64;
     for &raw in &mono_pcm[..cap_len] {
@@ -231,10 +232,17 @@ pub fn extract_pitch_invariant_digest_probe(
         *v *= inv_peak;
     }
 
-    // Envelope sustain vs. decay measurement across early and late thirds of the buffer
-    let third = (clean.len() / 3).max(16);
-    let early_slice = &clean[..third];
-    let late_slice = &clean[clean.len() - third..];
+    let onset_idx = clean.iter().position(|&v| v.abs() >= 0.05).unwrap_or(0);
+    let active_slice = if clean.len().saturating_sub(onset_idx) >= 48 {
+        &clean[onset_idx..]
+    } else {
+        clean.as_slice()
+    };
+
+    // Envelope sustain vs. decay measurement across early and late thirds of active audio
+    let third = (active_slice.len() / 3).max(16);
+    let early_slice = &active_slice[..third];
+    let late_slice = &active_slice[active_slice.len() - third..];
     let early_rms =
         (early_slice.iter().map(|x| x * x).sum::<f64>() / (early_slice.len() as f64)).sqrt();
     let late_rms =
@@ -243,9 +251,15 @@ pub fn extract_pitch_invariant_digest_probe(
         (safe_amp_db(early_rms) - safe_amp_db(late_rms)).clamp(-12.0, 48.0);
     let is_sustained_envelope = early_to_late_decay_db <= 0.35;
 
-    // Select an active 1024-frame analysis window right after initial onset
-    let win_n = clean.len().min(1024);
-    let start_off = if clean.len() > win_n + 128 { 128 } else { 0 };
+    // Scale analysis window proportionally with sample rate and anchor at active onset
+    let scale_mult = (safe_sr as usize).div_ceil(48_000).next_power_of_two();
+    let win_n = (1024 * scale_mult).clamp(1024, 16_384).min(clean.len());
+    let settle_skip = (128 * scale_mult).min(win_n / 4);
+    let start_off = if onset_idx + settle_skip + win_n <= clean.len() {
+        onset_idx + settle_skip
+    } else {
+        onset_idx.min(clean.len().saturating_sub(win_n))
+    };
     let frame = &clean[start_off..start_off + win_n];
 
     let mut windowed = Vec::with_capacity(win_n);
@@ -257,12 +271,12 @@ pub fn extract_pitch_invariant_digest_probe(
 
     // Normalized autocorrelation pitch discovery across [45 Hz, 1600 Hz]
     let min_lag = ((fs / 1600.0).floor() as usize).max(2);
+    let check_n = (win_n / 3).max(16);
     let max_lag = ((fs / 45.0).ceil() as usize)
-        .min(win_n / 2)
+        .min(frame.len().saturating_sub(check_n))
         .max(min_lag + 1);
     let mut best_corr = -1.0_f64;
     let mut best_lag = min_lag;
-    let check_n = (win_n / 2).max(16);
 
     let mut corrs = vec![0.0_f64; max_lag + 1];
     for lag in min_lag..=max_lag {
@@ -839,5 +853,42 @@ mod tests {
         let top3_nan_tilt = match_top3_rosetta_204_signatures(&pcm, 48_000, &nan_tilt_bank);
         assert_eq!(top3_nan_tilt.len(), 3);
         assert!(top3_nan_tilt.iter().all(|m| m.similarity_pct.is_finite()));
+    }
+
+    #[test]
+    fn digest_probe_handles_leading_silence_and_384khz_pitch_detection() {
+        let violin = resolve_outgest_cartridge_by_id("stradivari_1715_titian_violin")
+            .expect("violin prior")
+            .prior;
+        let mut padded_48k = vec![0.0_f64; 2_048];
+        padded_48k.extend(synth_test_specimen(violin, 48_000, 440.0));
+        let p_padded = extract_pitch_invariant_digest_probe(&padded_48k, 48_000);
+        assert!(p_padded.valid_signal);
+        assert!(
+            p_padded.periodicity_confidence > 0.70,
+            "periodicity confidence dropped on 2048-zero padded input: {}",
+            p_padded.periodicity_confidence
+        );
+        assert!(
+            (p_padded.estimated_f0_hz - 440.0).abs() < 35.0,
+            "f0 drifted on padded input: {}",
+            p_padded.estimated_f0_hz
+        );
+
+        let sr_384 = 384_000_u32;
+        let fs = f64::from(sr_384);
+        let tone_384: Vec<f64> = (0..16_384_usize)
+            .map(|i| {
+                let t = (i as f64) / fs;
+                0.65 * (TAU * 440.0 * t).sin() + 0.30 * (TAU * 880.0 * t).sin()
+            })
+            .collect();
+        let p_384 = extract_pitch_invariant_digest_probe(&tone_384, sr_384);
+        assert!(p_384.valid_signal);
+        assert!(
+            (p_384.estimated_f0_hz - 440.0).abs() < 25.0,
+            "384 kHz 440 Hz probe misdetected f0 as {}",
+            p_384.estimated_f0_hz
+        );
     }
 }

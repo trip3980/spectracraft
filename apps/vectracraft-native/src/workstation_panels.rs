@@ -893,6 +893,39 @@ pub fn build_dual_codec_or_tier_bytes(
     ))
 }
 
+impl WorkstationHubState {
+    /// Clears derived audio bundles, Equal-Depth canvases, and session-specific analyses
+    /// whenever a new source WAV, native project, or built-in reference replaces the session clip.
+    pub fn clear_source_derived_audio_caches(&mut self) {
+        self.equal_depth_raw_wav = None;
+        self.equal_depth_result = None;
+        self.soft_track_result = None;
+        self.ingest_route_receipt = None;
+        self.equal_depth_take_two_active = false;
+        self.last_two_take_export_note = None;
+        self.active_multi_signal_bundle = None;
+        self.active_carrier_stereo = None;
+        self.carrier_body_dial_0_to_1 = 1.0;
+        self.last_engineer_import_lufs = None;
+        self.last_flat_arena = None;
+        self.last_microburst_receipt = None;
+        self.top3_rosetta_204_matches.clear();
+        self.last_rosetta_204_heal = None;
+        self.last_4band_layer_set = None;
+        self.last_5layer_export_preview = None;
+        self.triangulation_summary = None;
+        self.last_bedroom_profile = None;
+        self.last_bedroom_note_count = None;
+        self.custom_markers.clear();
+        self.bypass.active = false;
+        self.flatten_layers.clear();
+        self.flatten_receipt = None;
+        self.vx_voice_lab.rescue_undo_past.clear();
+        self.vx_voice_lab.rescue_undo_future.clear();
+        self.vx_voice_lab.last_rescue_status = None;
+    }
+}
+
 #[path = "workstation_panels_actions_core.rs"]
 mod workstation_panels_actions_core;
 

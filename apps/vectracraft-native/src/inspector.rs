@@ -82,6 +82,9 @@ pub fn artcraft_slider_row(
         if resp.changed() {
             *value_0_to_1 = (pct / 100.0).clamp(0.0, 1.0);
             changed = true;
+            if !resp.dragged() {
+                drag_stopped = true;
+            }
         }
         if resp.drag_stopped() {
             drag_stopped = true;

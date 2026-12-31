@@ -70,8 +70,13 @@ impl PreparedTube {
     fn new(tube: TonalTubePrimitive) -> Self {
         let n = tube.spine_cents.knots.len();
         let mut knot_unwrapped_phase = vec![0.0_f64; n.max(1)];
-        if n >= 2 {
-            let mut acc = 0.0_f64;
+        if n >= 1 {
+            let k0 = tube.spine_cents.knots[0];
+            let phi0 = TAU
+                * cents_to_hz(f64::from(k0.val))
+                * ((k0.tick as f64) / (MASTER_TICKS_PER_SEC as f64));
+            knot_unwrapped_phase[0] = phi0;
+            let mut acc = phi0;
             for i in 0..(n - 1) {
                 let t0 = tube.spine_cents.knots[i].tick;
                 let t1 = tube.spine_cents.knots[i + 1].tick;

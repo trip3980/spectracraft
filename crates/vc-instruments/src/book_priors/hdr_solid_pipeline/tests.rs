@@ -659,3 +659,40 @@ fn hdr_primitives_and_predict_partials_stay_finite_on_extreme_inputs() {
     let rebody = crate::book_priors::compute_rebody_vector_targets(&custom_prior, 220.0, 0.5);
     assert!(rebody.expected_partials_hz.iter().all(|f| f.is_finite()));
 }
+
+#[test]
+fn sub_octave_125hz_stays_phase_continuous_and_iir_states_flush_subnormals() {
+    let sr = 48_000_u32;
+    let fs = f64::from(sr);
+    let n = 16_384_usize;
+    let mono_125: Vec<f32> = (0..n)
+        .map(|i| (0.45 * (TAU * 125.0 * (i as f64) / fs).cos()) as f32)
+        .collect();
+    let guitar = lookup_book_prior("martin_d28_rosewood_dreadnought").expect("guitar prior");
+    let controls = HdrSolidGradingControls::default();
+    let stems = AcousticHdrSolidPipeline::prepare_realtime_vector_stems_mono(
+        &mono_125,
+        sr,
+        guitar,
+        &[],
+        &controls,
+    );
+    // Measure 62.5 Hz sub-octave energy via coherent DFT across overlapping wood bloom frames
+    let mut c_sum = 0.0_f64;
+    let mut s_sum = 0.0_f64;
+    let start = 2_048_usize;
+    let end = n - 2_048;
+    for (idx, &sample) in stems.fullness_wood_bloom_mono[start..end]
+        .iter()
+        .enumerate()
+    {
+        let th = TAU * 62.5 * ((start + idx) as f64) / fs;
+        c_sum += f64::from(sample) * th.cos();
+        s_sum += f64::from(sample) * th.sin();
+    }
+    let sub_mag = (c_sum.hypot(s_sum)) / ((end - start) as f64 * 0.5);
+    assert!(
+        sub_mag > 0.015,
+        "125 Hz sub-octave cancelled out across Gabor frames (62.5 Hz mag={sub_mag:.5})"
+    );
+}

@@ -194,11 +194,21 @@ impl VectraCraftGpuiApp {
     /// live display/seed defaults immediately.
     pub fn apply_and_save_preferences(&mut self) {
         let mut clean = self.hub.prefs_draft.clone();
+        clean.artcraft.theme = self.theme_mode.pref_str().to_owned();
+        if !clean.workspace.show_waveform && !clean.workspace.show_spectrogram {
+            clean.workspace.show_waveform = true;
+        }
         clean.sanitize();
         match save_settings(self.settings_dir.as_deref(), clean) {
             Ok(snap) => {
                 self.settings = snap.settings.clone();
                 self.hub.prefs_draft = snap.settings.clone();
+                self.theme_mode =
+                    crate::app::StudioThemeMode::from_pref_str(&snap.settings.artcraft.theme);
+                self.session.display.show_waveform = snap.settings.workspace.show_waveform;
+                self.session.display.show_spectrogram = snap.settings.workspace.show_spectrogram;
+                self.session.display.show_piano_roll_overlay =
+                    snap.settings.workspace.show_piano_roll_overlay;
                 self.session.display.scale = match snap.settings.workspace.frequency_scale.as_str()
                 {
                     "linear" => FrequencyScale::Linear,
@@ -209,6 +219,9 @@ impl VectraCraftGpuiApp {
                     SpectrogramColorMap::from_pref_str(&snap.settings.workspace.color_map);
                 let seed = snap.settings.reconstruct.default_seed.max(1);
                 self.session.reconstruct_draft_seed = seed;
+                if let Some(ctx) = &self.egui_ctx {
+                    crate::theme::apply_studio_theme(ctx, self.theme_mode);
+                }
                 if let Some(dir) = self.settings_dir.as_deref() {
                     let mirror = crate::app::ArtCraftShellPrefsMirror {
                         theme: self.theme_mode.label().to_owned(),
@@ -243,6 +256,15 @@ impl VectraCraftGpuiApp {
             Ok(snap) => {
                 self.settings = snap.settings.clone();
                 self.hub.prefs_draft = snap.settings;
+                self.theme_mode =
+                    crate::app::StudioThemeMode::from_pref_str(&self.settings.artcraft.theme);
+                self.session.display.show_waveform = self.settings.workspace.show_waveform;
+                self.session.display.show_spectrogram = self.settings.workspace.show_spectrogram;
+                self.session.display.show_piano_roll_overlay =
+                    self.settings.workspace.show_piano_roll_overlay;
+                if let Some(ctx) = &self.egui_ctx {
+                    crate::theme::apply_studio_theme(ctx, self.theme_mode);
+                }
                 self.hub.preferred_sample_rate_hz = 48_000;
                 self.hub.default_export_tier = ExportTier::DawDualCodec;
                 self.hub.rosetta_rsb1_path = PathBuf::from(DEFAULT_RSB1_RELATIVE_PATH);
@@ -270,12 +292,16 @@ impl VectraCraftGpuiApp {
         };
         let ws_root = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
         let settings_dir = self.settings_dir.clone();
-        let _ = self.bridge.submit_utility_job(move || {
+        if let Err(err) = self.bridge.submit_utility_job(move || {
             let report = run_update_check(&ws_root, settings_dir.as_deref(), online);
             crate::app::UtilityOutcome::UpdateChecked {
                 report: Box::new(report),
             }
-        });
+        }) {
+            self.hub.update_busy = false;
+            self.hub.update_status_note = format!("Update check deferred: {err}");
+            self.error_banner = Some(err);
+        }
         self.request_repaint();
     }
 
@@ -311,12 +337,16 @@ impl VectraCraftGpuiApp {
             .update_report
             .as_ref()
             .and_then(|r| r.staged_target.clone());
-        let _ = self.bridge.submit_utility_job(move || {
+        if let Err(err) = self.bridge.submit_utility_job(move || {
             let res = apply_download_later(&ws_root, settings_dir.as_deref(), target.as_deref())
                 .map(|r| r.message)
                 .map_err(|e| e.to_string());
             crate::app::UtilityOutcome::UpdateStaged { result: res }
-        });
+        }) {
+            self.hub.update_busy = false;
+            self.hub.update_status_note = format!("Update staging deferred: {err}");
+            self.error_banner = Some(err);
+        }
         self.request_repaint();
     }
 
@@ -534,10 +564,13 @@ impl VectraCraftGpuiApp {
         self.status_line =
             "Running Laws 31–34 Batch Queue (Wasserstein Micro-Dropout Healer + MirrorReceiptV2)..."
                 .to_owned();
-        let _ = self.bridge.submit_utility_job(move || {
+        if let Err(err) = self.bridge.submit_utility_job(move || {
             let row = execute_batch_stem_pass(label_path, &art.samples, art.sample_rate);
             crate::app::UtilityOutcome::BatchRowCompleted { row: Box::new(row) }
-        });
+        }) {
+            self.hub.batch_running = false;
+            self.error_banner = Some(err);
+        }
         self.request_repaint();
     }
 

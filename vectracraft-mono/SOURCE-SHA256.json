@@ -88,7 +88,7 @@
   "src/session_ledger.rs": "a31223a114d9e81f3d69cf2f4ebfd40c3f887d570db9a6018193aab8366eca5f",
   "src/session_ledger_io.rs": "eda02f0fd90b39ad61c64544116240c4959372cb198a6118be8a500f6fe5a2a9",
   "src/session_ledger_tests.rs": "482a9f76b45be074d0c0c266f8370729eb6d4cc99b8b450204f2b913055aa941",
-  "src/settings_store.rs": "cf62a00cbed887aeeb6b16684f069544d85805eedaaa5e9afe49b5cb5c54a209",
+  "src/settings_store.rs": "3579e287c7b8c9ba3a80842fc49dfbacc12384156de5015a35d7ecb61d724612",
   "src/source_qualification.rs": "0026a1b2a48aed11eeb6666e73421efe16ac86f084656bcf59009109fb05ecd4",
   "src/technical_report.rs": "e428140c8962cff81304caf5d32f2372fab56afd057df374cf172a06bc68598b",
   "src/technical_report/blind_measurement.rs": "09d8c18e9192ffe015b4d9f5df54f41713fca9266f7b2ab29f68113c2f64097c",

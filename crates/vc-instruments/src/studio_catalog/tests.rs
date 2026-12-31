@@ -807,4 +807,34 @@ fn seam08_catalog_capture_handles_8k_to_384k_micro_buffers_scproj_json_roundtrip
         max_rendered.iter().all(|s| s.is_finite()),
         "render_capture_6band must clamp f64-to-f32 accumulator overflow rather than emitting +/-Inf"
     );
+
+    if let Some(offaxis_idx) = mics.iter().position(|m| m.published_offaxis.is_some()) {
+        let mut off_rig = StudioRig {
+            room_preset: RoomPreset::Direct,
+            ..StudioRig::default()
+        };
+        off_rig.mics[0].catalog_index = offaxis_idx;
+        off_rig.mics[0].pattern_override = None;
+        off_rig.mics[0].aim.follow_source = false;
+        off_rig.mics[0].aim.heading_z_deg = 90.0;
+        let off_plan =
+            capture_paths_6band(&off_rig, &sources, &mics, &surfaces, 0, Timing::AlignDirect);
+        let tone_4k: Vec<f32> = (0..4_096_usize)
+            .map(|i| (0.5 * (std::f64::consts::TAU * 4_000.0 * (i as f64) / 48_000.0).sin()) as f32)
+            .collect();
+        let rendered_4k = render_capture_6band(&tone_4k, 48_000, &off_plan);
+        let rms_4k: f64 = (rendered_4k[1_024..]
+            .iter()
+            .map(|&s| f64::from(s) * f64::from(s))
+            .sum::<f64>()
+            / ((rendered_4k.len() - 1_024) as f64))
+            .sqrt();
+        let flat_rms = 0.5 / 2.0_f64.sqrt();
+        let expected_low_only = flat_rms * off_plan.paths[0].band_gains[0].abs();
+        let expected_4k = flat_rms * off_plan.paths[0].band_gains[5].abs();
+        assert!(
+            (rms_4k - expected_4k).abs() < (rms_4k - expected_low_only).abs(),
+            "order-0 off-axis 4 kHz RMS ({rms_4k:.4}) matched low band ({expected_low_only:.4}) instead of 4 kHz band ({expected_4k:.4})"
+        );
+    }
 }

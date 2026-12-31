@@ -479,7 +479,8 @@ pub fn splice_stereo_4_speaker_bands(
                 }
                 prev_phi[k] = phi;
                 prev_dphi[k] = dphi;
-                let snr = p_mid / 2.5e-7;
+                let win_scale = (win_n as f64) / (IMPORT_4BAND_WIN_N as f64);
+                let snr = (p_mid / win_scale) / 2.5e-7;
                 let incoh = (ddphi.abs() / 1.35).clamp(0.0, 1.0);
                 let w = if snr >= 3.0 {
                     1.0
@@ -1174,5 +1175,49 @@ mod tests {
         assert!(res.healed_pre_lift_right.iter().all(|v| v.is_finite()));
         assert!(res.wav.ch_data[0].iter().all(|v| v.is_finite()));
         assert!(res.input_lufs.is_finite() && res.output_lufs.is_finite());
+    }
+
+    #[test]
+    fn splice_4band_room_peel_normalizes_win_n_across_sample_rates() {
+        // -90 dBFS deterministic broadband noise (amplitude ~ 3.16e-5), matching 0.341 s (32 hops) at both rates
+        let n_48 = 16_384_usize;
+        let n_384 = 131_072_usize;
+        let make_noise = |len: usize| -> Vec<f64> {
+            let mut state = 0x9E37_79B9_7F4A_7C15_u64;
+            (0..len)
+                .map(|_| {
+                    state ^= state << 13;
+                    state ^= state >> 7;
+                    state ^= state << 17;
+                    let u = ((state >> 11) as f64) / ((1_u64 << 53) as f64);
+                    (u * 2.0 - 1.0) * 3.16e-5
+                })
+                .collect()
+        };
+        let noise_48 = make_noise(n_48);
+        let noise_384 = make_noise(n_384);
+
+        let (peeled_48, _) = splice_stereo_4_speaker_bands(48_000, &noise_48, &noise_48, true);
+        let (raw_48, _) = splice_stereo_4_speaker_bands(48_000, &noise_48, &noise_48, false);
+        let (peeled_384, _) = splice_stereo_4_speaker_bands(384_000, &noise_384, &noise_384, true);
+        let (raw_384, _) = splice_stereo_4_speaker_bands(384_000, &noise_384, &noise_384, false);
+
+        let rms_mid_high = |bands: &[Vec<f64>; 4]| -> f64 {
+            let e: f64 = bands[2]
+                .iter()
+                .zip(bands[3].iter())
+                .map(|(&a, &b)| {
+                    let s = a + b;
+                    s * s
+                })
+                .sum();
+            (e / (bands[2].len().max(1) as f64)).sqrt()
+        };
+        let ratio_48 = rms_mid_high(&peeled_48) / rms_mid_high(&raw_48).max(1.0e-18);
+        let ratio_384 = rms_mid_high(&peeled_384) / rms_mid_high(&raw_384).max(1.0e-18);
+        assert!(
+            ratio_48 < 0.70 && ratio_384 < 0.70,
+            "Expected -90 dBFS noise peeling at both 48 kHz ({ratio_48:.3}) and 384 kHz ({ratio_384:.3})"
+        );
     }
 }

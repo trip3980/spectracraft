@@ -71,6 +71,22 @@ impl StudioThemeMode {
             Self::VxLuxuryHeritage => Self::ArtCraftClassic,
         }
     }
+
+    pub const fn pref_str(self) -> &'static str {
+        match self {
+            Self::ArtCraftClassic => "dark",
+            Self::VxLuxuryHeritage => "vx-luxury-gold",
+        }
+    }
+
+    pub fn from_pref_str(raw: &str) -> Self {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "vx-luxury-gold" | "vx luxury gold" | "vx_luxury_heritage" | "vxluxuryheritage" => {
+                Self::VxLuxuryHeritage
+            }
+            _ => Self::ArtCraftClassic,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

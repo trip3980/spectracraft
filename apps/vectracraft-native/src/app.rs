@@ -15,7 +15,7 @@ pub use crate::audio_canvas::{
     AudioCanvasData, TileTextureCache, canvas_point_to_time_and_spec_y, compute_canvas_lane_rects,
     hit_test_bezier_pitch_handle, hit_test_bezier_pitch_knot, hit_test_vector_pin_badge,
     lane_y_frac_top_to_thread_hz, paint_audio_canvas, pointer_x_to_spectrogram_time_secs,
-    pointer_y_to_spectrogram_hz, x_to_time_secs,
+    pointer_y_to_spectrogram_hz, sanitize_spectrogram_ceilings, x_to_time_secs,
 };
 pub use crate::bridge::{BridgeShutdownHandle, GpuiJobBridge, TileViewportRequest, UtilityOutcome};
 pub use crate::help_about::{HelpAboutTab, render_help_about_modal};
@@ -409,6 +409,8 @@ impl VectraCraftNativeApp {
         session.reconstruct_draft_voicing = session.voicing.clone();
         session.reconstruct_draft_seed = session.committed_seed();
 
+        let initial_theme_mode =
+            StudioThemeMode::from_pref_str(&settings_snap.settings.artcraft.theme);
         let bridge = GpuiJobBridge::new();
         let hub = WorkstationHubState::new(&settings_snap.settings);
         let should_launch_update_audit =
@@ -421,7 +423,7 @@ impl VectraCraftNativeApp {
             settings: settings_snap.settings,
             settings_dir,
             hub,
-            theme_mode: StudioThemeMode::ArtCraftClassic,
+            theme_mode: initial_theme_mode,
             active_workspace: StudioWorkspacePage::VectorStudio,
             left_sidebar_open: true,
             vx_emblem_texture: None,

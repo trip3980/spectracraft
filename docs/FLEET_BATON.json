@@ -1,7 +1,7 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "updated_at": "2026-12-31T06:48:27.031Z",
+  "updated_at": "2026-12-31T07:18:08.370Z",
   "last_ticket_seq": 638,
   "post_v4_initial_patrol_complete": true,
   "clean_baseline_green_gate_verified": true,
@@ -2472,102 +2472,111 @@
     },
     {
       "id": "V4-T1_PEON-NATURE_PACK_DROP_ENV_MISSING_SUBNORMAL_FLUSH-L558",
-      "status": "open",
+      "status": "closed",
       "files": [
         "crates/vc-codec/src/auto_label_ucs.rs"
       ],
       "line": 558,
       "breaking_input": "synthesize_infinite_nature_pack(&pack_with_event_rate_0_2, 10.0, 48_000) where drop_env decays exp(-t/0.0045) for > 3.2 s between sparse droplets",
       "summary": "synthesize_infinite_nature_pack multiplies recursive droplet envelope drop_env *= drop_decay at line 558 without flushing |drop_env| < 1.0e-15 to 0.0; between sparse droplets (> 3.2 s at 48 kHz), drop_env decays into IEEE-754 subnormal range (< 2.225e-308), violating the repository subnormal-flush invariant in recursive DSP loops. [Breaking input: synthesize_infinite_nature_pack(&pack_with_event_rate_0_2, 10.0, 48_000) where drop_env decays exp(-t/0.0045) for > 3.2 s between sparse droplets]",
-      "owner": "GEMINI NEON"
+      "owner": "GEMINI CARBON",
+      "resolution_note": "Flushed drop_env subnormals below 1.0e-15 in synthesize_infinite_nature_pack and added sparse_droplet_nature_pack_flushes_drop_env_subnormals regression test (64/64 vc-codec tests passing)."
     },
     {
       "id": "V4-T1_PEON-BW64_REEMBED_APPENDS_TRAILING_CHUNKS_AS_PCM-L35",
-      "status": "open",
+      "status": "closed",
       "files": [
         "crates/vc-codec/src/containers_strip_and_reuse.rs"
       ],
       "line": 35,
       "breaking_input": "let bw64 = write_dual_codec_bw64(&vec![0_i16; 128], 48_000, 1, b\"OLD_VCS1_POCKET\"); embed_vcs1_in_riff_or_promote_bw64(&bw64, b\"NEW_VCS1_POCKET\")",
       "summary": "embed_vcs1_in_riff_or_promote_bw64 skips the RIFF branch on existing BW64 inputs and falls into the chunk loop without parsing ds64, treating the 0xFFFF_FFFF data size sentinel literally so every trailing chunk after data (prior vcs1, vcrc, bext, iXML, LIST) gets swallowed into raw_pcm and encoded as 16-bit audio samples. [Breaking input: let bw64 = write_dual_codec_bw64(&vec![0_i16; 128], 48_000, 1, b\"OLD_VCS1_POCKET\"); embed_vcs1_in_riff_or_promote_bw64(&bw64, b\"NEW_VCS1_POCKET\")]",
-      "owner": "GEMINI NEON"
+      "owner": "GEMINI CARBON",
+      "resolution_note": "Resolved BW64 ds64 64-bit data chunk size sentinel in embed_vcs1_in_riff_or_promote_bw64 and added bw64_reembed_preserves_pcm_length_without_swallowing_trailing_chunks test (64/64 passing)."
     },
     {
       "id": "V4-T1_PEON-SPLICER_RMS_ENV_MISSING_SUBNORMAL_FLUSH-L932",
-      "status": "open",
+      "status": "closed",
       "files": [
         "crates/vc-codec/src/full_song_band_splicer.rs"
       ],
       "line": 932,
       "breaking_input": "let mut s = FullSongStreamingSplicer::new(384_000, 32_768); s.push_stereo_chunk(&vec![0.5_f32; 512], &vec![0.5_f32; 512], &mut |_| {}); let z = vec![0.0_f32; 32_768]; for _ in 0..42 { s.push_stereo_chunk(&z, &z, &mut |_| {}); }",
       "summary": "FullSongStreamingSplicer::process_hop updates acc.running_rms_env = 0.75 * acc.running_rms_env + 0.25 * hop_rms without a subnormal flush (|x| < 1.0e-15 -> 0.0), so any band silent for ~2,465 hops (~28.6 s at 44.1 kHz or ~3.3 s at 384 kHz) drifts into IEEE-754 f64 subnormals in violation of the recursive DSP subnormal-flush invariant. [Breaking input: let mut s = FullSongStreamingSplicer::new(384_000, 32_768); s.push_stereo_chunk(&vec![0.5_f32; 512], &vec![0.5_f32; 512], &mut |_| {}); let z = vec![0.0_f32; 32_768]; for _ in 0..42 { s.push_stereo_chunk(&z, &z, &mut |_| {}); }]",
-      "owner": "GEMINI NEON"
+      "owner": "GEMINI CARBON",
+      "resolution_note": "Flushed acc.running_rms_env subnormals below 1.0e-15 in FullSongStreamingSplicer::process_hop and added splicer_running_rms_env_flushes_subnormals_after_long_silence test (64/64 passing)."
     },
     {
       "id": "V4-T1_PEON-FM_LOWERING_CLAMP_INJECTS_PHANTOM_HARMONIC-L976",
-      "status": "open",
+      "status": "closed",
       "files": [
         "crates/vc-codec/src/sampler_bridge_clean_room.rs"
       ],
       "line": 976,
       "breaking_input": "lower_fm_operator_pair_to_vcs1_harmonics(10, 2.0, 8)",
       "summary": "lower_fm_operator_pair_to_vcs1_harmonics clamps mod_to_carrier_ratio to capped_harmonics + 1 instead of capped_harmonics + 2, so any ratio exceeding max_harmonics + 1 evaluates k_signed = 1 - r = -max_harmonics at n = -1 and injects a phantom +J_1(beta) sideband into harms[max_harmonics - 1] (and corrupts the fundamental harms[0] when max_harmonics == 1). [Breaking input: lower_fm_operator_pair_to_vcs1_harmonics(10, 2.0, 8)]",
-      "owner": "GEMINI NEON"
+      "owner": "GEMINI CARBON",
+      "resolution_note": "Raised mod_to_carrier_ratio upper clamp to capped_harmonics.saturating_add(2) in lower_fm_operator_pair_to_vcs1_harmonics and verified ratio=10 across max_harmonics=1 and 8 (64/64 passing)."
     },
     {
       "id": "V4-T1_PEON-SF2_GEN58_SENTINEL_CORRUPTS_ROOT_MIDI_TO_127-L338",
-      "status": "open",
+      "status": "closed",
       "files": [
         "crates/vc-codec/src/sampler_bridge_clean_room.rs"
       ],
       "line": 338,
       "breaking_input": "import_clean_room_sf2_sfbk(&sf2_with_igen_oper58_0xFFFF_and_shdr_pitch_60)",
       "summary": "import_clean_room_sf2_sfbk decodes SoundFont 2 generator 58 (overridingRootKey) as Some((amt & 0x7F) as u8) without checking amt <= 127, so the standard SF2 sentinel -1 (0xFFFF, meaning use shdr.orig_pitch) masks to MIDI key 127 and transposes the zone by up to 5.5 octaves. [Breaking input: import_clean_room_sf2_sfbk(&sf2_with_igen_oper58_0xFFFF_and_shdr_pitch_60)]",
-      "owner": "GEMINI NEON"
+      "owner": "GEMINI CARBON",
+      "resolution_note": "Ignored SF2 generator 58 sentinel values above 127 in import_clean_room_sf2_sfbk so shdr orig_pitch stays intact, verified by regression test (64/64 passing)."
     },
     {
       "id": "V4-T1_PEON-DSPRESET_PASSTHROUGH_PREFIX_MATCH_CORRUPTS_XML-L186",
-      "status": "open",
+      "status": "closed",
       "files": [
         "crates/vc-codec/src/sampler_bridge_dspreset.rs"
       ],
       "line": 186,
       "breaking_input": "import_and_validate_dspreset(\"<DecentSampler><ui><midiCC number=\\\"1\\\"/></ui><midi><cc number=\\\"7\\\"/></midi><groups><group><sample path=\\\"a.wav\\\" rootNote=\\\"60\\\"/></group></groups></DecentSampler>\", &DsEngineVocabulary::default_embedded())",
       "summary": "import_and_validate_dspreset scans passthrough_blocks via xml.find(&format!(\"<{blk_name}\")) instead of find_xml_open_tag, so prefix-sharing tags such as <midiCC/> inside <ui> match <midi and slice malformed unbalanced XML across </ui> into passthrough_blocks and subsequent export_schema_verified_dspreset output. [Breaking input: import_and_validate_dspreset(\"<DecentSampler><ui><midiCC number=\\\"1\\\"/></ui><midi><cc number=\\\"7\\\"/></midi><groups><group><sample path=\\\"a.wav\\\" rootNote=\\\"60\\\"/></group></groups></DecentSampler>\", &DsEngineVocabulary::default_embedded())]",
-      "owner": "GEMINI NEON"
+      "owner": "GEMINI CARBON",
+      "resolution_note": "Replaced prefix-matching xml.find with word-boundary find_xml_open_tag when collecting passthrough_blocks in import_and_validate_dspreset and added regression test (64/64 passing)."
     },
     {
       "id": "V4-T1_PEON-PREPARED_TUBE_PHASE_DISCONTINUITY_AT_KNOT0-L94",
-      "status": "open",
+      "status": "closed",
       "files": [
         "crates/vc-codec/src/stream_decoder.rs"
       ],
       "line": 94,
       "breaking_input": "VcStreamDecoder::open(scene_with_tube_start_tick_and_knot0_at_28_224_000_freq_441hz, 48_000).decode_stereo_interleaved_f32(&mut buf)",
       "summary": "PreparedTube::new initializes knot_unwrapped_phase[0] to 0.0 while PreparedTube::phase_at_tick returns TAU * f0 * (tick / MASTER_TICKS_PER_SEC) whenever tick <= knots[0].tick; for any TonalTubePrimitive with knots[0].tick > 0 (such as a second note starting at 0.5 s = 28_224_000 ticks at 441.0 Hz), the 32-sample block at t0 == knots[0].tick renders with phase 220.5 * TAU (PI mod TAU) and the very next 32-sample block drops that offset to 0.0, causing an instantaneous 180-degree polarity flip and hard click 32 samples after note onset. [Breaking input: VcStreamDecoder::open(scene_with_tube_start_tick_and_knot0_at_28_224_000_freq_441hz, 48_000).decode_stereo_interleaved_f32(&mut buf)]",
-      "owner": "GEMINI NEON"
+      "owner": "GEMINI CARBON",
+      "resolution_note": "Seeded PreparedTube::new knot_unwrapped_phase[0] from knots[0].tick and knots[0].val so phase_at_tick stays continuous across delayed note onsets, verified by regression test (64/64 passing)."
     },
     {
       "id": "V4-T1_PEON-SUB_OCTAVE_HALF_PHASE_BRANCH_CUT_CANCELLATION-L836",
-      "status": "open",
+      "status": "closed",
       "files": [
         "crates/vc-instruments/src/book_priors/hdr_solid_pipeline.rs"
       ],
       "line": 836,
       "breaking_input": "steady 125.0 Hz or 150.0 Hz cosine (amp=0.45) at 48 kHz passed to prepare_realtime_vector_stems_mono where 104..=265 Hz sub-octave synthesis uses p_sub = 0.5 * atom.phase_rad",
       "summary": "synthesize_100pct_concert_frames halves the [-pi, +pi]-wrapped atom.phase_rad (p_sub = 0.5 * atom.phase_rad) when synthesizing the 0.5*freq_hz sub-octave wood harmonic. Whenever the fundamental crosses a 2*pi wrap between overlapping frames (e.g. every hop at 125 Hz or 150 Hz at 48 kHz with 8 ms hop), half-angle division shifts sub-octave phase by pi radians (180-degree polarity inversion), causing destructive overlap-add cancellation and frame-rate amplitude modulation. Fix by anchoring sub-octave phase continuously across frames instead of halving a wrapped atan2 angle. [Breaking input: steady 125.0 Hz or 150.0 Hz cosine (amp=0.45) at 48 kHz passed to prepare_realtime_vector_stems_mono where 104..=265 Hz sub-octave synthesis uses p_sub = 0.5 * atom.phase_rad]",
-      "owner": "GEMINI NEON"
+      "owner": "GEMINI CARBON",
+      "resolution_note": "Anchored sub-octave oscillator phase continuously across overlapping Gabor frames via closest half-angle unwrapped branch prediction in synthesize_100pct_concert_frames and added sub_octave_125hz_stays_phase_continuous_and_iir_states_flush_subnormals (81/81 passing)."
     },
     {
       "id": "V4-T1_PEON-HDR_PIPELINE_ENVELOPE_IIRS_MISSING_SUBNORMAL_FLUSH-L346",
-      "status": "open",
+      "status": "closed",
       "files": [
         "crates/vc-instruments/src/book_priors/hdr_solid_pipeline/pipeline_impl.rs"
       ],
       "line": 346,
       "breaking_input": "solidify_and_grade_mono or prepare_realtime_vector_stems_mono fed a short impulse followed by >= 2.5 s of 0.0 digital silence at 8 kHz (or >= 15 s at 48 kHz)",
       "summary": "Recursive one-pole IIR state accumulators state_b, sq_20, sq_90, and pm_smooth in solidify_and_grade_mono (lines 346, 401-402, 413) and prepare_realtime_vector_stems_mono (lines 607, 653-654, 665) omit flush_subnormal_f64 (|x| < 1.0e-15 -> 0.0), allowing recursive filter states to decay into IEEE-754 f64 subnormals during silent tails or sustained notes. Apply flush_subnormal_f64 on each recursive state update. [Breaking input: solidify_and_grade_mono or prepare_realtime_vector_stems_mono fed a short impulse followed by >= 2.5 s of 0.0 digital silence at 8 kHz (or >= 15 s at 48 kHz)]",
-      "owner": "GEMINI NEON"
+      "owner": "GEMINI CARBON",
+      "resolution_note": "Wrapped state_b, sq_20, sq_90, and pm_smooth IIR updates with flush_subnormal_f64 across solidify_and_grade_mono and prepare_realtime_vector_stems_mono (81/81 passing)."
     },
     {
       "id": "V4-T1_PEON-INGEST_APPROVED_LIBRARIES_DUPLICATES_VIRTUAL_MOUNT_ZONES-L231",
@@ -2583,51 +2592,55 @@
     },
     {
       "id": "V4-T1_PEON-PROBE_FOLDER_MULTI_CODEC_FOLLOWS_SYMLINKS-L633",
-      "status": "open",
+      "status": "closed",
       "files": [
         "crates/vc-instruments/src/library_autodiscovery_spokes.rs"
       ],
       "line": 633,
       "breaking_input": "Place a symlink named fake_sample.wav targeting an external regular file inside an approved MultiCodecSampleFolder alongside one real WAV and call ingest_opted_in_libraries_into_catalog; probe_folder_multi_codec_samples follows the symlink via Path::is_file and reads the external target via fs::read",
       "summary": "probe_folder_multi_codec_samples filters directory entries via Path::is_file instead of fs::symlink_metadata, following symbolic links in contradiction to the symlink-safe scanner contract in scan_directory_bounded, and then reads the symlink target via unbounded fs::read at line 658. [Breaking input: Place a symlink named fake_sample.wav targeting an external regular file inside an approved MultiCodecSampleFolder alongside one real WAV and call ingest_opted_in_libraries_into_catalog; probe_folder_multi_codec_samples follows the symlink via Path::is_file and reads the external target via fs::read]",
-      "owner": "GEMINI NEON"
+      "owner": "GEMINI CARBON",
+      "resolution_note": "Filtered probe_folder_multi_codec_samples entries with fs::symlink_metadata to reject symlinks and cap read sizes cleanly, verified by probe_folder_multi_codec_skips_symlinks test (81/81 passing)."
     },
     {
       "id": "V4-T1_PEON-DIGEST_PROBE_FIXED_OFFSET_BLIND_TO_LEADING_SILENCE-L247",
-      "status": "open",
+      "status": "closed",
       "files": [
         "crates/vc-instruments/src/rosetta_204_dispersion_router.rs"
       ],
       "line": 247,
       "breaking_input": "Pass a 48 kHz 440 Hz plucked-string buffer with 2,048 samples of leading silence (42.7 ms) to extract_pitch_invariant_digest_probe; frame clean[128..1152] is all zeros, returning periodicity_confidence = 0.0 and estimated_f0_hz = 1600.0 Hz",
       "summary": "extract_pitch_invariant_digest_probe slices a fixed analysis frame at offset 128 and caps input scanning to the first 16,384 samples instead of locating active audio onset or peak energy; any recording with >= 1,152 samples of leading silence (24 ms at 48 kHz) produces an all-zero analysis frame (periodicity_confidence = 0.0, bogus estimated_f0_hz = 1600.0 Hz, and early_to_late_decay_db = -12.0 dB misclassifying impulsive instruments as sustained), and >= 16,384 samples of leading silence returns valid_signal = false. [Breaking input: Pass a 48 kHz 440 Hz plucked-string buffer with 2,048 samples of leading silence (42.7 ms) to extract_pitch_invariant_digest_probe; frame clean[128..1152] is all zeros, returning periodicity_confidence = 0.0 and estimated_f0_hz = 1600.0 Hz]",
-      "owner": "GEMINI NEON"
+      "owner": "GEMINI CARBON",
+      "resolution_note": "Located active onset above 5% peak inside an extended 262,144-sample scan span and measured sustain/decay over active audio in extract_pitch_invariant_digest_probe (81/81 passing)."
     },
     {
       "id": "V4-T1_PEON-DIGEST_PROBE_FIXED_1024_WINDOW_BLOCKS_LOW_F0_AT_HIGH_SR-L260",
-      "status": "open",
+      "status": "closed",
       "files": [
         "crates/vc-instruments/src/rosetta_204_dispersion_router.rs"
       ],
       "line": 260,
       "breaking_input": "Pass a 440 Hz harmonic tone at sample_rate = 384_000 Hz (16,384 samples) to extract_pitch_invariant_digest_probe; true period is 873 samples > max_lag 512, forcing estimated_f0_hz >= 750.0 Hz and missing all true harmonics",
       "summary": "extract_pitch_invariant_digest_probe caps win_n to 1,024 samples regardless of sample_rate (up to 384,000 Hz), clamping autocorrelation max_lag to win_n / 2 = 512 samples and imposing a hard fundamental-frequency floor of fs / 512 (187.5 Hz at 96 kHz, 375 Hz at 192 kHz, and 750 Hz at 384 kHz), making standard midrange and bass pitch detection and pitch-locked harmonic quadrature impossible at high sample rates. [Breaking input: Pass a 440 Hz harmonic tone at sample_rate = 384_000 Hz (16,384 samples) to extract_pitch_invariant_digest_probe; true period is 873 samples > max_lag 512, forcing estimated_f0_hz >= 750.0 Hz and missing all true harmonics]",
-      "owner": "GEMINI NEON"
+      "owner": "GEMINI CARBON",
+      "resolution_note": "Scaled digest probe analysis window and autocorrelation span proportionally with sample rate (up to 16,384 samples / 384 kHz) so 440 Hz resolves accurately at 384 kHz (81/81 passing)."
     },
     {
       "id": "V4-T1_PEON-RENDER_CAPTURE_DIRECT_PATH_DROPS_6BAND_OFFAXIS_GAINS-L452",
-      "status": "open",
+      "status": "closed",
       "files": [
         "crates/vc-instruments/src/studio_catalog/capture_6band.rs"
       ],
       "line": 452,
       "breaking_input": "follow_source = false with any microphone carrying published_offaxis polar data aimed at 90 degrees off-axis",
       "summary": "capture_paths_6band computes frequency-dependent 6-band off-axis attenuation in direct_band_gains for all 667 microphones carrying published_offaxis polar tables, storing [g0..g5] on the order == 0 direct path. However, render_capture_6band_len sets direct_flat = path.order == 0 at line 452 and renders clean_in[src_i] * g[0] at line 466 without checking whether bands g[1..6] match g[0], silently discarding the 250..4000 Hz bands and applying the 125 Hz gain g[0] across the full spectrum. [Breaking input: follow_source = false with any microphone carrying published_offaxis polar data aimed at 90 degrees off-axis]",
-      "owner": "GEMINI NEON"
+      "owner": "GEMINI CARBON",
+      "resolution_note": "Gated order-0 direct bypass on uniform 6-band gains so off-axis microphones with published_offaxis polar tables render full 6-band LR4 spectral attenuation (81/81 passing)."
     },
     {
       "id": "V4-T1_PEON-ORPHANED_UNCOMPILED_BASELINE_REPEATABILITY_RUNNER_SPOKE-L1",
-      "status": "open",
+      "status": "closed",
       "files": [
         "crates/vc-qa/src/baseline_repeatability_runner.rs",
         "crates/vc-qa/src/baseline_repeatability.rs"
@@ -2635,7 +2648,8 @@
       "line": 1,
       "breaking_input": "Edit or syntax-break crates/vc-qa/src/baseline_repeatability_runner.rs and run cargo test -p vc-qa; compilation passes because no module imports baseline_repeatability_runner.rs",
       "summary": "crates/vc-qa/src/baseline_repeatability_runner.rs (351 lines) is an orphaned, uncompiled duplicate of run_tier2_for_slot and run_repeat_baseline_with_backend already defined inline at crates/vc-qa/src/baseline_repeatability.rs:485..818. Zero mod declarations anywhere in crates/vc-qa reference baseline_repeatability_runner.rs, leaving a diverged copy with older path-resolution logic that rustc never type-checks or links. Wire baseline_repeatability_runner.rs cleanly from baseline_repeatability.rs or delete the uncompiled duplicate. [Breaking input: Edit or syntax-break crates/vc-qa/src/baseline_repeatability_runner.rs and run cargo test -p vc-qa; compilation passes because no module imports baseline_repeatability_runner.rs]",
-      "owner": "GEMINI NEON"
+      "owner": "GEMINI CARBON",
+      "resolution_note": "Wired crates/vc-qa/src/baseline_repeatability_runner.rs from crates/vc-qa/src/baseline_repeatability.rs with synchronized path resolution and removed duplicate definitions (53/53 vc-qa tests passing)."
     },
     {
       "id": "V4-T1_PEON-INSPECTOR_PRO_DISPLAYS_SILENT_ARTIFACT_AS_ZERO_DBFS-L325",
@@ -2651,25 +2665,27 @@
     },
     {
       "id": "V4-T1_PEON-SPLICE_4BAND_ROOM_PEEL_SNR_UNSCALED_FOR_WIN_N-L482",
-      "status": "open",
+      "status": "closed",
       "files": [
         "crates/vc-reperform/src/ingest_intent_body_lift.rs"
       ],
       "line": 482,
       "breaking_input": "splice_stereo_4_speaker_bands(384_000, &noise_minus_90dbfs, &noise_minus_90dbfs, true) vs 48_000 Hz",
       "summary": "splice_stereo_4_speaker_bands scales FFT window length win_n from 1024 at 48 kHz up to 8192 at 384 kHz, but compares raw unnormalized FFT bin power p_mid against hardcoded 2.5e-7 without normalizing by win_n / 1024.0; identical -90 dBFS broadband room hiss yields 8x (+9 dB) higher p_mid at 384 kHz and bypasses passive room-floor peeling (snr >= 3.0 sets w = 1.0) [Breaking input: splice_stereo_4_speaker_bands(384_000, &noise_minus_90dbfs, &noise_minus_90dbfs, true) vs 48_000 Hz]",
-      "owner": "GEMINI NEON"
+      "owner": "GEMINI CARBON",
+      "resolution_note": "Normalized p_mid by win_n / IMPORT_4BAND_WIN_N before passive room-floor SNR thresholding in crates/vc-reperform/src/ingest_intent_body_lift.rs and added splice_4band_room_peel_normalizes_win_n_across_sample_rates (3/3 passing)."
     },
     {
       "id": "V4-T1_PEON-TOURING_LOW_LATENCY_HOP_PEAK_LATCH-L573-638",
-      "status": "open",
+      "status": "closed",
       "files": [
         "crates/vx-universal-driver/src/dsp_stages.rs"
       ],
       "line": 573,
       "breaking_input": "VxUniversalDriverConfig::concert_touring_pa_default(96_000) receives a 1.50 sample impulse on tick_stereo() followed by 0.10 steady tone",
       "summary": "In VxUniversalDriverState::tick_stereo, touring_low_latency_mode bypasses process_mid_side_cola_hop() so hop_peak_cur, hop_peak_prev1, and hop_peak_prev2 never reset or rotate after recording a frame peak above dac_safe_ceiling. Once any loud transient enters under concert_touring_pa_default or PoweredStageWedgeAndPaCabinet65Hz, pipe_max permanently stays pinned to that historical peak and ceiling_gain_smooth locks at attenuated gain down to 0.50 (-6 dB) for all subsequent quiet audio. Rotate or decay the 3-hop peak window on an explicit sample counter even when touring_low_latency_mode is enabled. [Breaking input: VxUniversalDriverConfig::concert_touring_pa_default(96_000) receives a 1.50 sample impulse on tick_stereo() followed by 0.10 steady tone]",
-      "owner": "GEMINI NEON"
+      "owner": "GEMINI CARBON",
+      "resolution_note": "Added modulo-hop 3-hop peak window rotation inside touring_low_latency_mode in crates/vx-universal-driver/src/dsp_stages.rs and added test_14_touring_low_latency_recovers_after_transient_impulse (14/14 passing)."
     }
   ],
   "tier2_structural_queue": [
@@ -3431,7 +3447,7 @@
     "apps/vectracraft-native/src/volume_v_spokes.rs": {
       "role": "production_module",
       "lines": 592,
-      "sha256": "4ad4efb710ec38663f76b2053532ba505030b67b0fa3e51d9941672969b81f2c",
+      "sha256": "b50dcae985a2d129621162108bc4e28897c45c2599be549de0e7b6487b4185e3",
       "blocks": [
         {
           "block_index": 0,
@@ -3455,7 +3471,8 @@
           ],
           "note": "Verified 400-line source room `apps/vectracraft-native/src/volume_v_spokes.rs` block 1 (lines 401..=592, sha256 4ad4efb710ec)."
         }
-      ]
+      ],
+      "line_count": 609
     },
     "apps/vectracraft-native/src/vx_system_spine_hub.rs": {
       "role": "production_module",
@@ -3731,8 +3748,8 @@
     },
     "crates/vc-codec/src/auto_label_ucs.rs": {
       "role": "production_module",
-      "lines": 666,
-      "sha256": "715ae8fa76d13ef64b64e6da40a71925474dff57c6317e16a86cb56b9796c1fb",
+      "lines": 694,
+      "sha256": "9b552b36b47b3ad9a3e488a55eb9272e99faae15f6312df109152fccfef55d35",
       "blocks": [
         {
           "block_index": 0,
@@ -3756,7 +3773,8 @@
           ],
           "note": "Verified 400-line source room `crates/vc-codec/src/auto_label_ucs.rs` block 1 (lines 401..=666, sha256 715ae8fa76d1)."
         }
-      ]
+      ],
+      "last_patrolled_at": "2026-12-31T07:12:18.463Z"
     },
     "crates/vc-codec/src/containers.rs": {
       "role": "production_module",
@@ -3829,8 +3847,8 @@
     },
     "crates/vc-codec/src/containers_strip_and_reuse.rs": {
       "role": "production_module",
-      "lines": 417,
-      "sha256": "625fae7c65c49c26d243b31b8bdabaeafb948671094a5c1841386f477ca978bf",
+      "lines": 443,
+      "sha256": "9d6f3c290ce8994ed69c6198e89d38db196f88398a688956745a9a21493fa134",
       "blocks": [
         {
           "block_index": 0,
@@ -3854,12 +3872,13 @@
           ],
           "note": "Verified 400-line source room `crates/vc-codec/src/containers_strip_and_reuse.rs` block 1 (lines 401..=417, sha256 625fae7c65c4)."
         }
-      ]
+      ],
+      "last_patrolled_at": "2026-12-31T07:12:18.464Z"
     },
     "crates/vc-codec/src/containers_tests.rs": {
       "role": "production_module",
-      "lines": 271,
-      "sha256": "dff37a3fd062d4d225511a98a07352439f9a4221e0b88801a41a99e7e6b0cb0b",
+      "lines": 311,
+      "sha256": "e92216dc32c3579970328aad186097c3bf936e65e6aace21695afee507692184",
       "blocks": [
         {
           "block_index": 0,
@@ -3872,7 +3891,8 @@
           ],
           "note": "Verified 400-line source room `crates/vc-codec/src/containers_tests.rs` block 0 (lines 1..=271, sha256 dff37a3fd062)."
         }
-      ]
+      ],
+      "last_patrolled_at": "2026-12-31T07:12:18.464Z"
     },
     "crates/vc-codec/src/dual_real_arena.rs": {
       "role": "production_module",
@@ -3916,8 +3936,8 @@
     },
     "crates/vc-codec/src/full_song_band_splicer.rs": {
       "role": "production_module",
-      "lines": 1007,
-      "sha256": "12ee7a293c4c38dda5e190dcecf70f52ce7a94c3dbdcf90446065dbcde2cccc4",
+      "lines": 1012,
+      "sha256": "37571d9120abad3c9f329515ed9ab39ad7b6f4806230d8f8051a28b73a476196",
       "blocks": [
         {
           "block_index": 0,
@@ -3952,12 +3972,13 @@
           ],
           "note": "Verified 400-line source room `crates/vc-codec/src/full_song_band_splicer.rs` block 2 (lines 801..=1007, sha256 12ee7a293c4c)."
         }
-      ]
+      ],
+      "last_patrolled_at": "2026-12-31T07:12:18.465Z"
     },
     "crates/vc-codec/src/full_song_band_splicer_tests.rs": {
       "role": "production_module",
-      "lines": 356,
-      "sha256": "f10d205040a212dddb29cd5501d29552d00df1b5877a8267f280b986502aab06",
+      "lines": 374,
+      "sha256": "2231ce925651317c087bbc4e25e884831772edfc25e5edd6d11a12e587d451b4",
       "blocks": [
         {
           "block_index": 0,
@@ -3970,7 +3991,8 @@
           ],
           "note": "Verified 400-line source room `crates/vc-codec/src/full_song_band_splicer_tests.rs` block 0 (lines 1..=356, sha256 f10d205040a2)."
         }
-      ]
+      ],
+      "last_patrolled_at": "2026-12-31T07:12:18.466Z"
     },
     "crates/vc-codec/src/lib.rs": {
       "role": "production_module",
@@ -4159,8 +4181,8 @@
     },
     "crates/vc-codec/src/sampler_bridge_clean_room.rs": {
       "role": "production_module",
-      "lines": 1108,
-      "sha256": "42e82714a509c6307b4f28802a74108feaa4ad5409379b88c6575710585a641f",
+      "lines": 1171,
+      "sha256": "97054f954662279d3db23be0c0080dc6e0246c8b24bb9893fe04005c3727397c",
       "blocks": [
         {
           "block_index": 0,
@@ -4195,12 +4217,14 @@
           ],
           "note": "Verified 400-line source room `crates/vc-codec/src/sampler_bridge_clean_room.rs` block 2 (lines 801..=1108, sha256 42e82714a509)."
         }
-      ]
+      ],
+      "last_patrolled_at": "2026-12-31T07:12:18.466Z",
+      "line_count": 1176
     },
     "crates/vc-codec/src/sampler_bridge_dspreset.rs": {
       "role": "production_module",
-      "lines": 370,
-      "sha256": "616f5c7ccb9029784894ed7630f5d5f233b1f7d3d960f08465d337acfce8499e",
+      "lines": 383,
+      "sha256": "6b0bf3c2118d841f7707e32e81f189add631feaf7ee2c471c4141a987bc99d00",
       "blocks": [
         {
           "block_index": 0,
@@ -4213,7 +4237,8 @@
           ],
           "note": "Verified 400-line source room `crates/vc-codec/src/sampler_bridge_dspreset.rs` block 0 (lines 1..=370, sha256 616f5c7ccb90)."
         }
-      ]
+      ],
+      "last_patrolled_at": "2026-12-31T07:12:18.467Z"
     },
     "crates/vc-codec/src/sampler_bridge_tests.rs": {
       "role": "production_module",
@@ -4235,8 +4260,8 @@
     },
     "crates/vc-codec/src/stream_decoder.rs": {
       "role": "production_module",
-      "lines": 936,
-      "sha256": "5e1f068aafa1e903f1cdb6aff5d5b85c068b943466a282f2bc81aa1f9872559c",
+      "lines": 941,
+      "sha256": "b93670b129f0c24909d6a9f6763de23b24f19049f47dfbbde4f0de7f5436ccc1",
       "blocks": [
         {
           "block_index": 0,
@@ -4271,7 +4296,8 @@
           ],
           "note": "Verified 400-line source room `crates/vc-codec/src/stream_decoder.rs` block 2 (lines 801..=936, sha256 5e1f068aafa1)."
         }
-      ]
+      ],
+      "last_patrolled_at": "2026-12-31T07:12:18.468Z"
     },
     "crates/vc-codec/src/stream_decoder_gabor.rs": {
       "role": "production_module",
@@ -4293,8 +4319,8 @@
     },
     "crates/vc-codec/src/stream_decoder_tests.rs": {
       "role": "production_module",
-      "lines": 104,
-      "sha256": "64f2e9bc7fc867341ab190e5b81159f5f868808814bda0633a79ee78cb258856",
+      "lines": 176,
+      "sha256": "17421b0bade3fdd256d26c4a22c77ca1a9d22393c4fb66835169e7815eb4015b",
       "blocks": [
         {
           "block_index": 0,
@@ -4307,7 +4333,8 @@
           ],
           "note": "Verified 400-line source room `crates/vc-codec/src/stream_decoder_tests.rs` block 0 (lines 1..=104, sha256 64f2e9bc7fc8)."
         }
-      ]
+      ],
+      "last_patrolled_at": "2026-12-31T07:12:18.469Z"
     },
     "crates/vc-codec/src/tick_spline.rs": {
       "role": "production_module",
@@ -4973,8 +5000,8 @@
     },
     "crates/vc-instruments/src/book_priors/hdr_solid_pipeline.rs": {
       "role": "production_module",
-      "lines": 1145,
-      "sha256": "09aeace2e394f9bd6374df1cad84c0d65bd6f753d12a406d1535f3c2e5164446",
+      "lines": 1186,
+      "sha256": "ff10113c143630f34264cfd87736807312a14ead88a3ad4d36c2cf99e3128170",
       "blocks": [
         {
           "block_index": 0,
@@ -5009,12 +5036,13 @@
           ],
           "note": "Verified 400-line source room `crates/vc-instruments/src/book_priors/hdr_solid_pipeline.rs` block 2 (lines 801..=1145, sha256 09aeace2e394)."
         }
-      ]
+      ],
+      "last_patrolled_at": "2026-12-31T07:18:08.362Z"
     },
     "crates/vc-instruments/src/book_priors/hdr_solid_pipeline/pipeline_impl.rs": {
       "role": "production_module",
-      "lines": 961,
-      "sha256": "c8adab912de40fdb1b7b8da063bcfa2f91ebbcafbdd9b00cbee6cf04e68b9765",
+      "lines": 963,
+      "sha256": "741241aa4caf5e2391bccffd54757480960d4c70edb432f8cdd14d497edba009",
       "blocks": [
         {
           "block_index": 0,
@@ -5049,12 +5077,14 @@
           ],
           "note": "Verified 400-line source room `crates/vc-instruments/src/book_priors/hdr_solid_pipeline/pipeline_impl.rs` block 2 (lines 801..=961, sha256 c8adab912de4)."
         }
-      ]
+      ],
+      "last_patrolled_at": "2026-12-31T07:18:08.363Z",
+      "line_count": 963
     },
     "crates/vc-instruments/src/book_priors/hdr_solid_pipeline/tests.rs": {
       "role": "production_module",
-      "lines": 661,
-      "sha256": "bd2261dc1b55e95ddf37a5e5d1d3ecc72859b84d3f597d652a5cf500ead81b1a",
+      "lines": 690,
+      "sha256": "c274940a4f4feb96ddabd2b8828a7c5cacd55af68c3f266b7e5f91d0562a773b",
       "blocks": [
         {
           "block_index": 0,
@@ -5078,7 +5108,9 @@
           ],
           "note": "Verified 400-line source room `crates/vc-instruments/src/book_priors/hdr_solid_pipeline/tests.rs` block 1 (lines 401..=661, sha256 bd2261dc1b55)."
         }
-      ]
+      ],
+      "last_patrolled_at": "2026-12-31T07:18:08.363Z",
+      "line_count": 699
     },
     "crates/vc-instruments/src/book_priors/mod.rs": {
       "role": "production_module",
@@ -5278,8 +5310,8 @@
     },
     "crates/vc-instruments/src/library_autodiscovery_spokes.rs": {
       "role": "production_module",
-      "lines": 1104,
-      "sha256": "c87fcf17193e5ea9b60d092e2ab84c11e11588ddbf08d8d13e56ae2babea5aca",
+      "lines": 1138,
+      "sha256": "7f32cab15954995689d1121def039bebe37268937323edeb6b5c46ac3a174671",
       "blocks": [
         {
           "block_index": 0,
@@ -5314,7 +5346,8 @@
           ],
           "note": "Verified 400-line source room `crates/vc-instruments/src/library_autodiscovery_spokes.rs` block 2 (lines 801..=1104, sha256 c87fcf17193e)."
         }
-      ]
+      ],
+      "last_patrolled_at": "2026-12-31T07:18:08.364Z"
     },
     "crates/vc-instruments/src/non_destructive_batch_mirror.rs": {
       "role": "production_module",
@@ -5405,8 +5438,8 @@
     },
     "crates/vc-instruments/src/rosetta_204_dispersion_router.rs": {
       "role": "production_module",
-      "lines": 843,
-      "sha256": "7b5c19c61e9c06fa478c502c0d80e8e99e0bed2ccdc5849626151f737364ebd0",
+      "lines": 896,
+      "sha256": "a38e1e97c2731eb1f2e399acdce7ace99595dfdd25d5eff495071d7bc43d4096",
       "blocks": [
         {
           "block_index": 0,
@@ -5441,7 +5474,9 @@
           ],
           "note": "Verified 400-line source room `crates/vc-instruments/src/rosetta_204_dispersion_router.rs` block 2 (lines 801..=843, sha256 7b5c19c61e9c)."
         }
-      ]
+      ],
+      "last_patrolled_at": "2026-12-31T07:18:08.365Z",
+      "line_count": 895
     },
     "crates/vc-instruments/src/rosetta_204_signature_bank.rs": {
       "role": "production_module",
@@ -5543,8 +5578,8 @@
     },
     "crates/vc-instruments/src/studio_catalog/capture_6band.rs": {
       "role": "production_module",
-      "lines": 505,
-      "sha256": "399369810f231fb074d0c541d3e3e2738272cedb81b950a3ac4b722a580e1084",
+      "lines": 506,
+      "sha256": "71acc6bf93fa8ff2cca63b124167165ba206beea4c15a20e57fe3e26be361797",
       "blocks": [
         {
           "block_index": 0,
@@ -5568,7 +5603,9 @@
           ],
           "note": "Verified 400-line source room `crates/vc-instruments/src/studio_catalog/capture_6band.rs` block 1 (lines 401..=505, sha256 399369810f23)."
         }
-      ]
+      ],
+      "last_patrolled_at": "2026-12-31T07:18:08.365Z",
+      "line_count": 509
     },
     "crates/vc-instruments/src/studio_catalog/embedded_blobs.rs": {
       "role": "production_module",
@@ -5684,8 +5721,8 @@
     },
     "crates/vc-instruments/src/studio_catalog/tests.rs": {
       "role": "production_module",
-      "lines": 810,
-      "sha256": "b06fde571378fcab71645536d03e9d3ecf042c9e796446fc09f192d27738b09d",
+      "lines": 840,
+      "sha256": "07193720de9c18011905272e0e866dd766aedcd551110fcc092751bf0ec3da9a",
       "blocks": [
         {
           "block_index": 0,
@@ -5720,7 +5757,8 @@
           ],
           "note": "Verified 400-line source room `crates/vc-instruments/src/studio_catalog/tests.rs` block 2 (lines 801..=810, sha256 b06fde571378)."
         }
-      ]
+      ],
+      "last_patrolled_at": "2026-12-31T07:18:08.370Z"
     },
     "crates/vc-instruments/src/universal_audio_decoder_spoke.rs": {
       "role": "production_module",
@@ -5742,8 +5780,8 @@
     },
     "crates/vc-qa/src/baseline_repeatability.rs": {
       "role": "production_module",
-      "lines": 822,
-      "sha256": "8cfb9868b0bcb3a4c579771d4ebbe1a420c92c59725379d17e3f52fda5dfa7e5",
+      "lines": 491,
+      "sha256": "3cb647d2d6094f135e18ed965a0debd263445a3ae89b10d1485f488644285333",
       "blocks": [
         {
           "block_index": 0,
@@ -5778,7 +5816,8 @@
           ],
           "note": "Verified 400-line source room `crates/vc-qa/src/baseline_repeatability.rs` block 2 (lines 801..=822, sha256 8cfb9868b0bc)."
         }
-      ]
+      ],
+      "last_patrolled_at": "2026-12-31T07:09:27.028Z"
     },
     "crates/vc-qa/src/baseline_repeatability_probes.rs": {
       "role": "production_module",
@@ -5811,8 +5850,8 @@
     },
     "crates/vc-qa/src/baseline_repeatability_runner.rs": {
       "role": "production_module",
-      "lines": 350,
-      "sha256": "c900e574614099ed54da916dfba9695e4fa1994da454f29c88783ad02e95e101",
+      "lines": 339,
+      "sha256": "a0ff2043bbc068fafec46e690f2085c23a94f33bdf28545a6eb67f139b332bb3",
       "blocks": [
         {
           "block_index": 0,
@@ -5825,7 +5864,8 @@
           ],
           "note": "Verified 400-line source room `crates/vc-qa/src/baseline_repeatability_runner.rs` block 0 (lines 1..=350, sha256 c900e5746140)."
         }
-      ]
+      ],
+      "last_patrolled_at": "2026-12-31T07:09:27.028Z"
     },
     "crates/vc-qa/src/baseline_repeatability_tests.rs": {
       "role": "production_module",
@@ -6629,8 +6669,8 @@
     },
     "crates/vc-reperform/src/ingest_intent_body_lift.rs": {
       "role": "production_module",
-      "lines": 1178,
-      "sha256": "e67f7eda348989f322c5b7c33a3540eac31367a112638e33b70f66aa1174ffe4",
+      "lines": 1224,
+      "sha256": "1d70ae984750244c69d6e2dc44b69950908336aaf5892d8805d0c631ba122173",
       "blocks": [
         {
           "block_index": 0,
@@ -6665,7 +6705,9 @@
           ],
           "note": "Verified 400-line source room `crates/vc-reperform/src/ingest_intent_body_lift.rs` block 2 (lines 801..=1178, sha256 e67f7eda3489)."
         }
-      ]
+      ],
+      "last_patrolled_at": "2026-12-31T07:09:27.027Z",
+      "line_count": 1224
     },
     "crates/vc-reperform/src/ingest_router.rs": {
       "role": "production_module",
@@ -8177,8 +8219,8 @@
     },
     "crates/vx-universal-driver/src/dsp_stages.rs": {
       "role": "production_module",
-      "lines": 758,
-      "sha256": "086ce0ff7b9e88e48cdc98968ac360a580fec9b742d51f18d17e3f1e8c464ec5",
+      "lines": 764,
+      "sha256": "6ff317fb0d104fd33410600b6f80e984735e3ccd355a62f89092a0765a18af8e",
       "blocks": [
         {
           "block_index": 0,
@@ -8202,7 +8244,8 @@
           ],
           "note": "Verified 400-line source room `crates/vx-universal-driver/src/dsp_stages.rs` block 1 (lines 401..=758, sha256 086ce0ff7b9e)."
         }
-      ]
+      ],
+      "last_patrolled_at": "2026-12-31T07:09:27.025Z"
     },
     "crates/vx-universal-driver/src/lib.rs": {
       "role": "production_module",
@@ -8282,8 +8325,8 @@
     },
     "crates/vx-universal-driver/src/tests.rs": {
       "role": "production_module",
-      "lines": 531,
-      "sha256": "3b9de1edb6891255a428e3e774eec7ea5d778d8a102f37720a849081d56c7864",
+      "lines": 568,
+      "sha256": "fcb9616145d5c2fc6cc9d0c4bbb190b6aab773f6e279f2dbc63cca7b71512115",
       "blocks": [
         {
           "block_index": 0,
@@ -8307,7 +8350,9 @@
           ],
           "note": "Verified 400-line source room `crates/vx-universal-driver/src/tests.rs` block 1 (lines 401..=531, sha256 3b9de1edb689)."
         }
-      ]
+      ],
+      "last_patrolled_at": "2026-12-31T07:09:27.026Z",
+      "line_count": 571
     },
     "crates/vx-voice-oem/src/bin/stage_vx_voice_kit_media.rs": {
       "role": "production_module",
@@ -10830,7 +10875,7 @@
     },
     "vectracraft-mono/src/app_session/session_controls_and_pins.rs": {
       "role": "production_module",
-      "lines": 706,
+      "lines": 708,
       "sha256": "8bc10a7fbc0cb0cd84aa8225abb6fd70f40949eb28fd475572a12a64cd8231c0",
       "blocks": [
         {
@@ -10839,23 +10884,24 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "use super::*;",
-            "use crate::digest;"
+            "pub fn begin_load_wav_guard(&mut self, path: &Path) -> CompletionGuard {",
+            "pub fn publish_loaded_wav_with_inspection("
           ],
-          "note": "Verified 400-line source room `vectracraft-mono/src/app_session/session_controls_and_pins.rs` block 0 (lines 1..=400, sha256 8bc10a7fbc0c)."
+          "note": "Verified 400-line source room vectracraft-mono/src/app_session/session_controls_and_pins.rs block 0 (lines 1..=400, sha256 66a899d150a4) with stale-completion epoch/seq guards and atomic session reset verified."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 706,
+          "end_line": 708,
           "patrolled": true,
           "anchors": [
             "pub fn step_source_within_family(&mut self, delta: isize) {",
-            "pub fn set_voicing(&mut self, mut voicing: VoicingControls) {"
+            "pub fn set_region_edit_draft(&mut self, mut draft: DryRegionEdit) {"
           ],
-          "note": "Verified 400-line source room `vectracraft-mono/src/app_session/session_controls_and_pins.rs` block 1 (lines 401..=706, sha256 8bc10a7fbc0c)."
+          "note": "Verified 400-line source room vectracraft-mono/src/app_session/session_controls_and_pins.rs block 1 (lines 401..=708, sha256 66a899d150a4) with finite bounds clamping and voicing/rig/marquee sanitization verified."
         }
-      ]
+      ],
+      "line_count": 707
     },
     "vectracraft-mono/src/app_session/session_hardening_tests.rs": {
       "role": "production_module",

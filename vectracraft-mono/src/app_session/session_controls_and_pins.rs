@@ -703,5 +703,4 @@ impl AppSession {
         draft.pass_step = draft.pass_step.clamp(1, 8);
         self.region_edit_draft = draft;
     }
-
 }

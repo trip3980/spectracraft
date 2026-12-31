@@ -269,3 +269,43 @@ fn mp3_strip_handles_tag_level_unsync_and_dli_without_corrupting_kept_frames() {
     assert_eq!(&stripped[10..14], b"TXXX");
     assert_eq!(stripped[19] & 0x02, 0x02);
 }
+
+#[test]
+fn bw64_reembed_preserves_pcm_length_without_swallowing_trailing_chunks() {
+    let orig_pcm = vec![0_i16; 128];
+    let first_bw64 = write_dual_codec_bw64(&orig_pcm, 48_000, 1, b"OLD_VCS1_POCKET");
+    let reembedded =
+        embed_vcs1_in_riff_or_promote_bw64(&first_bw64, b"NEW_VCS1_POCKET").expect("re-embed bw64");
+    assert_eq!(&reembedded[0..4], b"BW64");
+    assert_eq!(
+        fast_probe_bw64_or_riff_vcs1_pocket(&reembedded),
+        Some(&b"NEW_VCS1_POCKET"[..])
+    );
+    // Verify ds64 dataSize stays exactly 256 bytes (128 i16 samples * 2 bytes)
+    let mut pos = 12_usize;
+    let mut data_size64 = 0_u64;
+    while pos + 8 <= reembedded.len() {
+        let cid = &reembedded[pos..pos + 4];
+        let csz = u32::from_le_bytes([
+            reembedded[pos + 4],
+            reembedded[pos + 5],
+            reembedded[pos + 6],
+            reembedded[pos + 7],
+        ]) as usize;
+        if cid == b"ds64" && csz >= 28 && pos + 24 <= reembedded.len() {
+            data_size64 = u64::from_le_bytes([
+                reembedded[pos + 16],
+                reembedded[pos + 17],
+                reembedded[pos + 18],
+                reembedded[pos + 19],
+                reembedded[pos + 20],
+                reembedded[pos + 21],
+                reembedded[pos + 22],
+                reembedded[pos + 23],
+            ]);
+            break;
+        }
+        pos = pos + 8 + csz + (csz & 1);
+    }
+    assert_eq!(data_size64, (orig_pcm.len() * 2) as u64);
+}

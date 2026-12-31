@@ -73,6 +73,7 @@ impl VectraCraftNativeApp {
                     self.compare_peaks_cache = None;
                     self.cursor_readout = None;
                     self.last_dry_evidence_reused = None;
+                    self.hub.clear_source_derived_audio_caches();
                     let max_hz = self.session.display.display_max_hz;
                     if let Some(active) = self.session.active_display_artifact() {
                         let _ = self.bridge.submit_overview_visual(active, max_hz);
@@ -139,6 +140,7 @@ impl VectraCraftNativeApp {
                             self.compare_peaks_cache = None;
                             self.cursor_readout = None;
                             self.last_dry_evidence_reused = None;
+                            self.hub.clear_source_derived_audio_caches();
                             let max_hz = self.session.display.display_max_hz;
                             if let Some(src) = self.session.source.clone() {
                                 let _ = self.bridge.submit_overview_visual(src, max_hz);
@@ -575,6 +577,7 @@ impl VectraCraftNativeApp {
                 self.compare_peaks_cache = None;
                 self.cursor_readout = None;
                 self.last_dry_evidence_reused = None;
+                self.hub.clear_source_derived_audio_caches();
                 let max_hz = self.session.display.display_max_hz;
                 let ref_path = platform::temp_dir().join("vectracraft-six-note-reference.wav");
                 let label = "Built-in Six-Note Reference (48 kHz)".to_owned();
@@ -816,11 +819,7 @@ impl VectraCraftNativeApp {
         self.last_dry_evidence_reused = None;
         self.error_banner = None;
         self.clear_workstation_dirty();
-        self.hub.triangulation_summary = None;
-        self.hub.last_bedroom_profile = None;
-        self.hub.last_bedroom_note_count = None;
-        self.hub.custom_markers.clear();
-        self.hub.bypass.active = false;
+        self.hub.clear_source_derived_audio_caches();
         self.session.close_session();
         self.status_line =
             "Session closed — Open WAV, Open Project, or click Demo Ref to begin.".to_owned();

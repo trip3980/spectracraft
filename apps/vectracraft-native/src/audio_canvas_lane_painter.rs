@@ -213,31 +213,45 @@ pub fn paint_audio_canvas(
 
     // 5. Time Selection & Shift+Drag 2-D Harmonic Thread Box
     if let Some([s0, s1]) = data.selection
-        && let (Some(f0), Some(f1)) = (
-            time_secs_to_frac(s0.min(s1), data.view_range),
-            time_secs_to_frac(s0.max(s1), data.view_range),
-        )
+        && s0.is_finite()
+        && s1.is_finite()
+        && data.view_range[0].is_finite()
+        && data.view_range[1].is_finite()
     {
-        let sx0 = inner_x + f0.clamp(0.0, 1.0) * inner_w;
-        let sx1 = (inner_x + f1.clamp(0.0, 1.0) * inner_w).max(sx0 + 2.0);
-        let (sy0, sy1) = if let Some([hz_lo, hz_hi]) = data.marquee_hz {
-            let yf_top = thread_hz_to_lane_y_frac_top(hz_lo.max(hz_hi));
-            let yf_bot = thread_hz_to_lane_y_frac_top(hz_lo.min(hz_hi));
-            (
-                prim_y + yf_top * prim_h,
-                (prim_y + yf_bot * prim_h).max(prim_y + yf_top * prim_h + 4.0),
+        let v_lo = data.view_range[0].min(data.view_range[1]);
+        let v_hi = data.view_range[0].max(data.view_range[1]);
+        let sel_lo = s0.min(s1);
+        let sel_hi = s0.max(s1);
+        let vis_lo = sel_lo.max(v_lo);
+        let vis_hi = sel_hi.min(v_hi);
+        let overlaps_view = (vis_hi > vis_lo) || (sel_hi == sel_lo && (v_lo..=v_hi).contains(&sel_lo));
+        if overlaps_view
+            && let (Some(f0), Some(f1)) = (
+                time_secs_to_frac(vis_lo, data.view_range),
+                time_secs_to_frac(vis_hi, data.view_range),
             )
-        } else {
-            (layout.main_top_y, layout.main_top_y + layout.main_total_h)
-        };
-        let sel_rect = Rect::from_min_max(pos2(sx0, sy0), pos2(sx1, sy1));
-        painter.rect(
-            sel_rect,
-            CornerRadius::ZERO,
-            palette.accent_wash,
-            Stroke::new(1.0, palette.accent_ink),
-            StrokeKind::Inside,
-        );
+        {
+            let sx0 = inner_x + f0.clamp(0.0, 1.0) * inner_w;
+            let sx1 = (inner_x + f1.clamp(0.0, 1.0) * inner_w).max(sx0 + 2.0);
+            let (sy0, sy1) = if let Some([hz_lo, hz_hi]) = data.marquee_hz {
+                let yf_top = thread_hz_to_lane_y_frac_top(hz_lo.max(hz_hi));
+                let yf_bot = thread_hz_to_lane_y_frac_top(hz_lo.min(hz_hi));
+                (
+                    prim_y + yf_top * prim_h,
+                    (prim_y + yf_bot * prim_h).max(prim_y + yf_top * prim_h + 4.0),
+                )
+            } else {
+                (layout.main_top_y, layout.main_top_y + layout.main_total_h)
+            };
+            let sel_rect = Rect::from_min_max(pos2(sx0, sy0), pos2(sx1, sy1));
+            painter.rect(
+                sel_rect,
+                CornerRadius::ZERO,
+                palette.accent_wash,
+                Stroke::new(1.0, palette.accent_ink),
+                StrokeKind::Inside,
+            );
+        }
     }
 
     // 6. Authoritative Playhead Cursor
@@ -408,12 +422,13 @@ fn paint_take_lane(
             painter.image(tex.id(), img_rect, uv, Color32::WHITE);
         }
 
-        let (_, max_vis_hz) = sanitize_spectrogram_ceilings(display_max_hz, nyquist_hz);
+        let (safe_display_max_hz, max_vis_hz) =
+            sanitize_spectrogram_ceilings(display_max_hz, nyquist_hz);
         if show_piano_roll_overlay {
             for midi in (36..=96).step_by(12) {
                 let hz = 440.0_f32 * 2.0_f32.powf((midi as f32 - 69.0) / 12.0);
                 if hz <= max_vis_hz {
-                    let yf = freq_hz_to_y_frac(hz, max_vis_hz, scale).clamp(0.0, 1.0);
+                    let yf = freq_hz_to_y_frac(hz, safe_display_max_hz, scale).clamp(0.0, 1.0);
                     let gy = spec_y + (1.0 - yf) * spec_h;
                     painter.line_segment(
                         [pos2(inner_x, gy), pos2(inner_x + inner_w, gy)],
@@ -424,7 +439,6 @@ fn paint_take_lane(
         }
 
         // Paint editable Bezier pitch spines & tangent handles
-        let (safe_display_max_hz, _) = sanitize_spectrogram_ceilings(display_max_hz, nyquist_hz);
         let map_pt = |(t_s, hz): (f64, f32)| -> Option<Pos2> {
             if !hz.is_finite() || !(20.0..=max_vis_hz).contains(&hz) {
                 return None;

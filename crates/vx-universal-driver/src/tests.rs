@@ -529,3 +529,42 @@ fn test_13_stage4_guards_huge_inputs_nan_punch_subnormals_and_framing() {
         assert!(tiny.iter().all(|s| s.is_finite() && *s == 0.0));
     }
 }
+
+#[test]
+fn test_14_touring_low_latency_recovers_after_transient_impulse() {
+    let mut cfg = VxUniversalDriverConfig::concert_touring_pa_default(96_000);
+    cfg.enable_pa_line_hum_shield = 0;
+    cfg.enable_hermite_declip = 0;
+    let mut drv = VxUniversalDriverState::new(cfg);
+
+    // Feed a short hot burst above dac_safe_ceiling
+    let mut min_gain = 1.0_f32;
+    for _ in 0..64 {
+        let mut imp_l = 1.50_f32;
+        let mut imp_r = 1.50_f32;
+        drv.tick_stereo(&mut imp_l, &mut imp_r);
+        min_gain = min_gain.min(drv.ceiling_gain_smooth);
+    }
+    assert!(
+        min_gain < 0.85,
+        "expected attenuation during hot burst, got {min_gain}"
+    );
+
+    // Feed steady quiet tone for > 3 hops + release settling (~8,192 frames = ~85 ms)
+    let mut last_l = 0.0_f32;
+    let mut last_r = 0.0_f32;
+    for _ in 0..8_192 {
+        last_l = 0.10_f32;
+        last_r = 0.10_f32;
+        drv.tick_stereo(&mut last_l, &mut last_r);
+    }
+    assert!(
+        drv.ceiling_gain_smooth > 0.99,
+        "ceiling_gain_smooth latched permanently at {}",
+        drv.ceiling_gain_smooth
+    );
+    assert!(
+        (last_l - 0.10).abs() < 0.005 && (last_r - 0.10).abs() < 0.005,
+        "steady quiet tone should recover near unity, got ({last_l}, {last_r})"
+    );
+}

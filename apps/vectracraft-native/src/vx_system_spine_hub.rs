@@ -251,6 +251,8 @@ impl VectraCraftGpuiApp {
         let (conditioned_mono, rep) = if let Some((st_sr, left, right)) = &prior_stereo
             && !left.is_empty()
             && left.len() == right.len()
+            && left.len() == current_art.samples.len()
+            && *st_sr == current_art.sample_rate
         {
             let frames = left.len();
             let mut interleaved = Vec::with_capacity(frames * 2);
@@ -286,6 +288,7 @@ impl VectraCraftGpuiApp {
             self.hub.active_carrier_stereo = Some((*st_sr, out_l, out_r));
             (mono_fold, report)
         } else {
+            self.hub.active_carrier_stereo = None;
             let report = match condition_imported_engine_clip_latency_aligned(
                 &current_art.samples,
                 1,
@@ -399,6 +402,8 @@ impl VectraCraftGpuiApp {
         let translated_mono = if let Some((st_sr, left, right)) = &prior_stereo
             && !left.is_empty()
             && left.len() == right.len()
+            && left.len() == current_art.samples.len()
+            && *st_sr == current_art.sample_rate
         {
             let frames = left.len();
             let mut interleaved = Vec::with_capacity(frames * 2);
@@ -434,6 +439,7 @@ impl VectraCraftGpuiApp {
             self.hub.active_carrier_stereo = Some((*st_sr, out_l, out_r));
             mono_fold
         } else {
+            self.hub.active_carrier_stereo = None;
             let cfg = VxUniversalDriverConfig::from_bucket(bucket, sr);
             match preview_speaker_driver_clip_latency_aligned(&current_art.samples, 1, cfg) {
                 Ok(v) => v,
@@ -695,6 +701,9 @@ impl VectraCraftGpuiApp {
         } else {
             60
         };
+        let mains_hz = f32::from(cfg.pa_mains_hz_mode);
+        let ripple_h2_hz = 2.0 * mains_hz;
+        let ripple_h4_hz = 4.0 * mains_hz;
 
         let mut drv = VxUniversalDriverState::new(cfg);
         let lat_frames = drv.active_latency_frames();
@@ -713,8 +722,8 @@ impl VectraCraftGpuiApp {
             let mut dac_r = 0.0_f32;
             drv.tick_stereo(&mut dac_l, &mut dac_r);
 
-            let psu_ripple_v = 0.24 * (core::f32::consts::TAU * 120.0 * t + 0.4).sin()
-                + 0.12 * (core::f32::consts::TAU * 240.0 * t - 0.2).cos();
+            let psu_ripple_v = 0.24 * (core::f32::consts::TAU * ripple_h2_hz * t + 0.4).sin()
+                + 0.12 * (core::f32::consts::TAU * ripple_h4_hz * t - 0.2).cos();
             let term_l_v = amp_gain * dac_l + psu_ripple_v;
             let term_r_v = amp_gain * dac_r + psu_ripple_v;
 

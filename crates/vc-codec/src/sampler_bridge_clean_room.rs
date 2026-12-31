@@ -335,7 +335,11 @@ pub fn import_clean_room_sf2_sfbk(sf2: &[u8]) -> Sf2ImportResult {
                 51 => coarse_semi = amt as i16,
                 52 => fine_cents = amt as i16,
                 54 => z.loop_enabled = (amt & 1) == 1,
-                58 => override_root = Some((amt & 0x7F) as u8),
+                58 => {
+                    if amt <= 127 {
+                        override_root = Some(amt as u8);
+                    }
+                }
                 53 => sample_id = Some(amt as usize),
                 _ => {}
             }
@@ -973,7 +977,7 @@ pub fn lower_fm_operator_pair_to_vcs1_harmonics(
     if capped_harmonics == 0 || !beta.is_finite() {
         return harms;
     }
-    let r = mod_to_carrier_ratio.clamp(1, capped_harmonics.saturating_add(1)) as i64;
+    let r = mod_to_carrier_ratio.clamp(1, capped_harmonics.saturating_add(2)) as i64;
     let beta_pad = (beta.abs().ceil() as i64).clamp(12, 4_096);
     let n_bound = (((capped_harmonics as i64) / r) + beta_pad).clamp(36, 70_000) as i32;
     for n in -n_bound..=n_bound {
@@ -1103,6 +1107,69 @@ mod clean_room_adversarial_tests {
             !sfz_cat.zones[0].sample_path.contains(".."),
             "SFZ sample_path must neutralize parent-directory traversal: {}",
             sfz_cat.zones[0].sample_path
+        );
+    }
+
+    #[test]
+    fn sf2_gen58_sentinel_preserves_orig_pitch_and_high_fm_ratio_emits_no_phantom_harmonic() {
+        let mut sdta = Vec::new();
+        sdta.extend_from_slice(b"sdta");
+        sdta.extend_from_slice(b"smpl");
+        sdta.extend_from_slice(&8_u32.to_le_bytes());
+        for s in [100_i16, -100, 50, -50] {
+            sdta.extend_from_slice(&s.to_le_bytes());
+        }
+        let mut ibag = Vec::new();
+        ibag.extend_from_slice(&0_u16.to_le_bytes());
+        ibag.extend_from_slice(&0_u16.to_le_bytes());
+        ibag.extend_from_slice(&2_u16.to_le_bytes());
+        ibag.extend_from_slice(&0_u16.to_le_bytes());
+        let mut igen = Vec::new();
+        igen.extend_from_slice(&58_u16.to_le_bytes());
+        igen.extend_from_slice(&0xFFFF_u16.to_le_bytes());
+        igen.extend_from_slice(&53_u16.to_le_bytes());
+        igen.extend_from_slice(&0_u16.to_le_bytes());
+        let mut shdr = vec![0_u8; 92];
+        shdr[0..4].copy_from_slice(b"Sine");
+        shdr[20..24].copy_from_slice(&0_u32.to_le_bytes());
+        shdr[24..28].copy_from_slice(&4_u32.to_le_bytes());
+        shdr[36..40].copy_from_slice(&48_000_u32.to_le_bytes());
+        shdr[40] = 60;
+        shdr[46..49].copy_from_slice(b"EOS");
+        let mut pdta = Vec::new();
+        pdta.extend_from_slice(b"pdta");
+        for (cid, body) in [(&b"ibag"[..], &ibag), (b"igen", &igen), (b"shdr", &shdr)] {
+            pdta.extend_from_slice(cid);
+            pdta.extend_from_slice(&(body.len() as u32).to_le_bytes());
+            pdta.extend_from_slice(body);
+        }
+        let mut sf2 = Vec::new();
+        let riff_len = 4 + (8 + sdta.len()) + (8 + pdta.len());
+        sf2.extend_from_slice(b"RIFF");
+        sf2.extend_from_slice(&(riff_len as u32).to_le_bytes());
+        sf2.extend_from_slice(b"sfbk");
+        sf2.extend_from_slice(b"LIST");
+        sf2.extend_from_slice(&(sdta.len() as u32).to_le_bytes());
+        sf2.extend_from_slice(&sdta);
+        sf2.extend_from_slice(b"LIST");
+        sf2.extend_from_slice(&(pdta.len() as u32).to_le_bytes());
+        sf2.extend_from_slice(&pdta);
+
+        let (cat, _) = import_clean_room_sf2_sfbk(&sf2).expect("valid SF2");
+        assert_eq!(cat.zones[0].root_midi, 60);
+
+        let h8 = lower_fm_operator_pair_to_vcs1_harmonics(10, 2.0, 8);
+        assert!(
+            h8[7].0.abs() < 1.0e-12,
+            "phantom sideband leaked into h8[7]: {:?}",
+            h8
+        );
+        let h1 = lower_fm_operator_pair_to_vcs1_harmonics(10, 2.0, 1);
+        let j0_expected = bessel_j(0, 2.0);
+        assert!(
+            (h1[0].0 - j0_expected).abs() < 1.0e-9,
+            "h1[0] expected J_0(2.0)={j0_expected}, got {}",
+            h1[0].0
         );
     }
 }

@@ -929,7 +929,12 @@ impl FullSongStreamingSplicer {
                 } else {
                     acc.body_energy += h_sq;
                 }
-                acc.running_rms_env = 0.75 * acc.running_rms_env + 0.25 * hop_rms;
+                let next_rms = 0.75 * acc.running_rms_env + 0.25 * hop_rms;
+                acc.running_rms_env = if next_rms.is_finite() && next_rms.abs() >= 1.0e-15 {
+                    next_rms
+                } else {
+                    0.0
+                };
             }
         } else {
             self.first_hop_primed = true;

@@ -224,13 +224,29 @@ impl WorkstationHubState {
         Ok(count)
     }
 
-    /// Ingests all user-approved sample libraries into `opted_in_catalog` and merges Zero-Handle zones.
+    /// Ingests all user-approved sample libraries into `opted_in_catalog` and replaces catalog zones cleanly.
     pub fn ingest_approved_libraries(&mut self) -> Result<usize, String> {
         let catalog = ingest_opted_in_libraries_into_catalog(&mut self.discovery_ledger)?;
         let entry_count = catalog.entries.len();
+        let prev_zones = &self.opted_in_catalog.zero_handle_mount.zones;
+        self.virtual_mount.zones.retain(|existing| {
+            !prev_zones
+                .iter()
+                .any(|pz| pz.locator == existing.locator && pz.label == existing.label)
+        });
         for mut zone in catalog.zero_handle_mount.zones.clone() {
-            zone.zone_id = self.virtual_mount.zones.len();
-            self.virtual_mount.zones.push(zone);
+            if !self
+                .virtual_mount
+                .zones
+                .iter()
+                .any(|existing| existing.locator == zone.locator && existing.label == zone.label)
+            {
+                zone.zone_id = self.virtual_mount.zones.len();
+                self.virtual_mount.zones.push(zone);
+            }
+        }
+        for (idx, zone) in self.virtual_mount.zones.iter_mut().enumerate() {
+            zone.zone_id = idx;
         }
         self.opted_in_catalog = catalog;
         save_discovery_state_ledger_atomic(&self.discovery_ledger_path, &self.discovery_ledger)?;
@@ -585,6 +601,10 @@ mod tests {
         assert!(approved >= 1);
         let ingested = hub.ingest_approved_libraries().unwrap();
         assert!(ingested >= 1);
+        let zones_after_first = hub.virtual_mount.zones.len();
+        let ingested_second = hub.ingest_approved_libraries().unwrap();
+        assert_eq!(ingested_second, ingested);
+        assert_eq!(hub.virtual_mount.zones.len(), zones_after_first);
         assert!(hub.discovery_ledger_path.exists());
 
         let _ = std::fs::remove_dir_all(&base_dir);

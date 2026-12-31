@@ -1,21 +1,22 @@
 {
   "schema_version": 1,
   "total_scanned_files": 393,
-  "clean_under_ceiling_count": 388,
-  "certified_sound_over_ceiling_count": 5,
+  "clean_under_ceiling_count": 387,
+  "certified_sound_over_ceiling_count": 6,
   "red_tagged_stateful_monoliths_count": 0,
-  "green_shored_rooms_count": 0,
+  "green_shored_rooms_count": 1,
   "red_tagged_stateful_monoliths": [
 
   ],
   "certified_sound_files": [
     {"path": "research/vectracraft-causal-lab/src/evolve_gate.rs", "tier": "CERTIFIED_STATELESS_OR_BORDERLINE_SOUND", "total_lines": 1252, "prod_lines": 1250, "inline_test_lines": 2, "mut_self_count": 0, "downstream_caller_files": 6, "public_signature_sha256": "d0e1c85ee86162c4c68154bc3cb2fb75e6160fa7d0acdf5d82644144ef883797"},
+    {"path": "crates/vc-reperform/src/ingest_intent_body_lift.rs", "tier": "CERTIFIED_PROD_CLEAN_WITH_BOTTOM_TESTS", "total_lines": 1223, "prod_lines": 1003, "inline_test_lines": 220, "mut_self_count": 1, "downstream_caller_files": 16, "public_signature_sha256": "3a8c33ddf1d5e65a83d7d81cfa5edbedba570fc4c9e1b46f68100cd42f8bb7c9"},
     {"path": "crates/vc-reperform/src/rosetta_swatches.rs", "tier": "CERTIFIED_STATELESS_OR_BORDERLINE_SOUND", "total_lines": 1217, "prod_lines": 1217, "inline_test_lines": 0, "mut_self_count": 0, "downstream_caller_files": 46, "public_signature_sha256": "b79decb4ceb049d0c2d3b7835e2c39d95a0526c031ce533844324515c970f1bf"},
     {"path": "research/vectracraft-causal-lab/src/rosetta_swatches.rs", "tier": "CERTIFIED_STATELESS_OR_BORDERLINE_SOUND", "total_lines": 1217, "prod_lines": 1217, "inline_test_lines": 0, "mut_self_count": 0, "downstream_caller_files": 46, "public_signature_sha256": "b79decb4ceb049d0c2d3b7835e2c39d95a0526c031ce533844324515c970f1bf"},
     {"path": "crates/vc-reperform/src/region_edit.rs", "tier": "CERTIFIED_STATELESS_OR_BORDERLINE_SOUND", "total_lines": 1207, "prod_lines": 1204, "inline_test_lines": 3, "mut_self_count": 1, "downstream_caller_files": 37, "public_signature_sha256": "b5a76501e71da74f5752db03b83ee5967c11572bf7c3ab3fa1af3a4ba7a9f76c"},
     {"path": "crates/vx-stage-player/src/sync_and_ltc.rs", "tier": "CERTIFIED_STATELESS_OR_BORDERLINE_SOUND", "total_lines": 1204, "prod_lines": 1204, "inline_test_lines": 0, "mut_self_count": 7, "downstream_caller_files": 19, "public_signature_sha256": "74478b3d83aca76dc0aebea3d45bf060627fabd592c00d42c577d39a5122d91a"}
   ],
   "green_shored_rooms": [
-
+    {"room_id": "crates/vc-reperform/src/ingest_intent_body_lift.rs#L1004..L1223", "path": "crates/vc-reperform/src/ingest_intent_body_lift.rs", "kind": "bottom_cfg_test_suite", "start_line": 1004, "end_line": 1223, "line_span": 220, "before_doorway_sha256": "76b92ecf033d5c6638fe24b240d32b1d51a6bffbcc6f365ae283462a46f68ef9", "room_body_sha256": "e2eb474faadc4e481a1ee6bf1be7acf21e6fdcbfd3c25912ebc6dd138c538240", "after_doorway_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}
   ]
 }

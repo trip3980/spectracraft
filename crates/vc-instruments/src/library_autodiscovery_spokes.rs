@@ -630,7 +630,11 @@ fn probe_folder_multi_codec_samples(
     let mut files: Vec<PathBuf> = entries
         .flatten()
         .map(|e| e.path())
-        .filter(|p| p.is_file())
+        .filter(|p| {
+            fs::symlink_metadata(p)
+                .map(|m| !m.file_type().is_symlink() && m.is_file())
+                .unwrap_or(false)
+        })
         .collect();
     files.sort();
 
@@ -655,13 +659,20 @@ fn probe_folder_multi_codec_samples(
         }
         valid_audio_files += 1;
         if first_rosetta.is_none() {
-            if let Ok(bytes) = fs::read(&file_path) {
-                if let Ok(decoded) =
-                    decode_any_supported_audio_bytes(&bytes, Some(&ext), DEFAULT_INGEST_MAX_SAMPLES)
-                {
-                    if let Some(ch0) = decoded.planar_channels.first() {
-                        first_rosetta =
-                            tag_rosetta_from_mono_f32(ch0, decoded.sample_rate, rosetta_bank);
+            let within_cap = fs::symlink_metadata(&file_path)
+                .map(|m| !m.file_type().is_symlink() && m.len() <= 64 * 1024 * 1024)
+                .unwrap_or(false);
+            if within_cap {
+                if let Ok(bytes) = fs::read(&file_path) {
+                    if let Ok(decoded) = decode_any_supported_audio_bytes(
+                        &bytes,
+                        Some(&ext),
+                        DEFAULT_INGEST_MAX_SAMPLES,
+                    ) {
+                        if let Some(ch0) = decoded.planar_channels.first() {
+                            first_rosetta =
+                                tag_rosetta_from_mono_f32(ch0, decoded.sample_rate, rosetta_bank);
+                        }
                     }
                 }
             }
@@ -1098,6 +1109,29 @@ mod tests {
             .expect("corrupt sibling record must not abort valid library ingestion");
         assert_eq!(catalog.entries.len(), 1);
         assert_eq!(catalog.entries[0].display_name, "Valid Grand");
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn probe_folder_multi_codec_skips_symlinks() {
+        let dir = make_temp_dir("skip_symlink");
+        let ext_dir = dir.join("External");
+        let folder = dir.join("FolderPack");
+        fs::create_dir_all(&ext_dir).unwrap();
+        fs::create_dir_all(&folder).unwrap();
+
+        let wav = make_test_wav_bytes(48_000, 220.0, 256);
+        let real_wav = folder.join("RealSample.wav");
+        let ext_target = ext_dir.join("SecretExternal.wav");
+        fs::write(&real_wav, &wav).unwrap();
+        fs::write(&ext_target, &wav).unwrap();
+        std::os::unix::fs::symlink(&ext_target, folder.join("SymlinkSample.wav")).unwrap();
+
+        let bank = materialize_rosetta_204_signature_bank();
+        let (count, _) = probe_folder_multi_codec_samples(&folder, &bank);
+        assert_eq!(count, 1, "symlinked WAV must be ignored cleanly");
 
         let _ = fs::remove_dir_all(&dir);
     }

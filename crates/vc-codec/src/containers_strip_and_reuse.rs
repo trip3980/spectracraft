@@ -9,7 +9,10 @@ pub fn embed_vcs1_in_riff_or_promote_bw64(
     existing_wav: &[u8],
     vcs1_payload: &[u8],
 ) -> Result<Vec<u8>, CodecError> {
-    if existing_wav.len() < 12 || &existing_wav[8..12] != b"WAVE" {
+    if existing_wav.len() < 12
+        || (&existing_wav[0..4] != b"RIFF" && &existing_wav[0..4] != b"BW64")
+        || &existing_wav[8..12] != b"WAVE"
+    {
         return Err(CodecError::InvalidContainer);
     }
     let total_est = (existing_wav.len() as u64)
@@ -21,19 +24,42 @@ pub fn embed_vcs1_in_riff_or_promote_bw64(
     let mut sr = 48_000_u32;
     let mut ch = 1_u16;
     let mut bits = 16_u16;
+    let mut ds64_data_size: Option<u64> = None;
     let mut data_slice: Option<&[u8]> = None;
     let mut pos = 12_usize;
     while pos.saturating_add(8) <= existing_wav.len() {
         let cid = &existing_wav[pos..pos + 4];
-        let csz = u32::from_le_bytes([
+        let sz32 = u32::from_le_bytes([
             existing_wav[pos + 4],
             existing_wav[pos + 5],
             existing_wav[pos + 6],
             existing_wav[pos + 7],
-        ]) as usize;
+        ]);
+        let csz: usize = if cid == b"data" && sz32 == 0xFFFF_FFFF {
+            let resolved = ds64_data_size.ok_or(CodecError::InvalidContainer)?;
+            usize::try_from(resolved).map_err(|_| CodecError::InvalidContainer)?
+        } else {
+            sz32 as usize
+        };
         let d_start = pos + 8;
-        let d_end = d_start.saturating_add(csz).min(existing_wav.len());
-        if cid == b"fmt " && d_end >= d_start + 16 {
+        let d_end = d_start
+            .checked_add(csz)
+            .ok_or(CodecError::InvalidContainer)?;
+        if d_end > existing_wav.len() {
+            break;
+        }
+        if cid == b"ds64" && csz >= 28 {
+            ds64_data_size = Some(u64::from_le_bytes([
+                existing_wav[d_start + 8],
+                existing_wav[d_start + 9],
+                existing_wav[d_start + 10],
+                existing_wav[d_start + 11],
+                existing_wav[d_start + 12],
+                existing_wav[d_start + 13],
+                existing_wav[d_start + 14],
+                existing_wav[d_start + 15],
+            ]));
+        } else if cid == b"fmt " && d_end >= d_start + 16 {
             ch = u16::from_le_bytes([existing_wav[d_start + 2], existing_wav[d_start + 3]]).max(1);
             sr = u32::from_le_bytes([
                 existing_wav[d_start + 4],

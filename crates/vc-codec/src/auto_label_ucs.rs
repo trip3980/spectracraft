@@ -556,6 +556,9 @@ pub fn synthesize_infinite_nature_pack(
             drop_env = 1.0;
         }
         drop_env *= drop_decay;
+        if !drop_env.is_finite() || drop_env.abs() < 1.0e-15 {
+            drop_env = 0.0;
+        }
 
         let w_shared = stateless_gauss(0xCA5C_ADE1, n as u64);
         let mut s = 0.0_f64;
@@ -660,6 +663,31 @@ mod adversarial_tests {
             .iter()
             .all(|&v| v.is_finite() && (v == 0.0 || v.abs() >= 1.0e-15)));
         assert!(safe
+            .iter()
+            .all(|&v| v.is_finite() && (v == 0.0 || v.abs() >= 1.0e-15)));
+    }
+
+    #[test]
+    fn sparse_droplet_nature_pack_flushes_drop_env_subnormals() {
+        let mut pack = AutoLabelFoundation {
+            regime: PhysicalSoundRegime::GranularCascade,
+            suggested_ucs_cat_id: "WATRRain",
+            suggested_category_pill: "Water Rain",
+            auto_tags: vec!["rain", "sparse"],
+            detected_midi_note: None,
+            modal_ratios: Vec::new(),
+            body_modes_hz_q: Vec::new(),
+            event_rate_per_sec: 0.2,
+            subband_kurtosis: 3.0,
+            bark_rms_db: [-48.0_f32; 24],
+            gust_mod_hz: 0.2,
+            gust_depth: 0.1,
+            needs_human_noun_disambiguation: false,
+        };
+        pack.bark_rms_db[15] = -36.0;
+        let samples = synthesize_infinite_nature_pack(&pack, 6.0, 48_000);
+        assert!(!samples.is_empty());
+        assert!(samples
             .iter()
             .all(|&v| v.is_finite() && (v == 0.0 || v.abs() >= 1.0e-15)));
     }

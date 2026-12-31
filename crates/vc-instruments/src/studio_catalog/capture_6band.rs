@@ -449,7 +449,10 @@ fn render_capture_6band_len(
             continue;
         }
         let frac = d_samp - d0 as f64;
-        let direct_flat = path.order == 0;
+        let direct_flat = path.order == 0
+            && g.iter()
+                .skip(1)
+                .all(|&band_g| (band_g - g[0]).abs() <= 1.0e-6);
         let sinc16 = if direct_flat && frac > 1e-12 {
             Some(crate::acoustics_physics::sinc16_weights_phase(frac))
         } else {

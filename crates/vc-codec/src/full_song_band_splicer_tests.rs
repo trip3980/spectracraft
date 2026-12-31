@@ -354,3 +354,21 @@ fn splicer_rejects_non_finite_receipt_and_survives_f32_max_and_nan_chunks() {
         Err(CodecError::InvalidContainer)
     );
 }
+
+#[test]
+fn splicer_running_rms_env_flushes_subnormals_after_long_silence() {
+    let mut s = FullSongStreamingSplicer::new(384_000, 32_768);
+    s.push_stereo_chunk(&vec![0.5_f32; 512], &vec![0.5_f32; 512], &mut |_| {});
+    let z = vec![0.0_f32; 32_768];
+    for _ in 0..42 {
+        s.push_stereo_chunk(&z, &z, &mut |_| {});
+    }
+    for acc in &s.band_accum {
+        let rms_env = acc.running_rms_env;
+        assert!(
+            rms_env == 0.0 || rms_env.abs() >= 1.0e-15,
+            "running_rms_env leaked subnormal value: {:e}",
+            rms_env
+        );
+    }
+}

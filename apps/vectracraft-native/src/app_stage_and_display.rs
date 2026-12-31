@@ -939,6 +939,7 @@ impl VectraCraftGpuiApp {
                 .bridge
                 .submit_overview_visual(Arc::clone(&mixed_dry), max_hz);
             self.upgrade_or_keep_live_playback_after_slider_change(was_playing, &mixed_dry);
+            self.mark_workstation_dirty("Real-Time Slider Update");
         }
         self.request_repaint();
     }
@@ -961,11 +962,12 @@ impl VectraCraftGpuiApp {
 
     pub fn commit_realtime_slider_scrub(&mut self) {
         self.active_slider_scrub = None;
-        if self.session.commit_realtime_slider_gesture()
-            && let Some(dry) = self.session.dry.clone()
-        {
-            let max_hz = self.session.display.display_max_hz;
-            let _ = self.bridge.submit_overview_visual(dry, max_hz);
+        if self.session.commit_realtime_slider_gesture() {
+            if let Some(dry) = self.session.dry.clone() {
+                let max_hz = self.session.display.display_max_hz;
+                let _ = self.bridge.submit_overview_visual(dry, max_hz);
+            }
+            self.mark_workstation_dirty("Real-Time Slider Scrub");
         }
         self.request_repaint();
     }
@@ -1024,6 +1026,7 @@ impl VectraCraftGpuiApp {
                     .bridge
                     .submit_overview_visual(restored_dry.clone(), max_hz);
                 self.request_vector_stems_prewarm();
+                self.mark_workstation_dirty("Remove Vector Touch-Up Pin");
                 self.error_banner = None;
                 self.status_line = format!(
                     "Removed touch-up pin {pin_id} and restored region from locked Stage-1 anchor (SHA {}).",

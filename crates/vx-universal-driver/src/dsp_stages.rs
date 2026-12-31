@@ -589,6 +589,12 @@ impl VxUniversalDriverState {
                 } else {
                     (dec_l, dec_r)
                 };
+            self.ola_pos = (self.ola_pos + 1) % VX_DRV_FFT_LEN;
+            if self.ola_pos.is_multiple_of(VX_DRV_FFT_HOP) {
+                self.hop_peak_prev2 = self.hop_peak_prev1;
+                self.hop_peak_prev1 = self.hop_peak_cur;
+                self.hop_peak_cur = 0.0;
+            }
             let m = 0.5 * (filt_l + filt_r);
             let s = 0.5 * (filt_l - filt_r);
             let sub_now = self

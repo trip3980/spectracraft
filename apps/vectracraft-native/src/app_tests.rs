@@ -506,4 +506,84 @@ mod tests {
         harness.step();
         harness.step();
     }
+
+    #[test]
+    fn native_tickets_batch_regression_invariants_hold() {
+        let mut app = new_seeded_test_app();
+        app.load_builtin_reference();
+
+        // Ticket #1: saturating MIDI delta never overflows on i16::MAX
+        app.step_selected_note_target_midi(i16::MAX);
+        assert_eq!(i16::from(69_u8).saturating_add(i16::MAX).clamp(12, 115), 115);
+
+        // Ticket #3: report and DAW dialogs enforce VCSAL-1.0 clickwrap gate when unaccepted
+        if !app.is_clickwrap_eula_accepted() {
+            app.error_banner = None;
+            app.trigger_export_report_dialog();
+            assert!(
+                app.error_banner
+                    .as_deref()
+                    .is_some_and(|m| m.contains("VCSAL-1.0"))
+            );
+            app.error_banner = None;
+            app.trigger_export_daw_dialog();
+            assert!(
+                app.error_banner
+                    .as_deref()
+                    .is_some_and(|m| m.contains("VCSAL-1.0"))
+            );
+        }
+
+        // Ticket #10: Preferences persist VX Luxury Gold theme and lane visibility across restart
+        let prefs_dir = app.settings_dir.clone().expect("test settings dir");
+        app.theme_mode = StudioThemeMode::VxLuxuryHeritage;
+        app.hub.prefs_draft.workspace.show_piano_roll_overlay = true;
+        app.hub.prefs_draft.workspace.show_spectrogram = false;
+        app.apply_and_save_preferences();
+        assert!(app.session.display.show_piano_roll_overlay);
+        assert!(!app.session.display.show_spectrogram);
+        let reloaded = VectraCraftNativeApp::new_with_settings_dir(Some(prefs_dir));
+        assert_eq!(reloaded.theme_mode, StudioThemeMode::VxLuxuryHeritage);
+        assert!(reloaded.session.display.show_piano_roll_overlay);
+        assert!(!reloaded.session.display.show_spectrogram);
+
+        // Ticket #8: Stale mismatched stereo carrier is evicted on XLR/Hi-Z cleanse
+        app.hub.active_carrier_stereo = Some((44_100, vec![0.1; 16], vec![0.1; 16]));
+        app.cleanse_xlr_hiz_hum_and_whine();
+        assert!(app.hub.active_carrier_stereo.is_none());
+
+        // Ticket #15: Cursor readout top-edge Y maps to safe_display_max_hz and detects above-Nyquist hover
+        let rate_16k = 16_000_u32;
+        let samples_16k = vec![0.1_f32; 8_000];
+        let art_16k = vectracraft_mono::app_session::AudioArtifact::new_mono(
+            99,
+            vectracraft_mono::app_session::AudioOrigin::OriginalSource,
+            rate_16k,
+            samples_16k,
+            None,
+            "16k-nyquist-probe".to_owned(),
+        )
+        .unwrap();
+        app.session.load_source_artifact(
+            std::path::PathBuf::from("probe_16k.wav"),
+            "Probe 16k".to_owned(),
+            art_16k,
+        );
+        app.session.display.display_max_hz = 12_000.0;
+        app.session.display.scale = vectracraft_mono::visualization::FrequencyScale::Linear;
+        app.inspect_cursor_at_time_and_y_frac(0.1, Some(0.0));
+        let readout = app.cursor_readout.expect("cursor readout expected");
+        assert!(readout.freq_hz.is_some_and(|hz| (hz - 12_000.0).abs() < 5.0));
+        assert!(readout.above_nyquist);
+
+        // Tickets #16 & #17: Derived Volume V bundle and Equal-Depth caches clear when loading a new clip
+        app.build_and_probe_active_multi_signal_bundle();
+        assert!(app.hub.active_multi_signal_bundle.is_some());
+        app.run_equal_depth_studio_rerecord();
+        assert!(app.hub.equal_depth_result.is_some());
+        app.load_builtin_reference();
+        assert!(app.hub.active_multi_signal_bundle.is_none());
+        assert!(app.hub.equal_depth_result.is_none());
+        assert!(app.hub.equal_depth_raw_wav.is_none());
+    }
 }

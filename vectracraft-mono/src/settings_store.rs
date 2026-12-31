@@ -284,6 +284,7 @@ impl VectraCraftSettings {
     pub fn sanitize(&mut self) {
         self.artcraft.theme = match self.artcraft.theme.to_ascii_lowercase().as_str() {
             "light" => "light".into(),
+            "vx-luxury-gold" | "vx luxury gold" => "vx-luxury-gold".into(),
             _ => "dark".into(),
         };
         self.updates.last_action = match self.updates.last_action.to_ascii_lowercase().as_str() {
@@ -659,6 +660,7 @@ mod tests {
         assert!(!initial.settings.workspace.show_diagnostics_dock);
 
         let mut edited = initial.settings.clone();
+        edited.artcraft.theme = "vx-luxury-gold".into();
         edited.report.dark_mode_viewer = false;
         edited.report.default_export_format = "markdown".into();
         edited.updates.check_on_launch = false;
@@ -683,6 +685,7 @@ mod tests {
         // Reopen fresh store to verify persistence across restarts.
         let reloaded = load_settings(Some(&dir));
         assert_eq!(reloaded.settings, edited);
+        assert_eq!(reloaded.settings.artcraft.theme, "vx-luxury-gold");
 
         // Reset to defaults restores sensible documented defaults.
         let reset = reset_settings(Some(&dir)).unwrap();
