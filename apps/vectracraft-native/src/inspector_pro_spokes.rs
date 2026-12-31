@@ -335,10 +335,12 @@ pub(crate) fn render_pro_inspector_spokes(
                     _ => "N/A".to_owned(),
                 };
                 ui.label(
-                    RichText::new(format!("Peak {pk_str}  |  RMS {rms_str}  |  Crest {crest_str}"))
-                        .size(10.5)
-                        .monospace()
-                        .color(palette.muted),
+                    RichText::new(format!(
+                        "Peak {pk_str}  |  RMS {rms_str}  |  Crest {crest_str}"
+                    ))
+                    .size(10.5)
+                    .monospace()
+                    .color(palette.muted),
                 );
             },
         );

@@ -728,6 +728,24 @@ mod tests {
         dir
     }
 
+    fn make_test_wav_bytes(sample_rate: u32, freq_hz: f32, frames: usize) -> Vec<u8> {
+        let samples: Vec<f32> = (0..frames)
+            .map(|idx| {
+                let phase = (idx as f32) * freq_hz * std::f32::consts::TAU / (sample_rate as f32);
+                0.25 * phase.sin()
+            })
+            .collect();
+        let buf = AudioBuffer {
+            sample_rate,
+            channels: vec![samples],
+        };
+        encode(
+            &buf,
+            &EncodeOptions::new(EncodeFormat::Wav).with_bit_depth(BitDepth::Int16),
+        )
+        .unwrap()
+    }
+
     fn build_minimal_sf2_bytes(bank_title: &str) -> Vec<u8> {
         let mut smpl_pcm = Vec::with_capacity(2_048 * 2);
         for i in 0..2_048_usize {

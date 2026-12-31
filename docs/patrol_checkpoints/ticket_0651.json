@@ -1,0 +1,53 @@
+{
+  "nonce": "439852524eebf19d",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vx-universal-driver/src/tests.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "test_11_milan_avb_aaf_pcm32_and_aes3_24bit_open_concert_rack_framing_roundtrip",
+        "test_12_math_intrinsics_and_pa_hum_servo_guard_non_finite_and_extreme_rates",
+        "test_13_stage4_guards_huge_inputs_nan_punch_subnormals_and_framing",
+        "test_14_touring_low_latency_recovers_after_transient_impulse"
+      ],
+      "audit_note": "Checked >30 dB post-amp terminal hum suppression test, Milan-AVB/AES3 framing round-trip, 24 KiB SRAM cap, and transient gain recovery.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/settings_store.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "ArtCraftSharedPrefs",
+        "WorkspacePrefs",
+        "VectraCraftSettings",
+        "to_vx_eula_receipt"
+      ],
+      "audit_note": "Checked vx-luxury-gold theme sanitization, finite display parameter clamping, EULA token scrubbing, and unknown ArtCraft TOML preservation.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/settings_store.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "record_affirmative_eula_assent",
+        "is_allowed_ai_assist_env_var",
+        "load_settings",
+        "save_settings"
+      ],
+      "audit_note": "Checked mutex-guarded Location::Dir atomic saves, env allowlist restrictions, UTF-8 path truncation bounds, and restart persistence tests.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/settings_store.rs",
+      "block_index": 2,
+      "verified_anchors": [
+        "clickwrap_eula_status",
+        "accepted_license_sha256",
+        "embedded_vcsal_license_sha256_hex"
+      ],
+      "audit_note": "Checked EULA clickwrap disk round-trip verification and SHA-256 license digest assertion in block 2.",
+      "findings": []
+    }
+  ]
+}

@@ -685,13 +685,8 @@ impl VectraCraftGpuiApp {
             self.session.display.display_max_hz,
             art.sample_rate as f32 * 0.5,
         );
-        let hover_freq_hz = spec_y_frac.map(|yf| {
-            y_frac_to_freq_hz(
-                yf,
-                safe_display_max_hz,
-                self.session.display.scale,
-            )
-        });
+        let hover_freq_hz = spec_y_frac
+            .map(|yf| y_frac_to_freq_hz(yf, safe_display_max_hz, self.session.display.scale));
         self.cursor_readout =
             measure_cursor_at(&art.samples, art.sample_rate, time_s, hover_freq_hz);
         true

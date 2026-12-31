@@ -5,7 +5,7 @@
     "crates/vc-codec": "d1fa8c27561018962a77243763dd624163bb70f2f3f81dd046ed19123481b63f",
     "crates/vc-core": "ad85e496d6dff075eae8cc9a19ec48a752dc839a8d2118de08109f80fbf8f242",
     "crates/vc-instruments": "7482a4a0e7cedbd60cf877d52bf28a9f8e6dcaddd68647bb08eafaba49989f7a",
-    "crates/vc-qa": "98ad746f0b025b25ceb6bab0480ded94f81ee3bf19323ca9fff278f7ac4e462a",
+    "crates/vc-qa": "28187d1a02629e4554154d820ef772b0cf91b7717e5ade9348bdcf543a28fa5c",
     "crates/vc-reperform": "7a1c590d69b53d0d4acaeb71c1f9381c5752ced4c4fcb361f545b06e3cc1633c",
     "crates/vx-recorder": "4b9e453938c410a79f6973ff9aed53a26c14adce495de4e7cc4b360563182609",
     "crates/vx-stage-player": "6608c2b85c6e0ec108d816f023b9bbbc5c3606a57a1316bf82f518f7dbb8cc0a",

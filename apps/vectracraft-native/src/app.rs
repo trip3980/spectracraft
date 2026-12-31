@@ -33,7 +33,7 @@ pub use crate::shell_toasts::{
     mirror_shell_prefs_to_craft_settings_dir, render_shell_toast_stack,
 };
 use crate::theme;
-pub use crate::theme::{RADIUS, StudioPalette, StudioThemeMode};
+pub use crate::theme::{RADIUS, StudioPalette, StudioThemeMode, apply_studio_theme};
 pub use crate::transport::{LiveStemStreamBundle, TransportController};
 pub use crate::vx_voice_foundation::*;
 pub use crate::workstation_panels::{

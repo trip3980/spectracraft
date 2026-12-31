@@ -220,7 +220,7 @@ impl VectraCraftGpuiApp {
                 let seed = snap.settings.reconstruct.default_seed.max(1);
                 self.session.reconstruct_draft_seed = seed;
                 if let Some(ctx) = &self.egui_ctx {
-                    crate::theme::apply_studio_theme(ctx, self.theme_mode);
+                    crate::app::apply_studio_theme(ctx, self.theme_mode);
                 }
                 if let Some(dir) = self.settings_dir.as_deref() {
                     let mirror = crate::app::ArtCraftShellPrefsMirror {
@@ -263,7 +263,7 @@ impl VectraCraftGpuiApp {
                 self.session.display.show_piano_roll_overlay =
                     self.settings.workspace.show_piano_roll_overlay;
                 if let Some(ctx) = &self.egui_ctx {
-                    crate::theme::apply_studio_theme(ctx, self.theme_mode);
+                    crate::app::apply_studio_theme(ctx, self.theme_mode);
                 }
                 self.hub.preferred_sample_rate_hz = 48_000;
                 self.hub.default_export_tier = ExportTier::DawDualCodec;

@@ -1,0 +1,53 @@
+{
+  "nonce": "2fc00ebb2dc37c02",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-native/src/shell_toasts.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "push_toast",
+        "stamp_and_prune_at_ms",
+        "render_shell_toast_stack",
+        "collect_filtered_command_palette_rows"
+      ],
+      "audit_note": "Checked revision-tracked toast deduplication, expiry repaint scheduling via request_repaint_after, and Storytold craft_keymap 56-command filtering.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/shell_toasts.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "ArtCraftShellPrefsMirror",
+        "SCHEMA_VERSION",
+        "mirror_shell_prefs_to_craft_settings_dir"
+      ],
+      "audit_note": "Checked ArtCraftShellPrefsMirror Settings trait schema version and atomic craft_settings Location::Dir config.toml persistence in block 1.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/theme.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "StudioThemeMode",
+        "palette_for",
+        "apply_studio_theme",
+        "load_vx_emblem_texture"
+      ],
+      "audit_note": "Checked ArtCraftClassic and VxLuxuryHeritage palette tokens, 3 px pressable corners, 1 px hairlines, and 192x192 VX emblem decoding.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/volume_v_spokes.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "execute_shadow_mirror_batch",
+        "ingest_approved_libraries",
+        "is_clickwrap_eula_accepted",
+        "accept_first_launch_vcsal_eula"
+      ],
+      "audit_note": "Checked shadow-mirror batch setup, duplicate zone deduplication in ingest_approved_libraries, and VCSAL-1.0 clickwrap receipt persistence.",
+      "findings": []
+    }
+  ]
+}

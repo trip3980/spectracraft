@@ -514,7 +514,10 @@ mod tests {
 
         // Ticket #1: saturating MIDI delta never overflows on i16::MAX
         app.step_selected_note_target_midi(i16::MAX);
-        assert_eq!(i16::from(69_u8).saturating_add(i16::MAX).clamp(12, 115), 115);
+        assert_eq!(
+            i16::from(69_u8).saturating_add(i16::MAX).clamp(12, 115),
+            115
+        );
 
         // Ticket #3: report and DAW dialogs enforce VCSAL-1.0 clickwrap gate when unaccepted
         if !app.is_clickwrap_eula_accepted() {
@@ -549,7 +552,7 @@ mod tests {
 
         // Ticket #8: Stale mismatched stereo carrier is evicted on XLR/Hi-Z cleanse
         app.hub.active_carrier_stereo = Some((44_100, vec![0.1; 16], vec![0.1; 16]));
-        app.cleanse_xlr_hiz_hum_and_whine();
+        app.apply_xlr_hiz_hum_and_whine_cleanse();
         assert!(app.hub.active_carrier_stereo.is_none());
 
         // Ticket #15: Cursor readout top-edge Y maps to safe_display_max_hz and detects above-Nyquist hover
@@ -572,8 +575,12 @@ mod tests {
         app.session.display.display_max_hz = 12_000.0;
         app.session.display.scale = vectracraft_mono::visualization::FrequencyScale::Linear;
         app.inspect_cursor_at_time_and_y_frac(0.1, Some(0.0));
-        let readout = app.cursor_readout.expect("cursor readout expected");
-        assert!(readout.freq_hz.is_some_and(|hz| (hz - 12_000.0).abs() < 5.0));
+        let readout = app.cursor_readout.clone().expect("cursor readout expected");
+        assert!(
+            readout
+                .freq_hz
+                .is_some_and(|hz| (hz - 12_000.0).abs() < 5.0)
+        );
         assert!(readout.above_nyquist);
 
         // Tickets #16 & #17: Derived Volume V bundle and Equal-Depth caches clear when loading a new clip

@@ -1,0 +1,54 @@
+{
+  "nonce": "cd3b4c8806543b5f",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-native/src/audio_canvas_lane_painter.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "sanitize_spectrogram_ceilings",
+        "freq_hz_to_y_frac",
+        "bezier_pitch_strokes",
+        "bezier_pitch_handles"
+      ],
+      "audit_note": "Checked unified spectrogram ceiling mapping across 12-TET piano-roll lines, Bezier pitch spines, knots, and tangent handles in block 1.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/inspector_pro_spokes.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "render_pro_inspector_spokes",
+        "step_active_mic_roll",
+        "trigger_post_dry_render",
+        "OBSERVATIONAL TELEMETRY"
+      ],
+      "audit_note": "Checked Tone & Body scrub/commit forwarding, P1..P8 pin actions, Stages 3-5 mic/room rig controls, and silent buffer -inf/N/A telemetry formatting.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/inspector.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "format_note_pitch_lineage",
+        "artcraft_slider_row",
+        "section_card",
+        "render_inspector"
+      ],
+      "audit_note": "Checked 6-stage pitch lineage formatting, keyboard slider commit propagation, Stage 1 regeneration buttons, and Note/Chord vector refinement controls.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/inspector.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "adjust_selected_chord_cents",
+        "render_pro_inspector_spokes",
+        "SC-GOV-04 EAR REVIEW",
+        "trigger_export_daw_dialog"
+      ],
+      "audit_note": "Checked chord adjustment actions, SC-GOV-04 human-ear checklist bindings, and gated atomic Dry/Capture/Report/DAW export triggers.",
+      "findings": []
+    }
+  ]
+}

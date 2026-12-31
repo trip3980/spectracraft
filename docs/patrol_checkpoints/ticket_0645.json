@@ -1,0 +1,54 @@
+{
+  "nonce": "a4d412e83ba6d4c5",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-native/src/volume_v_spokes.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "strip_hybrid_tree",
+        "scan_sample_libraries_header_only",
+        "ingest_approved_sample_libraries",
+        "shadow_mirror_and_autodiscovery_spoke_doorknobs_execute_end_to_end"
+      ],
+      "audit_note": "Checked hybrid pocket strip targeting, 24-family codec scan handlers, and end-to-end shadow-mirror + autodiscovery idempotency test.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/vx_system_spine_hub.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "speaker_bucket_label",
+        "VxSystemSpineUiState",
+        "apply_xlr_hiz_hum_and_whine_cleanse",
+        "cycle_vx_speaker_driver_bucket"
+      ],
+      "audit_note": "Checked unified hardware state init, stale stereo carrier eviction during XLR/Hi-Z cleanse, and 48-step VocalRescueRevision push.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/vx_system_spine_hub.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "load_active_take_into_docked_vx_player",
+        "snapshot_active_clip_to_vxd1_smart_wav",
+        "export_selected_living_foundation_kit_zip",
+        "run_concert_pa_servo_and_touring_wire_verification"
+      ],
+      "audit_note": "Checked speaker driver stereo carrier eviction, VXD1 Smart-WAV decode round-trip, 50/60 Hz harmonic ripple parameterization, and docked player sync.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/workstation_panels_actions_core.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "mark_workstation_dirty",
+        "apply_and_save_preferences",
+        "trigger_update_check",
+        "stage_update_download_later"
+      ],
+      "audit_note": "Checked Law 10 theme routing via crate::app::apply_studio_theme, preference lane/theme propagation, and update_busy reset on full utility queue.",
+      "findings": []
+    }
+  ]
+}

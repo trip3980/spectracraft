@@ -1,0 +1,54 @@
+{
+  "nonce": "551d8600b47478ee",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vc-codec/src/auto_label_ucs.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "SubbandBiquad",
+        "synthesize_infinite_nature_pack",
+        "apply_passive_rebody_brush",
+        "sparse_droplet_nature_pack_flushes_drop_env_subnormals"
+      ],
+      "audit_note": "Checked SubbandBiquad subnormal flushes, MAX_NATURE_PACK_SAMPLES bounds, passivity clamping in apply_passive_rebody_brush, and adversarial tests.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/containers_strip_and_reuse.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "VCS1_M4A_UUID",
+        "VCS1_M4A_LEGACY_UUID",
+        "VCS1_M4A_CRC_UUID",
+        "InvalidContainer"
+      ],
+      "audit_note": "Checked 64-bit M4A box header bounds check, checked integer conversion on sz64, and strict VCS1 UUID removal in block 1.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/containers_tests.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "verify_id3v24_synchsafe_bijection_and_mpeg_sync_escape_morphism",
+        "verify_mp3_id3v24_xing_frame0_preservation_and_all_6_container_bit_exact_strip",
+        "bw64_strip_preserves_ds64_sentinel_audio_data_chunk",
+        "bw64_reembed_preserves_pcm_length_without_swallowing_trailing_chunks"
+      ],
+      "audit_note": "Checked synchsafe bijection, MPEG sync escape verification, FLAC PADDING reuse + vcrc corruption check, and BW64 ds64 integrity assertions.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/full_song_band_splicer_tests.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "full_4_minute_stereo_master_streams_bounded_with_exact_120db_null_and_zero_seam_clicks",
+        "crossover_out_of_band_rejection_exceeds_40db_with_zero_phase_cancellation_at_centers",
+        "splicer_rejects_non_finite_receipt_and_survives_f32_max_and_nan_chunks",
+        "splicer_running_rms_env_flushes_subnormals_after_long_silence"
+      ],
+      "audit_note": "Checked -120 dBFS 4-minute null residual verification, >40 dB out-of-band crossover rejection, non-finite receipt rejection, and subnormal envelope flushes.",
+      "findings": []
+    }
+  ]
+}

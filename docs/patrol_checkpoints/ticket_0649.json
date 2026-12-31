@@ -1,0 +1,51 @@
+{
+  "nonce": "51c3d0e0224af571",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vc-instruments/src/library_autodiscovery_spokes.rs",
+      "block_index": 2,
+      "verified_anchors": [
+        "first_launch_vlc_style_codec_autodiscovery_verifies_all_24_clean_room_families",
+        "universal_multi_codec_bridge_decodes_flac_wav_aiff_ogg_qoa_and_dsd",
+        "universal_decoder_rejects_empty_and_zero_frame_streams_and_clamps_extreme_rates",
+        "probe_folder_multi_codec_skips_symlinks"
+      ],
+      "audit_note": "Checked 24-family codec discovery tests, multi-codec encode/decode coverage, extreme-rate/subnormal guards, and symlink exclusion checks.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/rosetta_204_dispersion_router.rs",
+      "block_index": 2,
+      "verified_anchors": [
+        "match_top3_rosetta_204_by_dispersion_regime",
+        "dispersion_router_sanitizes_non_finite_obs_4band_without_nan_similarity",
+        "digest_probe_handles_leading_silence_and_384khz_pitch_detection"
+      ],
+      "audit_note": "Checked two-stage dispersion regime pruning assertions, non-finite obs_4band/tilt sanitization, and 384 kHz leading-silence pitch probing.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/studio_catalog/tests.rs",
+      "block_index": 2,
+      "verified_anchors": [
+        "capture_paths_6band",
+        "render_capture_6band",
+        "published_offaxis"
+      ],
+      "audit_note": "Checked f32::MAX accumulator overflow clamping and 4 kHz off-axis attenuation band-gain assertions in block 2.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-qa/src/baseline_repeatability_runner.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "run_tier2_for_slot",
+        "run_repeat_baseline_with_backend",
+        "Tier1ProbeReport"
+      ],
+      "audit_note": "Checked SHA-256 contract verification, deterministic triple comparison, V18 blind listening NOT_RUN tagging, and honest FAIL propagation.",
+      "findings": []
+    }
+  ]
+}

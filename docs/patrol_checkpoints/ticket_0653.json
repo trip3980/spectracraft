@@ -1,0 +1,31 @@
+{
+  "nonce": "dc64ba4007507876",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vc-instruments/src/library_autodiscovery_spokes.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "is_recognized_audio_sample_file",
+        "classify_single_sampler_file",
+        "scan_directory_bounded",
+        "scan_codecs_and_sample_libraries_fast"
+      ],
+      "audit_note": "Verified bounded recursive directory scanning, symlink skip via symlink_metadata, path traversal check, and explicit pending opt-in classification with zero unsafe or non-test panics.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-instruments/src/library_autodiscovery_spokes.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "set_library_opt_in_decision",
+        "approve_all_pending_libraries",
+        "ingest_one_approved_library",
+        "probe_folder_multi_codec_samples",
+        "make_test_wav_bytes"
+      ],
+      "audit_note": "Verified Law 40 encrypted .dsproduct refusal, Rosetta-204 catalog tagging, symlink-filtered sample probing, and added make_test_wav_bytes test helper with clean clippy --all-targets compilation.",
+      "findings": []
+    }
+  ]
+}

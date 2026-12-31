@@ -22,13 +22,13 @@ pub fn evaluate_resonance_vs_false_excitation(
             return 0.0;
         }
         let half = ((rate as usize) / 50).max(1);
-        let center = ((t_s * f64::from(rate)).round() as usize).min(buf.len() - 1);
+        let center = ((t_s.max(0.0) * f64::from(rate)).round() as usize).min(buf.len() - 1);
         let lo = center.saturating_sub(half);
         let hi = (center + half).min(buf.len());
         if hi <= lo {
             return 0.0;
         }
-        (buf[lo..hi]
+        let rms = (buf[lo..hi]
             .iter()
             .map(|&s| {
                 let x = if s.is_finite() { f64::from(s) } else { 0.0 };
@@ -36,8 +36,14 @@ pub fn evaluate_resonance_vs_false_excitation(
             })
             .sum::<f64>()
             / (hi - lo) as f64)
-            .sqrt()
+            .sqrt();
+        if rms.is_finite() {
+            rms
+        } else {
+            0.0
+        }
     };
+    let valid_hz = |opt: Option<f64>| opt.filter(|hz| hz.is_finite() && *hz > 0.0);
 
     const REF_SILENCE_RMS: f64 = 2.0e-3;
     let mut outside_total = 0usize;
@@ -52,35 +58,41 @@ pub fn evaluate_resonance_vs_false_excitation(
         let mut min_dry_rms_since_offset = vec![f64::INFINITY; pitched_expected.len()];
         let mut mp_cursor = 0usize;
         for &(t, mono_opt) in dry_mono_frames {
+            if !t.is_finite() {
+                continue;
+            }
             while mp_cursor + 1 < dry_multi_frames.len()
-                && (dry_multi_frames[mp_cursor + 1].0 - t).abs()
-                    <= (dry_multi_frames[mp_cursor].0 - t).abs()
+                && (!dry_multi_frames[mp_cursor].0.is_finite()
+                    || (dry_multi_frames[mp_cursor + 1].0.is_finite()
+                        && (dry_multi_frames[mp_cursor + 1].0 - t).abs()
+                            <= (dry_multi_frames[mp_cursor].0 - t).abs()))
             {
                 mp_cursor += 1;
             }
             let d_rms = rms_at(dry, t);
             for (ei, exp) in pitched_expected.iter().enumerate() {
-                if t >= exp.offset_s && t <= exp.offset_s + 1.50 {
+                if exp.offset_s.is_finite() && t >= exp.offset_s && t <= exp.offset_s + 1.50 {
                     min_dry_rms_since_offset[ei] = min_dry_rms_since_offset[ei].min(d_rms);
                 }
             }
 
-            let inside_nominal = pitched_expected
-                .iter()
-                .any(|e| t >= (e.onset_s - 0.030).max(0.0) && t <= e.offset_s + 0.065);
+            let inside_nominal = pitched_expected.iter().any(|e| {
+                e.onset_s.is_finite()
+                    && e.offset_s.is_finite()
+                    && t >= (e.onset_s - 0.030).max(0.0)
+                    && t <= e.offset_s + 0.065
+            });
             if inside_nominal {
                 continue;
             }
             outside_total += 1;
 
             let mut candidate_pitches: Vec<f64> = Vec::with_capacity(5);
-            if let Some(mhz) = mono_opt {
-                if mhz.is_finite() && mhz > 0.0 {
-                    candidate_pitches.push(mhz);
-                }
+            if let Some(mhz) = valid_hz(mono_opt) {
+                candidate_pitches.push(mhz);
             }
             if let Some(&(mt, ref voices)) = dry_multi_frames.get(mp_cursor) {
-                if (mt - t).abs() <= 0.008 {
+                if mt.is_finite() && (mt - t).abs() <= 0.008 {
                     for &vhz in voices {
                         if vhz.is_finite()
                             && vhz > 0.0
@@ -114,10 +126,10 @@ pub fn evaluate_resonance_vs_false_excitation(
                 let mut voice_causal = false;
                 let mut voice_reattacked = false;
                 for (ei, exp) in pitched_expected.iter().enumerate() {
-                    let Some(exp_hz) = exp.hz else {
+                    let Some(exp_hz) = exp.hz.filter(|h| h.is_finite() && *h > 0.0) else {
                         continue;
                     };
-                    if t > exp.offset_s && t <= exp.offset_s + 1.50 {
+                    if exp.offset_s.is_finite() && t > exp.offset_s && t <= exp.offset_s + 1.50 {
                         let pitch_matches =
                             cents_diff(hz, exp_hz) <= 60.0 || cents_diff(hz, exp_hz * 2.0) <= 55.0;
                         if pitch_matches {
@@ -184,9 +196,12 @@ pub fn evaluate_resonance_vs_false_excitation(
     let mut last_ref_voiced: Option<(f64, f64, f64)> = None;
     for i in 0..len {
         let (t, r_opt) = ref_frames[i];
-        let d_opt = dry_mono_frames[i].1;
+        if !t.is_finite() {
+            continue;
+        }
+        let d_opt = valid_hz(dry_mono_frames[i].1);
         let d_rms = rms_at(dry, t);
-        if let Some(r_hz) = r_opt {
+        if let Some(r_hz) = valid_hz(r_opt) {
             last_ref_voiced = Some((t, r_hz, d_rms));
             continue;
         }
@@ -248,5 +263,56 @@ pub fn evaluate_resonance_vs_false_excitation(
         unprompted_attack_frames: unprompted_attack,
         spurious_pitch_frames: spurious_pitch,
         silent_hallucination_frames: silent_hallucination,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn resonance_evaluator_filters_non_finite_timestamps_invalid_f0_and_zero_rate() {
+        let exp = ExpectedEvent {
+            kind: "pitched".to_string(),
+            onset_s: 0.05,
+            offset_s: 0.25,
+            hz: Some(220.0),
+        };
+        let exp_slice = [&exp];
+        let mono_frames = [
+            (f64::NAN, Some(440.0)),
+            (0.40, Some(f64::NAN)),
+            (0.45, Some(-110.0)),
+        ];
+        let multi_frames = [
+            (f64::INFINITY, vec![220.0]),
+            (0.40, vec![f64::NAN, 0.0]),
+            (0.45, vec![-55.0]),
+        ];
+        let rep = evaluate_resonance_vs_false_excitation(
+            &exp_slice,
+            &[0.0_f32; 16],
+            &[0.0_f32; 16],
+            0,
+            SourceAnalysisCapability::GuitarPitched,
+            &mono_frames,
+            &multi_frames,
+        );
+        assert_eq!(rep.outside_nominal_frames, 2);
+        assert_eq!(rep.total_outside_voiced_frames, 0);
+        assert_eq!(rep.false_excitation_frames, 0);
+
+        let unannotated_mono = [(0.03, Some(f64::NAN)), (0.04, Some(-220.0))].repeat(8);
+        let rep_fallback = evaluate_resonance_vs_false_excitation(
+            &[],
+            &[0.0_f32; 65_536],
+            &[0.0_f32; 65_536],
+            384_000,
+            SourceAnalysisCapability::GuitarPitched,
+            &unannotated_mono,
+            &[],
+        );
+        assert_eq!(rep_fallback.total_outside_voiced_frames, 0);
+        assert_eq!(rep_fallback.false_excitation_frames, 0);
     }
 }

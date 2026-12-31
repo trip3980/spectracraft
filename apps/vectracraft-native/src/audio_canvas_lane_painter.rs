@@ -224,7 +224,8 @@ pub fn paint_audio_canvas(
         let sel_hi = s0.max(s1);
         let vis_lo = sel_lo.max(v_lo);
         let vis_hi = sel_hi.min(v_hi);
-        let overlaps_view = (vis_hi > vis_lo) || (sel_hi == sel_lo && (v_lo..=v_hi).contains(&sel_lo));
+        let overlaps_view =
+            (vis_hi > vis_lo) || (sel_hi == sel_lo && (v_lo..=v_hi).contains(&sel_lo));
         if overlaps_view
             && let (Some(f0), Some(f1)) = (
                 time_secs_to_frac(vis_lo, data.view_range),

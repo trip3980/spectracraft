@@ -1,0 +1,54 @@
+{
+  "nonce": "9d57e177224f3094",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "crates/vc-codec/src/full_song_band_splicer.rs",
+      "block_index": 2,
+      "verified_anchors": [
+        "SPLICER_WIN_N",
+        "stream_splice_full_song_transducer_bands",
+        "lin_to_dbfs",
+        "running_rms_env"
+      ],
+      "audit_note": "Checked OLA band reconstruction subnormal flushes, finite null residual summation, running_rms_env damping, and chunk slab allocation bounds.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/sampler_bridge_dspreset.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "UnifiedZoneSpec",
+        "import_and_validate_dspreset",
+        "import_dslibrary_archive",
+        "passthrough_blocks_ignores_prefix_tag_midicc_inside_ui"
+      ],
+      "audit_note": "Checked XML tag boundary matching, finite attribute guards, path traversal sanitization, .dsproduct refusal, and passthrough test coverage.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/stream_decoder_tests.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "resonator_state_recovers_from_nan_inf_and_flushes_subnormals_below_1e_15",
+        "vc_stream_decoder_clamps_unbounded_u32_max_preroll_ticks_on_seek",
+        "peel_and_regenerate_gabor_velvet_survives_1e200_overflow_and_sr_extremes",
+        "prepared_tube_delayed_onset_preserves_phase_continuity_at_knot0"
+      ],
+      "audit_note": "Checked subnormal flush tests, u32::MAX preroll clamp, Gabor overflow survival, intra-block onset silence, and delayed knot0 phase continuity.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-codec/src/stream_decoder.rs",
+      "block_index": 2,
+      "verified_anchors": [
+        "from_vcs1_bytes",
+        "UnsupportedVersion",
+        "TruncatedInput",
+        "gabor_velvet"
+      ],
+      "audit_note": "Checked bounded layer/tube/resonator/transient deserialization counts and truncated input error paths in VectorCodecSceneV1::from_vcs1_bytes.",
+      "findings": []
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "nonce": "17b465cef2941c38",
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-native/src/workstation_panels_actions_core.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "run_four_layer_triangulation_audit",
+        "enqueue_current_take_and_run_batch",
+        "import_sampler_bytes",
+        "trigger_sampler_file_picker"
+      ],
+      "audit_note": "Checked Four-Layer Triangulation off-thread dispatch, batch_running reset on bounded queue rejection, and .dsproduct DRM refusal handling.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/workstation_panels.rs",
+      "block_index": 0,
+      "verified_anchors": [
+        "ActiveWorkstationModal",
+        "ExportContainerChoice",
+        "TriangulationLayerFocus",
+        "WorkstationHubState"
+      ],
+      "audit_note": "Checked Phase-4 modal enum variants, 7-container export metadata, and WorkstationHubState field initialization in block 0.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/workstation_panels.rs",
+      "block_index": 1,
+      "verified_anchors": [
+        "sync_and_clamp_mic_pagination",
+        "sanitize_export_filename_stem",
+        "execute_batch_stem_pass",
+        "build_live_canvas_layers"
+      ],
+      "audit_note": "Checked 972-mic filter pagination clamping, path-traversal filename stem sanitization, batch stem healer invocation, and live canvas layer builder.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/workstation_panels.rs",
+      "block_index": 2,
+      "verified_anchors": [
+        "clear_source_derived_audio_caches",
+        "embed_vcs1_in_riff_wav",
+        "mic_pagination_resets_and_clamps_and_flatten_duration_and_export_stem_sanitize"
+      ],
+      "audit_note": "Checked CRC-32 self-probe verification across all 7 dual-codec export containers, clear_source_derived_audio_caches reset coverage, and unit assertions.",
+      "findings": []
+    }
+  ]
+}
