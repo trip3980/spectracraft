@@ -1,10 +1,10 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "updated_at": "2026-12-31T20:50:00.000Z",
+  "updated_at": "2026-12-31T21:49:40.000Z",
   "last_ticket_seq": 670,
   "post_v4_initial_patrol_complete": true,
-  "clean_baseline_green_gate_verified": false,
+  "clean_baseline_green_gate_verified": true,
   "active_ticket": null,
   "tier1_peon_queue": [
     {

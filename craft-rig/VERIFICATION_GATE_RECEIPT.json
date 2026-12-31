@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "verified_tree_merkle_sha256": "",
-  "in_progress_tree_merkle_sha256": "e2b795cdb717ebec46e8b8ac18b5ea3fa99298071064b6dc5c4ae103153d7f7b",
+  "verified_tree_merkle_sha256": "af85e7b417cf6ab54af6b6206828ef86bbd7fb15f7e78573e73e23b5e0bb5c94",
+  "in_progress_tree_merkle_sha256": "af85e7b417cf6ab54af6b6206828ef86bbd7fb15f7e78573e73e23b5e0bb5c94",
   "verification_tier": "SANDBOX_HEADLESS_AND_CONTRACT_SEAL",
-  "completed_gate_steps": ["manifest:Cargo.toml", "manifest:craft-rig/Cargo.toml", "manifest:research/vectracraft-causal-lab/Cargo.toml", "manifest:src-tauri/Cargo.toml", "sub:apps/vectracraft-native/Cargo.toml:clippy-shipping-lib-bins (apps/vectracraft-native/Cargo.toml)"],
+  "completed_gate_steps": ["ffi:vectracraft-mono", "manifest:Cargo.toml", "manifest:apps/vectracraft-native/Cargo.toml", "manifest:craft-rig/Cargo.toml", "manifest:research/vectracraft-causal-lab/Cargo.toml", "manifest:src-tauri/Cargo.toml", "node-verifiers", "sub:apps/vectracraft-native/Cargo.toml:clippy-shipping-lib-bins (apps/vectracraft-native/Cargo.toml)", "sub:apps/vectracraft-native/Cargo.toml:clippy-unit-tests (apps/vectracraft-native/Cargo.toml)", "sub:apps/vectracraft-native/Cargo.toml:egui-kittest-and-unit-tests (apps/vectracraft-native/Cargo.toml)"],
   "headless_clutch_manifests": ["src-tauri/Cargo.toml"],
   "deferred_native_gui_manifests": [],
-  "checked_manifests_count": 4,
+  "checked_manifests_count": 5,
   "cargo_deny_verified": false,
-  "node_verifiers_count": 0
+  "node_verifiers_count": 4
 }
