@@ -1,7 +1,7 @@
 {
   "schema_version": 3,
-  "verified_tree_merkle_sha256": "64bdd531e8aaaf58d9906c4f3f524ab8dbccca31e7931ae4d80a2528fdb3f0ed",
-  "in_progress_tree_merkle_sha256": "64bdd531e8aaaf58d9906c4f3f524ab8dbccca31e7931ae4d80a2528fdb3f0ed",
+  "verified_tree_merkle_sha256": "30dc17472251f9a40ac82d120ad159b21456fca7a31a871380da4a0673fd2a85",
+  "in_progress_tree_merkle_sha256": "30dc17472251f9a40ac82d120ad159b21456fca7a31a871380da4a0673fd2a85",
   "verification_tier": "SANDBOX_HEADLESS_AND_CONTRACT_SEAL",
   "completed_gate_steps": ["manifest:Cargo.toml", "manifest:craft-rig/Cargo.toml", "manifest:research/vectracraft-causal-lab/Cargo.toml", "manifest:src-tauri/Cargo.toml", "sub:apps/vectracraft-native/Cargo.toml:clippy-shipping-lib-bins (apps/vectracraft-native/Cargo.toml)", "manifest:apps/vectracraft-native/Cargo.toml", "ffi:vectracraft-mono", "node-verifiers"],
   "headless_clutch_manifests": ["src-tauri/Cargo.toml"],

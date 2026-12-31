@@ -2,21 +2,21 @@
   "schema_version": 1,
   "hardened_crate_merkles": {
     "apps/vectracraft-native": "051f2b3b0b7a8d1dcf72e42bb9bbc824b98f82bcd0a805f6eef697ffba8b972f",
-    "crates/vc-codec": "546301ecdfc46768ccf0e35e1efc6225566c7bbe924ff2956d87abe0c0299dce",
+    "crates/vc-codec": "d1fa8c27561018962a77243763dd624163bb70f2f3f81dd046ed19123481b63f",
     "crates/vc-core": "ad85e496d6dff075eae8cc9a19ec48a752dc839a8d2118de08109f80fbf8f242",
     "crates/vc-instruments": "7482a4a0e7cedbd60cf877d52bf28a9f8e6dcaddd68647bb08eafaba49989f7a",
     "crates/vc-qa": "98ad746f0b025b25ceb6bab0480ded94f81ee3bf19323ca9fff278f7ac4e462a",
     "crates/vc-reperform": "7a1c590d69b53d0d4acaeb71c1f9381c5752ced4c4fcb361f545b06e3cc1633c",
     "crates/vx-recorder": "4b9e453938c410a79f6973ff9aed53a26c14adce495de4e7cc4b360563182609",
-    "crates/vx-stage-player": "c72a4276cf43c6d39b18bb13697a464cf7d43c3879be53f36cf6ab3bb8683ebb",
+    "crates/vx-stage-player": "6608c2b85c6e0ec108d816f023b9bbbc5c3606a57a1316bf82f518f7dbb8cc0a",
     "crates/vx-stage-sync": "2ab9e3a11107277ccd7257a15558c06465c14c78ba17bcece134c11a8527e5d6",
     "crates/vx-system-spine": "a5ef5b797cdf8c40371cf9271260685464f02e83083086a59a1df4db0e2b6dff",
     "crates/vx-universal-capture": "a743a59ef0c482069bc8b924a5cffb16ea5c92d783794e4d340e2e0ff93bcf64",
     "crates/vx-universal-driver": "9694147d26382a4f91d72e77135f16bde473c6fc8751c745514be5ab66da8d88",
-    "crates/vx-voice-oem": "e30f6ec953640338c47331860abb4306c553292cb9a2d28af82c76e41aaaa92d",
+    "crates/vx-voice-oem": "b4b89fb67c8f0e95174469825f0817d84edba6116b63cb2f9d0619c27cfe023e",
     "crates/vx-workstation-spine": "cf9dd610a6791bd4415f3579f170fc14ec62fe164ae9e05782ba6ef757138a33",
-    "research/vectracraft-causal-lab": "e35a255d0c317215b1c70c7a3f984b3557c20bbcaaefa05c6f05b55d99fc829e",
+    "research/vectracraft-causal-lab": "1bba65384c3d5e7f9a6da17020ae2850446148739642ff8f802c6988d133c3fb",
     "src-tauri": "83f006aff7e24d3563b23e185506255a8d282a3c87a6bf0a562b44f2216000d5",
-    "vectracraft-mono": "a19382eaba4b01a31de25d46ff6b6f655946c8467664221f23710fbd31486948"
+    "vectracraft-mono": "2e9043c782a5ef5c3178297f60a48b7881603808d0a3e7f32063bebf278eca48"
   }
 }

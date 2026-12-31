@@ -1,33 +1,21 @@
 {
   "schema_version": 1,
-  "total_scanned_files": 377,
-  "clean_under_ceiling_count": 362,
-  "certified_sound_over_ceiling_count": 15,
+  "total_scanned_files": 393,
+  "clean_under_ceiling_count": 388,
+  "certified_sound_over_ceiling_count": 5,
   "red_tagged_stateful_monoliths_count": 0,
-  "green_shored_rooms_count": 3,
+  "green_shored_rooms_count": 0,
   "red_tagged_stateful_monoliths": [
 
   ],
   "certified_sound_files": [
-    {"path": "research/vectracraft-causal-lab/tests/rosetta_204_multirate_stress.rs", "tier": "CERTIFIED_ZERO_LOAD_TEST_SUITE", "total_lines": 1410, "prod_lines": 0, "inline_test_lines": 1410, "mut_self_count": 0, "downstream_caller_files": 0, "public_signature_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},
-    {"path": "crates/vc-codec/src/multi_signal_codec.rs", "tier": "CERTIFIED_PROD_CLEAN_WITH_BOTTOM_TESTS", "total_lines": 1401, "prod_lines": 1107, "inline_test_lines": 294, "mut_self_count": 0, "downstream_caller_files": 21, "public_signature_sha256": "d162e1604a5f1522088751eb17754d52b29e69bd1faf9eada136ad694e5bc87b"},
-    {"path": "research/vectracraft-causal-lab/tests/rosetta_204_families_late/mod.rs", "tier": "CERTIFIED_ZERO_LOAD_TEST_SUITE", "total_lines": 1363, "prod_lines": 0, "inline_test_lines": 1363, "mut_self_count": 0, "downstream_caller_files": 0, "public_signature_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},
-    {"path": "crates/vc-codec/src/full_song_band_splicer.rs", "tier": "CERTIFIED_PROD_CLEAN_WITH_BOTTOM_TESTS", "total_lines": 1360, "prod_lines": 1004, "inline_test_lines": 356, "mut_self_count": 10, "downstream_caller_files": 203, "public_signature_sha256": "b011c3a8188a48c8ac217b7f72992124c9e4ab0347e6d9481eef94107ae90b90"},
-    {"path": "crates/vc-codec/src/sampler_bridge.rs", "tier": "CERTIFIED_PROD_CLEAN_WITH_BOTTOM_TESTS", "total_lines": 1358, "prod_lines": 1156, "inline_test_lines": 202, "mut_self_count": 0, "downstream_caller_files": 15, "public_signature_sha256": "3c6216265cfdda67791be5216ffa3c3d9743ceacb81821f6505887e3d59c234c"},
-    {"path": "crates/vc-codec/src/stream_decoder.rs", "tier": "CERTIFIED_STATELESS_OR_BORDERLINE_SOUND", "total_lines": 1335, "prod_lines": 1231, "inline_test_lines": 104, "mut_self_count": 15, "downstream_caller_files": 270, "public_signature_sha256": "5769f1664b46934347b29d9e1699b5da39103acfdbcac226dc4d1a146b154d17"},
-    {"path": "crates/vc-codec/src/containers.rs", "tier": "CERTIFIED_STATELESS_OR_BORDERLINE_SOUND", "total_lines": 1262, "prod_lines": 1259, "inline_test_lines": 3, "mut_self_count": 0, "downstream_caller_files": 24, "public_signature_sha256": "41570f9cef996655d89d6c32ec6a8a0f22e4fc3f8129d367bf1056effa66d54c"},
-    {"path": "crates/vx-voice-oem/src/oem_core.rs", "tier": "CERTIFIED_STATELESS_OR_BORDERLINE_SOUND", "total_lines": 1257, "prod_lines": 1254, "inline_test_lines": 3, "mut_self_count": 6, "downstream_caller_files": 98, "public_signature_sha256": "0e79aa095fefcd0b4e10288075414a66c4f419a77b4daeb6de12a0968f15f4da"},
-    {"path": "crates/vx-stage-player/src/vxs_engine.rs", "tier": "CERTIFIED_STATELESS_OR_BORDERLINE_SOUND", "total_lines": 1253, "prod_lines": 1253, "inline_test_lines": 0, "mut_self_count": 13, "downstream_caller_files": 146, "public_signature_sha256": "54583287ca97671bd88e6b6e431f864891711eb32a67633b60102db0a56c62f6"},
     {"path": "research/vectracraft-causal-lab/src/evolve_gate.rs", "tier": "CERTIFIED_STATELESS_OR_BORDERLINE_SOUND", "total_lines": 1252, "prod_lines": 1250, "inline_test_lines": 2, "mut_self_count": 0, "downstream_caller_files": 6, "public_signature_sha256": "d0e1c85ee86162c4c68154bc3cb2fb75e6160fa7d0acdf5d82644144ef883797"},
-    {"path": "research/vectracraft-causal-lab/tests/healer_coupler_passivity_soak.rs", "tier": "CERTIFIED_ZERO_LOAD_TEST_SUITE", "total_lines": 1248, "prod_lines": 0, "inline_test_lines": 1248, "mut_self_count": 0, "downstream_caller_files": 0, "public_signature_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},
-    {"path": "crates/vc-reperform/src/rosetta_swatches.rs", "tier": "CERTIFIED_STATELESS_OR_BORDERLINE_SOUND", "total_lines": 1217, "prod_lines": 1217, "inline_test_lines": 0, "mut_self_count": 0, "downstream_caller_files": 45, "public_signature_sha256": "b79decb4ceb049d0c2d3b7835e2c39d95a0526c031ce533844324515c970f1bf"},
-    {"path": "research/vectracraft-causal-lab/src/rosetta_swatches.rs", "tier": "CERTIFIED_STATELESS_OR_BORDERLINE_SOUND", "total_lines": 1217, "prod_lines": 1217, "inline_test_lines": 0, "mut_self_count": 0, "downstream_caller_files": 45, "public_signature_sha256": "b79decb4ceb049d0c2d3b7835e2c39d95a0526c031ce533844324515c970f1bf"},
-    {"path": "crates/vc-reperform/src/region_edit.rs", "tier": "CERTIFIED_STATELESS_OR_BORDERLINE_SOUND", "total_lines": 1207, "prod_lines": 1204, "inline_test_lines": 3, "mut_self_count": 1, "downstream_caller_files": 36, "public_signature_sha256": "b5a76501e71da74f5752db03b83ee5967c11572bf7c3ab3fa1af3a4ba7a9f76c"},
+    {"path": "crates/vc-reperform/src/rosetta_swatches.rs", "tier": "CERTIFIED_STATELESS_OR_BORDERLINE_SOUND", "total_lines": 1217, "prod_lines": 1217, "inline_test_lines": 0, "mut_self_count": 0, "downstream_caller_files": 46, "public_signature_sha256": "b79decb4ceb049d0c2d3b7835e2c39d95a0526c031ce533844324515c970f1bf"},
+    {"path": "research/vectracraft-causal-lab/src/rosetta_swatches.rs", "tier": "CERTIFIED_STATELESS_OR_BORDERLINE_SOUND", "total_lines": 1217, "prod_lines": 1217, "inline_test_lines": 0, "mut_self_count": 0, "downstream_caller_files": 46, "public_signature_sha256": "b79decb4ceb049d0c2d3b7835e2c39d95a0526c031ce533844324515c970f1bf"},
+    {"path": "crates/vc-reperform/src/region_edit.rs", "tier": "CERTIFIED_STATELESS_OR_BORDERLINE_SOUND", "total_lines": 1207, "prod_lines": 1204, "inline_test_lines": 3, "mut_self_count": 1, "downstream_caller_files": 37, "public_signature_sha256": "b5a76501e71da74f5752db03b83ee5967c11572bf7c3ab3fa1af3a4ba7a9f76c"},
     {"path": "crates/vx-stage-player/src/sync_and_ltc.rs", "tier": "CERTIFIED_STATELESS_OR_BORDERLINE_SOUND", "total_lines": 1204, "prod_lines": 1204, "inline_test_lines": 0, "mut_self_count": 7, "downstream_caller_files": 19, "public_signature_sha256": "74478b3d83aca76dc0aebea3d45bf060627fabd592c00d42c577d39a5122d91a"}
   ],
   "green_shored_rooms": [
-    {"room_id": "crates/vc-codec/src/full_song_band_splicer.rs#L1005..L1360", "path": "crates/vc-codec/src/full_song_band_splicer.rs", "kind": "bottom_cfg_test_suite", "start_line": 1005, "end_line": 1360, "line_span": 356, "before_doorway_sha256": "3618102c658cf4c8d048da1a58b1a687d5e127534cc58ae034b4abbbf6baf69a", "room_body_sha256": "a62874e8c3c65c5536dc26007854b23309eeeff9d1a96923b8682f917ad75749", "after_doorway_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},
-    {"room_id": "crates/vc-codec/src/multi_signal_codec.rs#L1108..L1401", "path": "crates/vc-codec/src/multi_signal_codec.rs", "kind": "bottom_cfg_test_suite", "start_line": 1108, "end_line": 1401, "line_span": 294, "before_doorway_sha256": "61cc0f97b26b02423e919e0c61a1c8eb38158a8b5da3ee904ee0f1d475a36750", "room_body_sha256": "4b458926333d6b0e3aea66a0887e879977012796b784324c03ecccdc0df83bb6", "after_doorway_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},
-    {"room_id": "crates/vc-codec/src/sampler_bridge.rs#L1157..L1358", "path": "crates/vc-codec/src/sampler_bridge.rs", "kind": "bottom_cfg_test_suite", "start_line": 1157, "end_line": 1358, "line_span": 202, "before_doorway_sha256": "9ddaf08d3c145eb60d39c91a6f2108015b79eb64fe55fac4c433650d99016a43", "room_body_sha256": "7994bf8eca3aeb2052c6722e62af81c9ddf29ef8d0a125aa4b7bb19ce6bc8cde", "after_doorway_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}
+
   ]
 }

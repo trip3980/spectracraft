@@ -176,6 +176,7 @@ mod hdr_and_bezier;
 mod jobs_and_refinements;
 mod presets_and_project_io;
 mod session_controls_and_pins;
+mod session_realtime_stems_and_pins;
 use self::presets_and_project_io::{
     sanitize_realtime_sliders, validate_preset_prior_and_hdr,
     validate_preset_selection_and_region_draft, validate_preset_sliders_and_pins,

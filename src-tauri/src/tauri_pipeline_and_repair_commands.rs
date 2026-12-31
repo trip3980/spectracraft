@@ -58,9 +58,7 @@ pub(crate) async fn pipeline_render(
         let (spec, cached_dry) =
             qa::read_audio(&dry_path).map_err(|e| TauriError::internal(e.to_string()))?;
         if cached_dry.is_empty() {
-            return Err(TauriError::invalid(
-                "Dry WAV contains zero audio frames.",
-            ));
+            return Err(TauriError::invalid("Dry WAV contains zero audio frames."));
         }
         if !(8_000..=384_000).contains(&spec.sample_rate) {
             return Err(TauriError::invalid(

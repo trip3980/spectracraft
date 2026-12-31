@@ -8,7 +8,6 @@
   ],
   "station2_doc_clerk_targets": [
     {"path": "crates/vc-qa/src/research_diagnostics.rs", "pronoun_comment_lines": [116, 258, 417, 453, 487, 852], "undocumented_pub_items": 7},
-    {"path": "vectracraft-mono/src/app_session/session_controls_and_pins.rs", "pronoun_comment_lines": [840, 863], "undocumented_pub_items": 18},
     {"path": "vectracraft-mono/src/reperform/guitar_analyzer.rs", "pronoun_comment_lines": [298, 440], "undocumented_pub_items": 2},
     {"path": "vectracraft-mono/src/reperform/legacy_and_boundaries.rs", "pronoun_comment_lines": [103, 141], "undocumented_pub_items": 2},
     {"path": "vectracraft-mono/src/measured_harmonics.rs", "pronoun_comment_lines": [407, 783], "undocumented_pub_items": 0},
@@ -16,7 +15,7 @@
     {"path": "vectracraft-mono/src/reperform/pitched_analyzer.rs", "pronoun_comment_lines": [404, 637], "undocumented_pub_items": 0},
     {"path": "vectracraft-mono/src/visualization.rs", "pronoun_comment_lines": [917], "undocumented_pub_items": 29},
     {"path": "vectracraft-mono/src/session_ledger.rs", "pronoun_comment_lines": [670], "undocumented_pub_items": 26},
-    {"path": "vectracraft-mono/src/app_session.rs", "pronoun_comment_lines": [209], "undocumented_pub_items": 25},
+    {"path": "vectracraft-mono/src/app_session.rs", "pronoun_comment_lines": [210], "undocumented_pub_items": 25},
     {"path": "crates/vc-reperform/src/rosetta_swatches.rs", "pronoun_comment_lines": [1115], "undocumented_pub_items": 24},
     {"path": "research/vectracraft-causal-lab/src/rosetta_swatches.rs", "pronoun_comment_lines": [1115], "undocumented_pub_items": 24},
     {"path": "vectracraft-mono/src/platform.rs", "pronoun_comment_lines": [575], "undocumented_pub_items": 16},
@@ -31,7 +30,8 @@
     {"path": "vectracraft-mono/src/reperform/source_regen_tests_ext.rs", "pronoun_comment_lines": [730], "undocumented_pub_items": 0},
     {"path": "vectracraft-mono/src/settings_store.rs", "pronoun_comment_lines": [37], "undocumented_pub_items": 0},
     {"path": "vectracraft-mono/src/technical_report/blind_signatures.rs", "pronoun_comment_lines": [6], "undocumented_pub_items": 0},
-    {"path": "apps/vectracraft-native/src/app_stage_and_display.rs", "pronoun_comment_lines": [], "undocumented_pub_items": 42}
+    {"path": "apps/vectracraft-native/src/app_stage_and_display.rs", "pronoun_comment_lines": [], "undocumented_pub_items": 42},
+    {"path": "crates/vx-stage-player/src/menus_and_modals.rs", "pronoun_comment_lines": [], "undocumented_pub_items": 41}
   ],
   "station3_stress_test_targets": [
     {"crate_dir": "research/vectracraft-causal-lab", "sample_source_file": "research/vectracraft-causal-lab/src/auditor.rs", "numeric_entrypoints": 162, "sample_signatures": ["pub fn median_inplace(buf: &mut [f64]) -> f64", "pub fn huber_loss(r: f64, delta: f64) -> f64", "pub fn snr_weight(snr_db: f64, tau_snr_db: f64, s0: f64) -> f64", "pub fn fused_precision_weights(snr_lin: f64, sigma_color_sq: f64, kappa_c: f64) -> (f64, f64)", "pub fn log_pluck_comb_db(mode_index: usize, x_p_frac: f64, w_p_frac: f64, floor_lin: f64) -> f64", "pub fn log_pickup_comb_db(mode_index: usize, x_u_frac: f64, w_u_frac: f64, floor_lin: f64) -> f64"]},
