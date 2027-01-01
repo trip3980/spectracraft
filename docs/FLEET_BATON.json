@@ -1,47 +1,11 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "updated_at": "2027-01-01T03:00:28.939Z",
-  "last_ticket_seq": 693,
+  "updated_at": "2027-01-01T03:59:14.954Z",
+  "last_ticket_seq": 694,
   "post_v4_initial_patrol_complete": true,
-  "clean_baseline_green_gate_verified": false,
-  "active_ticket": {
-    "ticket_seq": 694,
-    "ticket_path": "docs/patrol_checkpoints/ticket_0694.json",
-    "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-    "nonce": "8cac0da367a49017",
-    "issued_at": "2027-01-01T03:00:28.939Z",
-    "blocks": [
-      {
-        "file": "apps/vectracraft-native/src/audio_canvas_layer_geometry.rs",
-        "file_sha256": "f8114d0ebd9a0850ed11c5c8a51646efad8aff23258a83f960c9cf05720c0244",
-        "block_index": 1,
-        "start_line": 401,
-        "end_line": 617
-      },
-      {
-        "file": "vectracraft-mono/src/preflight.rs",
-        "file_sha256": "455355271165ae5f79f439ea3023657d93e097156c72ba0bb0b54bf92243b24f",
-        "block_index": 0,
-        "start_line": 1,
-        "end_line": 194
-      },
-      {
-        "file": "vectracraft-mono/src/report_export.rs",
-        "file_sha256": "53f2ce9095c42043f7330573d9e1c5ba77b957ecd8673b987b3475776e97ecc6",
-        "block_index": 1,
-        "start_line": 401,
-        "end_line": 597
-      },
-      {
-        "file": "vectracraft-mono/src/report_export/tests.rs",
-        "file_sha256": "4fdb6d950b1c76b700c7d0a04138cf2d7bdc025d89f37470a7ac65a4d554b4d3",
-        "block_index": 0,
-        "start_line": 1,
-        "end_line": 154
-      }
-    ]
-  },
+  "clean_baseline_green_gate_verified": true,
+  "active_ticket": null,
   "tier1_peon_queue": [
     {
       "id": "V4-T1_PEON-METRICS-L9",
@@ -3381,9 +3345,13 @@
           "block_index": 1,
           "start_line": 401,
           "end_line": 617,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "paint_per_channel_hz_ruler",
+            "paint_vertical_db_thermal_colorbar",
+            "sample_peak_span_handles_empty_peaks_zero_cols_and_non_finite_ranges"
+          ],
+          "note": "Audited lines 401..617 of audio_canvas_layer_geometry.rs covering sample_peak_span finite clamping, Hz/dB/h:m:s ruler painting with non-finite floor_db and view_range guards, and unit test verification on empty peak vectors and zero column counts."
         }
       ]
     },
@@ -12749,9 +12717,13 @@
           "block_index": 0,
           "start_line": 1,
           "end_line": 194,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "DESKTOP_MANIFEST_PATH",
+            "unconditionally_linked_shell_dependencies",
+            "matrix_distinguishes_host_and_core_targets"
+          ],
+          "note": "Audited lines 1..194 of preflight.rs verifying UTF-8 boundary-safe 65536-byte bounded pipe draining, 900s child process timeout reaping, unconditional UI/WebView shell dependency rejection including gpui, tauri, wry, and egui, and apps/vectracraft-native desktop manifest targeting."
         }
       ]
     },
@@ -13385,9 +13357,13 @@
           "block_index": 1,
           "start_line": 401,
           "end_line": 597,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "craft_libs_integration_summary",
+            "check_craft_libs_status",
+            "ordered_db_range"
+          ],
+          "note": "Audited lines 401..597 of report_export.rs verifying 15-second git ls-remote timeout cleanup, feature-gated docx integration reporting, apps/vectracraft-native manual bump steps without retired src-tauri references, and non-finite safe_f32/ordered_db_range sanitization."
         }
       ]
     },
@@ -13460,9 +13436,13 @@
           "block_index": 0,
           "start_line": 1,
           "end_line": 154,
-          "patrolled": false,
-          "anchors": [],
-          "note": ""
+          "patrolled": true,
+          "anchors": [
+            "craft_libs_pins_are_explicit_non_floating_and_keep_mono_headless",
+            "craft_naming_and_docpath_helpers_reject_hostile_inputs",
+            "export_report_pdf_sanitizes_non_finite_plot_values_without_corrupt_tokens"
+          ],
+          "note": "Audited lines 1..154 of report_export/tests.rs confirming explicit non-floating craft-libs rev/tag pin assertions, apps/vectracraft-native guardrail verification excluding vectracraft-gpui and src-tauri, hostile filename/UNC/URI rejection, and PDF NaN/Inf stream sanitization."
         }
       ]
     },

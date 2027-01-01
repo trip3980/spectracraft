@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "total_modules": 418,
-  "total_pub_signatures": 3610,
-  "total_inline_assertions": 4585,
+  "total_modules": 408,
+  "total_pub_signatures": 3602,
+  "total_inline_assertions": 4461,
   "total_escape_hatches": 377,
-  "challenge_seal_sha256": "34f5d27a3f02c8054d8a6636f96ece0d28073a839d708a24f877559d0ccce864",
+  "challenge_seal_sha256": "ce400393e113635ed44dd58901264e49fae056b73ef0f8f63c6ee2966c64c04f",
   "modules": [
     {
       "rel_path": "apps/vectracraft-native/src/app.rs",
@@ -139,7 +139,7 @@
     {
       "rel_path": "apps/vectracraft-native/src/audio_canvas_layer_geometry.rs",
       "inline_test_assertion_count": 4,
-      "inline_test_assertions_sha256": "aedda013c2851a471ca11b6ed9e6a6d75b676f113718a7874d52e1a8f5ed3eea",
+      "inline_test_assertions_sha256": "67d8e224ee5b0d7446b8362da0a8f295a66f14617115120ae0b419374960a6e4",
       "unsafe_blocks": 0,
       "todo_or_unimplemented": 0,
       "prod_unwrap_or_expect": 0,
@@ -339,7 +339,7 @@
     {
       "rel_path": "apps/vectracraft-native/src/volume_v_spokes.rs",
       "inline_test_assertion_count": 19,
-      "inline_test_assertions_sha256": "2442fdf24660699164b67f5f524f26f7e4cfe683dce7a450a27b7650fb97432f",
+      "inline_test_assertions_sha256": "fc5466a943afca9447f9b54d9c424baf08e2f96e5bb3d8a251f10c1d75b4c852",
       "unsafe_blocks": 0,
       "todo_or_unimplemented": 0,
       "prod_unwrap_or_expect": 0,
@@ -624,7 +624,7 @@
       "todo_or_unimplemented": 0,
       "prod_unwrap_or_expect": 0,
       "allow_dead_code_shims": 0,
-      "pub_signatures": ["pub const DEFAULT_PREROLL_TICKS: u32", "pub const VCS1_MAGIC:[u8;4]", "pub const VCS1_VERSION: u16", "pub enum CodecError", "pub fn close(&mut self,handle: u64)-> bool", "pub fn cull_schroeder_occluded_overtones(", "pub fn current_frame(&self)-> u64", "pub fn decode_stereo_interleaved_f32(&mut self,out_interleaved_lr: &mut[f32])-> usize", "pub fn duration_ticks(&self)-> u64", "pub fn from_vcs1_bytes(b: &[u8])-> Result<Self,CodecError>", "pub fn inspect_metadata(&self,handle: u64)-> Option<VxStreamInfo>", "pub fn new()-> Self", "pub fn open(&mut self,vcs1_bytes: &[u8],sample_rate: u32)-> Result<u64,CodecError>", "pub fn open(mut scene: VectorCodecSceneV1,target_sample_rate: u32)-> Self", "pub fn read_f32(&mut self,handle: u64,out_interleaved_lr: &mut[f32])-> usize", "pub fn sample_rate(&self)-> u32", "pub fn seek(&mut self,handle: u64,target_frame: u64)-> bool", "pub fn seek_to_frame(&mut self,target_frame: u64)", "pub fn seek_to_tick(&mut self,target_tick: u64)", "pub fn stateless_noise(tag: u64,sample_idx: u64)-> f64", "pub fn to_vcs1_bytes(&self)-> Vec<u8>", "pub fn total_frames(&self)-> u64", "pub fn vx_close(&mut self,handle: u64)-> bool", "pub fn vx_info(&self,handle: u64)-> Option<VxStreamInfo>", "pub fn vx_open(&mut self,vcs1_bytes: &[u8],sample_rate: u32)-> Result<u64,String>", "pub fn vx_read_interleaved_f32(&mut self,handle: u64,out_lr: &mut[f32])-> usize", "pub fn vx_seek(&mut self,handle: u64,target_frame: u64)-> bool", "pub struct VxDecoderRegistry", "pub struct VxStreamDecoder", "pub struct VxStreamInfo", "pub struct VectorCodecSceneV1", "pub type VxSafeStreamRegistry"]
+      "pub_signatures": ["pub const DEFAULT_PREROLL_TICKS: u32", "pub const VCS1_MAGIC:[u8;4]", "pub const VCS1_VERSION: u16", "pub enum CodecError", "pub fn close(&mut self,handle: u64)-> bool", "pub fn cull_schroeder_occluded_overtones(", "pub fn current_frame(&self)-> u64", "pub fn decode_stereo_interleaved_f32(&mut self,out_interleaved_lr: &mut[f32])-> usize", "pub fn duration_ticks(&self)-> u64", "pub fn from_vcs1_bytes(b: &[u8])-> Result<Self,CodecError>", "pub fn inspect_metadata(&self,handle: u64)-> Option<VxStreamInfo>", "pub fn new()-> Self", "pub fn open(&mut self,vcs1_bytes: &[u8],sample_rate: u32)-> Result<u64,CodecError>", "pub fn open(mut scene: VectorCodecSceneV1,target_sample_rate: u32)-> Self", "pub fn read_f32(&mut self,handle: u64,out_interleaved_lr: &mut[f32])-> usize", "pub fn sample_rate(&self)-> u32", "pub fn seek(&mut self,handle: u64,target_frame: u64)-> bool", "pub fn seek_to_frame(&mut self,target_frame: u64)", "pub fn seek_to_tick(&mut self,target_tick: u64)", "pub fn stateless_noise(tag: u64,sample_idx: u64)-> f64", "pub fn to_vcs1_bytes(&self)-> Vec<u8>", "pub fn total_frames(&self)-> u64", "pub fn vx_close(&mut self,handle: u64)-> bool", "pub fn vx_info(&self,handle: u64)-> Option<VxStreamInfo>", "pub fn vx_open(&mut self,vcs1_bytes: &[u8],sample_rate: u32)-> Result<u64,String>", "pub fn vx_read_interleaved_f32(&mut self,handle: u64,out_lr: &mut[f32])-> usize", "pub fn vx_seek(&mut self,handle: u64,target_frame: u64)-> bool", "pub struct VectorCodecSceneV1", "pub struct VxDecoderRegistry", "pub struct VxStreamDecoder", "pub struct VxStreamInfo", "pub type VxSafeStreamRegistry"]
     },
     {
       "rel_path": "crates/vx-codec/src/stream_decoder_gabor.rs",
@@ -1029,7 +1029,7 @@
     {
       "rel_path": "crates/vx-instruments/src/non_destructive_batch_mirror_tests.rs",
       "inline_test_assertion_count": 31,
-      "inline_test_assertions_sha256": "d45c7c6daafa4199beb9329cd5319474ac2de6aeb9f8037757b0efc01d3c4b81",
+      "inline_test_assertions_sha256": "0d49d47281aec9b811a0b29cda0f06d3c93e8d99621c327f40b17420aa0a7e2f",
       "unsafe_blocks": 0,
       "todo_or_unimplemented": 0,
       "prod_unwrap_or_expect": 0,
@@ -1437,6 +1437,66 @@
       "pub_signatures": []
     },
     {
+      "rel_path": "crates/vx-recorder/src/clock_and_ring.rs",
+      "inline_test_assertion_count": 0,
+      "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "unsafe_blocks": 0,
+      "todo_or_unimplemented": 0,
+      "prod_unwrap_or_expect": 0,
+      "allow_dead_code_shims": 0,
+      "pub_signatures": ["pub const MAX_POSITION: u64", "pub const RT_WARN_NONE: u32", "pub const RT_WARN_RING_OVERRUN: u32", "pub const fn available_frames(&self)-> usize", "pub const fn contains(&self,sample_pos: u64)-> bool", "pub const fn current_resample_ratio(&self)-> f64", "pub const fn is_empty(&self)-> bool", "pub const fn len(&self)-> u64", "pub const fn should_monitor_track(", "pub enum AudioEndpointDirection", "pub enum VirtualAudioFamily", "pub enum VxRecordError", "pub fn available_frames(&self)-> usize", "pub fn channels(&self)-> u16", "pub fn create_spsc_capture_ring(", "pub fn detect_virtual_loopback_hazard(", "pub fn first_rt_warning_code(&self)-> u32", "pub fn ieee_crc32(bytes: &[u8])-> u32", "pub fn is_stream_closed(&self)-> bool", "pub fn mark_stream_closed(&self)", "pub fn new(channels: usize,target_fill_frames: usize)-> Self", "pub fn new(start: u64,end: u64)-> Option<Self>", "pub fn new(track_id: u64,track_name: impl Into<String>,channel_count: u16)-> Self", "pub fn overrun_frames(&self)-> u64", "pub fn pop_interleaved(&mut self,dst: &mut[f32])-> usize", "pub fn pull_monitor_interleaved(&mut self,out: &mut[f32])", "pub fn push_input_interleaved(&mut self,samples: &[f32])", "pub fn push_interleaved_rt(&mut self,interleaved: &[f32])-> usize", "pub fn reset_ephemeral_on_session_open(&mut self)", "pub fn sanitize_take_stem(track_name: &str,take_number: u32,segment_index: u32)-> String", "pub struct AudioDeviceDescriptor", "pub struct ClockDriftMonitorCushion", "pub struct LoopbackHazardWarning", "pub struct SampleRange", "pub struct TrackRuntimeRecordState", "pub struct VxAudioCallbackProducer", "pub struct VxTakeWriterConsumer"]
+    },
+    {
+      "rel_path": "crates/vx-recorder/src/lib.rs",
+      "inline_test_assertion_count": 0,
+      "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "unsafe_blocks": 0,
+      "todo_or_unimplemented": 0,
+      "prod_unwrap_or_expect": 0,
+      "allow_dead_code_shims": 0,
+      "pub_signatures": ["pub const CMD_TRANSPORT_PLAY: &str", "pub const CMD_TRANSPORT_PUNCH_OUT: &str", "pub const CMD_TRANSPORT_RECORD: &str", "pub const CMD_TRANSPORT_RECORD_READY: &str", "pub const CMD_TRANSPORT_STOP: &str", "pub const CMD_TRANSPORT_TOGGLE: &str", "pub const CRAFT_HISTORY_MAX_ENTRIES: usize", "pub const PEAKS_FRAMES_PER_BUCKET: usize", "pub const RIFF_RF64_PROMOTION_THRESHOLD_BYTES: u64", "pub const SOUNDCRAFT_MAX_IMPORT_SAMPLES: u64", "pub const VXD1_CHUNK_FOURCC:[u8;4]", "pub const VXD1_FORMAT_VERSION: u16", "pub const VXD1_HOP_FRAMES: usize", "pub const VXD1_UNITY_WEIGHT_U16: u16", "pub const VXD1_WINDOW_FRAMES: usize", "pub const VX_REC_DECLIP_LOOKAHEAD_FRAMES: usize"]
+    },
+    {
+      "rel_path": "crates/vx-recorder/src/session_and_wav.rs",
+      "inline_test_assertion_count": 0,
+      "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "unsafe_blocks": 0,
+      "todo_or_unimplemented": 0,
+      "prod_unwrap_or_expect": 0,
+      "allow_dead_code_shims": 0,
+      "pub_signatures": ["pub const fn new()-> Self", "pub fn decode_vxd1_smart_wav(bytes: &[u8])-> Result<DecodedVxd1SmartWav,VxRecordError>", "pub fn drain_ring_available(", "pub fn finish(", "pub fn new(", "pub fn new(cfg: VxRecordSessionConfig)-> Self", "pub fn push_completed_pass(&mut self,entry: RecordPassUndoEntry)", "pub fn redo(&mut self)-> Option<RecordPassUndoEntry>", "pub fn undo(&mut self)-> Option<RecordPassUndoEntry>", "pub fn undo_len(&self)-> usize", "pub fn write_interleaved_frames(", "pub struct CompletedVxd1Take", "pub struct DecodedVxd1SmartWav", "pub struct RecordPassUndoEntry", "pub struct VxRecordHistoryStack", "pub struct VxRecordSessionConfig", "pub struct VxStreamingTakeSession"]
+    },
+    {
+      "rel_path": "crates/vx-recorder/src/tests.rs",
+      "inline_test_assertion_count": 0,
+      "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "unsafe_blocks": 0,
+      "todo_or_unimplemented": 0,
+      "prod_unwrap_or_expect": 0,
+      "allow_dead_code_shims": 0,
+      "pub_signatures": []
+    },
+    {
+      "rel_path": "crates/vx-recorder/src/transport_and_fs.rs",
+      "inline_test_assertion_count": 0,
+      "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "unsafe_blocks": 0,
+      "todo_or_unimplemented": 0,
+      "prod_unwrap_or_expect": 0,
+      "allow_dead_code_shims": 0,
+      "pub_signatures": ["pub const fn new()-> Self", "pub enum RecordTransportPhase", "pub enum TransportTransitionEffect", "pub fn advance_audio_clock(&mut self,frames: u64)-> Option<TransportTransitionEffect>", "pub fn dispatch_command(", "pub fn set_selection_and_preroll(", "pub fn snapshot(&self)-> TransportStatusSnapshot", "pub struct StdAtomicTakeFs", "pub struct TransportRecordController", "pub struct TransportStatusSnapshot", "pub trait AtomicTakeFs: Send + Sync"]
+    },
+    {
+      "rel_path": "crates/vx-recorder/src/vxd1_and_hermite.rs",
+      "inline_test_assertion_count": 0,
+      "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "unsafe_blocks": 0,
+      "todo_or_unimplemented": 0,
+      "prod_unwrap_or_expect": 0,
+      "allow_dead_code_shims": 0,
+      "pub_signatures": ["pub const fn allow_vocal_stroke_rescue(self)-> bool", "pub const fn from_u8(tag: u8)-> Self", "pub const fn new()-> Self", "pub const fn peak_abs_seen(&self)-> f32", "pub const fn repaired_plateaus(&self)-> u32", "pub const fn sum_u32(self)-> u32", "pub enum RecordBitDepth", "pub enum VxInputConditioningMode", "pub enum VxRecordedContentKind", "pub fn deserialize_chunk_body(bytes: &[u8])-> Result<Self,VxRecordError>", "pub fn from_unit_priors(vocal_prior: f32,transient_prior: f32)-> Self", "pub fn serialize_chunk_body(&self)-> Vec<u8>", "pub fn tick(&mut self,sample_in: f32,apply_in_place_repair: bool)-> f32", "pub struct PeakPairI16", "pub struct ScaleFreeHermiteChannelProbe", "pub struct Vxd1ChunkPayload", "pub struct Vxd1HopWeights"]
+    },
+    {
       "rel_path": "crates/vx-reperform/src/equal_depth_archival_splicer.rs",
       "inline_test_assertion_count": 18,
       "inline_test_assertions_sha256": "16148b79f3d36e1a7a7ef1a60894122054084317e6a2b79a0fd56f6c7f0a94ce",
@@ -1755,66 +1815,6 @@
       "prod_unwrap_or_expect": 0,
       "allow_dead_code_shims": 0,
       "pub_signatures": ["pub enum BezierAnchorKind", "pub fn decompose_note_pitch_spine(", "pub fn eval_at(&self,time_s: f64)-> f64", "pub fn eval_pitch_hz(&self,time_s: f64,vibrato_scale: f64)-> f64", "pub fn eval_time_elastic_pitch_hz(", "pub fn from_craft_anchor(anchor: Anchor)-> Self", "pub fn from_fit_cubics(raw_points: &[(f64,f64)],tol: f64)-> Option<Self>", "pub fn from_keyframes(raw_points: &[(f64,f64)])-> Option<Self>", "pub fn gpui_cubic_segments(&self)-> Vec<GpuiCubicSegment>", "pub fn is_empty(&self)-> bool", "pub fn to_craft_anchor(self)-> Anchor", "pub fn to_craft_cubic_segments(&self)-> Vec<CubicBez>", "pub fn to_custom_ease(&self)-> Option<CustomEase>", "pub fn validate(", "pub fn validate(&self)-> std::result::Result<(),String>", "pub struct BezierAnchor2D", "pub struct MonotoneBezierCurve", "pub struct NoteVectorBezierPatch", "pub struct PitchSpineDecomposition", "pub type GpuiCubicSegment"]
-    },
-    {
-      "rel_path": "crates/vx-recorder/src/clock_and_ring.rs",
-      "inline_test_assertion_count": 0,
-      "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "unsafe_blocks": 0,
-      "todo_or_unimplemented": 0,
-      "prod_unwrap_or_expect": 0,
-      "allow_dead_code_shims": 0,
-      "pub_signatures": ["pub const MAX_POSITION: u64", "pub const RT_WARN_NONE: u32", "pub const RT_WARN_RING_OVERRUN: u32", "pub const fn available_frames(&self)-> usize", "pub const fn contains(&self,sample_pos: u64)-> bool", "pub const fn current_resample_ratio(&self)-> f64", "pub const fn is_empty(&self)-> bool", "pub const fn len(&self)-> u64", "pub const fn should_monitor_track(", "pub enum AudioEndpointDirection", "pub enum VirtualAudioFamily", "pub enum VxRecordError", "pub fn available_frames(&self)-> usize", "pub fn channels(&self)-> u16", "pub fn create_spsc_capture_ring(", "pub fn detect_virtual_loopback_hazard(", "pub fn first_rt_warning_code(&self)-> u32", "pub fn ieee_crc32(bytes: &[u8])-> u32", "pub fn is_stream_closed(&self)-> bool", "pub fn mark_stream_closed(&self)", "pub fn new(channels: usize,target_fill_frames: usize)-> Self", "pub fn new(start: u64,end: u64)-> Option<Self>", "pub fn new(track_id: u64,track_name: impl Into<String>,channel_count: u16)-> Self", "pub fn overrun_frames(&self)-> u64", "pub fn pop_interleaved(&mut self,dst: &mut[f32])-> usize", "pub fn pull_monitor_interleaved(&mut self,out: &mut[f32])", "pub fn push_input_interleaved(&mut self,samples: &[f32])", "pub fn push_interleaved_rt(&mut self,interleaved: &[f32])-> usize", "pub fn reset_ephemeral_on_session_open(&mut self)", "pub fn sanitize_take_stem(track_name: &str,take_number: u32,segment_index: u32)-> String", "pub struct AudioDeviceDescriptor", "pub struct ClockDriftMonitorCushion", "pub struct LoopbackHazardWarning", "pub struct SampleRange", "pub struct TrackRuntimeRecordState", "pub struct VxAudioCallbackProducer", "pub struct VxTakeWriterConsumer"]
-    },
-    {
-      "rel_path": "crates/vx-recorder/src/lib.rs",
-      "inline_test_assertion_count": 0,
-      "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "unsafe_blocks": 0,
-      "todo_or_unimplemented": 0,
-      "prod_unwrap_or_expect": 0,
-      "allow_dead_code_shims": 0,
-      "pub_signatures": ["pub const CMD_TRANSPORT_PLAY: &str", "pub const CMD_TRANSPORT_PUNCH_OUT: &str", "pub const CMD_TRANSPORT_RECORD: &str", "pub const CMD_TRANSPORT_RECORD_READY: &str", "pub const CMD_TRANSPORT_STOP: &str", "pub const CMD_TRANSPORT_TOGGLE: &str", "pub const CRAFT_HISTORY_MAX_ENTRIES: usize", "pub const PEAKS_FRAMES_PER_BUCKET: usize", "pub const RIFF_RF64_PROMOTION_THRESHOLD_BYTES: u64", "pub const SOUNDCRAFT_MAX_IMPORT_SAMPLES: u64", "pub const VXD1_CHUNK_FOURCC:[u8;4]", "pub const VXD1_FORMAT_VERSION: u16", "pub const VXD1_HOP_FRAMES: usize", "pub const VXD1_UNITY_WEIGHT_U16: u16", "pub const VXD1_WINDOW_FRAMES: usize", "pub const VX_REC_DECLIP_LOOKAHEAD_FRAMES: usize"]
-    },
-    {
-      "rel_path": "crates/vx-recorder/src/session_and_wav.rs",
-      "inline_test_assertion_count": 0,
-      "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "unsafe_blocks": 0,
-      "todo_or_unimplemented": 0,
-      "prod_unwrap_or_expect": 0,
-      "allow_dead_code_shims": 0,
-      "pub_signatures": ["pub const fn new()-> Self", "pub fn decode_vxd1_smart_wav(bytes: &[u8])-> Result<DecodedVxd1SmartWav,VxRecordError>", "pub fn drain_ring_available(", "pub fn finish(", "pub fn new(", "pub fn new(cfg: VxRecordSessionConfig)-> Self", "pub fn push_completed_pass(&mut self,entry: RecordPassUndoEntry)", "pub fn redo(&mut self)-> Option<RecordPassUndoEntry>", "pub fn undo(&mut self)-> Option<RecordPassUndoEntry>", "pub fn undo_len(&self)-> usize", "pub fn write_interleaved_frames(", "pub struct CompletedVxd1Take", "pub struct DecodedVxd1SmartWav", "pub struct RecordPassUndoEntry", "pub struct VxRecordHistoryStack", "pub struct VxRecordSessionConfig", "pub struct VxStreamingTakeSession"]
-    },
-    {
-      "rel_path": "crates/vx-recorder/src/tests.rs",
-      "inline_test_assertion_count": 0,
-      "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "unsafe_blocks": 0,
-      "todo_or_unimplemented": 0,
-      "prod_unwrap_or_expect": 0,
-      "allow_dead_code_shims": 0,
-      "pub_signatures": []
-    },
-    {
-      "rel_path": "crates/vx-recorder/src/transport_and_fs.rs",
-      "inline_test_assertion_count": 0,
-      "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "unsafe_blocks": 0,
-      "todo_or_unimplemented": 0,
-      "prod_unwrap_or_expect": 0,
-      "allow_dead_code_shims": 0,
-      "pub_signatures": ["pub const fn new()-> Self", "pub enum RecordTransportPhase", "pub enum TransportTransitionEffect", "pub fn advance_audio_clock(&mut self,frames: u64)-> Option<TransportTransitionEffect>", "pub fn dispatch_command(", "pub fn set_selection_and_preroll(", "pub fn snapshot(&self)-> TransportStatusSnapshot", "pub struct StdAtomicTakeFs", "pub struct TransportRecordController", "pub struct TransportStatusSnapshot", "pub trait AtomicTakeFs: Send + Sync"]
-    },
-    {
-      "rel_path": "crates/vx-recorder/src/vxd1_and_hermite.rs",
-      "inline_test_assertion_count": 0,
-      "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "unsafe_blocks": 0,
-      "todo_or_unimplemented": 0,
-      "prod_unwrap_or_expect": 0,
-      "allow_dead_code_shims": 0,
-      "pub_signatures": ["pub const fn allow_vocal_stroke_rescue(self)-> bool", "pub const fn from_u8(tag: u8)-> Self", "pub const fn new()-> Self", "pub const fn peak_abs_seen(&self)-> f32", "pub const fn repaired_plateaus(&self)-> u32", "pub const fn sum_u32(self)-> u32", "pub enum RecordBitDepth", "pub enum VxInputConditioningMode", "pub enum VxRecordedContentKind", "pub fn deserialize_chunk_body(bytes: &[u8])-> Result<Self,VxRecordError>", "pub fn from_unit_priors(vocal_prior: f32,transient_prior: f32)-> Self", "pub fn serialize_chunk_body(&self)-> Vec<u8>", "pub fn tick(&mut self,sample_in: f32,apply_in_place_repair: bool)-> f32", "pub struct PeakPairI16", "pub struct ScaleFreeHermiteChannelProbe", "pub struct Vxd1ChunkPayload", "pub struct Vxd1HopWeights"]
     },
     {
       "rel_path": "crates/vx-stage-player/src/emblem_and_theme.rs",
@@ -2790,106 +2790,6 @@
       "rel_path": "research/vectracraft-causal-lab/tests/stage4_causal_lab_hardening.rs",
       "inline_test_assertion_count": 54,
       "inline_test_assertions_sha256": "33a1ad049d1112b17a976fb5884e826f7087d75b1eb8fbdd430fbeb191106121",
-      "unsafe_blocks": 0,
-      "todo_or_unimplemented": 0,
-      "prod_unwrap_or_expect": 0,
-      "allow_dead_code_shims": 0,
-      "pub_signatures": []
-    },
-    {
-      "rel_path": "src-tauri/build.rs",
-      "inline_test_assertion_count": 0,
-      "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "unsafe_blocks": 0,
-      "todo_or_unimplemented": 0,
-      "prod_unwrap_or_expect": 0,
-      "allow_dead_code_shims": 0,
-      "pub_signatures": []
-    },
-    {
-      "rel_path": "src-tauri/src/lib.rs",
-      "inline_test_assertion_count": 0,
-      "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "unsafe_blocks": 0,
-      "todo_or_unimplemented": 0,
-      "prod_unwrap_or_expect": 0,
-      "allow_dead_code_shims": 0,
-      "pub_signatures": ["pub fn new(workspace_root: PathBuf)-> Self", "pub fn register(&mut self,file_path: &Path)-> Result<String,TauriError>", "pub fn resolve(&self,handle: &str)-> Result<PathBuf,TauriError>", "pub fn workspace_root(&self)-> &Path", "pub struct ScopedHandleRegistry", "pub struct TauriAppState", "pub struct TauriError"]
-    },
-    {
-      "rel_path": "src-tauri/src/lib_tests.rs",
-      "inline_test_assertion_count": 57,
-      "inline_test_assertions_sha256": "0586006036b9a400ddec02a1137749413a153494d2b3e3ac7c307ef93c980954",
-      "unsafe_blocks": 0,
-      "todo_or_unimplemented": 0,
-      "prod_unwrap_or_expect": 0,
-      "allow_dead_code_shims": 0,
-      "pub_signatures": []
-    },
-    {
-      "rel_path": "src-tauri/src/main.rs",
-      "inline_test_assertion_count": 0,
-      "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "unsafe_blocks": 0,
-      "todo_or_unimplemented": 0,
-      "prod_unwrap_or_expect": 0,
-      "allow_dead_code_shims": 0,
-      "pub_signatures": []
-    },
-    {
-      "rel_path": "src-tauri/src/tauri_library_mount_commands.rs",
-      "inline_test_assertion_count": 67,
-      "inline_test_assertions_sha256": "7a56fc1e63bdbe341c9b4fe731b2a013d3ca771a3d3015600e292d093c5b84d1",
-      "unsafe_blocks": 0,
-      "todo_or_unimplemented": 0,
-      "prod_unwrap_or_expect": 0,
-      "allow_dead_code_shims": 0,
-      "pub_signatures": []
-    },
-    {
-      "rel_path": "src-tauri/src/tauri_pipeline_and_repair_commands.rs",
-      "inline_test_assertion_count": 0,
-      "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "unsafe_blocks": 0,
-      "todo_or_unimplemented": 0,
-      "prod_unwrap_or_expect": 0,
-      "allow_dead_code_shims": 0,
-      "pub_signatures": []
-    },
-    {
-      "rel_path": "src-tauri/src/tauri_render_and_export_commands.rs",
-      "inline_test_assertion_count": 0,
-      "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "unsafe_blocks": 0,
-      "todo_or_unimplemented": 0,
-      "prod_unwrap_or_expect": 0,
-      "allow_dead_code_shims": 0,
-      "pub_signatures": []
-    },
-    {
-      "rel_path": "src-tauri/src/tauri_report_and_daw_commands.rs",
-      "inline_test_assertion_count": 0,
-      "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "unsafe_blocks": 0,
-      "todo_or_unimplemented": 0,
-      "prod_unwrap_or_expect": 0,
-      "allow_dead_code_shims": 0,
-      "pub_signatures": []
-    },
-    {
-      "rel_path": "src-tauri/src/tauri_rig_and_payload_helpers.rs",
-      "inline_test_assertion_count": 0,
-      "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "unsafe_blocks": 0,
-      "todo_or_unimplemented": 0,
-      "prod_unwrap_or_expect": 0,
-      "allow_dead_code_shims": 0,
-      "pub_signatures": ["pub fn parse_studio_rig_config("]
-    },
-    {
-      "rel_path": "src-tauri/src/tauri_vector_and_session_commands.rs",
-      "inline_test_assertion_count": 0,
-      "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
       "todo_or_unimplemented": 0,
       "prod_unwrap_or_expect": 0,

@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "total_modules": 418,
+  "total_modules": 408,
   "l0_core_count": 6,
   "l1_spine_count": 41,
   "l2_bridge_count": 217,
-  "top_outer_rim_count": 154,
+  "top_outer_rim_count": 144,
   "entries": [
     {
       "rel_path": "apps/vectracraft-native/src/app.rs",
@@ -187,21 +187,21 @@
       "recommended_batch_cap": 1
     },
     {
-      "rel_path": "crates/vx-reperform/src/equal_depth_canvas.rs",
-      "crate_group": "crates/vx-reperform",
-      "stratum": "L1_SUBSYSTEM_SPINE",
-      "is_test_only": false,
-      "inbound_prod_importers": 4,
-      "outbound_module_refs": 2,
-      "recommended_batch_cap": 1
-    },
-    {
       "rel_path": "crates/vx-recorder/src/clock_and_ring.rs",
       "crate_group": "crates/vx-recorder",
       "stratum": "L1_SUBSYSTEM_SPINE",
       "is_test_only": false,
       "inbound_prod_importers": 4,
       "outbound_module_refs": 0,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "crates/vx-reperform/src/equal_depth_canvas.rs",
+      "crate_group": "crates/vx-reperform",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 4,
+      "outbound_module_refs": 2,
       "recommended_batch_cap": 1
     },
     {
@@ -592,15 +592,6 @@
       "recommended_batch_cap": 2
     },
     {
-      "rel_path": "crates/vx-reperform/src/rosetta_v2_contract.rs",
-      "crate_group": "crates/vx-reperform",
-      "stratum": "L2_ADAPTER_BRIDGE",
-      "is_test_only": false,
-      "inbound_prod_importers": 2,
-      "outbound_module_refs": 0,
-      "recommended_batch_cap": 2
-    },
-    {
       "rel_path": "crates/vx-recorder/src/transport_and_fs.rs",
       "crate_group": "crates/vx-recorder",
       "stratum": "L2_ADAPTER_BRIDGE",
@@ -616,6 +607,15 @@
       "is_test_only": false,
       "inbound_prod_importers": 2,
       "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vx-reperform/src/rosetta_v2_contract.rs",
+      "crate_group": "crates/vx-reperform",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 0,
       "recommended_batch_cap": 2
     },
     {
@@ -1474,6 +1474,15 @@
       "recommended_batch_cap": 2
     },
     {
+      "rel_path": "crates/vx-recorder/src/session_and_wav.rs",
+      "crate_group": "crates/vx-recorder",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 3,
+      "recommended_batch_cap": 2
+    },
+    {
       "rel_path": "crates/vx-reperform/src/equal_depth_archival_splicer.rs",
       "crate_group": "crates/vx-reperform",
       "stratum": "L2_ADAPTER_BRIDGE",
@@ -1633,15 +1642,6 @@
       "is_test_only": false,
       "inbound_prod_importers": 1,
       "outbound_module_refs": 0,
-      "recommended_batch_cap": 2
-    },
-    {
-      "rel_path": "crates/vx-recorder/src/session_and_wav.rs",
-      "crate_group": "crates/vx-recorder",
-      "stratum": "L2_ADAPTER_BRIDGE",
-      "is_test_only": false,
-      "inbound_prod_importers": 1,
-      "outbound_module_refs": 3,
       "recommended_batch_cap": 2
     },
     {
@@ -2716,6 +2716,24 @@
       "recommended_batch_cap": 7
     },
     {
+      "rel_path": "crates/vx-recorder/src/lib.rs",
+      "crate_group": "crates/vx-recorder",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 4,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vx-recorder/src/tests.rs",
+      "crate_group": "crates/vx-recorder",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
       "rel_path": "crates/vx-reperform/src/equal_depth_canvas_tests.rs",
       "crate_group": "crates/vx-reperform",
       "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
@@ -2790,24 +2808,6 @@
     {
       "rel_path": "crates/vx-reperform/src/scvec_v2_engine/tests.rs",
       "crate_group": "crates/vx-reperform",
-      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
-      "is_test_only": false,
-      "inbound_prod_importers": 0,
-      "outbound_module_refs": 0,
-      "recommended_batch_cap": 7
-    },
-    {
-      "rel_path": "crates/vx-recorder/src/lib.rs",
-      "crate_group": "crates/vx-recorder",
-      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
-      "is_test_only": false,
-      "inbound_prod_importers": 0,
-      "outbound_module_refs": 4,
-      "recommended_batch_cap": 7
-    },
-    {
-      "rel_path": "crates/vx-recorder/src/tests.rs",
-      "crate_group": "crates/vx-recorder",
       "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
       "is_test_only": false,
       "inbound_prod_importers": 0,
@@ -3233,96 +3233,6 @@
       "crate_group": "research/vectracraft-causal-lab",
       "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
       "is_test_only": true,
-      "inbound_prod_importers": 0,
-      "outbound_module_refs": 0,
-      "recommended_batch_cap": 7
-    },
-    {
-      "rel_path": "src-tauri/build.rs",
-      "crate_group": "src-tauri",
-      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
-      "is_test_only": false,
-      "inbound_prod_importers": 0,
-      "outbound_module_refs": 0,
-      "recommended_batch_cap": 7
-    },
-    {
-      "rel_path": "src-tauri/src/lib.rs",
-      "crate_group": "src-tauri",
-      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
-      "is_test_only": false,
-      "inbound_prod_importers": 0,
-      "outbound_module_refs": 0,
-      "recommended_batch_cap": 7
-    },
-    {
-      "rel_path": "src-tauri/src/lib_tests.rs",
-      "crate_group": "src-tauri",
-      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
-      "is_test_only": true,
-      "inbound_prod_importers": 0,
-      "outbound_module_refs": 0,
-      "recommended_batch_cap": 7
-    },
-    {
-      "rel_path": "src-tauri/src/main.rs",
-      "crate_group": "src-tauri",
-      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
-      "is_test_only": false,
-      "inbound_prod_importers": 0,
-      "outbound_module_refs": 0,
-      "recommended_batch_cap": 7
-    },
-    {
-      "rel_path": "src-tauri/src/tauri_library_mount_commands.rs",
-      "crate_group": "src-tauri",
-      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
-      "is_test_only": false,
-      "inbound_prod_importers": 0,
-      "outbound_module_refs": 0,
-      "recommended_batch_cap": 7
-    },
-    {
-      "rel_path": "src-tauri/src/tauri_pipeline_and_repair_commands.rs",
-      "crate_group": "src-tauri",
-      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
-      "is_test_only": false,
-      "inbound_prod_importers": 0,
-      "outbound_module_refs": 0,
-      "recommended_batch_cap": 7
-    },
-    {
-      "rel_path": "src-tauri/src/tauri_render_and_export_commands.rs",
-      "crate_group": "src-tauri",
-      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
-      "is_test_only": false,
-      "inbound_prod_importers": 0,
-      "outbound_module_refs": 0,
-      "recommended_batch_cap": 7
-    },
-    {
-      "rel_path": "src-tauri/src/tauri_report_and_daw_commands.rs",
-      "crate_group": "src-tauri",
-      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
-      "is_test_only": false,
-      "inbound_prod_importers": 0,
-      "outbound_module_refs": 0,
-      "recommended_batch_cap": 7
-    },
-    {
-      "rel_path": "src-tauri/src/tauri_rig_and_payload_helpers.rs",
-      "crate_group": "src-tauri",
-      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
-      "is_test_only": false,
-      "inbound_prod_importers": 0,
-      "outbound_module_refs": 0,
-      "recommended_batch_cap": 7
-    },
-    {
-      "rel_path": "src-tauri/src/tauri_vector_and_session_commands.rs",
-      "crate_group": "src-tauri",
-      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
-      "is_test_only": false,
       "inbound_prod_importers": 0,
       "outbound_module_refs": 0,
       "recommended_batch_cap": 7

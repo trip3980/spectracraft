@@ -1,6 +1,6 @@
 {
   "name": "vectracraft-scripts",
-  "description": "VectraCraft VX native Rust task & SOURCE-SHA256.json manifest helpers (sole native desktop: apps/vectracraft-native on egui 0.36; mobile shell: src-tauri; zero web or TypeScript surface)",
+  "description": "VectraCraft VX native Rust task & SOURCE-SHA256.json manifest helpers (sole native desktop: apps/vectracraft-native on egui 0.36; zero Tauri, GPUI, web, or TypeScript runtime dependencies)",
   "private": true,
   "version": "0.2.0",
   "license": "SEE LICENSE IN LICENSE",
@@ -22,11 +22,7 @@
     "native:build": "cargo build --release --manifest-path apps/vectracraft-native/Cargo.toml",
     "plugin:check": "cargo check --locked -p vectracraft-mono --lib --no-default-features --features plugin-ffi",
     "plugin:test": "cargo test --locked -p vectracraft-mono --lib --no-default-features --features plugin-ffi plugin_host",
-    "tauri": "cargo tauri",
-    "tauri:ios:init": "cargo tauri ios init",
-    "tauri:ios:build": "cargo tauri ios build",
-    "tauri:android:init": "cargo tauri android init",
-    "tauri:android:build": "cargo tauri android build"
+    "footprint:audit": "cargo run --manifest-path craft-rig/Cargo.toml -- audit-footprint --enforce"
   }
 }
 
