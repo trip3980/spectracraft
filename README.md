@@ -61,7 +61,7 @@ VectraCraft bridges Google Magenta's Differentiable Digital Signal Processing (D
    Guarantees $\frac{1}{2}(L + R) \equiv x_{\text{healed}} + g_{\text{vec}} \cdot v_{\text{mid}}$ (`Laws 19, 23 & 24.4`; Section 14.3) with zero spectral comb notch attenuation ($< 10^{-12}$ mono downmix error).
 
 5. **Unified Dual-Mode Acoustic Vector Architecture (`Laws 1–49` & Polyphonic Volume V)**:
-   Unifies **Mode A: Constructive Vector Re-Bodying (`Laws 1–24`)**, **Mode B: Zero-Passthrough 3-Exposure HDR Gabor Peeling, Tandem Bezier Strokes, Rosetta Biharmonic Healing, DaVinci Log Grading & Anchor-Locked Multi-Pass Touch-Ups (`Laws 25–30`)**, **WAV-Free `.scvec v2` (`56,448,000 Hz` tick clock), Four-Trait Rosetta v2 & `MirrorReceiptV2` (`Laws 31–34`)**, **Open-Foundation `crates/vc-codec` (`VCSAL-1.0`), WKB Filter Baking, Jacobi–Anger FM Lowering, `1.38 MB` `RSB1` Swatches & Sub-Haas Four-Layer Triangulation (`Laws 35–44`)**, **Zero-Handle `0.381 ms` Wave-Image Mounting & Universal `-16.0 LUFS` Equal-Depth `24-Bit` Studio Canvas (`Laws 45–49`)**, and **Source-Agnostic `147.7x` Real-Time 4-Band Polyphonic Streaming, Optional Noise-Decoupled Upward Body Lift (`< 0.25 dB` reversible `VCS1MSB1` pocket), `17,960 B` `RSB2` 3-Stage 4-Band Healing (`+8.38 dB` over single-band), 24-Family Clean-Room Codec / `PendingUserOptIn` Library Auto-Discovery, and Non-Destructive Multi-Thousand-File Mirrored Vector Shadow Folders + Six-Container (`WAV/BW64/FLAC/AIFF/M4A/MP3`) Dual-Codec Archiving**.
+   Unifies **Mode A: Constructive Vector Re-Bodying (`Laws 1–24`)**, **Mode B: Zero-Passthrough 3-Exposure HDR Gabor Peeling, Tandem Bezier Strokes, Rosetta Biharmonic Healing, DaVinci Log Grading & Anchor-Locked Multi-Pass Touch-Ups (`Laws 25–30`)**, **WAV-Free `.scvec v2` (`56,448,000 Hz` tick clock), Four-Trait Rosetta v2 & `MirrorReceiptV2` (`Laws 31–34`)**, **Open-Foundation `crates/vx-codec` (`VCSAL-1.0`), WKB Filter Baking, Jacobi–Anger FM Lowering, `1.38 MB` `RSB1` Swatches & Sub-Haas Four-Layer Triangulation (`Laws 35–44`)**, **Zero-Handle `0.381 ms` Wave-Image Mounting & Universal `-16.0 LUFS` Equal-Depth `24-Bit` Studio Canvas (`Laws 45–49`)**, and **Source-Agnostic `147.7x` Real-Time 4-Band Polyphonic Streaming, Optional Noise-Decoupled Upward Body Lift (`< 0.25 dB` reversible `VCS1MSB1` pocket), `17,960 B` `RSB2` 3-Stage 4-Band Healing (`+8.38 dB` over single-band), 24-Family Clean-Room Codec / `PendingUserOptIn` Library Auto-Discovery, and Non-Destructive Multi-Thousand-File Mirrored Vector Shadow Folders + Six-Container (`WAV/BW64/FLAC/AIFF/M4A/MP3`) Dual-Codec Archiving**.
 
 #### Core Literature & Research Treatises
 - **[`WHITEPAPER.md`](./WHITEPAPER.md)** — *From Constructive Vector Re-Bodying to Zero-Passthrough Acoustic Solids: Causal Instrument Physics, Cross-Domain Operators, and Real-Time Sound Grading* (Unified Technical White Paper covering Volumes I–V, `Laws 1–49`; Zenodo Monograph DOI `10.5281/zenodo.25549024`, Concept DOI `10.5281/zenodo.25549023`; embedded directly in GPUI Help Tab 6).
@@ -102,14 +102,14 @@ Emits:
 - **[`docs/FLEET_BATON.json`](./docs/FLEET_BATON.json)** & **[`scripts/fleet-relay.mjs`](./scripts/fleet-relay.mjs)** — Machine-checked `537`-block (`400`-line) proof-of-reading patrol board, 3-tier defect queues, and `3×` zero-bug endpoint referee (`node scripts/fleet-relay.mjs status`).
 - **[`docs/MATH_SPEC.md`](./docs/MATH_SPEC.md)** — Canonical acoustic mathematics (`Laws 1–49`, Volume V six-container involution, Sherman–Morrison solver, and perceptual QA inequalities).
 - **[`STATE.json`](./STATE.json)** — Live workspace topology, `fleet_relay_and_depletion_protocol`, and 4-axis orthogonal verification ledger.
-- **[`docs/CARBON_WORKSPACE_MAP.md`](./docs/CARBON_WORKSPACE_MAP.md)** — Line-range index for `> 1,500`-line monoliths, `Slice 4: crates/vc-qa` multi-wave blueprints, and twin-file drift report.
+- **[`docs/CARBON_WORKSPACE_MAP.md`](./docs/CARBON_WORKSPACE_MAP.md)** — Line-range index for `> 1,500`-line monoliths, `Slice 4: crates/vx-qa` multi-wave blueprints, and twin-file drift report.
 - **[`docs/HELIUM_SAFE_LANE_PROTOCOL.md`](./docs/HELIUM_SAFE_LANE_PROTOCOL.md)** — Four-Rung Peon-to-Kingpin Graduation Protocol (`Hydrogen -> Helium -> Neon -> Carbon`) and stop-and-handoff contract.
 - **[`vectracraft-mono/source-qualification/PROTOCOL.md`](./vectracraft-mono/source-qualification/PROTOCOL.md)** — Recorded-source qualification protocol, versioned fixture manifest, frozen criteria, and generated 138-source coverage matrix.
-- **[`PLATFORM.md`](./PLATFORM.md)** — Cross-platform shell architecture & GitHub CI matrix (sole native GPUI desktop for Windows/Linux/macOS, Tauri 2 mobile-only shell for Android/iOS, and GPUI-free `plugin-ffi` host).
+- **[`PLATFORM.md`](./PLATFORM.md)** — Cross-platform shell architecture & GitHub CI matrix (sole native `egui 0.36` desktop `apps/vectracraft-native` for Windows/Linux/macOS, Law 16 Tauri/GPUI retirement rationale, and UI-free `plugin-ffi` and embedded/mobile core targets).
 - **[`PLUGIN_ARCHITECTURE.md`](./PLUGIN_ARCHITECTURE.md)** — UI-free `AudioPipelineEngine`, `DawPluginHost`, `PLUGIN_PARAMS`, zero-allocation `RealtimeStage5Processor`, C-ABI `--features plugin-ffi` (`include/vectracraft_plugin.h`), and thin DAW/editor interchange layer (`daw_bridge.rs`).
 - **[`vectracraft-mono/DESIGN-CONTRACT.md`](./vectracraft-mono/DESIGN-CONTRACT.md)** — Historical dry-listening checklist & visual/audio separation notes; valid `Candidate` audition and stage export remain available without falsely claiming human listening approval.
 - **[`CRAFT_LIBS_MAINTENANCE.md`](./CRAFT_LIBS_MAINTENANCE.md)** — Pinned `storytold/craft-libs` Git dependency policy and thin adapter isolation (`report_export.rs`, `settings_store.rs`, `update_manager.rs`).
-- **[`docs/GPUI_INTEGRATION.md`](./docs/GPUI_INTEGRATION.md)** — Primary native GPUI desktop foundation (`apps/vectracraft-gpui/`), MSRV/workspace isolation, performance budgets, and verification ledger.
+- **[`docs/GPUI_INTEGRATION.md`](./docs/GPUI_INTEGRATION.md)** — Historical GPUI migration record & sole native `egui 0.36` desktop workstation (`apps/vectracraft-native/`), MSRV/workspace isolation, performance budgets, and verification ledger.
 - **[`docs/audio-integration/README.md`](./docs/audio-integration/README.md)** — Native Rust audio integration specification (`SC-LIB-*`), phased implementation plan, dependency decisions, and verification matrix.
 - **[`CONTRIBUTING.md`](./CONTRIBUTING.md)** & **[`SECURITY.md`](./SECURITY.md)** — Contributor verification workflow, invariant checklist, and private vulnerability reporting policy.
 - **[`vectracraft-mono/THIRD-PARTY.md`](./vectracraft-mono/THIRD-PARTY.md)** — Third-party crate and reference attributions.
@@ -138,26 +138,20 @@ Any packaging, UI, or DAW-interchange work **must** preserve these core guarante
 
 ```text
 .
-├── Cargo.toml                         # Root Rust workspace (members: vc-codec, vc-core, vc-reperform, vc-instruments, vc-qa, vectracraft-mono; exclude: apps/vectracraft-gpui, src-tauri, research/vectracraft-causal-lab)
-├── Cargo.lock                         # Headless workspace lockfile (strictly GPUI-free via SC-WORKSPACE-01)
+├── Cargo.toml                         # Root Rust workspace (members: crates/vx-*, vectracraft-mono; exclude: apps/vectracraft-native, research/vectracraft-causal-lab, craft-rig)
+├── Cargo.lock                         # Headless workspace lockfile (strictly UI-free via VX-WORKSPACE-01)
 ├── crates/
-│   ├── vc-codec/                      # Open-foundation (MIT OR Apache-2.0) VCS1/VCS1MSB1 codec, 6-container Dual-Codec (WAV/BW64/FLAC/AIFF/M4A/MP3), 4-band streamer & zero-handle wave-image mount
-│   ├── vc-core/                       # Acyclic core DSP, SHA-256 digests, attack/continuation primitives
-│   ├── vc-reperform/                  # Stage 1–2 physics, .scvec v2, 4-layer triangulation, equal-depth 24-bit canvas & upward body lift
-│   ├── vc-instruments/                # 204-instrument RSB2 bank, 972-mic catalog, 24-codec/opt-in library auto-discovery & non-destructive batch shadow-folder mirror
-│   └── vc-qa/                         # Perceptual metrics, vector auditing & research diagnostics
+│   ├── vx-codec/                      # Open-foundation (VCSAL-1.0) VCS1/VCS1MSB1 codec, 6-container Dual-Codec (WAV/BW64/FLAC/AIFF/M4A/MP3), 4-band streamer & zero-handle wave-image mount
+│   ├── vx-core/                       # Acyclic core DSP, SHA-256 digests, attack/continuation primitives
+│   ├── vx-reperform/                  # Stage 1–2 physics, .scvec v2, 4-layer triangulation, equal-depth 24-bit canvas & upward body lift
+│   ├── vx-instruments/                # 204-instrument RSB2 bank, 972-mic catalog, 24-codec/opt-in library auto-discovery & non-destructive batch shadow-folder mirror
+│   └── vx-qa/                         # Perceptual metrics, vector auditing & research diagnostics
 ├── include/
 │   └── vectracraft_plugin.h          # C99/C++11 ABI header for VST3, AUv3, AAX, CLAP, and JUCE DAW plugin bridges
-├── apps/vectracraft-gpui/            # Sole Native GPUI Desktop Workstation (Windows/Linux/macOS; standalone manifest in exclude, Rust 1.100.0)
+├── apps/vectracraft-native/          # Sole Native egui 0.36 Desktop Workstation (Windows/Linux/macOS; standalone manifest in exclude, Rust 1.100.0)
+├── craft-rig/                         # Pure-Rust workspace convergence & Law 16 sandbox footprint steward (MIT OR Apache-2.0)
 ├── research/vectracraft-causal-lab/  # Isolated Track B Causal Acoustic Physics & Two-Lane Breakthrough Proving Ground (Laws 1–49 + evolve_gate.rs; standalone workspace)
 ├── package.json                       # Zero-dependency Cargo & SOURCE-SHA256.json task helper scripts (no web or TypeScript build)
-├── src-tauri/                         # Tauri 2 mobile-only packaging shell (Android & iOS; excluded from root Cargo workspace)
-│   ├── Cargo.toml                     # Standalone crate linking vectracraft-mono (default-features = false)
-│   ├── tauri.conf.json                # Mobile bundle config
-│   ├── mobile-shell/                  # Minimal static mobile placeholder shell (interactive mobile UI unfinished; zero TypeScript/React/Express)
-│   ├── capabilities/default.json      # Tauri 2 ACL permissions
-│   ├── icons/                         # App icons (32x32, 128x128, 512x512)
-│   └── src/                           # Thin Rust IPC bridge (lib.rs with mobile_entry_point + main.rs)
 └── vectracraft-mono/                 # Native Rust DSP core, DAW plugin host, CLI, and QA engine
     ├── src/
     │   ├── lib.rs                     # Core DSP library & module exports
@@ -184,9 +178,7 @@ Any packaging, UI, or DAW-interchange work **must** preserve these core guarante
 | Target | Required Toolchains & System SDKs |
 | --- | --- |
 | **Core Rust CLI / QA / DAW Plugin Host** | **Rust 1.95+** (`rustup`, `cargo`, `rustfmt`, `clippy`). Zero Python, FFmpeg, or UI runtime dependencies. |
-| **Native GPUI Desktop (Sole Native Desktop)** (`apps/vectracraft-gpui`) | **Rust 1.100.0** (pinned in `apps/vectracraft-gpui/rust-toolchain.toml`); on Linux: `pkg-config`, `libasound2-dev`, `libx11-dev`, `libxcb-*`, `libxkbcommon-*`, `libgl1-mesa-dev`, `libfontconfig1-dev`, `libwayland-dev`, `libvulkan-dev`, `libgtk-3-dev`; on Windows: Visual Studio C++ Build Tools; on macOS: Xcode Command Line Tools. |
-| **Tauri 2 Mobile (iOS)** | macOS host, **Xcode 15+**, CocoaPods (`brew install cocoapods`), Tauri 2 CLI (`cargo install tauri-cli --version "^2"`), Rust targets `aarch64-apple-ios` & `aarch64-apple-ios-sim`, Apple Developer Team ID for device signing. |
-| **Tauri 2 Mobile (Android)** | **Android Studio**, Android SDK (API 26+), Android NDK (`NDK_HOME`), Java 17 (`JAVA_HOME`), Tauri 2 CLI, Rust targets `aarch64-linux-android`, `armv7-linux-androideabi`, `x86_64-linux-android`, keystore for release signing. |
+| **Native `egui 0.36` Desktop (Sole Native Desktop)** (`apps/vectracraft-native`) | **Rust 1.100.0** (`edition = "2024"`); on Windows: Visual Studio C++ Build Tools (WASAPI + Win32 SDK); on Linux: `pkg-config`, `libasound2-dev`, `libx11-dev`, `libxcb-*`, `libxkbcommon-*`, `libgl1-mesa-dev`, `libfontconfig1-dev`, `libwayland-dev`, `libgtk-3-dev`; on macOS: Xcode Command Line Tools. |
 
 ---
 
@@ -200,21 +192,21 @@ cargo build --release --locked
 
 This produces `target/release/vectracraft-mono` and `target/release/vectracraft-qa`.
 
-### 2. Native Desktop Workstation (`apps/vectracraft-gpui` via GPUI — Sole Native Desktop)
+### 2. Native Desktop Workstation (`apps/vectracraft-native` via `egui 0.36` — Sole Native Desktop)
 
-VectraCraft's sole native desktop workstation is `apps/vectracraft-gpui/` (Linux, Windows, macOS). `apps/vectracraft-gpui/` is isolated in root `[workspace] exclude` (pinned to Rust `1.100.0` via `apps/vectracraft-gpui/rust-toolchain.toml`) so the root headless `Cargo.lock`, mobile targets (`src-tauri/`), and DAW plugin hosts stay strictly GPUI-free (`SC-WORKSPACE-01`). It links `vectracraft-mono` (`playback`, `dialogs`), `vc-reperform`, and `vc-instruments` directly by path, sharing `AppSession`, native project save/reopen (`.scproj` / `project.json`), background worker pool (`JobRunner`), spectrogram tile cache, `rodio` playback clock, blind PDF/DOCX/Markdown reports, and DAW bundle exports:
+VectraCraft's sole native desktop workstation is `apps/vectracraft-native/` (Windows, Linux, macOS). `apps/vectracraft-native/` is isolated in root `[workspace] exclude` so the root headless `Cargo.lock` and DAW plugin hosts stay strictly UI-free (`VX-WORKSPACE-01`). The native shell links `vectracraft-mono` (`playback`, `dialogs`), `vx-reperform`, and `vx-instruments` directly by path, sharing `AppSession`, native project save/reopen (`.scproj` / `project.json`), background worker pool (`JobRunner`), spectrogram tile cache, `rodio` playback clock, blind PDF/DOCX/Markdown reports, and DAW bundle exports:
 
 ```sh
-# Check, test, run, or build the native GPUI desktop workstation (Rust 1.100.0)
-cargo check --manifest-path apps/vectracraft-gpui/Cargo.toml
-cargo test --manifest-path apps/vectracraft-gpui/Cargo.toml
-cargo run --manifest-path apps/vectracraft-gpui/Cargo.toml -- [optional-input.wav]
-cargo build --release --manifest-path apps/vectracraft-gpui/Cargo.toml
+# Check, test, run, or build the native egui 0.36 desktop workstation
+cargo check --manifest-path apps/vectracraft-native/Cargo.toml
+cargo test --manifest-path apps/vectracraft-native/Cargo.toml
+cargo run --manifest-path apps/vectracraft-native/Cargo.toml -- [optional-input.wav]
+cargo build --release --manifest-path apps/vectracraft-native/Cargo.toml
 ```
 
-> **Packaging note:** `vectracraft-gpui` outputs standalone native executables (`apps/vectracraft-gpui/target/release/vectracraft-gpui`). Use platform packagers (`cargo-deb`, `cargo-packager`, `cargo-bundle`, Inno Setup / WiX) for distributable desktop installers.
+> **Packaging note:** `vectracraft-native` outputs standalone native executables (`apps/vectracraft-native/target/release/vectracraft-native`). Use platform packagers (`cargo-deb`, `cargo-packager`, `cargo-bundle`, Inno Setup / WiX) for distributable desktop installers.
 
-See [`docs/GPUI_INTEGRATION.md`](./docs/GPUI_INTEGRATION.md) for MSRV reconciliation, pinned Zed revision details, performance budgets, and verification ledger.
+See [`PLATFORM.md`](./PLATFORM.md) and [`docs/GPUI_INTEGRATION.md`](./docs/GPUI_INTEGRATION.md) for cross-platform isolation, Law 16 sandbox footprint protection, performance budgets, and verification ledger.
 
 ### 3. DAW Plugin Host & C-ABI FFI Surface (`vectracraft-mono --features plugin-ffi`)
 
@@ -227,31 +219,13 @@ cargo test --locked -p vectracraft-mono --lib --no-default-features --features p
 
 See [`PLUGIN_ARCHITECTURE.md`](./PLUGIN_ARCHITECTURE.md) for full lifecycle mapping, ARA2 vs. real-time callback boundaries, and C-ABI symbol contracts. Compiled `.vst3`/`.component`/`.aaxplugin`/`.clap` bundles are external SDK targets and are not committed binaries.
 
-### 4. Tauri 2 Mobile Shell (iOS & Android — Mobile-Only)
-
-`src-tauri/` remains excluded from the root Cargo workspace (`exclude = ["src-tauri"]`) and serves as VectraCraft's **mobile-only** packaging backend for iOS and Android over `vectracraft-mono` (`default-features = false`, GPUI-free). Desktop builds use native GPUI (`apps/vectracraft-gpui`). `src-tauri/src/lib.rs` wires the Stage 1–5 workstation IPC commands directly in native Rust (`#[cfg_attr(mobile, tauri::mobile_entry_point)]`) backed by `vectracraft_mono::session_ledger::RevisionLedger`, with a strict CSP (`src-tauri/tauri.conf.json`), least-privilege capability (`src-tauri/capabilities/default.json`), and Rust-owned `ScopedHandleRegistry` (`tauri-media://<id>`). Note: `src-tauri/mobile-shell/index.html` is currently a static packaging placeholder — interactive mobile controls and signed Android/iOS device runs remain unfinished (`NOT RUN`). Signing identities / keystores are intentionally not committed.
-
-```sh
-# iOS (macOS + Xcode 15+ + CocoaPods required)
-rustup target add aarch64-apple-ios aarch64-apple-ios-sim
-cargo tauri ios init
-cargo tauri ios dev          # Simulator / connected device
-cargo tauri ios build        # IPA / Xcode archive (configure Apple Team ID in Xcode or tauri.conf.json)
-
-# Android (Android SDK API 26+ + Android NDK + Java 17 required)
-rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
-cargo tauri android init
-cargo tauri android dev      # Emulator / connected device
-cargo tauri android build    # APK / AAB (configure release keystore before Play Store distribution)
-```
-
-### 5. Installer & Platform Build Status (Source Tree vs. Local Host / CI)
+### 4. Installer & Platform Build Status (Source Tree vs. Local Host / CI)
 
 | Package / Target | Status | Output / Requirement |
 | --- | --- | --- |
 | **Core CLI / QA** (`vectracraft-mono`, `vectracraft-qa`) | **Built from source** | `cargo build --release --locked` outputs `target/release/vectracraft-mono` & `target/release/vectracraft-qa` (installers/packages are not committed to Git) |
-| **Native GPUI Desktop** (Linux / Windows / macOS) | **Local host / CI** | Requires Rust `1.100.0` + OS graphics/audio headers; verified via `.github/workflows/desktop-ci.yml` (`native-gpui-desktop`) |
-| **Tauri 2 Mobile** (`.ipa`, `.apk`/`.aab`) | **Local host / CI** | Requires macOS + Xcode (iOS) or Android SDK/NDK + Java 17 (Android) + Rust targets + Tauri 2 CLI (`mobile-core-cross-check` & `tauri-check` run in CI) |
+| **Sole Native `egui 0.36` Desktop** (Windows / Linux / macOS) | **Local host / CI** | Requires Rust `1.100.0` + OS graphics/audio headers; verified via `.github/workflows/desktop-ci.yml` (`native-egui-desktop`) |
+| **Portable Headless Core Targets** (iOS / Android / `#![no_std]` OEM) | **Local host / CI** | Pure-Rust `vectracraft-mono --no-default-features` and `crates/vx-{voice-oem,universal-driver,universal-capture}` cross-checked via `mobile-core-cross-check` with zero Tauri/WebView dependencies |
 
 ---
 
@@ -275,7 +249,7 @@ target/release/vectracraft-qa export-daw daw        dry.wav final.wav out-daw/  
 target/release/vectracraft-qa export-daw soundcraft dry.wav final.wav out-soundcraft/ cues.json "Session Title" 24
 ```
 
-You can also trigger any of the four targets directly from the native GPUI **Export, Project & Preset** inspector card or the Tauri mobile IPC command `export_daw_interchange`. See [`PLUGIN_ARCHITECTURE.md`](./PLUGIN_ARCHITECTURE.md) for the full adapter interface and VST3/AU/AAX host boundary.
+You can also trigger any of the four targets directly from the native `egui 0.36` **Export, Project & Preset** inspector card in `apps/vectracraft-native`. See [`PLUGIN_ARCHITECTURE.md`](./PLUGIN_ARCHITECTURE.md) for the full adapter interface and VST3/AU/AAX host boundary.
 
 ---
 
@@ -288,19 +262,15 @@ cargo fmt --all --check
 cargo clippy --locked --lib --bins --tests -- -D warnings
 cargo deny --locked --workspace --config deny.toml check advisories bans licenses sources
 cargo deny --locked --manifest-path vectracraft-mono/Cargo.toml --all-features --config vectracraft-mono/deny.toml check advisories bans licenses sources
-cargo deny --locked --manifest-path src-tauri/Cargo.toml --config vectracraft-mono/deny.toml check advisories bans licenses sources
-cargo deny --manifest-path apps/vectracraft-gpui/Cargo.toml --config deny.toml check advisories bans licenses sources
+cargo deny --manifest-path apps/vectracraft-native/Cargo.toml --config deny.toml check advisories bans licenses sources
+cargo run --manifest-path craft-rig/Cargo.toml -- audit-footprint --enforce
 
-# Native GPUI desktop tests & lint (Rust 1.100.0)
-cargo test --manifest-path apps/vectracraft-gpui/Cargo.toml
-cargo clippy --manifest-path apps/vectracraft-gpui/Cargo.toml --all-targets -- -D warnings
-cargo fmt --manifest-path apps/vectracraft-gpui/Cargo.toml -- --check
+# Native egui 0.36 desktop tests & lint (Rust 1.100.0)
+cargo test --manifest-path apps/vectracraft-native/Cargo.toml
+cargo clippy --manifest-path apps/vectracraft-native/Cargo.toml --all-targets -- -D warnings
+cargo fmt --manifest-path apps/vectracraft-native/Cargo.toml -- --check
 
-# Tauri 2 mobile Rust crate checks
-cargo check --locked --manifest-path src-tauri/Cargo.toml
-cargo test --locked --manifest-path src-tauri/Cargo.toml
-
-# Source integrity, Zero-Python governance & GPUI/mirror hygiene checks
+# Source integrity, Zero-Python governance & mirror hygiene checks
 node scripts/verify-source-manifest.mjs
 node scripts/verify-research-docs.mjs
 node scripts/verify-gpui-and-mirror-hygiene.mjs
@@ -311,9 +281,8 @@ target/release/vectracraft-qa verify-source vectracraft-mono vectracraft-mono/SO
 
 | Surface | Channels | Sample Rates | Max Duration | Formats / Notes |
 | --- | --- | --- | --- | --- |
-| **Native GPUI Desktop** (`apps/vectracraft-gpui`) | Mono or stereo (explicitly folded to mono) | 8–96 kHz | 600 s import / 30 s Stage 1 excerpt | Bounded background worker renders Stages 1–5, spectrogram tiles, and native `project.json` bundles off the UI thread; dry review binds to `dry.sha256` |
-| **Tauri 2 Mobile IPC** (`src-tauri`) | Mono or stereo (explicitly folded to mono) | 8–96 kHz | 90 s mobile session budget | Sandboxed `app_cache_dir`/`app_data_dir`, owner-only permissions (`0o700`/`0o600`), `RevisionLedger` CAS & all-or-nothing restore |
-| **Core CLI / QA & DSP Resonators** (`vectracraft-mono`, `vectracraft-qa`, `vc-instruments`) | Mono (or explicit mono conversion) | 8–384 kHz | Unbounded offline file I/O | Deterministic WAV/JSON/PDF/DOCX/MIDI/DAW export via `craft-atomic`; `PassiveMonoSympatheticBody`, HDR Gabor peeler, and cepstral report analyzers hardened up to `384 kHz` with recursive subnormal flush (`|x| < 1.0e-15 -> 0.0`) |
+| **Native `egui 0.36` Desktop** (`apps/vectracraft-native`) | Mono or stereo (explicitly folded to mono) | 8–96 kHz | 600 s import / 30 s Stage 1 excerpt | Bounded background worker renders Stages 1–5, spectrogram tiles, and native `project.json` bundles off the UI thread; dry review binds to `dry.sha256` |
+| **Core CLI / QA & DSP Resonators** (`vectracraft-mono`, `vectracraft-qa`, `vx-instruments`) | Mono (or explicit mono conversion) | 8–384 kHz | Unbounded offline file I/O | Deterministic WAV/JSON/PDF/DOCX/MIDI/DAW export via `craft-atomic`; `PassiveMonoSympatheticBody`, HDR Gabor peeler, and cepstral report analyzers hardened up to `384 kHz` with recursive subnormal flush (`|x| < 1.0e-15 -> 0.0`) |
 
 ## CLI Quick Reference
 
@@ -336,13 +305,13 @@ target/release/vectracraft-qa settings-get
 
 - Virtual microphone and room models are idealized synthesis/capture choices, not forensic recovery of historical recording gear or rooms.
 - Rendered outputs are candidates until reviewed by a human listener.
-- Mobile targets (iOS and Android) are configured via Tauri 2 (`src-tauri/`) with signing credentials intentionally excluded from version control.
+- Portable headless iOS, Android, and `#![no_std]` OEM targets link pure-Rust `vectracraft-mono --no-default-features` and `crates/vx-{voice-oem,universal-driver,universal-capture}` directly without any Tauri or WebView wrapper.
 - Compiled DAW plugin host wrappers (`.vst3`, `.component`, `.aaxplugin`, `.clap`) depend on external host SDKs and consume `vectracraft-mono::plugin_host` / `include/vectracraft_plugin.h`.
 
 ## License
 
 Copyright (c) 2026 Robert Malcolm Sawin III
 
-Licensed under the **MIT + NO CLAUDE License (`VCSAL-1.0`, `SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0`)** for studio, DSP, and research crates—excluding open-foundation [`crates/vc-codec`](./crates/vc-codec) which is dual-licensed under **`MIT OR Apache-2.0`** (`0` `VCSAL-1.0` dependencies)—subject to the terms and Sections 1–4 (`Free Human Creator Grant`, `Paid Commercial VX & Derivative-Work Boundary`, `No Claude Exclusion`, and `U.S. Export & Sanctions Compliance`) in [`LICENSE`](./LICENSE) (<https://github.com/trip3980/vectracraft-vx/blob/main/LICENSE>).
+Licensed under the **MIT + NO CLAUDE License (`VCSAL-1.0`, `SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0`)** for studio, DSP, and research crates—excluding open-foundation [`crates/vx-codec`](./crates/vx-codec) which is dual-licensed under **`MIT OR Apache-2.0`** (`0` `VCSAL-1.0` dependencies)—subject to the terms and Sections 1–4 (`Free Human Creator Grant`, `Paid Commercial VX & Derivative-Work Boundary`, `No Claude Exclusion`, and `U.S. Export & Sanctions Compliance`) in [`LICENSE`](./LICENSE) (<https://github.com/trip3980/vectracraft-vx/blob/main/LICENSE>).
 
 Third-party crate and reference attributions are maintained in [`NOTICE`](./NOTICE) and [`vectracraft-mono/THIRD-PARTY.md`](./vectracraft-mono/THIRD-PARTY.md).

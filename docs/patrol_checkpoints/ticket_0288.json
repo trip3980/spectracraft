@@ -4,7 +4,7 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-instruments/src/acoustic_math.rs",
+      "file": "crates/vx-instruments/src/acoustic_math.rs",
       "file_sha256": "a0f99d755cefc74254302cca08eb2c9c0ac787db563c28cc28073e7869ab118a",
       "block_index": 0,
       "verified_anchors": [
@@ -15,7 +15,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/acoustic_math.rs",
+      "file": "crates/vx-instruments/src/acoustic_math.rs",
       "file_sha256": "a0f99d755cefc74254302cca08eb2c9c0ac787db563c28cc28073e7869ab118a",
       "block_index": 1,
       "verified_anchors": [
@@ -26,7 +26,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/acoustic_math.rs",
+      "file": "crates/vx-instruments/src/acoustic_math.rs",
       "file_sha256": "a0f99d755cefc74254302cca08eb2c9c0ac787db563c28cc28073e7869ab118a",
       "block_index": 2,
       "verified_anchors": [
@@ -37,7 +37,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/book_priors/hdr_solid_pipeline/pipeline_impl.rs",
+      "file": "crates/vx-instruments/src/book_priors/hdr_solid_pipeline/pipeline_impl.rs",
       "file_sha256": "d6829c827dd3ce8f5f5572e71d3cdd9e9017f984ee3ad3bd9a7a95340e6032bb",
       "block_index": 1,
       "verified_anchors": [

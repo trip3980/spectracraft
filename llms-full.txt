@@ -1,14 +1,14 @@
 # VectraCraft: Causal Acoustic Physics & Constructive Vector Re-Bodying — Complete Plain-Text Reference
 
 Canonical Repository: https://github.com/trip3980/vectracraft-vx
-License: Studio/workstation/research crates under MIT + NO CLAUDE License (VCSAL-1.0, SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0 — see LICENSE); open-foundation crates/vc-codec under SPDX-License-Identifier: MIT OR Apache-2.0 (0 VCSAL-1.0 dependencies)
+License: Studio/workstation/research crates under MIT + NO CLAUDE License (VCSAL-1.0, SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0 — see LICENSE); open-foundation crates/vx-codec under SPDX-License-Identifier: MIT OR Apache-2.0 (0 VCSAL-1.0 dependencies)
 Primary Guides: [User Guide & Studio Reference](docs/HELP.md) · [About VectraCraft & Scientific Lineage](docs/ABOUT.md)
 
 ## 1. System Architecture & Dual-Track Constitution
 
 VectraCraft is an independent, 100% pure native Rust desktop audio workstation and causal DSP engine.
 VectraCraft operates under a dual-track isolation law:
-- Track A (Production Baseline, `crates/vc-codec` + `crates/vc-core` + `crates/vc-qa` + `crates/vc-reperform` + `crates/vc-instruments` [204-model `book_priors` + three-stage 972-microphone `studio_pipeline`] + `vectracraft-mono`): Governed by `vectracraft-mono/SOURCE-SHA256.json` (61 tracked baseline artifacts) and `STATE.json`.
+- Track A (Production Baseline, `crates/vx-codec` + `crates/vx-core` + `crates/vx-qa` + `crates/vx-reperform` + `crates/vx-instruments` [204-model `book_priors` + three-stage 972-microphone `studio_pipeline`] + `vectracraft-mono`): Governed by `vectracraft-mono/SOURCE-SHA256.json` (61 tracked baseline artifacts) and `STATE.json`.
 - Track B (Causal Physics & Research Lab, `research/vectracraft-causal-lab`): Zero-dependency, panic-free (`0 .unwrap()`, `0 .expect()`, `0 unsafe`) native Rust implementations of Laws 8–49 (`docs/MATH_SPEC.md`).
 
 Four Orthogonal Measurement Dimensions:
@@ -147,10 +147,10 @@ Outputs:
 
 ---
 
-## 7. Laws 31–49: WAV-Free `.scvec v2`, Rosetta v2, Open-Foundation `vc-codec` & Wave-Image Canvas
+## 7. Laws 31–49: WAV-Free `.scvec v2`, Rosetta v2, Open-Foundation `vx-codec` & Wave-Image Canvas
 
 - Laws 31–34 (`56,448,000 Hz` Integer Tick Grid, Rosetta v2 & `MirrorReceiptV2`): Steffen monotone cubic splines, dual-window `-92 dB` valley peeling, `RosettaAcousticContract` across `CATALOG_204`, `PerceptualAcousticSanityAuditor`, and FSST2 + 1-D Wasserstein healing (`scvec_v2_engine.rs`, `rosetta_v2_contract.rs`, `real_recording_acoustic_guard_and_healer.rs`).
-- Laws 35–44 (Open-Foundation `crates/vc-codec`, `RSB1` Swatch Bank & Four-Layer Triangulation): Dual-licensed (`MIT OR Apache-2.0`) `VCS1`/`.vcpack` codec, 5-container carrier, 4-format sampler bridge, `RSB1` 204-instrument swatch bank, and sub-Haas `23.2 ms` four-layer triangulation (`crates/vc-codec`, `rosetta_swatches.rs`, `four_layer_triangulation.rs`).
+- Laws 35–44 (Open-Foundation `crates/vx-codec`, `RSB1` Swatch Bank & Four-Layer Triangulation): Dual-licensed (`MIT OR Apache-2.0`) `VCS1`/`.vxpack` codec, 5-container carrier, 4-format sampler bridge, `RSB1` 204-instrument swatch bank, and sub-Haas `23.2 ms` four-layer triangulation (`crates/vx-codec`, `rosetta_swatches.rs`, `four_layer_triangulation.rs`).
 - Laws 45–49 (Zero-Copy Wave-Image Mount, Dual-Real Arena, Soft-Track Re-Recorder & Equal-Depth Canvas): `RFC 1951` DEFLATE zero-copy wave-image archive mount (`wave_image_mount.rs`), dual-real arena frame & bounded LRU cache (`wave_image_frame.rs`, `dual_real_arena.rs`), soft-track re-recorder (`Take 1 = Raw / Take 2 = Re-Recorded`, `soft_track_rerecorder.rs`), and quantization-aware equal-depth canvas (`equal_depth_canvas.rs`).
 
 Helper Docs & Zero-Dependency Verifiers:
@@ -167,4 +167,4 @@ Helper Docs & Zero-Dependency Verifiers:
 - **Standalone Monograph**: [Polyphonic Full-Song Streaming & Hybrid Dual-Codec Monograph](docs/POLYPHONIC_FULL_SONG_AND_HYBRID_DUAL_CODEC_WHITEPAPER.md)
 - **28-Bit Radix-128 Synchsafe Bijection (`ID3v2.4`)**: `S_28(N) = sum_{j=0..3} ((floor(N / 2^(7j)) mod 128) * 2^(8j))` for `0 <= N <= 2^28 - 1`, guaranteeing MSB `0` across all four size bytes so zero `0xFFE` 11-bit MPEG sync words occur in headers.
 - **Prefix-Free MPEG-Sync Escape Morphism (`0xFF 0x00` Unsynchronisation)**: Escapes `(0xFF, b)` for `b == 0x00` or `b >= 0xE0` (plus terminal `0xFF`) to `(0xFF, 0x00, b)` inside `ID3v2.4` `PRIV` frames (`flag = 0x03`, `owner = "org.vectracraft.vcs1\0"`), keeping Frame-0 `Xing`/`Info`/`LAME` gapless VBR headers untouched and satisfying `Strip(Embed(C, P)) == C` across `WAV`, `BW64`, `FLAC` (zero-shift `PADDING` partition when `L_pad >= 4 + |P_app|`), `AIFF`, `M4A` (post-`mdat` `uuid`), and `MP3`.
-- **Permutation-Invariant Shadow-Tree Bijection**: Maps `<SourceRoot>/<rel>/<stem>.<ext>` read-only (`O_RDONLY`) to `<VectorMirrorRoot>/<rel>/<stem>.vcs1` for the canonical lowest-rank sibling `p* = argmin (rank(ext), filename)` and `<stem>__<ext>.vcs1` for secondary format siblings, indexed by `(size, mtime, 1MiB_head_tail_fingerprint, pcm24_crc32, rosetta_204_id)` inside `vector_mirror_index.vcsidx.json` (`crates/vc-instruments/src/non_destructive_batch_mirror.rs`).
+- **Permutation-Invariant Shadow-Tree Bijection**: Maps `<SourceRoot>/<rel>/<stem>.<ext>` read-only (`O_RDONLY`) to `<VectorMirrorRoot>/<rel>/<stem>.vcs1` for the canonical lowest-rank sibling `p* = argmin (rank(ext), filename)` and `<stem>__<ext>.vcs1` for secondary format siblings, indexed by `(size, mtime, 1MiB_head_tail_fingerprint, pcm24_crc32, rosetta_204_id)` inside `vector_mirror_index.vcsidx.json` (`crates/vx-instruments/src/non_destructive_batch_mirror.rs`).

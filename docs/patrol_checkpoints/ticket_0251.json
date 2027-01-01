@@ -5,7 +5,7 @@
   "patrolled_by": "gemini-mason",
   "block_reports": [
     {
-      "file": "crates/vc-instruments/src/studio_catalog/rig_and_room.rs",
+      "file": "crates/vx-instruments/src/studio_catalog/rig_and_room.rs",
       "block_index": 1,
       "verified_anchors": [
         "mic_world_pos_m",
@@ -15,7 +15,7 @@
         "swap_mic_model",
         "acoustic_fingerprint"
       ],
-      "audit_note": "Verified Stage-1 Safe Dead-Code Tidy block 1 (crates/vc-instruments/src/studio_catalog/rig_and_room.rs L401..723): pruned zero-caller D1 orphan methods (link_all, unlink_all, set_all_walls, remove_selected_mic), gated test-only helpers and fingerprint aliases under #[cfg(test)] pub(crate), verified 63/63 vc-instruments tests, 8/8 vectracraft-mono capture tests, and strict clippy -D warnings pass with zero regressions.",
+      "audit_note": "Verified Stage-1 Safe Dead-Code Tidy block 1 (crates/vx-instruments/src/studio_catalog/rig_and_room.rs L401..723): pruned zero-caller D1 orphan methods (link_all, unlink_all, set_all_walls, remove_selected_mic), gated test-only helpers and fingerprint aliases under #[cfg(test)] pub(crate), verified 63/63 vx-instruments tests, 8/8 vectracraft-mono capture tests, and strict clippy -D warnings pass with zero regressions.",
       "findings": []
     }
   ]

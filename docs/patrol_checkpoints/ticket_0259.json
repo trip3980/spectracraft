@@ -2,50 +2,50 @@
   "ticket_seq": 259,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "nonce": "c2d8f2ca9f3edfc5",
-  "patrolled_by": "Gemini-Sealer-vc-qa",
+  "patrolled_by": "Gemini-Sealer-vx-qa",
   "block_reports": [
     {
-      "file": "crates/vc-qa/src/vector_audit_hdr_solid.rs",
+      "file": "crates/vx-qa/src/vector_audit_hdr_solid.rs",
       "block_index": 0,
       "verified_anchors": [
         "#![forbid(unsafe_code)]",
         "#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]",
         "pub struct HdrSolidBufferAuditReport {"
       ],
-      "audit_note": "Verified post-fix block 0 of crates/vc-qa/src/vector_audit_hdr_solid.rs: widened sample-rate ceiling to 384_000 Hz, guarded damaged_cutoff_hz finiteness, and enforced finiteness on Gates 4 and 5.",
+      "audit_note": "Verified post-fix block 0 of crates/vx-qa/src/vector_audit_hdr_solid.rs: widened sample-rate ceiling to 384_000 Hz, guarded damaged_cutoff_hz finiteness, and enforced finiteness on Gates 4 and 5.",
       "findings": []
     },
     {
-      "file": "crates/vc-qa/src/vector_audit_hdr_solid.rs",
+      "file": "crates/vx-qa/src/vector_audit_hdr_solid.rs",
       "block_index": 1,
       "verified_anchors": [
         "1200.0 * (hz / 220.0).log2()",
         "let mut best_f = 0.0_f64;",
         "let mut best_p = -1.0_f64;"
       ],
-      "audit_note": "Verified post-fix block 1 of crates/vc-qa/src/vector_audit_hdr_solid.rs: pitch/energy audit helpers remain finite and pass across 8k..=384k Hz.",
+      "audit_note": "Verified post-fix block 1 of crates/vx-qa/src/vector_audit_hdr_solid.rs: pitch/energy audit helpers remain finite and pass across 8k..=384k Hz.",
       "findings": []
     },
     {
-      "file": "crates/vc-qa/src/vector_audit.rs",
+      "file": "crates/vx-qa/src/vector_audit.rs",
       "block_index": 0,
       "verified_anchors": [
         "use serde::{Deserialize, Serialize};",
         "use std::f64::consts::PI;",
         "flush_subnormal"
       ],
-      "audit_note": "Verified post-fix block 0 of crates/vc-qa/src/vector_audit.rs: added flush_subnormal (< 1e-15 -> 0.0) in Biquad::step, Biquad::identity fallback on non-finite design params, and 8k..=384k clamping on BaseCleanHealMask and OrganicTailExtrapolator.",
+      "audit_note": "Verified post-fix block 0 of crates/vx-qa/src/vector_audit.rs: added flush_subnormal (< 1e-15 -> 0.0) in Biquad::step, Biquad::identity fallback on non-finite design params, and 8k..=384k clamping on BaseCleanHealMask and OrganicTailExtrapolator.",
       "findings": []
     },
     {
-      "file": "crates/vc-qa/src/vector_audit.rs",
+      "file": "crates/vx-qa/src/vector_audit.rs",
       "block_index": 1,
       "verified_anchors": [
         "pub struct VectorSonorityLayer {",
         "pub sample_rate: f64,",
         "impl VectorSonorityLayer {"
       ],
-      "audit_note": "Verified post-fix block 1 of crates/vc-qa/src/vector_audit.rs: flushed subnormals across VectorSonorityLayer 1-pole smoothers and Schroeder allpass filters and sanitized non-finite inputs.",
+      "audit_note": "Verified post-fix block 1 of crates/vx-qa/src/vector_audit.rs: flushed subnormals across VectorSonorityLayer 1-pole smoothers and Schroeder allpass filters and sanitized non-finite inputs.",
       "findings": []
     }
   ]

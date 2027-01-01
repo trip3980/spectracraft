@@ -13,11 +13,11 @@ doctest = false
 
 [dependencies]
 # Shared workspace pins declared in root Cargo.toml [workspace.dependencies].
-vc-codec.workspace = true
-vc-core.workspace = true
-vc-reperform.workspace = true
-vc-instruments = { workspace = true, default-features = false }
-vc-qa.workspace = true
+vx-codec.workspace = true
+vx-core.workspace = true
+vx-reperform.workspace = true
+vx-instruments = { workspace = true, default-features = false }
+vx-qa.workspace = true
 craft-atomic.workspace = true
 craft-audio-dsp.workspace = true
 craft-docpath.workspace = true
@@ -40,9 +40,9 @@ rodio = { version = "=0.20.1", default-features = false, optional = true }
 
 [features]
 default = ["docx", "multi-codec", "loudness"]
-multi-codec = ["vc-instruments/multi-codec"]
+multi-codec = ["vx-instruments/multi-codec"]
 docx = ["dep:craft-wordmodel", "dep:craft-docx"]
-loudness = ["vc-qa/loudness"]
+loudness = ["vx-qa/loudness"]
 bench = ["dep:zip", "dep:craft-zip", "dep:quick-xml", "dep:claxon", "loudness"]
 playback = ["dep:rodio"]
 dialogs = ["dep:rfd"]

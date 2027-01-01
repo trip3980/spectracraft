@@ -15,18 +15,18 @@
       "findings": []
     },
     {
-      "file": "crates/vc-codec/src/sampler_bridge_dspreset.rs",
+      "file": "crates/vx-codec/src/sampler_bridge_dspreset.rs",
       "file_sha256": "6a3880226e15f99055f895d39a653b039af4450821996437d85dc31838c0d6fb",
       "block_index": 0,
       "verified_anchors": [
         "pub struct UnifiedZoneSpec {",
         "pub fn import_dslibrary_archive("
       ],
-      "audit_note": "Verified extracted leaf spoke sampler_bridge_dspreset.rs preserves forbid(unsafe_code), UnifiedZoneSpec, UnifiedSamplerCatalog, and .dspreset/.dslibrary clean-room importers with zero clippy warnings and 51/51 vc-codec tests passing.",
+      "audit_note": "Verified extracted leaf spoke sampler_bridge_dspreset.rs preserves forbid(unsafe_code), UnifiedZoneSpec, UnifiedSamplerCatalog, and .dspreset/.dslibrary clean-room importers with zero clippy warnings and 51/51 vx-codec tests passing.",
       "findings": []
     },
     {
-      "file": "crates/vc-codec/src/sampler_bridge.rs",
+      "file": "crates/vx-codec/src/sampler_bridge.rs",
       "file_sha256": "5e243caa0bb0f1cf8ea438568e17aa5a3cb70b09ca8c1c149f95ed9fb9e9a849",
       "block_index": 3,
       "verified_anchors": [
@@ -37,14 +37,14 @@
       "findings": []
     },
     {
-      "file": "crates/vc-qa/src/vector_audit_metrics.rs",
+      "file": "crates/vx-qa/src/vector_audit_metrics.rs",
       "file_sha256": "bd44c27090bf71476f80a4c2bdd06994a3ce4355e6be4c0732c187b03215a7d2",
       "block_index": 0,
       "verified_anchors": [
         "pub(super) fn synthesize_decayed_guitar_phrase(fs: f64, f0_hz: f64, duration_s: f64) -> Vec<f64> {",
         "pub(super) fn rms_db(sig: &[f64]) -> f64 {"
       ],
-      "audit_note": "Verified extracted leaf spoke vector_audit_metrics.rs preserves forbid(unsafe_code), pure spectral/signal measurement helpers, and 44/44 vc-qa tests passing with zero warnings.",
+      "audit_note": "Verified extracted leaf spoke vector_audit_metrics.rs preserves forbid(unsafe_code), pure spectral/signal measurement helpers, and 44/44 vx-qa tests passing with zero warnings.",
       "findings": []
     }
   ]

@@ -23,14 +23,14 @@ Traditional digital audio workstations and third-party plugins (`VST3`, `AU`, `C
 3. **Practical Two-Stage Cinema Industry Bridge & Six-Platform Turn-Key Packaging**:
    * **Day-1 Commercial Movie Theaters (Zero Permission Needed from AMC, Regal, Barco, or Christie)**: Locked commercial projector Integrated Media Blocks accept standard Digital Cinema Packages (`SMPTE ST 429-2`) containing uncompressed `24-bit / 48 kHz` `.wav` audio. `VectraCraft VX` and **VectraCraft VX Player** bake in a streaming `24-bit` EBU Broadcast WAV / automatic `RF64` (`WAVE_FORMAT_EXTENSIBLE` `0xFFFE`) stem exporter (`export_theatrical_bwf_rf64_wav`) so every commercial movie theater on Earth plays vector-modeled sound on Day 1 without changing a single booth box.
    * **Daily Production, Screening Rooms & Festivals (`VectraCraft VX Player` + `AES67` Ethernet)**: Directors, mixers, producers, and festival booths open the sub-gigabyte `.vxs` master directly in **VectraCraft VX Player**, scrub 4-hour timelines instantaneously, hot-swap `16` language dubs mid-word over one shared Music & Effects bed, lock to `23.976..240 Hz` clocks, and feed studio monitors or Q-SYS / Dolby / Trinnov booth processors directly over USB/CoreAudio/WASAPI or standard-library `AES67` (`RFC 3550` `L24` `24-bit` RTP over Cat6 Ethernet).
-   * **One Turn-Key Bundle Across Six Operating Systems (`macOS`, `Windows`, `Linux`, `iPadOS`, `iOS`, `Android`)**: Everything—codec, 19-mode synthesizer, `24-bit` theatrical BWF/`RF64` exporter, DAW plugin installers, and the Smoked Cluster & Champagne Brass Liquid Glass player—compiles into one self-contained turn-key package (`Tauri v2` across all six platforms plus desktop `GPUI`), registering `.vxs` and `.vcpack` with the golden `VECTRA CRAFT` waveform icon so double-clicking or tapping a `.vxs` file on any computer, iPad, iPhone, or Android device opens straight into **VectraCraft VX Player**.
+   * **One Turn-Key Bundle Across Six Operating Systems (`macOS`, `Windows`, `Linux`, `iPadOS`, `iOS`, `Android`)**: Everything—codec, 19-mode synthesizer, `24-bit` theatrical BWF/`RF64` exporter, DAW plugin installers, and the Smoked Cluster & Champagne Brass Liquid Glass player—compiles into one self-contained turn-key package (`Tauri v2` across all six platforms plus desktop `GPUI`), registering `.vxs` and `.vxpack` with the golden `VECTRA CRAFT` waveform icon so double-clicking or tapping a `.vxs` file on any computer, iPad, iPhone, or Android device opens straight into **VectraCraft VX Player**.
 
 ## 2. Non-Negotiable Repository, Safety & Noun-Clarity Guardrails
 
 1. **Preserve Existing `HEAD = 61fb030` Baseline & `CraftRig v0.8.0` Infrastructure**:
    * Do **not** weaken or revert `craft-rig/` (`v0.8.0` On-Demand Clipboard Walk, Calm One-Aisle Shopkeeper Upkeep, Hardware GUI Admission Clutch, `#[cfg(test)]` UI Contract Referee, `210s` Time-Sliced Verifier, or `CLOUD_BUILD_SCOREBOARD.html`).
    * Do **not** revert `.github/workflows/desktop-ci.yml` Two-Mac CI consolidation (`concurrency` `cancel-in-progress: true`, `aarch64-apple-ios` folded onto Mac VM #2 `tauri-check`, `aarch64-linux-android` on Linux).
-   * Do **not** break any of the **4 already-hardened crates** recorded in `craft-rig/CRATE_HARDENING_LEDGER.json` (`crates/vc-qa`, `crates/vc-reperform`, `crates/vc-codec`, `crates/vc-core`).
+   * Do **not** break any of the **4 already-hardened crates** recorded in `craft-rig/CRATE_HARDENING_LEDGER.json` (`crates/vx-qa`, `crates/vx-reperform`, `crates/vx-codec`, `crates/vx-core`).
 2. **100% Safe, Zero-Panic Cross-Platform Rust**:
    * Every new crate and module must begin with `#![forbid(unsafe_code)]` and `#![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]` across **both** production and `#[cfg(test)]` code (all unit tests return `Result<(), ErrorType>` using `?` rather than `.unwrap()`).
    * Zero Python `.py` glue scripts committed into the repository.
@@ -46,7 +46,7 @@ Traditional digital audio workstations and third-party plugins (`VST3`, `AU`, `C
 
 | Repository & Canonical URL | Pinned Commit / Version & SPDX License | Verified Files, Crates & Exact Integration Seam |
 | :--- | :--- | :--- |
-| **`trip3980/vectracraft-vx`** (`https://github.com/trip3980/vectracraft-vx`) | `HEAD = 61fb030518af99aaa87b9ecd9d730350a27956de` (`VCSAL-1.0` root; `craft-rig/` dual `MIT OR Apache-2.0`; Rust Edition 2024) | Root workspace (`crates/vc-codec`, `crates/vc-core`, `crates/vc-reperform`, `crates/vc-instruments`, `crates/vc-qa`, `vectracraft-mono`) + excluded desktop GPUI workspace `apps/vectracraft-gpui` + mobile/desktop `src-tauri` + `craft-rig` `v0.8.0`. Add `crates/vx-workstation-spine`, `crates/vx-stage-sync`, and `crates/vx-stage-player` cleanly without bloating headless builds. |
+| **`trip3980/vectracraft-vx`** (`https://github.com/trip3980/vectracraft-vx`) | `HEAD = 61fb030518af99aaa87b9ecd9d730350a27956de` (`VCSAL-1.0` root; `craft-rig/` dual `MIT OR Apache-2.0`; Rust Edition 2024) | Root workspace (`crates/vx-codec`, `crates/vx-core`, `crates/vx-reperform`, `crates/vx-instruments`, `crates/vx-qa`, `vectracraft-mono`) + excluded desktop GPUI workspace `apps/vectracraft-gpui` + mobile/desktop `src-tauri` + `craft-rig` `v0.8.0`. Add `crates/vx-workstation-spine`, `crates/vx-stage-sync`, and `crates/vx-stage-player` cleanly without bloating headless builds. |
 | **`storytold/craft-libs`** (`https://github.com/storytold/craft-libs`) | Pinned rev `4557d965013a5472dd75436a9748c15bbd4c4444` (`Apache-2.0` / `MIT OR Apache-2.0`, Edition 2024) | Reuse headless crates only: `crates/geom` (`src/{bez.rs,hit.rs,snap.rs}`), `crates/pathops` (`src/fit.rs`), `crates/ease`, `crates/keymap` (**without** `egui` feature), `crates/docpath` (`src/names.rs` path-safety classifier), `crates/shared-vec` (copy-on-write undo tree storage; note `craft-history` does not exist), `crates/media` (`https://github.com/storytold/craft-libs/blob/main/crates/media/README.md`), `crates/ipc` (`https://github.com/storytold/craft-libs/blob/main/crates/ipc/README.md`), `crates/audio`, `crates/time`, `crates/timeline`, `crates/automation`, `crates/scraft-format`. Track `https://github.com/storytold/craft-libs/issues/414` & `https://github.com/storytold/craft-libs/issues/503`. **Never** link `crates/ui*` inside `apps/vectracraft-gpui` (pulls `egui`). |
 | **`storytold/artcraft`** (`https://github.com/storytold/artcraft`) | `main` (`MIT OR Apache-2.0`) | Reference 3-pane workstation UX layout discipline (`Left Browser`, `Center Semantic Canvas`, `Right Precision Inspector`). Pull shared Rust code from `storytold/craft-libs`, not `artcraft-native`. |
 | **`storytold/soundcraft`** (`https://github.com/storytold/soundcraft`, `https://github.com/storytold/soundcraft/blob/main/Cargo.toml`) | `main` (`MIT OR Apache-2.0`) | Already hosts `.clap`, `.vst3`, and `.component` plugins, supports surround up to `9.1.6`, uses `cpal = "0.18"` in `soundcraft-playback`, and reads/writes `WAVE_FORMAT_EXTENSIBLE` + `RF64`/`ds64`/`JUNK`. `VectraCraft VX` plugs into `SoundCraft` with **zero `SoundCraft` modifications** via `.clap`/`.vst3`/`.component` plugin export and Smart-WAV / BWF files. |
@@ -189,7 +189,7 @@ export PATH="/tmp/rustup/cargo/bin:$HOME/.cargo/bin:$PATH"
 git status -sb
 ```
 
-Verify that `craft-rig/`, `.github/workflows/desktop-ci.yml`, and the four hardened crates (`crates/vc-qa`, `crates/vc-reperform`, `crates/vc-codec`, `crates/vc-core`) remain intact. Register the three new zero-unsafe crates (`"crates/vx-workstation-spine"`, `"crates/vx-stage-sync"`, `"crates/vx-stage-player"`) inside root `Cargo.toml` `[workspace] members` (and add their default line-budget ceilings in `craft-rig.json` if `craft-rig` tracks workspace members).
+Verify that `craft-rig/`, `.github/workflows/desktop-ci.yml`, and the four hardened crates (`crates/vx-qa`, `crates/vx-reperform`, `crates/vx-codec`, `crates/vx-core`) remain intact. Register the three new zero-unsafe crates (`"crates/vx-workstation-spine"`, `"crates/vx-stage-sync"`, `"crates/vx-stage-player"`) inside root `Cargo.toml` `[workspace] members` (and add their default line-budget ceilings in `craft-rig.json` if `craft-rig` tracks workspace members).
 
 ### Step 1 — Create `crates/vx-workstation-spine` (Non-Destructive Workstation, Smart-WAV `VXD1`/`RF64`, 3-Tier Relinker & Pixel-Plugin Cache DAG)
 
@@ -4743,7 +4743,7 @@ pub fn turnkey_companion_hub_catalog() -> [CompanionHubItem; 10] {
 }
 
 /// Emits the Tauri v2 (`https://schema.tauri.app/config/2`) configuration JSON registering `.vxs`
-/// and `.vcpack` file associations with custom golden `VECTRA CRAFT` waveform icons across
+/// and `.vxpack` file associations with custom golden `VECTRA CRAFT` waveform icons across
 /// macOS, Windows, Linux, iOS, iPadOS, and Android.
 pub fn generate_tauri_v2_turnkey_config_json(version: &str) -> String {
     let clean_ver: String = version
@@ -4795,7 +4795,7 @@ pub fn generate_tauri_v2_turnkey_config_json(version: &str) -> String {
         }}
       }},
       {{
-        "ext": ["vcpack"],
+        "ext": ["vxpack"],
         "name": "VectraCraft VX Instrument & Stem Bundle",
         "description": "VectraCraft VX Physical Resonator & Vector Stem Package",
         "mimeType": "application/vnd.vectracraft.pack",
@@ -6860,7 +6860,7 @@ At build or startup, pass this template through `vx_stage_player::hydrate_player
           </div>
 
           <div class="hub-status-readout" id="hubInspectReadout">
-            macOS Turn-Key Bundle (.dmg / .app): LaunchServices registers com.vectracraft.vx.stage (.vxs &amp; .vcpack) with the golden VECTRA CRAFT file icon automatically.
+            macOS Turn-Key Bundle (.dmg / .app): LaunchServices registers com.vectracraft.vx.stage (.vxs &amp; .vxpack) with the golden VECTRA CRAFT file icon automatically.
           </div>
         </div>
       </div>
@@ -7451,7 +7451,7 @@ At build or startup, pass this template through `vx_stage_player::hydrate_player
       const btnExportTauriManifest = document.getElementById("btnExportTauriManifest");
 
       const HUB_OS_DESCRIPTIONS = {
-        macos: "macOS Turn-Key Bundle (.dmg / .app): LaunchServices registers com.vectracraft.vx.stage (.vxs & .vcpack) with the golden VECTRA CRAFT file icon automatically.",
+        macos: "macOS Turn-Key Bundle (.dmg / .app): LaunchServices registers com.vectracraft.vx.stage (.vxs & .vxpack) with the golden VECTRA CRAFT file icon automatically.",
         windows: "Windows Turn-Key Installer (.msi / .exe): Registers ProgID VectraCraft.VXStage.1 and Shell Open so double-clicking any .vxs master launches VectraCraft VX Player.",
         linux: "Linux Turn-Key Package (.AppImage / .deb): Installs FreeDesktop XDG shared-mime-info matching both *.vxs and the 8-byte \x89VXS\x00\x01\x00\x00 binary header.",
         ipados: "iPadOS Companion (.ipa via App Store / TestFlight QR): Registers UIKit DocumentBrowser & LSSupportsOpeningDocumentsInPlace for zero-copy Files and AirDrop .vxs playback.",
@@ -7627,7 +7627,7 @@ At build or startup, pass this template through `vx_stage_player::hydrate_player
                 }
               },
               {
-                "ext": ["vcpack"],
+                "ext": ["vxpack"],
                 "name": "VectraCraft VX Instrument & Stem Bundle",
                 "description": "VectraCraft VX Physical Resonator & Vector Stem Package",
                 "mimeType": "application/vnd.vectracraft.pack",
@@ -7643,7 +7643,7 @@ At build or startup, pass this template through `vx_stage_player::hydrate_player
         };
         const jsonText = JSON.stringify(manifestObj, null, 2);
         triggerBlobDownload(jsonText, "application/json", "tauri.conf.json");
-        hubInspectReadout.textContent = "Downloaded 6-OS Turn-Key Manifest (tauri.conf.json): .vxs and .vcpack registered across macOS, Windows, Linux, iPadOS, iOS, and Android.";
+        hubInspectReadout.textContent = "Downloaded 6-OS Turn-Key Manifest (tauri.conf.json): .vxs and .vxpack registered across macOS, Windows, Linux, iPadOS, iOS, and Android.";
       });
 
       document.querySelectorAll("[data-lang]").forEach(function (btn) {

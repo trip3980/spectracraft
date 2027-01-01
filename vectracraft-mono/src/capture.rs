@@ -1019,7 +1019,7 @@ pub fn analyze_three_stage_input_guard(
 }
 
 /// Opt-in end-to-end three-stage studio capture helper connecting a dry / 96 kHz vector-reperformed
-/// mono buffer through `vc_instruments::book_priors::render_way_out_three_stage_studio`
+/// mono buffer through `vx_instruments::book_priors::render_way_out_three_stage_studio`
 /// (Stage 1 dry physical prior -> Stage 2 6-band image-source + 4-channel Householder FDN room ->
 /// Stage 3 972-microphone axial/off-axis coloration, gentle macro tilt, and ITU-R BS.1770-4 loudness report).
 ///

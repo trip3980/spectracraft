@@ -1,0 +1,13 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "batch": "v42_vx_codec_tier1_bite1",
+  "fixed_by": "GEMINI CARBON",
+  "status": "fixed",
+  "card_ids": [
+    "V4-T1_PEON-CONTAINERS-L982",
+    "V4-T1_PEON-SAMPLER_BRIDGE-L128",
+    "V4-T1_PEON-SAMPLER_BRIDGE-L707",
+    "V4-T1_PEON-SAMPLER_BRIDGE_DSPRESET-L215"
+  ],
+  "resolution_note": "Added 12-byte APPLICATION(vcrc) IEEE CRC-32 seal emission to zero-shift FLAC PADDING reuse in containers.rs; required full Central Directory and 22-byte EOCD trailer validation plus STORE size parity in read_pkzip_store; added XML entity unescaping and re-escaping in preflight_and_heal_dspreset_paths; enabled whitespace-delimited multi-line XML tag parsing and parent-traversal path sanitization in import_and_validate_dspreset; added concrete regression tests."
+}

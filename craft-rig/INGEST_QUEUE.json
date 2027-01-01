@@ -59,8 +59,8 @@
       "status": "completed",
       "ram_class": "integrator_spoke_bite",
       "files": [
-        "apps/vectracraft-gpui/src/volume_v_spokes.rs",
-        "apps/vectracraft-gpui/src/workstation_panels.rs",
+        "apps/vectracraft-native/src/volume_v_spokes.rs",
+        "apps/vectracraft-native/src/workstation_panels.rs",
         "craft-rig.json"
       ],
       "goal": "Create dedicated spoke module (< 900 lines) wiring `non_destructive_batch_mirror` and `codec_and_library_autodiscovery` GPUI controls and handler tests."
@@ -70,11 +70,11 @@
       "status": "completed",
       "ram_class": "integrator_spoke_bite",
       "files": [
-        "apps/vectracraft-gpui/src/volume_v_intent_spokes.rs",
-        "apps/vectracraft-gpui/src/workstation_panels.rs",
-        "apps/vectracraft-gpui/src/inspector.rs",
-        "apps/vectracraft-gpui/src/app.rs",
-        "apps/vectracraft-gpui/src/main.rs",
+        "apps/vectracraft-native/src/volume_v_intent_spokes.rs",
+        "apps/vectracraft-native/src/workstation_panels.rs",
+        "apps/vectracraft-native/src/inspector.rs",
+        "apps/vectracraft-native/src/app.rs",
+        "apps/vectracraft-native/src/main.rs",
         "craft-rig.json"
       ],
       "goal": "Wire `ingest_intent_body_lift`, `multi_signal_codec`, `rosetta_204_signature_bank`, `sampler_4band_layers`, `vx_license_and_provenance`, and `vx_stem_attribution_foundation` into GPUI spokes and `enforced_doorknobs`."

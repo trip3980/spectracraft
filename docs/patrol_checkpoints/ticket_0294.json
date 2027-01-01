@@ -4,7 +4,7 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-instruments/src/shape_profile.rs",
+      "file": "crates/vx-instruments/src/shape_profile.rs",
       "file_sha256": "feb1ab313310975d200cf27b8d804142f292d2e93a32d25d088e6ed76dae0160",
       "block_index": 0,
       "verified_anchors": [
@@ -15,7 +15,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/shape_profile.rs",
+      "file": "crates/vx-instruments/src/shape_profile.rs",
       "file_sha256": "feb1ab313310975d200cf27b8d804142f292d2e93a32d25d088e6ed76dae0160",
       "block_index": 1,
       "verified_anchors": [
@@ -26,7 +26,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/shape_profile.rs",
+      "file": "crates/vx-instruments/src/shape_profile.rs",
       "file_sha256": "feb1ab313310975d200cf27b8d804142f292d2e93a32d25d088e6ed76dae0160",
       "block_index": 2,
       "verified_anchors": [

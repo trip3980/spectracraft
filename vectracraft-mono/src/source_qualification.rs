@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
 //! Thin facade delegating manifest-driven source qualification, independent Rust scorers,
-//! historical artifact attribution, and 138-source coverage matrix generation to `vc-qa`.
+//! historical artifact attribution, and 138-source coverage matrix generation to `vx-qa`.
 
-pub use vc_qa::source_qualification::*;
+pub use vx_qa::source_qualification::*;
 
 use crate::{
     digest,
@@ -172,7 +172,7 @@ pub fn run_qualification_campaign(
     out_dir: &Path,
     case_filter: Option<&str>,
 ) -> Result<QualificationRunReport> {
-    vc_qa::source_qualification::run_qualification_campaign_with_backend(
+    vx_qa::source_qualification::run_qualification_campaign_with_backend(
         &MonoQualificationBackend,
         manifest_path,
         criteria_path,
@@ -188,7 +188,7 @@ pub fn run_qualification_campaign_with_scorer(
     case_filter: Option<&str>,
     scorer_version: ScorerVersion,
 ) -> Result<QualificationRunReport> {
-    vc_qa::source_qualification::run_qualification_campaign_with_backend_and_scorer(
+    vx_qa::source_qualification::run_qualification_campaign_with_backend_and_scorer(
         &MonoQualificationBackend,
         manifest_path,
         criteria_path,
@@ -206,7 +206,7 @@ pub fn run_qualification_campaign_with_options(
     scorer_version: ScorerVersion,
     pitch_placement_mode: PitchPlacementMode,
 ) -> Result<QualificationRunReport> {
-    vc_qa::source_qualification::run_qualification_campaign_with_backend_and_options(
+    vx_qa::source_qualification::run_qualification_campaign_with_backend_and_options(
         &MonoQualificationBackend,
         manifest_path,
         criteria_path,
@@ -222,7 +222,7 @@ pub fn run_identical_scorer_baseline_attribution(
     criteria_path: &Path,
     out_json_path: &Path,
 ) -> Result<serde_json::Value> {
-    vc_qa::source_qualification::run_identical_scorer_baseline_attribution_with_backend(
+    vx_qa::source_qualification::run_identical_scorer_baseline_attribution_with_backend(
         &MonoQualificationBackend,
         manifest_path,
         criteria_path,
@@ -235,7 +235,7 @@ pub fn package_qualification_evidence(
     criteria_path: &Path,
     package_dir: &Path,
 ) -> Result<serde_json::Value> {
-    vc_qa::source_qualification::package_qualification_evidence_with_backend(
+    vx_qa::source_qualification::package_qualification_evidence_with_backend(
         &MonoQualificationBackend,
         manifest_path,
         criteria_path,
@@ -249,7 +249,7 @@ pub fn package_qualification_evidence_with_placement(
     package_dir: &Path,
     pitch_placement_mode: PitchPlacementMode,
 ) -> Result<serde_json::Value> {
-    vc_qa::source_qualification::package_qualification_evidence_with_backend_and_placement(
+    vx_qa::source_qualification::package_qualification_evidence_with_backend_and_placement(
         &MonoQualificationBackend,
         manifest_path,
         criteria_path,
@@ -265,18 +265,18 @@ mod tests {
     use std::f64::consts::TAU;
 
     #[test]
-    fn capability_mapping_in_vc_qa_matches_reperform_across_all_138_sources() {
+    fn capability_mapping_in_vx_qa_matches_reperform_across_all_138_sources() {
         let sources = studio_catalog::load_source_catalog_from_disk_or_embedded();
         assert_eq!(sources.len(), 138);
         for src in &sources {
             assert_eq!(
-                vc_qa::source_qualification::source_analysis_capability(src),
+                vx_qa::source_qualification::source_analysis_capability(src),
                 crate::reperform::source_analysis_capability(src),
                 "capability mismatch for '{}'",
                 src.id
             );
             let a =
-                serde_json::to_value(vc_qa::source_qualification::describe_source_capability(src))
+                serde_json::to_value(vx_qa::source_qualification::describe_source_capability(src))
                     .unwrap();
             let b =
                 serde_json::to_value(crate::reperform::describe_source_capability(src)).unwrap();
@@ -480,9 +480,9 @@ mod tests {
         assert_eq!(perf.evidence_sha256().unwrap(), ev_before);
 
         let pure_frames =
-            vc_qa::source_qualification::scorer::compute_audio_pitch_frames(&pure_dry, rate);
+            vx_qa::source_qualification::scorer::compute_audio_pitch_frames(&pure_dry, rate);
         let refined_frames =
-            vc_qa::source_qualification::scorer::compute_audio_pitch_frames(&refined_dry, rate);
+            vx_qa::source_qualification::scorer::compute_audio_pitch_frames(&refined_dry, rate);
         let median_voiced = |frames: &[(f64, Option<f64>)]| -> f64 {
             let mut v: Vec<f64> = frames
                 .iter()

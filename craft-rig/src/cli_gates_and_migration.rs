@@ -836,49 +836,31 @@ pub fn verify_and_record_crate_hardened(
             let gate_target = gate_scratch_target_dir();
             let mem = read_linux_memory_and_cgroup_headroom();
             let label = format!("record-crate-hardened live proof ({target_crate})");
-            if target_crate.starts_with("src-tauri") {
-                let check_args = vec![
-                    "check".to_string(),
-                    "--manifest-path".to_string(),
-                    manifest_rel,
-                    "--no-default-features".to_string(),
-                ];
-                let res = run_streaming_subprocess_gate(
-                    repo_root,
-                    &label,
-                    "cargo",
-                    &check_args,
-                    Some(&gate_target),
-                );
-                if mem.total_mib < 6144.0 {
-                    let _ = prune_disposable_caches(repo_root, &gate_target, false, false);
-                }
-                res?;
-            } else {
-                let mut test_args = vec![
-                    "test".to_string(),
-                    "--manifest-path".to_string(),
-                    manifest_rel.clone(),
-                ];
-                if mem.total_mib < 6144.0
-                    && repo_root.join(target_crate).join("src/lib.rs").is_file()
-                {
+            let mut test_args = vec![
+                "test".to_string(),
+                "--manifest-path".to_string(),
+                manifest_rel.clone(),
+            ];
+            if mem.total_mib < 6144.0 {
+                if repo_root.join(target_crate).join("src/lib.rs").is_file() {
                     test_args.push("--lib".to_string());
+                } else {
+                    test_args.push("--bins".to_string());
                 }
-                if manifest_has_optional_os_audio_clutch(repo_root, &manifest_rel)
-                    && !host_has_native_alsa_dev()
-                {
-                    test_args.push("--no-default-features".to_string());
-                }
-                test_args.extend(["--".to_string(), "--test-threads=1".to_string()]);
-                run_native_gui_test_reclaiming_target_ram(
-                    repo_root,
-                    &manifest_rel,
-                    &label,
-                    &test_args,
-                    &gate_target,
-                )?;
             }
+            if manifest_has_optional_os_audio_clutch(repo_root, &manifest_rel)
+                && !host_has_native_alsa_dev()
+            {
+                test_args.push("--no-default-features".to_string());
+            }
+            test_args.extend(["--".to_string(), "--test-threads=1".to_string()]);
+            run_native_gui_test_reclaiming_target_ram(
+                repo_root,
+                &manifest_rel,
+                &label,
+                &test_args,
+                &gate_target,
+            )?;
             let _ = prune_registry_tarballs_only();
         }
     }

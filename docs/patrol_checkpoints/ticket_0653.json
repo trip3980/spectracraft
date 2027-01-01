@@ -3,7 +3,7 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-instruments/src/library_autodiscovery_spokes.rs",
+      "file": "crates/vx-instruments/src/library_autodiscovery_spokes.rs",
       "block_index": 0,
       "verified_anchors": [
         "is_recognized_audio_sample_file",
@@ -15,7 +15,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/library_autodiscovery_spokes.rs",
+      "file": "crates/vx-instruments/src/library_autodiscovery_spokes.rs",
       "block_index": 1,
       "verified_anchors": [
         "set_library_opt_in_decision",

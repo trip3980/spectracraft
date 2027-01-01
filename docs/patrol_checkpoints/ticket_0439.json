@@ -4,14 +4,14 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-instruments/src/acoustics_offaxis_and_fdn.rs",
+      "file": "crates/vx-instruments/src/acoustics_offaxis_and_fdn.rs",
       "file_sha256": "36089055d7e3a18e068cea1c1afb33564ff8c82f272163edc7a1729cd0f1f293",
       "block_index": 0,
       "verified_anchors": [
         "pub fn offaxis_6band_pressure(",
         "pub struct LateRoomFdn {"
       ],
-      "audit_note": "Audited crates/vc-instruments/src/acoustics_offaxis_and_fdn.rs block 0 6-band off-axis polar lookup and identified unsorted frequency-axis clamping on out-of-order PublishedOffaxisTable entries.",
+      "audit_note": "Audited crates/vx-instruments/src/acoustics_offaxis_and_fdn.rs block 0 6-band off-axis polar lookup and identified unsorted frequency-axis clamping on out-of-order PublishedOffaxisTable entries.",
       "findings": [
         {
           "tier": "TIER_1_PEON",
@@ -22,7 +22,7 @@
       ]
     },
     {
-      "file": "crates/vc-instruments/src/acoustics_preamp_and_loudness.rs",
+      "file": "crates/vx-instruments/src/acoustics_preamp_and_loudness.rs",
       "file_sha256": "7ba4d15303d9a44260020e528ce3729ff1fbb4aba39bf6d0d5fe464930643b14",
       "block_index": 0,
       "verified_anchors": [
@@ -30,7 +30,7 @@
         "pub fn measure_loudness_bs1770(channels: &[&[f32]], rate: u32) -> LoudnessMetrics {",
         "pub fn quantize_i24_tpdf(samples: &[f32], seed: u64) -> Vec<i32> {"
       ],
-      "audit_note": "Audited crates/vc-instruments/src/acoustics_preamp_and_loudness.rs block 0 4x true-peak and BS.1770-4 loudness metering and identified skipped boundary polyphase windows on <8-sample or edge bursts plus NaN neighbor window poisoning.",
+      "audit_note": "Audited crates/vx-instruments/src/acoustics_preamp_and_loudness.rs block 0 4x true-peak and BS.1770-4 loudness metering and identified skipped boundary polyphase windows on <8-sample or edge bursts plus NaN neighbor window poisoning.",
       "findings": [
         {
           "tier": "TIER_1_PEON",

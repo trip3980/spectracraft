@@ -4,7 +4,7 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-codec/src/vx_license_and_provenance.rs",
+      "file": "crates/vx-codec/src/vx_license_and_provenance.rs",
       "block_index": 0,
       "file_sha256": "0bcf4139785b2296f093eb3fc3f601aa81e2fddb3aa0a624bb37cc3abbb4e806",
       "verified_anchors": [
@@ -12,11 +12,11 @@
         "PostExportExternalRedReadOnly = 0x00,",
         "pub const fn to_wire_bytes(self) -> [u8; 4] {"
       ],
-      "audit_note": "Audited crates/vc-codec/src/vx_license_and_provenance.rs lines 1..400 confirming FIPS 180-4 SHA-256 helper, VCSAL-1.0 clickwrap gate, Always-Green VXD1 export clamp (to_export_wire_bytes/to_wire_bytes), and PostExportExternalRedReadOnly read-only decoder variant.",
+      "audit_note": "Audited crates/vx-codec/src/vx_license_and_provenance.rs lines 1..400 confirming FIPS 180-4 SHA-256 helper, VCSAL-1.0 clickwrap gate, Always-Green VXD1 export clamp (to_export_wire_bytes/to_wire_bytes), and PostExportExternalRedReadOnly read-only decoder variant.",
       "findings": []
     },
     {
-      "file": "crates/vc-codec/src/vx_license_and_provenance.rs",
+      "file": "crates/vx-codec/src/vx_license_and_provenance.rs",
       "block_index": 1,
       "file_sha256": "0bcf4139785b2296f093eb3fc3f601aa81e2fddb3aa0a624bb37cc3abbb4e806",
       "verified_anchors": [
@@ -24,7 +24,7 @@
         "fn always_green_export_friction_clamps_wire_output_while_allowing_readonly_external_parse() {",
         "fn commercial_tier_schedule_keeps_creator_tier_zero_cost_and_orders_commercial_tiers() {"
       ],
-      "audit_note": "Audited crates/vc-codec/src/vx_license_and_provenance.rs lines 401..682 confirming Creator/Indie/Pipe/Enterprise tier schedule, MP3-grade open file freedom wording, Always-Green intentional-friction unit test, and offline Polar key verification tests.",
+      "audit_note": "Audited crates/vx-codec/src/vx_license_and_provenance.rs lines 401..682 confirming Creator/Indie/Pipe/Enterprise tier schedule, MP3-grade open file freedom wording, Always-Green intentional-friction unit test, and offline Polar key verification tests.",
       "findings": []
     }
   ]

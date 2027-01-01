@@ -4,14 +4,14 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-reperform/src/real_recording_acoustic_guard_and_healer/healer.rs",
+      "file": "crates/vx-reperform/src/real_recording_acoustic_guard_and_healer/healer.rs",
       "file_sha256": "630ae4a40010caf8cc9aed11ec9827a43662849e2355497809b234e11043a7a2",
       "block_index": 1,
       "verified_anchors": [
         "eval_atom_bank_at_dt",
         "heal_mid_bend_dropout"
       ],
-      "audit_note": "Audited crates/vc-reperform/src/real_recording_acoustic_guard_and_healer/healer.rs blocks 1-2 Wasserstein-2 partial matching and harmonic/texture synthesis, finding zero-pair unmatched linear amplitude crossfade reporting used_optimal_transport = true with -3 dB midpoint energy dip.",
+      "audit_note": "Audited crates/vx-reperform/src/real_recording_acoustic_guard_and_healer/healer.rs blocks 1-2 Wasserstein-2 partial matching and harmonic/texture synthesis, finding zero-pair unmatched linear amplitude crossfade reporting used_optimal_transport = true with -3 dB midpoint energy dip.",
       "findings": [
         {
           "tier": "TIER_1_PEON",
@@ -22,7 +22,7 @@
       ]
     },
     {
-      "file": "crates/vc-reperform/src/region_edit.rs",
+      "file": "crates/vx-reperform/src/region_edit.rs",
       "file_sha256": "9070ff46db2b041c240d57dea6b6a0bc545bd444589fbe26adcbcb30b6d2b851",
       "block_index": 0,
       "verified_anchors": [
@@ -31,7 +31,7 @@
         "bandpass_delta_fft",
         "apply_dry_region_edit"
       ],
-      "audit_note": "Audited crates/vc-reperform/src/region_edit.rs blocks 0-2 surgical dry region editing and anchor-locked vector touch-ups, finding self-aliased anchor_baseline_dry in apply_dry_region_edit, ignored DryRegionEdit::target_partial_index, fixed 1024-sample STFT window at 384 kHz, and unguarded f32 subnormal casts.",
+      "audit_note": "Audited crates/vx-reperform/src/region_edit.rs blocks 0-2 surgical dry region editing and anchor-locked vector touch-ups, finding self-aliased anchor_baseline_dry in apply_dry_region_edit, ignored DryRegionEdit::target_partial_index, fixed 1024-sample STFT window at 384 kHz, and unguarded f32 subnormal casts.",
       "findings": [
         {
           "tier": "TIER_1_PEON",
@@ -42,7 +42,7 @@
       ]
     },
     {
-      "file": "crates/vc-reperform/src/region_edit.rs",
+      "file": "crates/vx-reperform/src/region_edit.rs",
       "file_sha256": "9070ff46db2b041c240d57dea6b6a0bc545bd444589fbe26adcbcb30b6d2b851",
       "block_index": 3,
       "verified_anchors": [
@@ -51,18 +51,18 @@
         "DryRegionEdit",
         "outside_bit_identical"
       ],
-      "audit_note": "Audited crates/vc-reperform/src/region_edit.rs block 3 line-budget compliance, finding 1,251 lines exceeding the 1,200-line module ceiling.",
+      "audit_note": "Audited crates/vx-reperform/src/region_edit.rs block 3 line-budget compliance, finding 1,251 lines exceeding the 1,200-line module ceiling.",
       "findings": [
         {
           "tier": "TIER_2_STRUCTURAL",
           "line": 1210,
-          "breaking_input": "wc -l crates/vc-reperform/src/region_edit.rs -> 1251 lines (> 1200 ceiling)",
-          "summary": "Module crates/vc-reperform/src/region_edit.rs spans 1,251 lines, exceeding the 1,200-line module ceiling; split anchor-locked touch-ups or unit tests into a dedicated spoke."
+          "breaking_input": "wc -l crates/vx-reperform/src/region_edit.rs -> 1251 lines (> 1200 ceiling)",
+          "summary": "Module crates/vx-reperform/src/region_edit.rs spans 1,251 lines, exceeding the 1,200-line module ceiling; split anchor-locked touch-ups or unit tests into a dedicated spoke."
         }
       ]
     },
     {
-      "file": "crates/vc-reperform/src/reperform/capabilities.rs",
+      "file": "crates/vx-reperform/src/reperform/capabilities.rs",
       "file_sha256": "647548eca4b58e53f7aed70fc335920896cacc1328cd066138525c487eab209f",
       "block_index": 0,
       "verified_anchors": [
@@ -71,7 +71,7 @@
         "is_tuned_chromatic_percussion_id",
         "capability_supports_requirement"
       ],
-      "audit_note": "Audited crates/vc-reperform/src/reperform/capabilities.rs block 0 source capability metadata and requirement predicates, finding SoloVoice (60..1100 Hz) omitted from low_register_sub_75hz_probe despite 60 Hz lower fundamental bound.",
+      "audit_note": "Audited crates/vx-reperform/src/reperform/capabilities.rs block 0 source capability metadata and requirement predicates, finding SoloVoice (60..1100 Hz) omitted from low_register_sub_75hz_probe despite 60 Hz lower fundamental bound.",
       "findings": [
         {
           "tier": "TIER_1_PEON",

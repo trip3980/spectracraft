@@ -1,6 +1,6 @@
-# Strict core/plugin/mobile cargo-deny configuration for vectracraft-mono.
-# Core, DAW plugin-ffi, CLI, and mobile builds MUST allow ONLY `storytold/craft-libs` as a Git
-# source (never GPUI/Zed). Full-workspace checks including `apps/vectracraft-gpui` use `/deny.toml`.
+# Strict headless core/plugin/CLI cargo-deny configuration for vectracraft-mono.
+# Core, DAW plugin-ffi, CLI, and embedded/mobile core builds MUST allow ONLY `storytold/craft-libs` as a Git
+# source (never Tauri/WebView/GPUI). Full-workspace checks including `apps/vectracraft-native` use `/deny.toml`.
 # Run locally with: cargo deny --locked --manifest-path vectracraft-mono/Cargo.toml --all-features --config "$PWD/vectracraft-mono/deny.toml" check
 
 [graph]
@@ -15,7 +15,7 @@ ignore = [
     { id = "RUSTSEC-2026-0370", reason = "Transitive zvariant 5.x via optional rfd 0.15 -> ashpd 0.11 -> zbus 5.19" },
     { id = "RUSTSEC-2026-0371", reason = "Transitive zbus_names 4.x via optional rfd 0.15 -> ashpd 0.11 -> zbus 5.19" },
     { id = "RUSTSEC-2026-0372", reason = "Transitive zvariant_derive 5.x via optional rfd 0.15 -> ashpd 0.11 -> zbus 5.19" },
-    { id = "RUSTSEC-2026-0543", reason = "Transitive chrono 0.4 dependency via pinned craft-docx and tauri snapshots" },
+    { id = "RUSTSEC-2026-0543", reason = "Transitive chrono 0.4 dependency via pinned craft-docx snapshot" },
 ]
 
 [licenses]

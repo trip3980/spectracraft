@@ -2,50 +2,50 @@
   "ticket_seq": 256,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "nonce": "c2a1ba2d51a46449",
-  "patrolled_by": "Gemini-Sealer-vc-qa",
+  "patrolled_by": "Gemini-Sealer-vx-qa",
   "block_reports": [
     {
-      "file": "crates/vc-qa/src/source_qualification/campaign.rs",
+      "file": "crates/vx-qa/src/source_qualification/campaign.rs",
       "block_index": 2,
       "verified_anchors": [
         "musical_failures.push(format!(",
         "criteria.musical_targets.pitched_notes.min_precision,",
         "Pitched note offset score below target"
       ],
-      "audit_note": "Verified post-fix block 2 of crates/vc-qa/src/source_qualification/campaign.rs: pitched, continuous, unpitched, and unvoiced false-voicing gates enforce explicit finiteness checks.",
+      "audit_note": "Verified post-fix block 2 of crates/vx-qa/src/source_qualification/campaign.rs: pitched, continuous, unpitched, and unvoiced false-voicing gates enforce explicit finiteness checks.",
       "findings": []
     },
     {
-      "file": "crates/vc-qa/src/source_qualification/campaign.rs",
+      "file": "crates/vx-qa/src/source_qualification/campaign.rs",
       "block_index": 3,
       "verified_anchors": [
         "let source_cap = super::capability::source_analysis_capability(source_entry);",
         "let cmp = backend.run_legacy_vs_current_routing(",
         "let audio_identical = cmp.legacy_dry == cmp.current_dry;"
       ],
-      "audit_note": "Verified post-fix block 3 of crates/vc-qa/src/source_qualification/campaign.rs: routing comparison, manifest runners, and report writers remain panic-free with zero unwrap/expect.",
+      "audit_note": "Verified post-fix block 3 of crates/vx-qa/src/source_qualification/campaign.rs: routing comparison, manifest runners, and report writers remain panic-free with zero unwrap/expect.",
       "findings": []
     },
     {
-      "file": "crates/vc-qa/src/source_qualification/campaign.rs",
+      "file": "crates/vx-qa/src/source_qualification/campaign.rs",
       "block_index": 4,
       "verified_anchors": [
         "pub fn build_coverage_matrix(manifest_path: &Path) -> Result<serde_json::Value> {",
         "let manifest: QualificationManifest =",
         "serde_json::from_str(&std::fs::read_to_string(manifest_path)?)?;"
       ],
-      "audit_note": "Verified post-fix block 4 of crates/vc-qa/src/source_qualification/campaign.rs: build_coverage_matrix and campaign tests module linkage pass cleanly.",
+      "audit_note": "Verified post-fix block 4 of crates/vx-qa/src/source_qualification/campaign.rs: build_coverage_matrix and campaign tests module linkage pass cleanly.",
       "findings": []
     },
     {
-      "file": "crates/vc-qa/src/source_qualification/controls.rs",
+      "file": "crates/vx-qa/src/source_qualification/controls.rs",
       "block_index": 0,
       "verified_anchors": [
         "use std::f64::consts::TAU;",
-        "use vc_instruments::studio_catalog::SourceEntry;",
+        "use vx_instruments::studio_catalog::SourceEntry;",
         "synthesize_builtin_control"
       ],
-      "audit_note": "Verified post-fix block 0 of crates/vc-qa/src/source_qualification/controls.rs: synthesize_builtin_control guards 8_000..=384_000 Hz sample rate and 1..=16_000_000 frame count bounds to prevent OOM.",
+      "audit_note": "Verified post-fix block 0 of crates/vx-qa/src/source_qualification/controls.rs: synthesize_builtin_control guards 8_000..=384_000 Hz sample rate and 1..=16_000_000 frame count bounds to prevent OOM.",
       "findings": []
     }
   ]

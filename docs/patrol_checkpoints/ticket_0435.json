@@ -4,14 +4,14 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-codec/src/sampler_bridge.rs",
+      "file": "crates/vx-codec/src/sampler_bridge.rs",
       "file_sha256": "5e243caa0bb0f1cf8ea438568e17aa5a3cb70b09ca8c1c149f95ed9fb9e9a849",
       "block_index": 0,
       "verified_anchors": [
         "pub fn read_pkzip_store(zip: &[u8]) -> Result<Vec<(String, Vec<u8>)>, &'static str> {",
         "while pos + 4 <= zip.len() {"
       ],
-      "audit_note": "Audited crates/vc-codec/src/sampler_bridge.rs block 0 PKZIP STORE reader and identified missing End-Of-Central-Directory validation on truncated or trailing-byte archives.",
+      "audit_note": "Audited crates/vx-codec/src/sampler_bridge.rs block 0 PKZIP STORE reader and identified missing End-Of-Central-Directory validation on truncated or trailing-byte archives.",
       "findings": [
         {
           "tier": "TIER_1_PEON",
@@ -22,14 +22,14 @@
       ]
     },
     {
-      "file": "crates/vc-codec/src/sampler_bridge.rs",
+      "file": "crates/vx-codec/src/sampler_bridge.rs",
       "file_sha256": "5e243caa0bb0f1cf8ea438568e17aa5a3cb70b09ca8c1c149f95ed9fb9e9a849",
       "block_index": 1,
       "verified_anchors": [
         "pub fn preflight_and_heal_dspreset_paths(",
         "let orig_slice = healed_xml[val_start..val_end].to_owned();"
       ],
-      "audit_note": "Audited crates/vc-codec/src/sampler_bridge.rs block 1 DecentSampler preflight path healer and identified missing XML entity unescaping and re-escaping on path attributes.",
+      "audit_note": "Audited crates/vx-codec/src/sampler_bridge.rs block 1 DecentSampler preflight path healer and identified missing XML entity unescaping and re-escaping on path attributes.",
       "findings": [
         {
           "tier": "TIER_1_PEON",

@@ -870,14 +870,14 @@
       },
       "source_revision": "v1.0.0-rc.1 ratchet foundation",
       "commands": [
-        "cargo test --locked --offline -p vc-instruments --lib subnormal_silence_decay_384khz_and_four_distribution_passivity_hold",
-        "cargo test --locked --offline -p vc-instruments --lib cached_stems_len_and_rustfft_peeler_preserve_dense_128_wave_chord_overtones"
+        "cargo test --locked --offline -p vx-instruments --lib subnormal_silence_decay_384khz_and_four_distribution_passivity_hold",
+        "cargo test --locked --offline -p vx-instruments --lib cached_stems_len_and_rustfft_peeler_preserve_dense_128_wave_chord_overtones"
       ],
       "seeds": [
         "deterministic_default"
       ],
       "checksums": {},
-      "evaluator_version": "vc-instruments native Rust unit & mutation-killed proof suite",
+      "evaluator_version": "vx-instruments native Rust unit & mutation-killed proof suite",
       "results": "PASS: rustfft Gabor inner-product equivalence 9.89e-16..6.63e-15 normalized amplitude error; 48 kHz & 384 kHz dt exact to 1e-18, H[n+1] <= H[n] + 1e-12 across D1..D4, zero subnormal outputs, D1/D4 antisymmetry |yp + yn| <= 1e-15, and 0.85 s palm-mute ring-down reaches exact 0.0 J quiescent state.",
       "failures": "None on deterministic DSP invariants.",
       "uncertainties": "V18 human listening sign-off remains NOT_RUN until final ear audit.",
@@ -1046,11 +1046,11 @@
       "hypothesis": "Coupling Stage-4 PerceptualAcousticSanityAuditor (upward centroid slope <= 320 Hz/s, cutoff-aware upper-harmonic share rho_{>2.5 f0}(f0 / f_cutoff), zero exterior sample mutation, second-difference splice-click bound) with PassiveSoundboardBodyCoupler (implicit trapezoidal TPT, zero upward pitch sweep) and RealRecordingWassersteinHealer (2nd-order FSST chirplet extraction + 1-D Wasserstein-2 displacement transport inside masked gaps) deterministically blocks synthetic jaw-harp 'boing' sweeps and mid-register single-sine collapse while allowing legitimate high-register C7/C8 piano and low-cutoff flute-organ notes and preserving exterior samples bit-identically.",
       "evidence_class": "locally_reproduced_native_rust_unit_and_perceptual_gate_proof",
       "status": "CANDIDATE_AWAITING_EAR_AUDIT",
-      "dataset_and_partition": "48 kHz realistic dispersive plucked-string decay controls, jaw-harp upward-centroid negative control, mid-register dead-sine negative control, C7 piano (f0 = 2093 Hz, f_cutoff = 2400 Hz) cutoff-aware positive control, and chirplet-slide dropout healing fixture across research/vectracraft-causal-lab and crates/vc-reperform",
+      "dataset_and_partition": "48 kHz realistic dispersive plucked-string decay controls, jaw-harp upward-centroid negative control, mid-register dead-sine negative control, C7 piano (f0 = 2093 Hz, f_cutoff = 2400 Hz) cutoff-aware positive control, and chirplet-slide dropout healing fixture across research/vectracraft-causal-lab and crates/vx-reperform",
       "configuration": {
         "modules": [
           "vectracraft_causal_lab::real_recording_acoustic_guard_and_healer",
-          "vc_reperform::real_recording_acoustic_guard_and_healer"
+          "vx_reperform::real_recording_acoustic_guard_and_healer"
         ],
         "max_decay_centroid_slope_hz_per_s": 320.0,
         "max_boundary_d2_ratio": 1.65,
@@ -1058,7 +1058,7 @@
       },
       "source_revision": "Volume III Laws 31-34 converged pass",
       "commands": [
-        "cargo test --locked -p vc-reperform --lib real_recording_acoustic_guard_and_healer",
+        "cargo test --locked -p vx-reperform --lib real_recording_acoustic_guard_and_healer",
         "cargo test --manifest-path research/vectracraft-causal-lab/Cargo.toml --lib real_recording_acoustic_guard_and_healer"
       ],
       "seeds": [
@@ -1076,11 +1076,11 @@
       "hypothesis": "Pairing a 56,448,000 Hz exact studio-rate integer tick clock and M. Steffen zero-overshoot monotone cubic Bezier splines with dual-window (-92 dB 4-term Blackman-Harris +-250 Hz-excised log2(e) valley floor + 23.2 ms Hann harmonic ridge) ingestion, RosettaAcousticContract dispatch across all 204 CATALOG_204 priors (Daniel Arfib integer Chebyshev for harmonic bores/voices vs. 32-frame re-anchored complex rotors for Fletcher stiff strings, tines, bars, membranes, and bells + analytical sqrt(pi*fc/(2*Q*fs)) bore normalization + unit-RMS cycle-locked turbulence), and a 72-byte WAV-free MirrorReceiptV2 eliminates inter-harmonic 'ocean surf' hiss and release-tail squeals while enabling arbitrary-rate (8-384 kHz) WAV-free rendering.",
       "evidence_class": "locally_reproduced_native_rust_codec_catalog204_and_mutation_kill_proof",
       "status": "CANDIDATE_AWAITING_EAR_AUDIT",
-      "dataset_and_partition": "Sonja Feig UIowa KM 84 anechoic concert flute acoustic model (B3/C4..C7 bore resonance, 5.5 Hz vibrato, chiff onset, -74 dB aero-acoustic breath valleys) + Steinway Model D Fletcher stiff-string (B = 0.00038) dispersion roundtrip at 48 kHz and 96 kHz + exhaustive 204/204 CATALOG_204 RosettaAcousticContract derivation in vc-instruments",
+      "dataset_and_partition": "Sonja Feig UIowa KM 84 anechoic concert flute acoustic model (B3/C4..C7 bore resonance, 5.5 Hz vibrato, chiff onset, -74 dB aero-acoustic breath valleys) + Steinway Model D Fletcher stiff-string (B = 0.00038) dispersion roundtrip at 48 kHz and 96 kHz + exhaustive 204/204 CATALOG_204 RosettaAcousticContract derivation in vx-instruments",
       "configuration": {
         "modules": [
-          "vc_instruments::book_priors::rosetta_v2_contract",
-          "vc_reperform::scvec_v2_engine",
+          "vx_instruments::book_priors::rosetta_v2_contract",
+          "vx_reperform::scvec_v2_engine",
           "vectracraft_causal_lab::scvec_v2_engine"
         ],
         "master_ticks_per_sec": 56448000,
@@ -1091,8 +1091,8 @@
       },
       "source_revision": "Volume III Laws 31-34 converged pass",
       "commands": [
-        "cargo test --locked -p vc-instruments --lib rosetta_v2_contract",
-        "cargo test --locked -p vc-reperform --lib scvec_v2_engine",
+        "cargo test --locked -p vx-instruments --lib rosetta_v2_contract",
+        "cargo test --locked -p vx-reperform --lib scvec_v2_engine",
         "cargo test --manifest-path research/vectracraft-causal-lab/Cargo.toml --lib scvec_v2_engine"
       ],
       "seeds": [
@@ -1115,7 +1115,7 @@
         "modules": [
           "vectracraft_causal_lab::evolve_gate",
           "vectracraft_causal_lab::scvec_v2_engine",
-          "vc_reperform::scvec_v2_engine"
+          "vx_reperform::scvec_v2_engine"
         ],
         "evolve_block": "chirp_rotor_chebyshev_fm_vibrato_bank_reference_vs_challenger",
         "reanchor_stride_samples": 16,
@@ -1129,7 +1129,7 @@
       "commands": [
         "cargo test --manifest-path research/vectracraft-causal-lab/Cargo.toml --lib cascade_and_stage4_rosetta_verify_chirp_rotor_chebyshev_fm_vibrato_bank -- --nocapture",
         "cargo test --release --manifest-path research/vectracraft-causal-lab/Cargo.toml --lib cascade_and_stage4_rosetta_verify_chirp_rotor_chebyshev_fm_vibrato_bank -- --nocapture",
-        "cargo test --locked -p vc-reperform --lib"
+        "cargo test --locked -p vx-reperform --lib"
       ],
       "seeds": [
         "0x5EC72AC220260002"
@@ -1137,10 +1137,10 @@
       "checksums": {
         "evolve_gate_rs_sha256": "6cb70b86fa14bb43008cb22d998c24f68e283629292faa55343bf9adea203cd2",
         "causal_lab_scvec_v2_engine_rs_sha256": "6ffa3e1bcbed16e19b82666abf94bef27a8578fca4819fe82e899d58e5019a8d",
-        "vc_reperform_scvec_v2_engine_rs_sha256": "0fec7fd8b9cbfa8cbd6c6ab76f881a392b22d4b03a3f4442a2d11bb41bb2ad56"
+        "vx_reperform_scvec_v2_engine_rs_sha256": "0fec7fd8b9cbfa8cbd6c6ab76f881a392b22d4b03a3f4442a2d11bb41bb2ad56"
       },
       "evaluator_version": "vectracraft_causal_lab::evolve_gate v2 + Stage-4 Rosetta MirrorReceiptV2",
-      "results": "AutoPromotableBitEquivalentSpeedup: max_abs_err = 5.085654120051686e-13 (<= 1.0e-12 across D1..D4 including 3.0x hot crest and polarity inversion), 20-rep median speedup_ratio = 3.285x in test profile and 2.246x in --release (>= 1.15x in both profiles), Stage-2 10,000-sample silence subnormal_count = 0, 2/2 anti-ghosting mutants killed (vib_depth = 0.0 and harmonics 12 -> 6), and Stage-4 Rosetta MirrorReceiptV2 PassedCleanPerceptualParity across Boehm Concert Flute, Stradivari Solo Violin, and Steinway Model B; auto-promoted directly into crates/vc-reperform/src/scvec_v2_engine.rs (29/29 vc-reperform tests green).",
+      "results": "AutoPromotableBitEquivalentSpeedup: max_abs_err = 5.085654120051686e-13 (<= 1.0e-12 across D1..D4 including 3.0x hot crest and polarity inversion), 20-rep median speedup_ratio = 3.285x in test profile and 2.246x in --release (>= 1.15x in both profiles), Stage-2 10,000-sample silence subnormal_count = 0, 2/2 anti-ghosting mutants killed (vib_depth = 0.0 and harmonics 12 -> 6), and Stage-4 Rosetta MirrorReceiptV2 PassedCleanPerceptualParity across Boehm Concert Flute, Stradivari Solo Violin, and Steinway Model B; auto-promoted directly into crates/vx-reperform/src/scvec_v2_engine.rs (29/29 vx-reperform tests green).",
       "failures": "None.",
       "uncertainties": "Bit-equivalent mathematical speedup (L_inf = 5.086e-13 <= 1.0e-12); blinded human listening (V18) on external CC-BY-4.0 real acoustic stems remains NOT_RUN.",
       "next_action": "Proceed to V18 human listening sign-off with all 10/10 v1_audit_ratchet seams hardened and locked."

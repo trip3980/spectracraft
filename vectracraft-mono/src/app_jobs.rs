@@ -23,7 +23,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{mpsc, Arc, Condvar, Mutex};
 use std::thread::{self, JoinHandle};
 
-pub use vc_core::CancellationToken;
+pub use vx_core::CancellationToken;
 
 /// Owned, `Send + Sync` error returned from background VectraCraft jobs.
 #[derive(Clone, Debug, PartialEq, Eq)]

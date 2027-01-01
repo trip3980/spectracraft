@@ -3,7 +3,7 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-instruments/src/library_autodiscovery_spokes.rs",
+      "file": "crates/vx-instruments/src/library_autodiscovery_spokes.rs",
       "block_index": 2,
       "verified_anchors": [
         "first_launch_vlc_style_codec_autodiscovery_verifies_all_24_clean_room_families",
@@ -15,7 +15,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/rosetta_204_dispersion_router.rs",
+      "file": "crates/vx-instruments/src/rosetta_204_dispersion_router.rs",
       "block_index": 2,
       "verified_anchors": [
         "match_top3_rosetta_204_by_dispersion_regime",
@@ -26,7 +26,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/studio_catalog/tests.rs",
+      "file": "crates/vx-instruments/src/studio_catalog/tests.rs",
       "block_index": 2,
       "verified_anchors": [
         "capture_paths_6band",
@@ -37,7 +37,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-qa/src/baseline_repeatability_runner.rs",
+      "file": "crates/vx-qa/src/baseline_repeatability_runner.rs",
       "block_index": 0,
       "verified_anchors": [
         "run_tier2_for_slot",

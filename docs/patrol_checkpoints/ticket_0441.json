@@ -4,14 +4,14 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-instruments/src/book_priors/mod.rs",
+      "file": "crates/vx-instruments/src/book_priors/mod.rs",
       "file_sha256": "b5fca7bd27bd78a7f845b97567d2eeb5f2ea83cd371cd029ad3e2fd18f888658",
       "block_index": 1,
       "verified_anchors": [
         "pub fn synthesize_swatch_for_book_prior(",
         "fn synthesize_swatch_for_book_prior_clamps_extreme_rates_and_heals_nan_fields() {"
       ],
-      "audit_note": "Audited crates/vc-instruments/src/book_priors/mod.rs block 1 analytical swatch synthesis and identified inverted decay-rate sign clamping that collapses all 204 positive CATALOG_204 slow-decay constants to -2.0 dB/s.",
+      "audit_note": "Audited crates/vx-instruments/src/book_priors/mod.rs block 1 analytical swatch synthesis and identified inverted decay-rate sign clamping that collapses all 204 positive CATALOG_204 slow-decay constants to -2.0 dB/s.",
       "findings": [
         {
           "tier": "TIER_1_PEON",
@@ -22,7 +22,7 @@
       ]
     },
     {
-      "file": "crates/vc-instruments/src/book_priors/solvers.rs",
+      "file": "crates/vx-instruments/src/book_priors/solvers.rs",
       "file_sha256": "abbba506940f0e7a7dab02df764fc9f7cf0ca43a302f12467a4ba748f1b02abd",
       "block_index": 1,
       "verified_anchors": [
@@ -31,7 +31,7 @@
         "render_piano_dry_strings",
         "VocalBookBounds"
       ],
-      "audit_note": "Audited crates/vc-instruments/src/book_priors/solvers.rs block 1 piano note lookup and dry-string synthesis, identifying omitted Railsback stretch on lookup_piano_note_for_model f0_hz outside MIDI 60..69 plus un-flushed f64 subnormals during post-release decay in render_piano_dry_strings.",
+      "audit_note": "Audited crates/vx-instruments/src/book_priors/solvers.rs block 1 piano note lookup and dry-string synthesis, identifying omitted Railsback stretch on lookup_piano_note_for_model f0_hz outside MIDI 60..69 plus un-flushed f64 subnormals during post-release decay in render_piano_dry_strings.",
       "findings": [
         {
           "tier": "TIER_1_PEON",

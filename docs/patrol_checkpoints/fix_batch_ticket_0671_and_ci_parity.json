@@ -13,5 +13,5 @@
     "V4-T2_STRUCTURAL-ROSETTA_OUTGEST-L436",
     "V4-T2_STRUCTURAL-TAURI_PIPELINE_AND_REPAIR_COMMANDS-L45"
   ],
-  "resolution_note": "Closed all 8 ticket_0671 defects across Track-A vc-reperform, Track-B vectracraft-causal-lab, vc-core, and src-tauri; peeled near-cliff ingest_intent_body_lift_tests.rs leaves; fixed both live GitHub Actions CI failures; added durable 64-entry FRICTION_HISTORY_RING.jsonl and local-vs-CI gate parity to CraftRig."
+  "resolution_note": "Closed all non-Tauri ticket_0671 defects across Track-A vx-reperform, Track-B vectracraft-causal-lab, and vx-core while permanently retiring src-tauri in favor of apps/vectracraft-native; peeled near-cliff ingest_intent_body_lift_tests.rs leaves; fixed live GitHub Actions CI failures; added durable 64-entry FRICTION_HISTORY_RING.jsonl and Law 16 sandbox footprint protection to CraftRig."
 }

@@ -1,0 +1,986 @@
+// SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
+//! Frozen numerical acceptance measurements; these are not listening verdicts.
+
+use crate::{dsp, valid_rate, Result};
+use rustfft::{num_complex::Complex, FftPlanner};
+use serde::{Deserialize, Serialize};
+
+pub fn welch(x: &[f32], rate: u32, segment: usize) -> Result<(Vec<f64>, Vec<f64>)> {
+    if rate == 0 || x.len() < 2 || x.iter().any(|v| !v.is_finite()) || segment < 2 {
+        return Err("Invalid Welch input".into());
+    }
+    let n = segment.min(x.len());
+    let window: Vec<_> = (0..n)
+        .map(|i| 0.5 - 0.5 * (std::f64::consts::TAU * i as f64 / n as f64).cos())
+        .collect();
+    let sum: f64 = window.iter().sum();
+    let fft = FftPlanner::new().plan_fft_forward(n);
+    let mut power = vec![0.; n / 2 + 1];
+    let mut count = 0;
+    for start in (0..=x.len() - n).step_by((n / 2).max(1)) {
+        let mean = x[start..start + n].iter().map(|v| *v as f64).sum::<f64>() / n as f64;
+        let mut z: Vec<_> = x[start..start + n]
+            .iter()
+            .zip(&window)
+            .map(|(v, w)| Complex::new((*v as f64 - mean) * w, 0.))
+            .collect();
+        fft.process(&mut z);
+        for (k, p) in power.iter_mut().enumerate() {
+            *p += z[k].norm_sqr() / sum.powi(2)
+                * if k == 0 || n.is_multiple_of(2) && k == n / 2 {
+                    1.
+                } else {
+                    2.
+                };
+        }
+        count += 1;
+    }
+    for p in &mut power {
+        *p /= count as f64;
+    }
+    Ok((
+        (0..power.len())
+            .map(|k| k as f64 * rate as f64 / n as f64)
+            .collect(),
+        power,
+    ))
+}
+
+pub fn envelope(x: &[f32], h: usize) -> Vec<f64> {
+    if h == 0 {
+        return Vec::new();
+    }
+    x.chunks_exact(h)
+        .map(|w| {
+            let sum_sq: f64 = w
+                .iter()
+                .map(|&v| {
+                    let s = if v.is_finite() { f64::from(v) } else { 0.0 };
+                    s * s
+                })
+                .sum();
+            (sum_sq / h as f64).sqrt()
+        })
+        .collect()
+}
+
+fn onset(e: &[f64], threshold: f64) -> Option<usize> {
+    let max = e.iter().copied().fold(0., f64::max);
+    if max == 0. {
+        None
+    } else {
+        e.iter().position(|v| *v >= threshold * max)
+    }
+}
+
+fn db(a: f64, b: f64) -> f64 {
+    10. * (a.max(1e-20) / b.max(1e-20)).log10()
+}
+
+#[derive(Debug, Serialize)]
+pub struct FrozenScore {
+    pub metrics: std::collections::BTreeMap<String, f64>,
+    pub failed: Vec<String>,
+}
+
+pub fn frozen_score(x: &[f32], y: &[f32], rate: u32, tonal: bool) -> Result<FrozenScore> {
+    if x.len() != y.len()
+        || !(16000..=96000).contains(&rate)
+        || x.iter().chain(y).any(|v| !v.is_finite())
+    {
+        return Err("Invalid comparison signals".into());
+    }
+    let h = (0.001 * rate as f64).round_ties_even() as usize;
+    let (e, r) = (envelope(x, h), envelope(y, h));
+    let mut metrics = std::collections::BTreeMap::new();
+    let mut failed = Vec::new();
+    let Some(on) = onset(&e, 0.05) else {
+        return Ok(FrozenScore {
+            metrics,
+            failed: if onset(&r, 0.05).is_none() {
+                vec![]
+            } else {
+                vec!["silent_reference".into()]
+            },
+        });
+    };
+    let Some(on_y) = onset(&r, 0.05) else {
+        return Ok(FrozenScore {
+            metrics,
+            failed: vec!["missing_render".into()],
+        });
+    };
+    metrics.insert("attack_ms".into(), on_y as f64 - on as f64);
+    let a = on + 30;
+    let b = e.len();
+    if a + 2 > b {
+        return Err("Too little post-attack data for frozen tail score".into());
+    }
+    let mid = (a + b) / 2;
+    let ratio = |z: &[f64]| {
+        db(
+            z[mid..b].iter().map(|v| v * v).sum::<f64>() / (b - mid) as f64,
+            z[a..mid].iter().map(|v| v * v).sum::<f64>() / (mid - a) as f64,
+        )
+    };
+    metrics.insert("tail_shape_db".into(), ratio(&r) - ratio(&e));
+    if tonal {
+        let n = 8192.min(x.len() - on * h);
+        let (f, a) = welch(&x[on * h..], rate, n)?;
+        let (_, b) = welch(&y[on * h..], rate, n)?;
+        let k = (0..f.len())
+            .filter(|&i| f[i] >= 40. && f[i] < 5000.)
+            .max_by(|&i, &j| a[i].total_cmp(&a[j]))
+            .ok_or("No peak-score bins")?;
+        let width = 9_f64.max(1.5 * f[1]);
+        let sum_a: f64 = a.iter().sum();
+        let sum_b: f64 = b.iter().sum();
+        let band_a: f64 = (0..f.len())
+            .filter(|&i| (f[i] - f[k]).abs() <= width)
+            .map(|i| a[i])
+            .sum();
+        let band_b: f64 = (0..f.len())
+            .filter(|&i| (f[i] - f[k]).abs() <= width)
+            .map(|i| b[i])
+            .sum();
+        metrics.insert(
+            "peak_share_db".into(),
+            db(band_b / sum_b.max(1e-20), band_a / sum_a.max(1e-20)),
+        );
+    }
+    for (name, value) in &metrics {
+        let limit = if name == "attack_ms" { 5. } else { 3. };
+        if !value.is_finite() || value.abs() > limit {
+            failed.push(name.clone());
+        }
+    }
+    Ok(FrozenScore { metrics, failed })
+}
+
+pub fn peaks(x: &[f32], rate: u32) -> Result<serde_json::Value> {
+    let (f, p) = welch(x, rate, 8192.min(x.len()))?;
+    let mut indices = dsp::peaks(&p);
+    indices.sort_by(|&i, &j| p[j].total_cmp(&p[i]));
+    indices.truncate(5);
+    Ok(
+        serde_json::json!({"rms":(x.iter().map(|v|(*v as f64).powi(2)).sum::<f64>()/x.len() as f64).sqrt(),"peaks_hz_dbfs":indices.into_iter().map(|i|[f[i],10.*p[i].max(1e-24).log10()]).collect::<Vec<_>>()}),
+    )
+}
+
+pub fn landmarks(x: &[f32], rate: u32) -> std::collections::BTreeMap<String, Option<f64>> {
+    let h = (0.002 * rate as f64).round_ties_even() as usize;
+    if rate == 0 || h == 0 {
+        return std::collections::BTreeMap::new();
+    }
+    let e = envelope(x, h);
+    let mut out = std::collections::BTreeMap::new();
+    for (note, (a, b)) in [(0.40, 2.62), (3.23, 5.65)].into_iter().enumerate() {
+        let ids: Vec<_> = (0..e.len())
+            .filter(|&i| {
+                let t = (i as f64 + 0.5) * h as f64 / rate as f64;
+                t >= a && t <= b
+            })
+            .collect();
+        if ids.is_empty() {
+            continue;
+        }
+        let smooth: Vec<_> = (0..ids.len())
+            .map(|j| {
+                (-2..=2)
+                    .filter_map(|d| {
+                        (j as isize + d)
+                            .try_into()
+                            .ok()
+                            .and_then(|k: usize| ids.get(k))
+                            .map(|&i| e[i])
+                    })
+                    .sum::<f64>()
+                    / 5.
+            })
+            .collect();
+        let peak = smooth.iter().copied().fold(0., f64::max);
+        for pct in [10, 50] {
+            let active: Vec<_> = (0..ids.len())
+                .filter(|&j| peak > 0. && smooth[j] >= peak * pct as f64 / 100.)
+                .collect();
+            let time = |j: usize| 1000. * (ids[j] as f64 + 0.5) * h as f64 / rate as f64;
+            out.insert(
+                format!("note_{}_entry_{}pct_ms", note + 1, pct),
+                active.first().map(|&j| time(j)),
+            );
+            if pct == 10 {
+                out.insert(
+                    format!("note_{}_release_10pct_ms", note + 1),
+                    active.last().map(|&j| time(j)),
+                );
+            }
+        }
+    }
+    out
+}
+
+pub fn stft(x: &[f32], rate: u32, n: usize, hop: usize) -> (Vec<f64>, Vec<f64>, Vec<Vec<f64>>) {
+    if !(2..=1_048_576).contains(&n) || hop == 0 || rate == 0 {
+        return (Vec::new(), Vec::new(), Vec::new());
+    }
+    let window: Vec<_> = (0..n)
+        .map(|i| 0.5 - 0.5 * (std::f64::consts::TAU * i as f64 / n as f64).cos())
+        .collect();
+    let sum: f64 = window.iter().sum();
+    if !sum.is_finite() || sum <= 0.0 {
+        return (Vec::new(), Vec::new(), Vec::new());
+    }
+    let fft = FftPlanner::new().plan_fft_forward(n);
+    let starts: Vec<_> = (0..=x.len().div_ceil(hop))
+        .map(|i| i.saturating_mul(hop))
+        .collect();
+    let frames = starts
+        .iter()
+        .map(|&s| {
+            let mut z: Vec<_> = dsp::centered(x, s, n)
+                .iter()
+                .zip(&window)
+                .map(|(&v, w)| {
+                    let clean = if v.is_finite() { v } else { 0.0 };
+                    Complex::new(clean * w, 0.)
+                })
+                .collect();
+            fft.process(&mut z);
+            z[..n / 2 + 1].iter().map(|v| v.norm() / sum).collect()
+        })
+        .collect();
+    (
+        (0..n / 2 + 1)
+            .map(|k| k as f64 * rate as f64 / n as f64)
+            .collect(),
+        starts.iter().map(|&s| s as f64 / rate as f64).collect(),
+        frames,
+    )
+}
+
+/// Evaluate frozen portion-level criteria from reference and fitted harmonic pitch tracks
+/// without coupling `vx-qa` to `vectracraft-mono::harmonic::Packet`.
+#[allow(clippy::too_many_arguments)]
+pub fn criteria_from_pitch_tracks(
+    x: &[f32],
+    y: &[f32],
+    rate: u32,
+    samples: usize,
+    ref_pitch: &[f64],
+    ref_voiced: &[bool],
+    fitted_pitch: &[f64],
+    fitted_voiced: &[bool],
+) -> Result<serde_json::Value> {
+    if rate == 0
+        || x.len() != y.len()
+        || x.len() != samples
+        || ref_voiced.is_empty()
+        || ref_pitch.len() != ref_voiced.len()
+        || fitted_pitch.len() < ref_pitch.len()
+        || fitted_voiced.len() < ref_voiced.len()
+    {
+        return Err("Criteria length or sample-rate mismatch".into());
+    }
+    if x.iter().any(|v| !v.is_finite()) || y.iter().any(|v| !v.is_finite()) {
+        return Err("Criteria audio buffers contain non-finite samples".into());
+    }
+    let cents: Vec<_> = (0..ref_pitch.len())
+        .filter(|&i| {
+            ref_voiced[i]
+                && fitted_voiced[i]
+                && ref_pitch[i].is_finite()
+                && ref_pitch[i] > 0.0
+                && fitted_pitch[i].is_finite()
+                && fitted_pitch[i] > 0.0
+        })
+        .map(|i| (1200. * (fitted_pitch[i] / ref_pitch[i]).log2()).abs())
+        .filter(|c| c.is_finite())
+        .collect();
+    let mut sorted = cents.clone();
+    sorted.sort_by(f64::total_cmp);
+    let p95 = if sorted.is_empty() {
+        None
+    } else {
+        Some(dsp::interp(&sorted, (sorted.len() - 1) as f64 * 0.95))
+    };
+    let voiced = ref_voiced.iter().filter(|v| **v).count();
+    let (f, t, a) = stft(x, rate, 1024, 128);
+    let (_, _, b) = stft(y, rate, 1024, 128);
+    let mut portions = serde_json::Map::new();
+    for (name, start, end) in [
+        ("first held note", 0.8, 2.45),
+        ("second held note", 3.7, 5.35),
+        ("breath and first entry", 0.39, 0.75),
+        ("gap and second entry", 2.7, 3.55),
+        ("tail", 5.48, 5.8),
+    ] {
+        let mut source = 0.;
+        let mut render = 0.;
+        let mut error = 0.;
+        let mut texture_source = 0.;
+        let mut texture_render = 0.;
+        let mut ea = Vec::new();
+        let mut eb = Vec::new();
+        for (i, &time) in t.iter().enumerate() {
+            if time < start || time >= end {
+                continue;
+            }
+            let pitch = dsp::interp(ref_pitch, time * rate as f64 / 128.);
+            let v = ref_voiced[i.min(ref_voiced.len() - 1)];
+            let (mut sa, mut sb) = (0., 0.);
+            for (k, &hz) in f.iter().enumerate() {
+                let (x_val, y_val) = (a[i][k], b[i][k]);
+                sa += x_val * x_val;
+                sb += y_val * y_val;
+                error += (y_val - x_val).powi(2);
+                if (3000. ..16000.).contains(&hz)
+                    && (!v
+                        || !pitch.is_finite()
+                        || pitch <= 0.0
+                        || (1..10).all(|h| (hz - h as f64 * pitch).abs() > 180.))
+                {
+                    texture_source += x_val * x_val;
+                    texture_render += y_val * y_val;
+                }
+            }
+            source += sa;
+            render += sb;
+            ea.push(sa.sqrt());
+            eb.push(sb.sqrt());
+        }
+        let correlation = if ea.len() > 1 {
+            let ma = ea.iter().sum::<f64>() / ea.len() as f64;
+            let mb = eb.iter().sum::<f64>() / eb.len() as f64;
+            let num = ea
+                .iter()
+                .zip(&eb)
+                .map(|(a_v, b_v)| (a_v - ma) * (b_v - mb))
+                .sum::<f64>();
+            let den = (ea.iter().map(|v| (v - ma).powi(2)).sum::<f64>()
+                * eb.iter().map(|v| (v - mb).powi(2)).sum::<f64>())
+            .sqrt();
+            if den > 0. {
+                Some(num / den)
+            } else {
+                None
+            }
+        } else {
+            None
+        };
+        portions.insert(name.into(),serde_json::json!({"level_db":db(render,source),"off_harmonic_3_16_khz_level_db":db(texture_render,texture_source),"magnitude_error_db_relative_to_reference":db(error,source),"envelope_correlation":correlation}));
+    }
+    let source = landmarks(x, rate);
+    let rendered = landmarks(y, rate);
+    let delta: std::collections::BTreeMap<_, _> = source
+        .iter()
+        .map(|(key, value)| {
+            (
+                key.clone(),
+                value
+                    .zip(rendered.get(key).copied().flatten())
+                    .map(|(a_v, b_v)| b_v - a_v),
+            )
+        })
+        .collect();
+    let voiced_cov = if voiced > 0 {
+        Some(100. * cents.len() as f64 / voiced as f64)
+    } else {
+        None
+    };
+    Ok(
+        serde_json::json!({"timing_marker_error_ms":delta,"pitch_cents_median_abs":(!cents.is_empty()).then(||dsp::median(&cents)),"pitch_cents_p95_abs":p95,"voiced_coverage_pct":voiced_cov,"portions":portions,"peak":y.iter().map(|v|v.abs()).fold(0.,f32::max)}),
+    )
+}
+
+pub fn verify_corpus_reports(
+    prior: &serde_json::Value,
+    independent: &serde_json::Value,
+    six: &serde_json::Value,
+) -> Result<serde_json::Value> {
+    let mut checked = 0;
+    let mut failures = Vec::new();
+    let mut check_seeds = |label: &str, row: &serde_json::Value| -> Result<()> {
+        let seeds = row["seeds"].as_object().ok_or("Missing seed metrics")?;
+        if seeds.len() != 3 {
+            return Err("Expected exactly three render seeds".into());
+        }
+        for seed in ["734", "927", "1229"] {
+            let r = seeds.get(seed).ok_or("Missing frozen seed")?;
+            let m = r["metrics"].as_object().ok_or("Missing metric map")?;
+            for key in ["attack_ms", "tail_shape_db"] {
+                if !m.contains_key(key) {
+                    return Err("Missing frozen acceptance metric".into());
+                }
+            }
+            if !label.contains("example-002") && !m.contains_key("peak_share_db") {
+                return Err("Missing tonal peak-share metric".into());
+            }
+            for (key, value) in m {
+                let v = value.as_f64().ok_or("Invalid metric number")?;
+                let limit = match key.as_str() {
+                    "attack_ms" => 5.,
+                    "tail_shape_db" | "peak_share_db" => 3.,
+                    _ => return Err("Unexpected frozen metric".into()),
+                };
+                if !v.is_finite() || v.abs() > limit {
+                    failures.push(format!("{label}/{seed}/{key}: {v}"));
+                }
+            }
+            let recorded = r["failed"].as_array().ok_or("Missing failed-gate list")?;
+            if !recorded.is_empty() {
+                failures.push(format!("{label}/{seed}: recorded failure {recorded:?}"));
+            }
+            checked += 1;
+        }
+        Ok(())
+    };
+    for group in ["prior", "holdout"] {
+        let rows = prior[group].as_object().ok_or("Missing benchmark group")?;
+        if rows.len() != 8 {
+            return Err("Expected eight clips per prior/holdout group".into());
+        }
+        for (label, row) in rows {
+            check_seeds(label, row)?;
+        }
+    }
+    let rows = independent
+        .as_object()
+        .ok_or("Missing independent report")?;
+    if rows.len() != 4 {
+        return Err("Expected four independent clips".into());
+    }
+    for label in ["Bass A1", "Cello C3", "Brass C4", "Piano C4"] {
+        check_seeds(label, rows.get(label).ok_or("Missing independent voice")?)?;
+    }
+    let mut regressions = 0;
+    for group in ["bottles", "hurdy", "glass"] {
+        let rows = six[group]
+            .as_array()
+            .ok_or("Missing native regression group")?;
+        if rows.len() != 2 {
+            return Err("Expected two samples per native regression group".into());
+        }
+        for row in rows {
+            let rate = row["native_rate"]
+                .as_u64()
+                .ok_or("Missing native rate")?
+                .to_string();
+            let checks = row["checks"].as_object().ok_or("Missing native checks")?;
+            for key in [rate.as_str(), "44100"] {
+                let q = checks.get(key).ok_or("Missing native/44.1 kHz check")?;
+                for (field, limit) in [
+                    ("attack_10pct_error_ms", 5.),
+                    (
+                        "rebuilt_power_change_at_reference_peak_db_relative_to_total",
+                        2.,
+                    ),
+                ] {
+                    let v = q[field].as_f64().ok_or("Missing regression metric")?;
+                    if !v.is_finite() || v.abs() > limit {
+                        failures.push(format!("{group}/{key}/{field}: {v}"));
+                    }
+                }
+                if q["passed"] != true {
+                    failures.push(format!("{group}/{key}: recorded regression"));
+                }
+            }
+            regressions += 1;
+        }
+    }
+    Ok(
+        serde_json::json!({"renders":checked,"clips":20,"native_regressions":regressions,"failures":failures,"passed":failures.is_empty()}),
+    )
+}
+
+pub fn verify_flute_report(report: &serde_json::Value) -> Result<serde_json::Value> {
+    let mut failures = Vec::new();
+    let metric = |row: &serde_json::Value, part: &str| -> Result<f64> {
+        row["portions"][part]["magnitude_error_db_relative_to_reference"]
+            .as_f64()
+            .ok_or("Missing flute magnitude score".into())
+    };
+    let before = &report["before"];
+    for seed in ["734", "927", "1229"] {
+        let row = &report["seeds"][seed];
+        let tail_now = metric(row, "tail")?;
+        let tail_before = metric(before, "tail")?;
+        if !tail_now.is_finite() || !tail_before.is_finite() || tail_now >= tail_before - 3. {
+            failures.push(format!("{seed}: tail improvement below 3 dB"));
+        }
+        for part in ["first held note", "second held note"] {
+            let p_now = metric(row, part)?;
+            let p_before = metric(before, part)?;
+            if !p_now.is_finite() || !p_before.is_finite() || (p_now - p_before).abs() >= 0.1 {
+                failures.push(format!("{seed}: held-note drift {part}"));
+            }
+        }
+        for (key, value) in row["timing_marker_error_ms"]
+            .as_object()
+            .ok_or("Missing timing markers")?
+        {
+            let tv = value.as_f64().ok_or("Missing flute timing value")?;
+            if !tv.is_finite() || tv.abs() > 4.1 {
+                failures.push(format!("{seed}: timing {key}"));
+            }
+        }
+    }
+    if report["breath_onsets"]
+        .as_array()
+        .ok_or("Missing breath evidence")?
+        .len()
+        != 2
+    {
+        failures.push("Expected two breath gestures".into());
+    }
+    if report["accent_unchanged_outside_gesture"] != true {
+        failures.push("Accent changed samples outside gesture".into());
+    }
+    let accent_drift = report["accent_full_excerpt_rms_delta_db"]
+        .as_f64()
+        .ok_or("Missing accent level")?;
+    if !accent_drift.is_finite() || accent_drift.abs() >= 0.15 {
+        failures.push("Accent whole-clip level drift".into());
+    }
+    if report["source_unchanged"] != true {
+        failures.push("Source preservation not verified".into());
+    }
+    Ok(serde_json::json!({"passed":failures.is_empty(),"failures":failures}))
+}
+
+/// Schema version for [`ArtifactMeasurement`].
+pub const ARTIFACT_MEASUREMENT_VERSION: u32 = 1;
+
+/// Honest validity status for observational native audio measurements (`SC-LIB-012`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MeasurementValidity {
+    Valid,
+    Silent,
+    InsufficientDuration,
+    UnsupportedConfig,
+}
+
+/// Hann-windowed spectral energy distribution across standard mixing/review bands.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct SpectralDistribution {
+    /// Percentage of total spectral power below 250 Hz.
+    pub low_pct: f64,
+    /// Percentage of total spectral power in `[250 Hz, 4000 Hz)`.
+    pub mid_pct: f64,
+    /// Percentage of total spectral power at or above 4000 Hz.
+    pub high_pct: f64,
+    /// Power-weighted spectral centroid in Hz (`None` when silent).
+    pub centroid_hz: Option<f64>,
+    pub fft_size: usize,
+    pub window: String,
+    /// Optional mono-sum vs per-channel energy change in dB (`<= 0 dB` when out-of-phase stereo cancels on mono fold; `None` for mono).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mono_fold_cancellation_db: Option<f64>,
+}
+
+/// Observational ITU-R BS.1770-4 / EBU R128 loudness and true-peak report (`SC-LIB-012`).
+/// Populated via the narrow optional `loudness` (`craft-audio-dsp = 0.1.0`) feature when enabled.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct LoudnessMeasurement {
+    pub available: bool,
+    pub validity: MeasurementValidity,
+    pub integrated_lufs: Option<f64>,
+    pub short_term_max_lufs: Option<f64>,
+    pub loudness_range_lu: Option<f64>,
+    pub true_peak_dbfs: Option<f64>,
+    pub backend: String,
+    pub note: Option<String>,
+}
+
+/// Observational 40 ms time-resolved YIN pitch frame measured directly from rendered PCM audio (`Priority 11`).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct MeasuredPitchFrame {
+    pub time_s: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub f0_hz: Option<f64>,
+    pub rms_linear: f64,
+    pub yin_cmndf: f64,
+    #[serde(default)]
+    pub ambiguous_polyphonic: bool,
+}
+
+/// Revision-bound rendered-audio pitch observation for a Stage 1 note span (`Priority 11`).
+/// Distinguishes actual waveform measurement from requested synthesis targets, polyphonic ambiguity,
+/// muted/silent spans, and not-yet-measured takes.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum RenderedPitchObservation {
+    NotMeasured,
+    Muted,
+    Silent,
+    AmbiguousPolyphonic,
+    Unresolved,
+    MeasuredHz(f64),
+}
+
+impl RenderedPitchObservation {
+    pub fn display_text(self) -> String {
+        match self {
+            Self::NotMeasured => "NOT MEASURED".to_owned(),
+            Self::Muted => "MUTED".to_owned(),
+            Self::Silent => "SILENT".to_owned(),
+            Self::AmbiguousPolyphonic => "AMBIGUOUS (poly)".to_owned(),
+            Self::Unresolved => "UNRESOLVED".to_owned(),
+            Self::MeasuredHz(hz) => format!("{hz:.1} Hz"),
+        }
+    }
+}
+
+/// Revision-bound observational measurement for an immutable audio buffer (`SC-LIB-012`, P2).
+/// Strictly observational: never alters audio buffers, settings, or transport clocks.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ArtifactMeasurement {
+    pub schema_version: u32,
+    pub artifact_id: u64,
+    pub artifact_sha256: String,
+    pub sample_rate: u32,
+    pub channels: u16,
+    pub frames: usize,
+    pub duration_s: f64,
+    pub validity: MeasurementValidity,
+    pub sample_peak_linear: f64,
+    pub sample_peak_dbfs: Option<f64>,
+    pub rms_linear: f64,
+    pub rms_dbfs: Option<f64>,
+    pub crest_factor_db: Option<f64>,
+    pub dc_offset: f64,
+    pub spectral: Option<SpectralDistribution>,
+    pub loudness: LoudnessMeasurement,
+    /// Time-resolved YIN pitch observations measured directly from this artifact's PCM waveform.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pitch_frames: Vec<MeasuredPitchFrame>,
+}
+
+impl ArtifactMeasurement {
+    /// Resolve the actual rendered waveform pitch over `[start_s, end_s]` for a Stage 1 note cue.
+    pub fn resolve_rendered_note_pitch(
+        &self,
+        start_s: f64,
+        end_s: f64,
+        is_polyphonic_group: bool,
+        is_muted: bool,
+    ) -> RenderedPitchObservation {
+        if is_muted {
+            return RenderedPitchObservation::Muted;
+        }
+        if self.validity == MeasurementValidity::Silent {
+            return RenderedPitchObservation::Silent;
+        }
+        if is_polyphonic_group {
+            return RenderedPitchObservation::AmbiguousPolyphonic;
+        }
+        if self.pitch_frames.is_empty()
+            || !start_s.is_finite()
+            || !end_s.is_finite()
+            || end_s <= start_s
+        {
+            return RenderedPitchObservation::NotMeasured;
+        }
+        let span = end_s - start_s;
+        let trim = (span * 0.12).min(0.035);
+        let lo = start_s + trim;
+        let hi = (end_s - trim).max(lo + 0.005);
+        let mut in_span: Vec<&MeasuredPitchFrame> = self
+            .pitch_frames
+            .iter()
+            .filter(|pf| pf.time_s >= lo - 0.020 && pf.time_s <= hi + 0.020)
+            .collect();
+        if in_span.is_empty() {
+            let mid = 0.5 * (start_s + end_s);
+            if let Some(nearest) = self
+                .pitch_frames
+                .iter()
+                .min_by(|a, b| (a.time_s - mid).abs().total_cmp(&(b.time_s - mid).abs()))
+            {
+                if (nearest.time_s - mid).abs() <= 0.050 {
+                    in_span.push(nearest);
+                }
+            }
+        }
+        if in_span.is_empty() {
+            return RenderedPitchObservation::Unresolved;
+        }
+        let active: Vec<&MeasuredPitchFrame> = in_span
+            .into_iter()
+            .filter(|pf| pf.rms_linear > 1e-4)
+            .collect();
+        if active.is_empty() {
+            return RenderedPitchObservation::Silent;
+        }
+        let ambig_count = active.iter().filter(|pf| pf.ambiguous_polyphonic).count();
+        if ambig_count * 2 >= active.len() {
+            return RenderedPitchObservation::AmbiguousPolyphonic;
+        }
+        let mut voiced_hz: Vec<f64> = active
+            .iter()
+            .filter_map(|pf| pf.f0_hz.filter(|hz| hz.is_finite() && *hz > 0.0))
+            .collect();
+        if voiced_hz.is_empty() {
+            return RenderedPitchObservation::Unresolved;
+        }
+        voiced_hz.sort_by(f64::total_cmp);
+        let med = voiced_hz[voiced_hz.len() / 2];
+        // Flag severe bimodal instability (>120 cents IQR across supposed single note) as ambiguous.
+        if voiced_hz.len() >= 4 {
+            let q1 = voiced_hz[voiced_hz.len() / 4];
+            let q3 = voiced_hz[(voiced_hz.len() * 3) / 4];
+            if q1 > 0.0 && 1200.0 * (q3 / q1).log2() > 120.0 {
+                return RenderedPitchObservation::AmbiguousPolyphonic;
+            }
+        }
+        RenderedPitchObservation::MeasuredHz(med)
+    }
+}
+
+fn compute_rendered_pitch_frames(
+    samples: &[f32],
+    channels: u16,
+    sample_rate: u32,
+    is_silent: bool,
+) -> Vec<MeasuredPitchFrame> {
+    if is_silent || sample_rate < 8_000 {
+        return Vec::new();
+    }
+    let ch = usize::from(channels.max(1));
+    let frames = samples.len() / ch;
+    let decim = (sample_rate / 8_000).clamp(1, 48) as usize;
+    let ds_rate = f64::from(sample_rate) / decim as f64;
+    let ds_len = frames / decim;
+    let win = ((0.080 * ds_rate).round() as usize).clamp(64, 1024);
+    if ds_len < win {
+        return Vec::new();
+    }
+    let mut ch_energy = vec![0.0_f64; ch];
+    for f_idx in 0..frames {
+        let base = f_idx * ch;
+        for (c, e_slot) in ch_energy.iter_mut().enumerate() {
+            let v = samples[base + c];
+            if v.is_finite() {
+                let vf = f64::from(v);
+                *e_slot += vf * vf;
+            }
+        }
+    }
+    let mut ref_ch = 0usize;
+    let mut max_e = 0.0_f64;
+    for (c, &e) in ch_energy.iter().enumerate() {
+        if e > max_e {
+            max_e = e;
+            ref_ch = c;
+        }
+    }
+    let mut ch_sign = vec![0.0_f64; ch];
+    let mut active_ch = 0usize;
+    if max_e > 1.0e-18 {
+        let active_floor = max_e * 1.0e-4;
+        for c in 0..ch {
+            if ch_energy[c] >= active_floor {
+                let sign = if c == ref_ch {
+                    1.0
+                } else {
+                    let mut dot = 0.0_f64;
+                    for f_idx in 0..frames {
+                        let base = f_idx * ch;
+                        let r_v = samples[base + ref_ch];
+                        let c_v = samples[base + c];
+                        if r_v.is_finite() && c_v.is_finite() {
+                            dot += f64::from(r_v) * f64::from(c_v);
+                        }
+                    }
+                    if dot < 0.0 {
+                        -1.0
+                    } else {
+                        1.0
+                    }
+                };
+                ch_sign[c] = sign;
+                active_ch += 1;
+            }
+        }
+    }
+    let active_denom = (active_ch.max(1) * decim) as f64;
+    let mut mono_ds = Vec::with_capacity(ds_len);
+    for d_idx in 0..ds_len {
+        let base_f = d_idx * decim;
+        let mut acc = 0.0_f64;
+        if active_ch == 0 {
+            mono_ds.push(0.0);
+            continue;
+        }
+        for sub in 0..decim {
+            let idx = (base_f + sub) * ch;
+            for (c, &sign) in ch_sign.iter().enumerate() {
+                if sign != 0.0 {
+                    let v = samples[idx + c];
+                    if v.is_finite() {
+                        acc += sign * f64::from(v);
+                    }
+                }
+            }
+        }
+        mono_ds.push(acc / active_denom);
+    }
+    let hop = ((0.040 * ds_rate).round() as usize).max(1);
+    let half_w = win / 2;
+    let min_tau = ((ds_rate / 2200.0).floor() as usize).max(2);
+    let max_tau = ((ds_rate / 32.0).ceil() as usize).min(half_w.saturating_sub(2));
+    if min_tau >= max_tau {
+        return Vec::new();
+    }
+    let mut d_buf = vec![0.0_f64; max_tau + 2];
+    let mut cmndf = vec![1.0_f64; max_tau + 2];
+    let mut out = Vec::with_capacity((ds_len - win) / hop + 1);
+    let mut start = 0usize;
+    while start + win <= ds_len {
+        let seg = &mono_ds[start..start + win];
+        let time_s = (start + half_w) as f64 / ds_rate;
+        let rms = (seg.iter().map(|&v| v * v).sum::<f64>() / win as f64).sqrt();
+        if rms <= 1e-4 {
+            out.push(MeasuredPitchFrame {
+                time_s,
+                f0_hz: None,
+                rms_linear: rms,
+                yin_cmndf: 1.0,
+                ambiguous_polyphonic: false,
+            });
+            start += hop;
+            continue;
+        }
+        let mut running = 0.0_f64;
+        for tau in 1..=max_tau + 1 {
+            let mut sum = 0.0_f64;
+            for j in 0..half_w {
+                let diff = seg[j] - seg[j + tau];
+                sum += diff * diff;
+            }
+            d_buf[tau] = sum;
+            running += sum;
+            cmndf[tau] = if running > 1e-24 {
+                sum * (tau as f64) / running
+            } else {
+                1.0
+            };
+        }
+        let mut chosen_tau: Option<usize> = None;
+        let mut tau = min_tau;
+        while tau <= max_tau {
+            if cmndf[tau] < 0.16 {
+                while tau < max_tau && cmndf[tau + 1] < cmndf[tau] {
+                    tau += 1;
+                }
+                chosen_tau = Some(tau);
+                break;
+            }
+            tau += 1;
+        }
+        if chosen_tau.is_none() {
+            let mut best_t = min_tau;
+            let mut best_v = cmndf[min_tau];
+            for (t, &v) in cmndf.iter().enumerate().take(max_tau + 1).skip(min_tau + 1) {
+                if v < best_v {
+                    best_v = v;
+                    best_t = t;
+                }
+            }
+            if best_v <= 0.32 {
+                chosen_tau = Some(best_t);
+            }
+        }
+        if let Some(t0) = chosen_tau {
+            let min_d = cmndf[t0];
+            let interp_tau = if t0 > 1 && t0 <= max_tau {
+                let s0 = cmndf[t0 - 1];
+                let s1 = cmndf[t0];
+                let s2 = cmndf[t0 + 1];
+                let denom = 2.0 * (2.0 * s1 - s2 - s0);
+                if denom.abs() > 1e-12 {
+                    (t0 as f64 + (s2 - s0) / denom).clamp(t0 as f64 - 0.5, t0 as f64 + 0.5)
+                } else {
+                    t0 as f64
+                }
+            } else {
+                t0 as f64
+            };
+            let f0 = ds_rate / interp_tau;
+            // Detect polyphonic ambiguity: either mediocre CMNDF (>0.22) alongside an incommensurate
+            // competing period dip (<0.34), or a 3:4 / 4:5:6 chord virtual subharmonic where YIN finds
+            // a clean common period (`f0 = root / 4`) whose lower harmonics H1..H3 are spectrally absent.
+            let mut incommensurate_dip = false;
+            if min_d > 0.14 {
+                for t in min_tau..=max_tau {
+                    if cmndf[t] <= (min_d * 1.35).max(0.28)
+                        && cmndf[t] <= cmndf[t - 1]
+                        && cmndf[t] <= cmndf[t + 1]
+                    {
+                        let ratio = (t as f64) / interp_tau;
+                        let near_int = (ratio - ratio.round().max(1.0)).abs() <= 0.08
+                            || ((1.0 / ratio) - (1.0 / ratio).round().max(1.0)).abs() <= 0.08;
+                        if !near_int {
+                            incommensurate_dip = true;
+                            break;
+                        }
+                    }
+                }
+            }
+            let n_w = win.max(1);
+            let harm_power = |h_mult: usize| -> f64 {
+                let fh = (h_mult as f64) * f0;
+                if fh >= 0.48 * ds_rate {
+                    return 0.0;
+                }
+                let omega = std::f64::consts::TAU * fh / ds_rate;
+                let mut re = 0.0_f64;
+                let mut im = 0.0_f64;
+                for (idx, &x) in seg.iter().enumerate() {
+                    let w = 0.5 * (1.0 - (std::f64::consts::TAU * idx as f64 / n_w as f64).cos());
+                    let ang = omega * idx as f64;
+                    re += x * w * ang.cos();
+                    im -= x * w * ang.sin();
+                }
+                re * re + im * im
+            };
+            let low2_pw = harm_power(1) + harm_power(2);
+            let upper_chord_pw = harm_power(3) + harm_power(4) + harm_power(5) + harm_power(6);
+            let virtual_chord_subharmonic =
+                upper_chord_pw > 1e-12 && low2_pw < upper_chord_pw * 0.04;
+            let ambiguous =
+                min_d > 0.26 || (min_d > 0.16 && incommensurate_dip) || virtual_chord_subharmonic;
+            out.push(MeasuredPitchFrame {
+                time_s,
+                f0_hz: (!ambiguous).then_some(f0),
+                rms_linear: rms,
+                yin_cmndf: min_d,
+                ambiguous_polyphonic: ambiguous,
+            });
+        } else {
+            // Active RMS > 1e-4 with no single period <= 0.32: check if harmonic comb beats (chord) vs noise
+            let min_v = cmndf[min_tau..=max_tau]
+                .iter()
+                .copied()
+                .fold(1.0_f64, f64::min);
+            out.push(MeasuredPitchFrame {
+                time_s,
+                f0_hz: None,
+                rms_linear: rms,
+                yin_cmndf: min_v,
+                ambiguous_polyphonic: min_v < 0.62,
+            });
+        }
+        start += hop;
+    }
+    out
+}
+
+#[path = "metrics_artifact_measure.rs"]
+mod metrics_artifact_measure;
+pub use metrics_artifact_measure::compute_artifact_measurement;
+#[cfg(all(test, feature = "loudness"))]
+use metrics_artifact_measure::compute_ebur128_loudness;
+
+#[cfg(test)]
+#[path = "metrics_tests.rs"]
+mod metrics_tests;

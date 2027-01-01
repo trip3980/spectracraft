@@ -22,7 +22,7 @@ use vectracraft_mono::rosetta_204_signature_bank::{
     Rosetta204CatalogMatch, Rosetta204HealReport, heal_stereo_with_rosetta_204_catalog,
     lookup_rosetta_204_index, match_top3_rosetta_204_signatures,
 };
-use vectracraft_mono::vc_codec::{
+use vectracraft_mono::vx_codec::{
     CodecImportIntentTag, DecodedVcs1Pocket, FULL_SONG_STREAM_CHUNK_FRAMES,
     SIG_CLIPPED_CRESTS_RESTORED, SIG_DROPOUT_HOLES_BRIDGED, SIG_PASSIVE_ROOM_HISS_PEELED,
     SIG_SUB_PLOSIVE_CONTAINED, SIG_UPWARD_BODY_LIFT_APPLIED, TransducerBand, UnifiedZoneSpec,
@@ -705,7 +705,7 @@ mod tests {
         assert!(!hum_label.contains('/'));
         assert!(!hum_label.contains('\\'));
         assert!(!hum_label.contains(".."));
-        let export_dir = Path::new("/tmp/vc_5layer_export");
+        let export_dir = Path::new("/tmp/vx_5layer_export");
         assert_eq!(
             export_dir
                 .join(format!("{hum_label}_5layer.dspreset"))

@@ -4,14 +4,14 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-codec/src/containers.rs",
+      "file": "crates/vx-codec/src/containers.rs",
       "file_sha256": "559cf0b0675c9307e926db95a2ca87960f7887732e2aefb5536fefa5a968508f",
       "block_index": 2,
       "verified_anchors": [
         "pub fn embed_vcs1_in_flac_reusing_padding(",
         "let needed_total = 4_usize + app_body_len;"
       ],
-      "audit_note": "Audited crates/vc-codec/src/containers.rs block 2 zero-shift FLAC PADDING partitioner and identified missing APPLICATION(vcrc) IEEE CRC-32 seal block.",
+      "audit_note": "Audited crates/vx-codec/src/containers.rs block 2 zero-shift FLAC PADDING partitioner and identified missing APPLICATION(vcrc) IEEE CRC-32 seal block.",
       "findings": [
         {
           "tier": "TIER_1_PEON",

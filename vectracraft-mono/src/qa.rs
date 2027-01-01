@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
 //! Rust-only engineering measurements and pipeline QA orchestrators.
-//! Pure metrics, WAV I/O, spectrogram, and continuation kernels are re-exported from `vc-qa`.
+//! Pure metrics, WAV I/O, spectrogram, and continuation kernels are re-exported from `vx-qa`.
 use crate::Result;
 use std::path::Path;
-pub use vc_qa::qa::*;
+pub use vx_qa::qa::*;
 
 const MAX_QA_JSON_BYTES: usize = 16 * 1024 * 1024;
 
@@ -942,7 +942,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn reexported_qa_kernels_match_vc_qa() {
+    fn reexported_qa_kernels_match_vx_qa() {
         let (x, m) = six_note();
         assert_eq!(x.len(), 192_000);
         assert_eq!(m["notes"].as_array().unwrap().len(), 6);
@@ -952,7 +952,7 @@ mod tests {
 
     #[test]
     fn bounded_json_reader_rejects_directories_and_oversized_files() {
-        let dir = std::env::temp_dir().join(format!("vc_qa_bounded_{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("vx_qa_bounded_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         assert!(read_bounded_json_bytes(&dir, 64, "Directory check").is_err());

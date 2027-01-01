@@ -12,12 +12,12 @@
 
 1. **Preserve the Five-Stage Pipeline Order**:
    `Stage 1: Dry Regeneration -> Stage 2: Surgical Region Editing (dry only) -> Stage 3: Optional Microphone -> Stage 4: Optional Space/Room -> Stage 5: Optional Plugin Slot`
-2. **Native Rust Only (`VC-PLATFORM-01`)**:
-   - All DSP, Stage 1 persistent-state physics, four-band wave-image splicing, Rosetta 204 healing, non-destructive shadow-folder batch mirroring, and DAW plugin hosting live in `vectracraft-mono/` and `crates/vc-*`.
-   - Native shells stay thin Rust control/viewer surfaces over `vectracraft-mono`: `apps/vectracraft-gpui/` is the sole native desktop (Windows/Linux/macOS) matching `storytold/artcraft` three-pane craft discipline, and `src-tauri/` is mobile-only packaging (Android/iOS, excluded from root workspace).
-3. **Dependency Tree Isolation (`VC-WORKSPACE-01`)**:
-   - `crates/vc-codec`, `crates/vc-core`, `crates/vc-reperform`, `crates/vc-instruments`, `crates/vc-qa`, and `vectracraft-mono` form the headless root workspace; `apps/vectracraft-gpui/`, `src-tauri/`, `research/vectracraft-causal-lab/`, and `craft-rig/` live in `[workspace] exclude`.
-   - Core, DAW plugin-host (`vectracraft-mono --no-default-features --features plugin-ffi`), CLI, and mobile (`src-tauri/`) dependency trees MUST remain 100% free of `gpui`, `gpui_platform`, `eframe`, `egui`, `rodio`, and `rfd`.
+2. **Native Rust Only (`VX-PLATFORM-01`)**:
+   - All DSP, Stage 1 persistent-state physics, four-band wave-image splicing, Rosetta 204 healing, non-destructive shadow-folder batch mirroring, and DAW plugin hosting live in `vectracraft-mono/` and `crates/vx-*`.
+   - Native desktop stays a thin pure-Rust control and visualization surface over `vectracraft-mono`: `apps/vectracraft-native/` (`egui 0.36` + `eframe`) is the sole native desktop across Windows, Linux, and macOS matching `storytold/artcraft` three-pane craft discipline.
+3. **Dependency Tree Isolation (`VX-WORKSPACE-01`)**:
+   - `crates/vx-*` and `vectracraft-mono` form the headless root workspace; `apps/vectracraft-native/`, `research/vectracraft-causal-lab/`, and `craft-rig/` live in `[workspace] exclude`.
+   - Core, DAW plugin-host (`vectracraft-mono --no-default-features --features plugin-ffi`), and CLI dependency trees MUST remain 100% free of `gpui`, `gpui_platform`, `tauri`, `wry`, `eframe`, `egui`, `rodio`, and `rfd`.
 
 ## Verification Suite
 
@@ -26,7 +26,8 @@ cargo test --locked
 cargo check --locked -p vectracraft-mono --lib --no-default-features --features plugin-ffi
 cargo clippy --locked --lib --bins --tests -- -D warnings
 cargo fmt --all --check
-cargo test --manifest-path apps/vectracraft-gpui/Cargo.toml -- --test-threads=1
+cargo run --manifest-path craft-rig/Cargo.toml -- audit-footprint --enforce
+cargo test --manifest-path apps/vectracraft-native/Cargo.toml -- --test-threads=1
 cargo test --manifest-path research/vectracraft-causal-lab/Cargo.toml
 cargo test --manifest-path craft-rig/Cargo.toml
 node scripts/verify-source-manifest.mjs

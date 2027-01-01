@@ -21,9 +21,9 @@
       "block_index": 3,
       "verified_anchors": [
         "## What Each Comparison Shows & Cannot Establish",
-        "fn reexported_qa_kernels_match_vc_qa() {"
+        "fn reexported_qa_kernels_match_vx_qa() {"
       ],
-      "audit_note": "Verified guitar variant comparison report disclaimers and reexported_qa_kernels_match_vc_qa unit test concluding the 1241-line qa.rs hub.",
+      "audit_note": "Verified guitar variant comparison report disclaimers and reexported_qa_kernels_match_vx_qa unit test concluding the 1241-line qa.rs hub.",
       "findings": []
     }
   ]

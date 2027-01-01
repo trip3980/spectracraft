@@ -4,7 +4,7 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-instruments/src/acoustics_preamp_and_loudness.rs",
+      "file": "crates/vx-instruments/src/acoustics_preamp_and_loudness.rs",
       "file_sha256": "7ba4d15303d9a44260020e528ce3729ff1fbb4aba39bf6d0d5fe464930643b14",
       "block_index": 0,
       "verified_anchors": [

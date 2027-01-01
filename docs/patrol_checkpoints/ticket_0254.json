@@ -2,50 +2,50 @@
   "ticket_seq": 254,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "nonce": "66eb81a64eb30dda",
-  "patrolled_by": "Gemini-Sealer-vc-qa",
+  "patrolled_by": "Gemini-Sealer-vx-qa",
   "block_reports": [
     {
-      "file": "crates/vc-qa/src/qa.rs",
+      "file": "crates/vx-qa/src/qa.rs",
       "block_index": 0,
       "verified_anchors": [
         "use rustfft::{num_complex::Complex, FftPlanner};",
         "use serde::Serialize;",
         "write_wav_new_i16"
       ],
-      "audit_note": "Verified post-fix block 0 of crates/vc-qa/src/qa.rs: write_wav_new_i16 validates rate and non-empty samples with saturating capacity, spectrogram_svg uses u128 column indexing, and continuation_score enforces 8_000..=384_000 Hz.",
+      "audit_note": "Verified post-fix block 0 of crates/vx-qa/src/qa.rs: write_wav_new_i16 validates rate and non-empty samples with saturating capacity, spectrogram_svg uses u128 column indexing, and continuation_score enforces 8_000..=384_000 Hz.",
       "findings": []
     },
     {
-      "file": "crates/vc-qa/src/qa.rs",
+      "file": "crates/vx-qa/src/qa.rs",
       "block_index": 1,
       "verified_anchors": [
         "assert_eq!(pre_onset_ratio(&x, 48000, 960, 480).unwrap(), None);",
         "fn stereo_and_silence_have_explicit_undefined_metrics() {",
         "adversarial_qa_rejects_invalid_rates_and_empty_wav_writes"
       ],
-      "audit_note": "Verified post-fix block 1 of crates/vc-qa/src/qa.rs: adversarial_qa_rejects_invalid_rates_and_empty_wav_writes passes cleanly alongside all existing QA tests.",
+      "audit_note": "Verified post-fix block 1 of crates/vx-qa/src/qa.rs: adversarial_qa_rejects_invalid_rates_and_empty_wav_writes passes cleanly alongside all existing QA tests.",
       "findings": []
     },
     {
-      "file": "crates/vc-qa/src/research_diagnostics.rs",
+      "file": "crates/vx-qa/src/research_diagnostics.rs",
       "block_index": 0,
       "verified_anchors": [
         "use rustfft::{num_complex::Complex, FftPlanner};",
         "use serde::{Deserialize, Serialize};",
         "pub const FFT_ENERGY_CONSISTENCY_LABEL: &str = \"FFT energy consistency\";"
       ],
-      "audit_note": "Verified post-fix block 0 of crates/vc-qa/src/research_diagnostics.rs: build_report rejects non-finite tolerance overflow before pass/fail evaluation.",
+      "audit_note": "Verified post-fix block 0 of crates/vx-qa/src/research_diagnostics.rs: build_report rejects non-finite tolerance overflow before pass/fail evaluation.",
       "findings": []
     },
     {
-      "file": "crates/vc-qa/src/research_diagnostics.rs",
+      "file": "crates/vx-qa/src/research_diagnostics.rs",
       "block_index": 1,
       "verified_anchors": [
         "Ok(EnergyConsistencyReport {",
         "label: FFT_ENERGY_CONSISTENCY_LABEL.to_string(),",
         "origin: MathematicalOrigin::EstablishedIdentity,"
       ],
-      "audit_note": "Verified post-fix block 1 of crates/vc-qa/src/research_diagnostics.rs: FFT energy consistency report construction and analytical test helpers remain finite and panic-free.",
+      "audit_note": "Verified post-fix block 1 of crates/vx-qa/src/research_diagnostics.rs: FFT energy consistency report construction and analytical test helpers remain finite and panic-free.",
       "findings": []
     }
   ]

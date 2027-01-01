@@ -1,6 +1,6 @@
 # VectraCraft Documentation & Research Portal
 
-Welcome to the documentation portal for **VectraCraft: Causal Acoustic Physics & Constructive Vector Re-Bodying** (<https://github.com/trip3980/vectracraft-vx>; studio crates licensed under `VCSAL-1.0`, open-foundation `crates/vc-codec` dual-licensed under `MIT OR Apache-2.0`).
+Welcome to the documentation portal for **VectraCraft: Causal Acoustic Physics & Constructive Vector Re-Bodying** (<https://github.com/trip3980/vectracraft-vx>; studio crates licensed under `VCSAL-1.0`, open-foundation `crates/vx-codec` dual-licensed under `MIT OR Apache-2.0`).
 
 VectraCraft is an independent, 100% pure native Rust desktop audio workstation and causal DSP engine introducing Constructive Vector Re-Bodying—an artist-sovereign alternative to black-box generative audio replacement.
 
@@ -17,7 +17,7 @@ VectraCraft is an independent, 100% pure native Rust desktop audio workstation a
 
 ## Canonical Specifications
 
-- [Canonical Mathematical Specification (Laws 1–49 & Perceptual Gates)](MATH_SPEC.md): Complete pure-equation formulations, passive O(M) Sherman–Morrison solvers, `.scvec v2`, Rosetta v2, `MirrorReceiptV2`, open-foundation `vc-codec`, sub-Haas triangulation, wave-image mounting, soft-track re-recording, equal-depth canvas grading, and perceptual QA inequalities.
+- [Canonical Mathematical Specification (Laws 1–49 & Perceptual Gates)](MATH_SPEC.md): Complete pure-equation formulations, passive O(M) Sherman–Morrison solvers, `.scvec v2`, Rosetta v2, `MirrorReceiptV2`, open-foundation `vx-codec`, sub-Haas triangulation, wave-image mounting, soft-track re-recording, equal-depth canvas grading, and perceptual QA inequalities.
 - [System & Workspace Governance](../.agents/AGENTS.md): 100% Pure Native Rust policy, Four-Rung Clean-Sweep Ladder (`Hydrogen -> Helium -> Neon -> Carbon`), `4 GB` anti-drop host-VFS persistence discipline, and dual-tier licensing governance.
 - [Drop-Proof Patrol Baton](FLEET_BATON.json) & [Checkpoint Referee](../scripts/fleet-relay.mjs): `400`-line proof-of-reading patrol tracker (`v4.1`, `docs/patrol_checkpoints/`) and clean-baseline referee (`node scripts/fleet-relay.mjs status`).
 - [Live Verification Ledger](../STATE.json): 4-axis orthogonal verification status (`deterministic_repeatability`, `acoustic_accuracy`, `perceptual_fidelity`, `generalization`) and `fleet_relay_and_depletion_protocol`.

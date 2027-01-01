@@ -1,8 +1,8 @@
 # Permanent Native-Rust-Only Platform & CI Roles (see PLATFORM.md & .agents/AGENTS.md):
-# - Sole Native Desktop (Windows, Linux, macOS): apps/vectracraft-native (`native-gpui-desktop`)
-# - Mobile Packaging Only (Android, iOS): src-tauri excluded (`mobile-core-cross-check` + `tauri-check`)
-# - Core / CLI / DAW Plugin Host (`plugin-ffi`): strictly GPUI-free (`rust-core-tests` + isolation gate)
-# - Zero web, React, Express, or TypeScript build gates.
+# - Sole Native Desktop (Windows, Linux, macOS): apps/vectracraft-native (`native-egui-desktop`)
+# - Portable Embedded & Mobile Core (`aarch64-linux-android`, `aarch64-apple-ios`): headless `vectracraft-mono` (`mobile-core-cross-check`)
+# - Core / CLI / DAW Plugin Host (`plugin-ffi`): strictly UI-free (`rust-core-tests` + Law 16 footprint & isolation gates)
+# - Zero Tauri, GPUI, WebView, web, React, Express, Python, or TypeScript build gates.
 name: VectraCraft CI (Native Rust Platform & Verification Gates)
 
 on:
@@ -35,7 +35,7 @@ jobs:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
       - name: Verify mobile-ready core boundary without desktop deps
-        run: cargo check --locked -p vc-codec -p vc-core -p vc-reperform -p vc-instruments -p vc-qa -p vectracraft-mono --lib --no-default-features
+        run: cargo check --locked -p vx-codec -p vx-core -p vx-reperform -p vx-instruments -p vx-qa -p vectracraft-mono --lib --no-default-features
       - name: Verify DAW plugin host & C-ABI FFI surface (zero UI/desktop deps)
         run: |
           cargo check --locked -p vectracraft-mono --lib --no-default-features --features plugin-ffi
@@ -44,11 +44,11 @@ jobs:
         run: |
           cargo check --locked -p vectracraft-mono --features bench,loudness
           cargo test --locked -p vectracraft-mono --lib --features bench bench::tests
-          cargo test --locked -p vc-qa --lib --features loudness
+          cargo test --locked -p vx-qa --lib --features loudness
           cargo test --locked -p vectracraft-mono --lib --features loudness metrics::
           cargo test --locked -p vectracraft-mono --test native_audio_integration --features loudness
       - name: Enforce strict Clippy gate on core library, CLI binaries & tests
-        run: cargo clippy --locked -p vc-codec -p vc-core -p vc-reperform -p vc-instruments -p vc-qa -p vectracraft-mono --lib --bins --tests --features vectracraft-mono/bench,vectracraft-mono/plugin-ffi,vectracraft-mono/loudness,vectracraft-mono/docx -- -D warnings -A clippy::needless_range_loop -A clippy::too_many_arguments -A clippy::type_complexity -A clippy::if_same_then_else
+        run: cargo clippy --locked -p vx-codec -p vx-core -p vx-reperform -p vx-instruments -p vx-qa -p vectracraft-mono --lib --bins --tests --features vectracraft-mono/bench,vectracraft-mono/plugin-ffi,vectracraft-mono/loudness,vectracraft-mono/docx -- -D warnings -A clippy::needless_range_loop -A clippy::too_many_arguments -A clippy::type_complexity -A clippy::if_same_then_else
       - name: Enforce GPUI/desktop & optional-feature isolation gate on core & DAW plugin-ffi dependency tree
         shell: bash
         run: |
@@ -126,48 +126,6 @@ jobs:
       - name: Check formatting on native egui 0.36 desktop
         run: cargo fmt --manifest-path apps/vectracraft-native/Cargo.toml -- --check
 
-  tauri-check:
-    name: Tauri 2 Mobile-Only Shell Crate Check & Rust IPC Tests (${{ matrix.name }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: Linux / Android Host (x86_64)
-            os: ubuntu-latest
-          - name: macOS / iOS Host (Apple Silicon)
-            os: macos-latest
-    steps:
-      - uses: actions/checkout@v6
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: |
-            src-tauri -> target
-            . -> target
-      - name: Install Linux WebKitGTK / Tauri system libraries
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            pkg-config \
-            libwebkit2gtk-4.1-dev \
-            libgtk-3-dev \
-            libayatana-appindicator3-dev \
-            librsvg2-dev \
-            libasound2-dev
-      - name: Check and test Tauri shell crate
-        run: |
-          cargo check --locked --manifest-path src-tauri/Cargo.toml
-          cargo test --locked --manifest-path src-tauri/Cargo.toml -- --test-threads=1
-      - name: Install iOS Rust Target (aarch64-apple-ios)
-        if: runner.os == 'macOS'
-        run: rustup target add aarch64-apple-ios
-      - name: Mobile Rust Core Cross-Check (iOS aarch64-apple-ios)
-        if: runner.os == 'macOS'
-        run: cargo check --locked -p vectracraft-mono --lib --no-default-features --target aarch64-apple-ios
-
   mobile-core-cross-check:
     name: Mobile Rust Core Cross-Check (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
@@ -179,6 +137,9 @@ jobs:
           - name: Android (aarch64-linux-android)
             os: ubuntu-latest
             target: aarch64-linux-android
+          - name: iOS (aarch64-apple-ios)
+            os: macos-latest
+            target: aarch64-apple-ios
     steps:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
@@ -218,9 +179,9 @@ jobs:
           cargo deny --version
       - name: Check workspace default Rust crate advisories, bans, licenses & sources via deny.toml
         run: cargo deny --locked --workspace --config "$GITHUB_WORKSPACE/deny.toml" check -W unmaintained advisories bans licenses sources
+      - name: Enforce CraftRig Law 16 sandbox dependency footprint (zero Tauri/WebView/GPUI)
+        run: cargo run --locked --manifest-path craft-rig/Cargo.toml -- audit-footprint --enforce
       - name: Check core optional-feature (bench/playback/dialogs/plugin-ffi) policies
         run: cargo deny --locked --manifest-path vectracraft-mono/Cargo.toml --all-features --config "$GITHUB_WORKSPACE/vectracraft-mono/deny.toml" check -W unmaintained advisories bans licenses sources
-      - name: Check separate Tauri mobile shell policies
-        run: cargo deny --locked --manifest-path src-tauri/Cargo.toml --config "$GITHUB_WORKSPACE/vectracraft-mono/deny.toml" check -W unmaintained advisories bans licenses sources
       - name: Check isolated egui 0.36 desktop policies
         run: cargo deny --manifest-path apps/vectracraft-native/Cargo.toml --config "$GITHUB_WORKSPACE/deny.toml" check -W unmaintained advisories bans licenses sources

@@ -4,7 +4,7 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-codec/src/auto_label_ucs.rs",
+      "file": "crates/vx-codec/src/auto_label_ucs.rs",
       "block_index": 1,
       "file_sha256": "715ae8fa76d13ef64b64e6da40a71925474dff57c6317e16a86cb56b9796c1fb",
       "verified_anchors": [
@@ -12,11 +12,11 @@
         "struct SubbandBiquad {",
         "fn bp(fs: f64, fc: f64, q: f64) -> Self {"
       ],
-      "audit_note": "Re-verified crates/vc-codec/src/auto_label_ucs.rs lines 401..666 after Stage 2 hardening: SubbandBiquad::step and procedural output loops flush NaN, Inf, and < 1e-15 subnormals.",
+      "audit_note": "Re-verified crates/vx-codec/src/auto_label_ucs.rs lines 401..666 after Stage 2 hardening: SubbandBiquad::step and procedural output loops flush NaN, Inf, and < 1e-15 subnormals.",
       "findings": []
     },
     {
-      "file": "crates/vc-codec/src/containers.rs",
+      "file": "crates/vx-codec/src/containers.rs",
       "block_index": 0,
       "file_sha256": "331bffee6dac55972708a0aa2394e813ed91f49e4f2d934e3d579439419abe98",
       "verified_anchors": [
@@ -24,11 +24,11 @@
         "pub fn crc32_ieee(data: &[u8]) -> u32 {",
         "pub fn verify_vcs1_crc32(payload: &[u8], expected_crc32: u32) -> bool {"
       ],
-      "audit_note": "Re-verified crates/vc-codec/src/containers.rs lines 1..400 confirming IEEE CRC-32 verification and RIFF/BW64/RF64 helper bounds.",
+      "audit_note": "Re-verified crates/vx-codec/src/containers.rs lines 1..400 confirming IEEE CRC-32 verification and RIFF/BW64/RF64 helper bounds.",
       "findings": []
     },
     {
-      "file": "crates/vc-codec/src/containers.rs",
+      "file": "crates/vx-codec/src/containers.rs",
       "block_index": 1,
       "file_sha256": "331bffee6dac55972708a0aa2394e813ed91f49e4f2d934e3d579439419abe98",
       "verified_anchors": [
@@ -36,11 +36,11 @@
         "pub fn decode_flac_chained_vcs1_blocks(flac: &[u8]) -> Result<Vec<u8>, CodecError> {",
         "pub fn encode_aiff_80bit_sample_rate(sample_rate: u32) -> [u8; 10] {"
       ],
-      "audit_note": "Re-verified crates/vc-codec/src/containers.rs lines 401..800 confirming RFC 9639 FLAC sharded VCS1 framing, AIFF 80-bit sample-rate encoding, and bounded cursor slicing.",
+      "audit_note": "Re-verified crates/vx-codec/src/containers.rs lines 401..800 confirming RFC 9639 FLAC sharded VCS1 framing, AIFF 80-bit sample-rate encoding, and bounded cursor slicing.",
       "findings": []
     },
     {
-      "file": "crates/vc-codec/src/containers.rs",
+      "file": "crates/vx-codec/src/containers.rs",
       "block_index": 2,
       "file_sha256": "331bffee6dac55972708a0aa2394e813ed91f49e4f2d934e3d579439419abe98",
       "verified_anchors": [
@@ -48,7 +48,7 @@
         "pub fn encode_id3v24_synchsafe_u28(val: u32) -> Result<[u8; 4], CodecError> {",
         "pub fn decode_id3v24_synchsafe_u28(bytes: [u8; 4]) -> Result<u32, CodecError> {"
       ],
-      "audit_note": "Re-verified crates/vc-codec/src/containers.rs lines 801..1200 confirming dual-codec container probing and ID3v2.4 synchsafe integer bijection.",
+      "audit_note": "Re-verified crates/vx-codec/src/containers.rs lines 801..1200 confirming dual-codec container probing and ID3v2.4 synchsafe integer bijection.",
       "findings": []
     }
   ]

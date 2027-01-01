@@ -37,7 +37,7 @@
 ## 3. Strict Repository, `CraftRig v0.8.0` & `4 GiB` Sandbox Rules for Stage 1 (Neon) & Stage 2 (Carbon)
 
 1. **Protect Existing `HEAD = 61fb030` Crates & `CraftRig v0.8.0`**:
-   * Leave `craft-rig/` (`v0.8.0` Clipboard Walk, Calm One-Aisle Shopkeeper Upkeep, Hardware GUI Admission Clutch, `ui_contract_referee.rs`, `210s` Time-Sliced Verifier, `CLOUD_BUILD_SCOREBOARD.html`), `.github/workflows/desktop-ci.yml` (Two-Mac CI consolidation), and all 4 hardened crates (`crates/vc-qa`, `crates/vc-reperform`, `crates/vc-codec`, `crates/vc-core`) intact and green.
+   * Leave `craft-rig/` (`v0.8.0` Clipboard Walk, Calm One-Aisle Shopkeeper Upkeep, Hardware GUI Admission Clutch, `ui_contract_referee.rs`, `210s` Time-Sliced Verifier, `CLOUD_BUILD_SCOREBOARD.html`), `.github/workflows/desktop-ci.yml` (Two-Mac CI consolidation), and all 4 hardened crates (`crates/vx-qa`, `crates/vx-reperform`, `crates/vx-codec`, `crates/vx-core`) intact and green.
 2. **Model-Agnostic In-Repo Hygiene (`CraftRig` `discipline_compiler` Law)**:
    * Never write model codenames (`neon`, `carbon`, `helium`, `hydrogen`) into any file inside the repository (`crates/`, `apps/`, `src-tauri/`, `craft-rig/`, `docs/`, or `craft-rig.json`). Refer to execution stages strictly as **Stage 1 Intake** and **Stage 2 Deep Hardening** inside committed repository docs and comments.
 3. **Explicit Noun Clarity (`Zero Four-Letter Neuter Pronoun Law`)**:
@@ -5647,17 +5647,17 @@ pub fn encode_stereo_ogg_lossless(interleaved_lr: &[f32], sample_rate_hz: u32) -
     bos.extend_from_slice(&si);
 
     let vendor = b"VectraCraft VX Player";
-    let vc_body_len = (4 + vendor.len() + 4) as u32;
-    let mut vc_pkt = Vec::with_capacity(4 + vc_body_len as usize);
-    vc_pkt.extend_from_slice(&[0x84, 0x00, 0x00, vc_body_len as u8]);
-    vc_pkt.extend_from_slice(&(vendor.len() as u32).to_le_bytes());
-    vc_pkt.extend_from_slice(vendor);
-    vc_pkt.extend_from_slice(&0u32.to_le_bytes());
+    let vx_body_len = (4 + vendor.len() + 4) as u32;
+    let mut vx_pkt = Vec::with_capacity(4 + vx_body_len as usize);
+    vx_pkt.extend_from_slice(&[0x84, 0x00, 0x00, vx_body_len as u8]);
+    vx_pkt.extend_from_slice(&(vendor.len() as u32).to_le_bytes());
+    vx_pkt.extend_from_slice(vendor);
+    vx_pkt.extend_from_slice(&0u32.to_le_bytes());
 
     let serial = 0x5658_3031u32;
     let mut out = Vec::new();
     out.extend_from_slice(&build_ogg_page(0x02, 0, serial, 0, &bos));
-    out.extend_from_slice(&build_ogg_page(0x00, 0, serial, 1, &vc_pkt));
+    out.extend_from_slice(&build_ogg_page(0x00, 0, serial, 1, &vx_pkt));
     let count = frames.len();
     for (idx, (pkt, end_sample)) in frames.into_iter().enumerate() {
         let htype = if idx + 1 == count { 0x04 } else { 0x00 };

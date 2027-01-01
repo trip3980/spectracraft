@@ -3,7 +3,7 @@
   "nonce": "6390c896f3c6f1c2",
   "block_reports": [
     {
-      "file": "crates/vc-instruments/src/non_destructive_batch_mirror.rs",
+      "file": "crates/vx-instruments/src/non_destructive_batch_mirror.rs",
       "file_sha256": "3fed010a81df19f81b4ce4dc1210ff8def64818f090b936f3c186e64142095b9",
       "block_index": 0,
       "verified_anchors": [
@@ -15,7 +15,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/non_destructive_batch_mirror.rs",
+      "file": "crates/vx-instruments/src/non_destructive_batch_mirror.rs",
       "file_sha256": "3fed010a81df19f81b4ce4dc1210ff8def64818f090b936f3c186e64142095b9",
       "block_index": 1,
       "verified_anchors": [
@@ -27,19 +27,19 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/non_destructive_batch_mirror.rs",
+      "file": "crates/vx-instruments/src/non_destructive_batch_mirror.rs",
       "file_sha256": "3fed010a81df19f81b4ce4dc1210ff8def64818f090b936f3c186e64142095b9",
       "block_index": 2,
       "verified_anchors": [
         "clean_f64_to_f32",
         "lookup_mirrored_vector_for_source_file",
-        "lookup_vector_in_consolidated_vcpack_vault"
+        "lookup_vector_in_consolidated_vxpack_vault"
       ],
       "audit_note": "Verified f32 subnormal flushing across healed and carrier channels and conjunctive source_rel_path plus pcm24_crc32 vault lookup.",
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/non_destructive_batch_mirror.rs",
+      "file": "crates/vx-instruments/src/non_destructive_batch_mirror.rs",
       "file_sha256": "3fed010a81df19f81b4ce4dc1210ff8def64818f090b936f3c186e64142095b9",
       "block_index": 3,
       "verified_anchors": [
@@ -47,7 +47,7 @@
         "attach_pocket_by_extension_sanitizes_non_finite_samples_and_extreme_rates",
         "strip_hybrid_pockets_from_tree"
       ],
-      "audit_note": "Verified mirrored folder, consolidated .vcpack vault, 6-container hybrid roundtrip, pocket stripping, and non-finite sample sanitization tests.",
+      "audit_note": "Verified mirrored folder, consolidated .vxpack vault, 6-container hybrid roundtrip, pocket stripping, and non-finite sample sanitization tests.",
       "findings": []
     }
   ]

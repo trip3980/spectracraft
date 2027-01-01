@@ -1,6 +1,6 @@
 # VectraCraft Track B — Causal Acoustic Physics Lab (100% Pure Native Rust)
 
-Isolated, zero-dependency Rust research crate (`publish = false`, licensed under `VCSAL-1.0` / `LicenseRef-VectraCraft-Source-Available-1.0`) implementing Studies 1–9 and Laws 1–34 causal acoustic physics, Constructive Vector Re-Bodying, WAV-free `.scvec v2`, four-trait 204-instrument Rosetta v2 contracts, reference-free `MirrorReceiptV2` perceptual auditing, FSST2-$W_2$ healing, and the perceptual regression suite. Strictly isolated from Track A (`crates/vc-core`, `crates/vc-reperform`, `vectracraft-mono`) under `.agents/AGENTS.md` and `docs/MATH_SPEC.md`.
+Isolated, zero-dependency Rust research crate (`publish = false`, licensed under `VCSAL-1.0` / `LicenseRef-VectraCraft-Source-Available-1.0`) implementing Studies 1–9 and Laws 1–34 causal acoustic physics, Constructive Vector Re-Bodying, WAV-free `.scvec v2`, four-trait 204-instrument Rosetta v2 contracts, reference-free `MirrorReceiptV2` perceptual auditing, FSST2-$W_2$ healing, and the perceptual regression suite. Strictly isolated from Track A (`crates/vx-core`, `crates/vx-reperform`, `vectracraft-mono`) under `.agents/AGENTS.md` and `docs/MATH_SPEC.md`.
 
 ## Crate Layout
 

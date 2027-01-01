@@ -437,7 +437,7 @@
       "pub_signatures": ["pub const ALL:[Self;3]", "pub const fn icon_glyph(self)-> &'static str", "pub const fn menu_row_label(self)-> &'static str", "pub const fn rail_tooltip(self)-> &'static str", "pub const fn short_button_label(self)-> &'static str", "pub const fn short_tab_label(self)-> &'static str", "pub const fn window_title(self)-> &'static str", "pub enum FloatingStudioModule", "pub enum InspectorDrawerTab", "pub enum ProductionWorkspace", "pub enum RightDrawerMode", "pub fn cycle_right_drawer_mode(&mut self)", "pub fn render_single_focus_right_drawer(", "pub fn select_inspector_drawer_tab(&mut self,tab: InspectorDrawerTab)", "pub fn set_production_workspace(&mut self,ws: ProductionWorkspace)", "pub fn toggle_floating_studio_module(&mut self,module: FloatingStudioModule)"]
     },
     {
-      "rel_path": "crates/vc-codec/src/appearance_flatten.rs",
+      "rel_path": "crates/vx-codec/src/appearance_flatten.rs",
       "inline_test_assertion_count": 13,
       "inline_test_assertions_sha256": "f8b2b1f6d4c3bf0196de5f4a60171c43d23c51ace954b2dd0c620f7b1bfabc8b",
       "unsafe_blocks": 0,
@@ -447,7 +447,7 @@
       "pub_signatures": ["pub fn cull_schroeder_occluded_tubes(", "pub fn expand_appearance_layer(layer: &mut VectorCanvasLayer)", "pub fn flatten_layers_to_compound_vector(", "pub fn high_shelf(sample_rate: f64,shelf_hz: f64,gain_db: f64)-> Self", "pub fn low_shelf(sample_rate: f64,shelf_hz: f64,gain_db: f64)-> Self", "pub fn mag_phase_delay_at(&self,freq_hz: f64,sample_rate: f64)->(f64,f64,f64)", "pub fn merge_unison_strokes_to_single_stroke(", "pub fn peaking_eq(sample_rate: f64,center_hz: f64,q: f64,gain_db: f64)-> Self", "pub fn render_universal_strokes(", "pub fn unflatten_compound_layer(receipt: CompoundFlattenReceipt)-> Vec<VectorCanvasLayer>", "pub struct BiquadTransfer", "pub struct CompoundFlattenReceipt", "pub struct VectorCanvasLayer"]
     },
     {
-      "rel_path": "crates/vc-codec/src/auto_label_ucs.rs",
+      "rel_path": "crates/vx-codec/src/auto_label_ucs.rs",
       "inline_test_assertion_count": 11,
       "inline_test_assertions_sha256": "df67de8025577b5ecb3b2c9a6f6edfcd6d5c0f91e7d31718e91871286120f6ad",
       "unsafe_blocks": 0,
@@ -457,7 +457,7 @@
       "pub_signatures": ["pub enum PhysicalSoundRegime", "pub fn apply_passive_rebody_brush(", "pub fn auto_ingest_audio_clip(", "pub fn fft_radix2(re: &mut[f64],im: &mut[f64],invert: bool)", "pub fn synthesize_infinite_nature_pack(", "pub struct AutoLabelFoundation"]
     },
     {
-      "rel_path": "crates/vc-codec/src/containers.rs",
+      "rel_path": "crates/vx-codec/src/containers.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -467,7 +467,7 @@
       "pub_signatures": ["pub const FLAC_APP_SHARD_MAX_PAYLOAD: usize", "pub const VCS1_M4A_CRC_UUID:[u8;16]", "pub const VCS1_M4A_LEGACY_UUID:[u8;16]", "pub const VCS1_M4A_UUID:[u8;16]", "pub const VCS1_MP3_CRC_PRIV_OWNER: &[u8]", "pub const VCS1_MP3_PRIV_OWNER: &[u8]", "pub enum DualCodecContainerKind", "pub fn build_minimal_flac_header(sample_rate: u32,channels: u8,total_samples: u64)-> Vec<u8>", "pub fn build_minimal_m4a_header()-> Vec<u8>", "pub fn build_minimal_riff_wav_16bit(pcm16: &[i16],sample_rate: u32,channels: u16)-> Vec<u8>", "pub fn crc32_ieee(data: &[u8])-> u32", "pub fn decode_aiff_80bit_sample_rate(ext80: &[u8;10])-> f64", "pub fn decode_flac_chained_vcs1_blocks(flac: &[u8])-> Result<Vec<u8>,CodecError>", "pub fn embed_vcs1_in_flac(", "pub fn embed_vcs1_in_flac_sharded(", "pub fn embed_vcs1_in_riff_wav(", "pub fn encode_aiff_80bit_sample_rate(sample_rate: u32)->[u8;10]", "pub fn encode_flac_chained_vcs1_blocks(payload: &[u8],max_shard_payload: usize)-> Vec<u8>", "pub fn fast_probe_aiff_vcs1_pocket(aiff: &[u8])-> Option<&[u8]>", "pub fn fast_probe_bw64_or_riff_vcs1_pocket(buf: &[u8])-> Option<&[u8]>", "pub fn fast_probe_m4a_vcs1_pocket(m4a: &[u8])-> Option<&[u8]>", "pub fn fast_probe_riff_vcs1_pocket(wav: &[u8])-> Option<&[u8]>", "pub fn inject_m4a_uuid_vcs1_pocket(existing_m4a: &[u8],vcs1_pocket: &[u8])-> Vec<u8>", "pub fn probe_any_dual_codec_container(bytes: &[u8])-> Option<(DualCodecContainerKind,Vec<u8>)>", "pub fn verify_vcs1_crc32(payload: &[u8],expected_crc32: u32)-> bool", "pub fn write_dual_codec_aiff(mono_16: &[i16],sample_rate: u32,vcs1_pocket: &[u8])-> Vec<u8>", "pub fn write_dual_codec_bw64("]
     },
     {
-      "rel_path": "crates/vc-codec/src/containers_id3_mp3.rs",
+      "rel_path": "crates/vx-codec/src/containers_id3_mp3.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -477,7 +477,7 @@
       "pub_signatures": ["pub fn build_minimal_mp3_with_xing_vbr_frame0(audio_frame_count: usize)-> Vec<u8>", "pub fn decode_id3v24_synchsafe_u28(bytes:[u8;4])-> Result<u32,CodecError>", "pub fn deunsynchronise_id3v24_payload(unsynced: &[u8])-> Vec<u8>", "pub fn embed_vcs1_in_mp3_id3v24(", "pub fn encode_id3v24_synchsafe_u28(val: u32)-> Result<[u8;4],CodecError>", "pub fn fast_probe_mp3_vcs1_pocket(mp3: &[u8])-> Option<Vec<u8>>", "pub fn strip_vcs1_from_mp3(mp3: &[u8])-> Result<Vec<u8>,CodecError>", "pub fn unsynchronise_id3v24_payload(raw: &[u8])-> Vec<u8>"]
     },
     {
-      "rel_path": "crates/vc-codec/src/containers_strip_and_reuse.rs",
+      "rel_path": "crates/vx-codec/src/containers_strip_and_reuse.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -487,7 +487,7 @@
       "pub_signatures": ["pub fn embed_vcs1_in_flac_reusing_padding(", "pub fn embed_vcs1_in_riff_or_promote_bw64(", "pub fn strip_vcs1_from_any_dual_codec_container(carrier: &[u8])-> Result<Vec<u8>,CodecError>"]
     },
     {
-      "rel_path": "crates/vc-codec/src/containers_tests.rs",
+      "rel_path": "crates/vx-codec/src/containers_tests.rs",
       "inline_test_assertion_count": 43,
       "inline_test_assertions_sha256": "fc9b30f44865efa1dd394546452f3fd4c1bb357bec8db64206cf661849c824c3",
       "unsafe_blocks": 0,
@@ -497,7 +497,7 @@
       "pub_signatures": []
     },
     {
-      "rel_path": "crates/vc-codec/src/dual_real_arena.rs",
+      "rel_path": "crates/vx-codec/src/dual_real_arena.rs",
       "inline_test_assertion_count": 6,
       "inline_test_assertions_sha256": "c66eddccc3f5e758b31f5aa33130c125300868410372aa94b146a0033bd8ad81",
       "unsafe_blocks": 0,
@@ -507,7 +507,7 @@
       "pub_signatures": ["pub const BINS_K: usize", "pub const DENSE_SPARSE_CROSSOVER_BINS: usize", "pub const HOP_2X: usize", "pub const NUM_TILES: usize", "pub const TILE_W: usize", "pub const WIN_N: usize", "pub const fn slab_buffer_count(&self)-> usize", "pub fn arena_ram_bytes(&self)-> usize", "pub fn detect_room_calibrated_onset_frame(", "pub fn estimate_strike_node_immune_stiffness_b(", "pub fn fft_f32_inplace(&self,re: &mut[f32;WIN_N],im: &mut[f32;WIN_N],inverse: bool)", "pub fn lift_stereo_zone_to_flat_arena(", "pub fn measure_interchannel_phase_correlation(", "pub fn measure_ungated_dc_bias_per_channel(", "pub fn new()-> Self", "pub fn render_stereo_slice_from_arena(", "pub fn verify_2x_cola_unity(&self)-> f64", "pub struct FlatStereoZoneArena", "pub struct PrecomputedMcltKernel1024", "pub struct StudioTapeForensicsHeader"]
     },
     {
-      "rel_path": "crates/vc-codec/src/full_song_band_splicer.rs",
+      "rel_path": "crates/vx-codec/src/full_song_band_splicer.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -517,7 +517,7 @@
       "pub_signatures": ["pub const ALL:[Self;TRANSDUCER_BAND_COUNT]", "pub const CROSSOVER_LOW_MID_VOCAL_HALF_WIDTH_HZ: f64", "pub const CROSSOVER_LOW_MID_VOCAL_HZ: f64", "pub const CROSSOVER_SUB_LOW_MID_HALF_WIDTH_HZ: f64", "pub const CROSSOVER_SUB_LOW_MID_HZ: f64", "pub const CROSSOVER_VOCAL_TREBLE_HALF_WIDTH_HZ: f64", "pub const CROSSOVER_VOCAL_TREBLE_HZ: f64", "pub const FULL_SONG_STREAM_CHUNK_FRAMES: usize", "pub const SPLICER_BINS: usize", "pub const SPLICER_HOP_N: usize", "pub const SPLICER_WIN_N: usize", "pub const SUBSONIC_EXCURSION_CEILING_HZ: f64", "pub const TRANSDUCER_BAND_COUNT: usize", "pub const TRANSDUCER_RECEIPT_MAGIC:[u8;8]", "pub const TRANSDUCER_RECEIPT_VERSION: u16", "pub const WIRE_BYTES: usize", "pub const fn index(self)-> usize", "pub const fn label(self)-> &'static str", "pub enum TransducerBand", "pub fn finish<F>(mut self,on_spliced: &mut F)-> TransducerBandArchivalReceipt", "pub fn from_vcs1_bytes(bytes: &[u8])-> Result<Self,CodecError>", "pub fn max_partition_of_unity_error(&self)-> f64", "pub fn new(sample_rate: u32)-> Self", "pub fn new(sample_rate: u32,chunk_frames: usize)-> Self", "pub fn one_line_summary(&self)-> String", "pub fn push_stereo_chunk<F>(&mut self,left: &[f32],right: &[f32],on_spliced: &mut F)", "pub fn stream_splice_full_song_transducer_bands<P,C>(", "pub fn to_vcs1_bytes(&self)-> Vec<u8>", "pub fn working_ram_bytes(&self)-> usize", "pub struct FullSongStreamingSplicer", "pub struct SplicedStereoChunk<'a>", "pub struct TransducerBandArchivalReceipt", "pub struct TransducerBandMetrics", "pub struct TransducerCrossoverBank"]
     },
     {
-      "rel_path": "crates/vc-codec/src/full_song_band_splicer_tests.rs",
+      "rel_path": "crates/vx-codec/src/full_song_band_splicer_tests.rs",
       "inline_test_assertion_count": 27,
       "inline_test_assertions_sha256": "d54b7b97652430d3fc999b9b6bf8a2ade926d51bcd90da377933ce1c15eb3bca",
       "unsafe_blocks": 0,
@@ -527,7 +527,7 @@
       "pub_signatures": []
     },
     {
-      "rel_path": "crates/vc-codec/src/lib.rs",
+      "rel_path": "crates/vx-codec/src/lib.rs",
       "inline_test_assertion_count": 76,
       "inline_test_assertions_sha256": "de5b68529d1e2ae0d20d75e8f494ae472cdefcf52acad396dbfb83f621e2ce0d",
       "unsafe_blocks": 0,
@@ -537,7 +537,7 @@
       "pub_signatures": []
     },
     {
-      "rel_path": "crates/vc-codec/src/multi_signal_codec.rs",
+      "rel_path": "crates/vx-codec/src/multi_signal_codec.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -547,7 +547,7 @@
       "pub_signatures": ["pub const SIG_ARCHIVAL_SOURCE_BASELINE: u16", "pub const SIG_BROADBAND_ATTACK_TRANSIENT: u16", "pub const SIG_CLIPPED_CRESTS_RESTORED: u16", "pub const SIG_DROPOUT_HOLES_BRIDGED: u16", "pub const SIG_FOUR_SPEAKER_DRIVER_BANDS: u16", "pub const SIG_PASSIVE_ROOM_HISS_PEELED: u16", "pub const SIG_ROSETTA_204_SIGNATURE_BOUND: u16", "pub const SIG_SUB_PLOSIVE_CONTAINED: u16", "pub const SIG_UPWARD_BODY_LIFT_APPLIED: u16", "pub const VCS1_MULTI_SIGNAL_MAGIC:[u8;8]", "pub const VCS1_MULTI_SIGNAL_VERSION: u16", "pub const fn from_u8(code: u8)-> Result<Self,CodecError>", "pub const fn has_fault_repairs(&self)-> bool", "pub enum CodecImportIntentTag", "pub enum DecodedVcs1Pocket", "pub fn build_multi_signal_codec_bundle(", "pub fn fingerprint_stereo_pcm24_crc32(left: &[f32],right: &[f32])-> u32", "pub fn from_vcs1_bytes(bytes: &[u8])-> Result<Self,CodecError>", "pub fn net_body_lift_lu(&self)-> f32", "pub fn to_vcs1_bytes(&self)-> Vec<u8>", "pub struct MultiSignalCodecBundle", "pub struct ReimportSignalGuardPlan", "pub struct SourceBodyImpactEnvelope", "pub struct SourceSignalImpactLedgerV1", "pub struct SparseFaultDeltaPatch"]
     },
     {
-      "rel_path": "crates/vc-codec/src/multi_signal_codec_ops.rs",
+      "rel_path": "crates/vx-codec/src/multi_signal_codec_ops.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -557,7 +557,7 @@
       "pub_signatures": ["pub fn decode_any_vcs1_pocket_bytes(pocket: &[u8])-> Result<DecodedVcs1Pocket,CodecError>", "pub fn dial_carrier_between_source_and_lifted_body(", "pub fn extract_5_playable_signals_from_carrier(", "pub fn plan_idempotent_reimport(", "pub fn probe_and_decode_any_dual_codec_container(", "pub fn reconstruct_pre_heal_source_from_patches("]
     },
     {
-      "rel_path": "crates/vc-codec/src/multi_signal_codec_tests.rs",
+      "rel_path": "crates/vx-codec/src/multi_signal_codec_tests.rs",
       "inline_test_assertion_count": 23,
       "inline_test_assertions_sha256": "ae377adaeb6f98892d0d02701fdd23508fd6168ce6bb811c6f960c82fc35ffb2",
       "unsafe_blocks": 0,
@@ -567,7 +567,7 @@
       "pub_signatures": []
     },
     {
-      "rel_path": "crates/vc-codec/src/sampler_4band_layers.rs",
+      "rel_path": "crates/vx-codec/src/sampler_4band_layers.rs",
       "inline_test_assertion_count": 12,
       "inline_test_assertions_sha256": "c5ea644089b9ee96b05913b0e164c2a53ab804a7dc2cb2505d7a749315f200ca",
       "unsafe_blocks": 0,
@@ -577,7 +577,7 @@
       "pub_signatures": ["pub const ALL:[Self;SAMPLER_SPLIT_LAYER_COUNT]", "pub const SAMPLER_SPLIT_LAYER_COUNT: usize", "pub const VCS1_4BAND_LAYER_MAGIC:[u8;8]", "pub const VCS1_4BAND_LAYER_WIRE_LEN: usize", "pub const fn default_midi_cc(self)-> u8", "pub const fn file_suffix(self)-> &'static str", "pub const fn group_name(self)-> &'static str", "pub const fn index(self)-> usize", "pub enum SamplerSplitLayer", "pub fn build_receipt(&self)-> SamplerSplitLayerReceipt", "pub fn emit_decent_sampler_5layer_groups_xml(", "pub fn emit_sfz_5layer_regions(base_zone: &UnifiedZoneSpec,stem_rel_prefix: &str)-> String", "pub fn from_vcs1_layer_pocket_bytes(bytes: &[u8])-> Result<Self,CodecError>", "pub fn recombine_with_layer_gains_db(", "pub fn split_stereo_zone_into_4band_and_transient_layers(", "pub fn split_vector_sample_zone_into_5_layers(zone: &VectorSampleZone)-> SamplerSplitLayerSet", "pub fn to_vcs1_layer_pocket_bytes(&self)->[u8;VCS1_4BAND_LAYER_WIRE_LEN]", "pub struct SamplerSplitLayerReceipt", "pub struct SamplerSplitLayerSet"]
     },
     {
-      "rel_path": "crates/vc-codec/src/sampler_bridge.rs",
+      "rel_path": "crates/vx-codec/src/sampler_bridge.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -587,7 +587,7 @@
       "pub_signatures": ["pub enum DsPreflightError", "pub fn apply_loop_crossfade(", "pub fn decode_any_pcm_wav_and_smpl(wav: &[u8])-> WavSmplDecodeResult", "pub fn default_embedded()-> Self", "pub fn emit_dssnapshot_xml(", "pub fn extract_riff_wav_cue_slices(wav: &[u8])-> Vec<u32>", "pub fn from_mit_json(json_text: &str)-> Self", "pub fn levenshtein_distance(a: &str,b: &str)-> usize", "pub fn parse_ds_volume_to_db(raw: &str)-> f32", "pub fn parse_note_token(s: &str,yamaha_c3_is_60: bool)-> Result<u8,&'static str>", "pub fn preflight_and_heal_dspreset_paths(", "pub fn read_pkzip_store(zip: &[u8])-> Result<Vec<(String,Vec<u8>)>,&'static str>", "pub fn try_write_pkzip_store(entries: &[(&str,&[u8])])-> Result<Vec<u8>,&'static str>", "pub fn validate_and_heal_binding(", "pub fn write_pkzip_store(entries: &[(&str,&[u8])])-> Vec<u8>", "pub struct DsEngineVocabulary", "pub type WavSmplDecodeResult", "pub type WavSmplMeta"]
     },
     {
-      "rel_path": "crates/vc-codec/src/sampler_bridge_clean_room.rs",
+      "rel_path": "crates/vx-codec/src/sampler_bridge_clean_room.rs",
       "inline_test_assertion_count": 10,
       "inline_test_assertions_sha256": "18568dbac5cf4215b140c8a0843e2bf30bcde9e5b1e08d3090954abc7c1a7432",
       "unsafe_blocks": 0,
@@ -597,7 +597,7 @@
       "pub_signatures": ["pub enum CleanRoomSamplerFormat", "pub fn bessel_j(n_signed: i32,beta: f64)-> f64", "pub fn detect_clean_room_sampler_format(", "pub fn dispatch_clean_room_sampler_import(", "pub fn export_schema_verified_dspreset(", "pub fn from_vcs1_pocket_bytes(", "pub fn import_clean_room_exs24(exs: &[u8])-> Result<Vec<Exs24CleanRoomZone>,&'static str>", "pub fn import_clean_room_sf2_sfbk(sf2: &[u8])-> Sf2ImportResult", "pub fn import_clean_room_sfz(sfz_text: &str)-> Result<UnifiedSamplerCatalog,String>", "pub fn lower_fm_operator_pair_to_vcs1_harmonics(", "pub fn render_clean_pcm16(&self)-> Vec<i16>", "pub fn to_vcs1_pocket_bytes(&self)-> Vec<u8>", "pub struct Exs24CleanRoomZone", "pub struct VectorSampleZone", "pub type Sf2ExtractedZonePcm", "pub type Sf2ImportResult"]
     },
     {
-      "rel_path": "crates/vc-codec/src/sampler_bridge_dspreset.rs",
+      "rel_path": "crates/vx-codec/src/sampler_bridge_dspreset.rs",
       "inline_test_assertion_count": 2,
       "inline_test_assertions_sha256": "245ce47d8b9f9452fcadecb69cee40597c72efd748c8a44627207162b4c40f10",
       "unsafe_blocks": 0,
@@ -607,7 +607,7 @@
       "pub_signatures": ["pub fn import_and_validate_dspreset(", "pub fn import_dslibrary_archive(", "pub struct UnifiedSamplerCatalog", "pub struct UnifiedZoneSpec", "pub struct ValidatedBinding"]
     },
     {
-      "rel_path": "crates/vc-codec/src/sampler_bridge_tests.rs",
+      "rel_path": "crates/vx-codec/src/sampler_bridge_tests.rs",
       "inline_test_assertion_count": 21,
       "inline_test_assertions_sha256": "4f434fd1501f01210f2ec4b089e692447dd9851b5dc92e788529341b8ffb4521",
       "unsafe_blocks": 0,
@@ -617,17 +617,17 @@
       "pub_signatures": []
     },
     {
-      "rel_path": "crates/vc-codec/src/stream_decoder.rs",
+      "rel_path": "crates/vx-codec/src/stream_decoder.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
       "todo_or_unimplemented": 0,
       "prod_unwrap_or_expect": 0,
       "allow_dead_code_shims": 0,
-      "pub_signatures": ["pub const DEFAULT_PREROLL_TICKS: u32", "pub const VCS1_MAGIC:[u8;4]", "pub const VCS1_VERSION: u16", "pub enum CodecError", "pub fn close(&mut self,handle: u64)-> bool", "pub fn cull_schroeder_occluded_overtones(", "pub fn current_frame(&self)-> u64", "pub fn decode_stereo_interleaved_f32(&mut self,out_interleaved_lr: &mut[f32])-> usize", "pub fn duration_ticks(&self)-> u64", "pub fn from_vcs1_bytes(b: &[u8])-> Result<Self,CodecError>", "pub fn inspect_metadata(&self,handle: u64)-> Option<VcStreamInfo>", "pub fn new()-> Self", "pub fn open(&mut self,vcs1_bytes: &[u8],sample_rate: u32)-> Result<u64,CodecError>", "pub fn open(mut scene: VectorCodecSceneV1,target_sample_rate: u32)-> Self", "pub fn read_f32(&mut self,handle: u64,out_interleaved_lr: &mut[f32])-> usize", "pub fn sample_rate(&self)-> u32", "pub fn seek(&mut self,handle: u64,target_frame: u64)-> bool", "pub fn seek_to_frame(&mut self,target_frame: u64)", "pub fn seek_to_tick(&mut self,target_tick: u64)", "pub fn stateless_noise(tag: u64,sample_idx: u64)-> f64", "pub fn to_vcs1_bytes(&self)-> Vec<u8>", "pub fn total_frames(&self)-> u64", "pub fn vc_close(&mut self,handle: u64)-> bool", "pub fn vc_info(&self,handle: u64)-> Option<VcStreamInfo>", "pub fn vc_open(&mut self,vcs1_bytes: &[u8],sample_rate: u32)-> Result<u64,String>", "pub fn vc_read_interleaved_f32(&mut self,handle: u64,out_lr: &mut[f32])-> usize", "pub fn vc_seek(&mut self,handle: u64,target_frame: u64)-> bool", "pub struct VcDecoderRegistry", "pub struct VcStreamDecoder", "pub struct VcStreamInfo", "pub struct VectorCodecSceneV1", "pub type VcSafeStreamRegistry"]
+      "pub_signatures": ["pub const DEFAULT_PREROLL_TICKS: u32", "pub const VCS1_MAGIC:[u8;4]", "pub const VCS1_VERSION: u16", "pub enum CodecError", "pub fn close(&mut self,handle: u64)-> bool", "pub fn cull_schroeder_occluded_overtones(", "pub fn current_frame(&self)-> u64", "pub fn decode_stereo_interleaved_f32(&mut self,out_interleaved_lr: &mut[f32])-> usize", "pub fn duration_ticks(&self)-> u64", "pub fn from_vcs1_bytes(b: &[u8])-> Result<Self,CodecError>", "pub fn inspect_metadata(&self,handle: u64)-> Option<VxStreamInfo>", "pub fn new()-> Self", "pub fn open(&mut self,vcs1_bytes: &[u8],sample_rate: u32)-> Result<u64,CodecError>", "pub fn open(mut scene: VectorCodecSceneV1,target_sample_rate: u32)-> Self", "pub fn read_f32(&mut self,handle: u64,out_interleaved_lr: &mut[f32])-> usize", "pub fn sample_rate(&self)-> u32", "pub fn seek(&mut self,handle: u64,target_frame: u64)-> bool", "pub fn seek_to_frame(&mut self,target_frame: u64)", "pub fn seek_to_tick(&mut self,target_tick: u64)", "pub fn stateless_noise(tag: u64,sample_idx: u64)-> f64", "pub fn to_vcs1_bytes(&self)-> Vec<u8>", "pub fn total_frames(&self)-> u64", "pub fn vx_close(&mut self,handle: u64)-> bool", "pub fn vx_info(&self,handle: u64)-> Option<VxStreamInfo>", "pub fn vx_open(&mut self,vcs1_bytes: &[u8],sample_rate: u32)-> Result<u64,String>", "pub fn vx_read_interleaved_f32(&mut self,handle: u64,out_lr: &mut[f32])-> usize", "pub fn vx_seek(&mut self,handle: u64,target_frame: u64)-> bool", "pub struct VxDecoderRegistry", "pub struct VxStreamDecoder", "pub struct VxStreamInfo", "pub struct VectorCodecSceneV1", "pub type VxSafeStreamRegistry"]
     },
     {
-      "rel_path": "crates/vc-codec/src/stream_decoder_gabor.rs",
+      "rel_path": "crates/vx-codec/src/stream_decoder_gabor.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -637,7 +637,7 @@
       "pub_signatures": ["pub fn peel_coherent_gabor_velvet(", "pub fn regenerate_pcm(&self)-> Vec<f64>", "pub struct CoherentGaborVelvetVector", "pub struct GaborFramePacket", "pub struct QuantizedGaborRidge"]
     },
     {
-      "rel_path": "crates/vc-codec/src/stream_decoder_tests.rs",
+      "rel_path": "crates/vx-codec/src/stream_decoder_tests.rs",
       "inline_test_assertion_count": 20,
       "inline_test_assertions_sha256": "119f46d65911cf77477e327837e2dd31946c5d87ad7a219390021f18dea8efff",
       "unsafe_blocks": 0,
@@ -647,7 +647,7 @@
       "pub_signatures": []
     },
     {
-      "rel_path": "crates/vc-codec/src/tick_spline.rs",
+      "rel_path": "crates/vx-codec/src/tick_spline.rs",
       "inline_test_assertion_count": 13,
       "inline_test_assertions_sha256": "3a98b06d8600658d650c4e2284b6b2dc777dfd68e25a97f2322a5baf537d3067",
       "unsafe_blocks": 0,
@@ -657,7 +657,7 @@
       "pub_signatures": ["pub const MASTER_TICKS_PER_SEC: u64", "pub fn cents_to_hz(cents: f64)-> f64", "pub fn constant(t_end: u64,val: f32)-> Self", "pub fn db_to_amp(db: f64)-> f64", "pub fn eval(&self,tick: u64)-> f64", "pub fn eval_at_tick(&self,tick: u64)-> f64", "pub fn eval_freq_amp(&self,tick: u64)->(f64,f64)", "pub fn eval_freq_amp_and_slope(&self,tick: u64)->(f64,f64,f64)", "pub fn eval_in_segment(&self,lo: usize,tick: u64)-> f64", "pub fn eval_in_segment_f64(&self,lo: usize,tick_f64: f64)-> f64", "pub fn find_segment(&self,tick: u64)-> usize", "pub fn from_points(pts: &[(u64,f32)])-> Self", "pub fn hz_to_bark(f_hz: f64)-> f64", "pub fn hz_to_cents(hz: f64)-> f64", "pub fn integrate_spine_phase_segment(", "pub fn integrate_spine_phase_segment_gl3(", "pub struct PartialStroke", "pub struct ResonatorStroke", "pub struct SteffenKnot", "pub struct SteffenSpline", "pub struct StrokeKnot", "pub struct TonalTubePrimitive", "pub struct TransientStrokeAtom", "pub struct UniversalTonalStroke"]
     },
     {
-      "rel_path": "crates/vc-codec/src/vx_license_and_provenance.rs",
+      "rel_path": "crates/vx-codec/src/vx_license_and_provenance.rs",
       "inline_test_assertion_count": 42,
       "inline_test_assertions_sha256": "25205702b939039cb645d86d46b36f9777967b1ebeae7374b385a0fc89bca7a8",
       "unsafe_blocks": 0,
@@ -667,7 +667,7 @@
       "pub_signatures": ["pub const EMBEDDED_VCSAL_LICENSE_TEXT: &str", "pub const VCSAL_CONSPICUOUS_CLICKWRAP_NOTICE: &str", "pub const VCSAL_VERSION_ID: &str", "pub const VECTRACRAFT_CODEC_DIGNITY_CHARTER: &str", "pub const VECTRACRAFT_COMMERCIAL_SPEC_URL: &str", "pub const VECTRACRAFT_CREATOR_WORKSTATION_TITLE: &str", "pub const VECTRACRAFT_LICENSE_SPDX: &str", "pub const VECTRACRAFT_POLAR_PORTAL_URL: &str", "pub const VECTRACRAFT_SUITE_TITLE: &str", "pub const VX_ACCEPT_EULA_CLI_FLAG: &str", "pub const VX_ACCEPT_EULA_ENV_VAR: &str", "pub const VX_LICENSE_ENV_VAR: &str", "pub const fn codec_container_philosophy_stamp(self)-> &'static str", "pub const fn from_wire_bytes(bytes:[u8;4])-> Option<Self>", "pub const fn is_accepted(&self)-> bool", "pub const fn is_green_for_physical_learning(self)-> bool", "pub const fn to_export_wire_bytes(self)->[u8;4]", "pub const fn to_wire_bytes(self)->[u8;4]", "pub const fn vectracraft_first_party_export_badge()-> Self", "pub const fn vx_commercial_tier_schedule()->[VxTierSpec;4]", "pub enum VxAiTrainingClearanceTag", "pub enum VxClickwrapStatus", "pub enum VxExecutionSurface", "pub enum VxLicenseError", "pub enum VxLicenseTier", "pub fn active_vx_provenance_banner(surface: VxExecutionSurface)-> String", "pub fn compute_vx_key_tag_hex8(stem: &str)-> String", "pub fn embedded_vcsal_license_sha256_hex()-> String", "pub fn evaluate_clickwrap_eula_gate(", "pub fn evaluate_vx_surface_compliance(", "pub fn mint_eula_acceptance_receipt(", "pub fn vcsal_sha256_hex(data: &[u8])-> String", "pub fn verify_offline_vx_key(raw_key: &str)-> Result<VxLicenseTier,VxLicenseError>", "pub struct VxEulaAcceptanceReceipt", "pub struct VxSurfaceCompliance", "pub struct VxTierSpec"]
     },
     {
-      "rel_path": "crates/vc-codec/src/vx_stem_attribution_foundation.rs",
+      "rel_path": "crates/vx-codec/src/vx_stem_attribution_foundation.rs",
       "inline_test_assertion_count": 15,
       "inline_test_assertions_sha256": "9531b57008dd3dfc4c5171d379981d129b16ac75a1c69b43ed1153865f65a64a",
       "unsafe_blocks": 0,
@@ -677,7 +677,7 @@
       "pub_signatures": ["pub const MAX_VX_STEM_LANES: usize", "pub const VX_SIMPLEX_UNITY_Q16: u16", "pub const fn dominant_physical_cue(&self)-> VxObservableLayerCue", "pub const fn lane_count(self)-> usize", "pub const fn roles(self)-> &'static[VxStemRole]", "pub const fn topology(&self)-> VxStemTopology", "pub const fn unity_on_first_lane(topology: VxStemTopology)-> Self", "pub enum VxObservableLayerCue", "pub enum VxStemRole", "pub enum VxStemTopology", "pub enum VxTransducerBand", "pub fn active_weights_q16(&self)-> &[u16]", "pub fn from_candidate_weights(topology: VxStemTopology,raw_weights: &[f32])-> Self", "pub fn project_complex_brick(&self,re: f32,im: f32)->[(f32,f32);MAX_VX_STEM_LANES]", "pub fn recombine_projected_stem_bricks(", "pub struct PassthroughObservationalFoundation", "pub struct VxBrickPhysicalObservables", "pub struct VxBrickStemSimplex", "pub trait VxLayerAttributionFoundation"]
     },
     {
-      "rel_path": "crates/vc-codec/src/wave_image_frame.rs",
+      "rel_path": "crates/vx-codec/src/wave_image_frame.rs",
       "inline_test_assertion_count": 3,
       "inline_test_assertions_sha256": "eafabd251e00469f80d67c8b835a1e1751d6f9a3f69385e7bc508d0db75f52b8",
       "unsafe_blocks": 0,
@@ -687,7 +687,7 @@
       "pub_signatures": ["pub const BFP_NUM_TILES: usize", "pub const BFP_TILE_BINS: usize", "pub const WAVE_IMG_BINS: usize", "pub const WAVE_IMG_HOP: usize", "pub const WAVE_IMG_WIN: usize", "pub enum WaveImageColumn", "pub enum WaveImageTier", "pub fn build_malvar_sine_window_1024()->[f64;WAVE_IMG_WIN]", "pub fn contains_zone(&self,zone_id: usize,playable_onset_frame: usize)-> bool", "pub fn fft_radix2_f64_inplace(re: &mut[f64],im: &mut[f64],inverse: bool)", "pub fn from_spectrum_tier_a(re: &[f64],im: &[f64])-> Self", "pub fn from_spectrum_tier_b(re: &[f64],im: &[f64])-> Self", "pub fn from_spectrum_tier_c(re: &[f64],im: &[f64],parseval_bin_floor: f64)-> Self", "pub fn from_spectrum_with_tier(re: &[f64],im: &[f64],tier: WaveImageTier)-> Self", "pub fn get_and_touch(", "pub fn insert_with_eviction(", "pub fn is_empty(&self)-> bool", "pub fn len(&self)-> usize", "pub fn lift_planar_to_wave_image(", "pub fn new(max_ram_bytes: usize)-> Self", "pub fn parseval_bin_threshold(bits_per_sample: u16,zone_peak_lin: f64)-> f64", "pub fn ram_bytes(&self)-> usize", "pub fn render_slice_from_wave_image(", "pub fn stream_cold_note_on_first_block(", "pub fn total_ram_bytes(&self)-> usize", "pub fn unpack_hermitian_spectrum(&self,out_re: &mut[f64],out_im: &mut[f64])", "pub fn verify_tight_gabor_partition_of_unity()-> f64", "pub fn warm_zone_from_onset_into_lru(", "pub struct BoundedWaveImageLruCache", "pub struct ColdMicroBurstReceipt", "pub struct EphemeralWaveImage"]
     },
     {
-      "rel_path": "crates/vc-codec/src/wave_image_mount.rs",
+      "rel_path": "crates/vx-codec/src/wave_image_mount.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -697,7 +697,7 @@
       "pub_signatures": ["pub enum ZoneStorageLocator", "pub fn build_mixed_pkzip_dslibrary(entries: &[(&str,&[u8],bool)])-> Vec<u8>", "pub fn deflate_rfc1951_fixed_huffman(raw: &[u8])-> Vec<u8>", "pub fn descriptor_index_ram_bytes(&self)-> usize", "pub fn inflate_rfc1951_raw_stream(", "pub fn mount_folder(&mut self,dir: &Path)-> Result<usize,DsPreflightError>", "pub fn mount_loose_wav_folder_zero_handle(", "pub fn mount_pkzip_dslibrary(", "pub fn new()-> Self", "pub fn parse_wav_header_bytes(prefix: &[u8])-> Result<WavHeaderGeometry,DsPreflightError>", "pub fn scan_wav_header_prefix(path: &Path)-> Result<(WavHeaderGeometry,u64),DsPreflightError>", "pub fn try_build_mixed_pkzip_dslibrary(", "pub struct VirtualZoneDescriptor", "pub struct WavHeaderGeometry", "pub struct ZeroHandleVirtualMount"]
     },
     {
-      "rel_path": "crates/vc-codec/src/wave_image_pkzip_mount.rs",
+      "rel_path": "crates/vx-codec/src/wave_image_pkzip_mount.rs",
       "inline_test_assertion_count": 5,
       "inline_test_assertions_sha256": "42314707fd0f4b56c42772ce4827f1296134f2397cdff7dfb69a170ee8db53b0",
       "unsafe_blocks": 0,
@@ -707,7 +707,7 @@
       "pub_signatures": ["pub fn mount_pkzip_dslibrary_zero_handle("]
     },
     {
-      "rel_path": "crates/vc-codec/src/wave_image_range_slicer.rs",
+      "rel_path": "crates/vx-codec/src/wave_image_range_slicer.rs",
       "inline_test_assertion_count": 5,
       "inline_test_assertions_sha256": "1e5ad84c93b0a288a1765d2eba8e6c87f0e74f45116e53cf21f0538fa5a09f6b",
       "unsafe_blocks": 0,
@@ -717,7 +717,7 @@
       "pub_signatures": ["pub fn count_open_file_descriptors()-> usize", "pub fn decode_interleaved_bytes_to_planar_f32(", "pub fn transient_read_planar_frames("]
     },
     {
-      "rel_path": "crates/vc-core/src/dsp.rs",
+      "rel_path": "crates/vx-core/src/dsp.rs",
       "inline_test_assertion_count": 34,
       "inline_test_assertions_sha256": "80df1929f4632aabf83159f6b623a2ee209befb17102adc05aa6cab768dae49d",
       "unsafe_blocks": 0,
@@ -727,7 +727,7 @@
       "pub_signatures": ["pub enum LowFreqLineVerdict", "pub fn bandpass(x: &[f64],rate: u32,low: f64,high: f64,order: usize)-> Vec<f64>", "pub fn centered(x: &[f32],center: usize,n: usize)-> Vec<f64>", "pub fn classify_82hz_guitar_vs_faraday_hum(", "pub fn classify_low_freq_line_from_pcm(", "pub fn detect_sub6frame_micro_dropouts(frame_rms: &[f64],drop_thresh_db: f64)-> Vec<usize>", "pub fn hann(n: usize)-> Vec<f64>", "pub fn interp(x: &[f64],t: f64)-> f64", "pub fn median(x: &[f64])-> f64", "pub fn new(seed: u64)-> Self", "pub fn normal(&mut self)-> f64", "pub fn parseval_invariant_bin_psd_v2_per_hz(", "pub fn peaks(x: &[f64])-> Vec<usize>", "pub fn raw(&mut self)-> u64", "pub fn refined_bin(x: &[f64],i: usize)-> f64", "pub fn rms(x: &[f64])-> f64", "pub fn scale_invariant_window_size(base_48k_win: usize,sample_rate: u32)-> usize", "pub fn scale_invariant_window_size_sec(target_sec: f64,sample_rate: u32)-> usize", "pub fn spectrum(x: &[f64],window: &[f64],n: usize)-> Vec<f64>", "pub fn uniform(&mut self)-> f64", "pub struct Random(u64)", "pub struct ReferenceRandom"]
     },
     {
-      "rel_path": "crates/vc-core/src/lib.rs",
+      "rel_path": "crates/vx-core/src/lib.rs",
       "inline_test_assertion_count": 14,
       "inline_test_assertions_sha256": "2cb8789e4bbd33d9dcf26f41d7077f9e9a8600794cb94ddc2db26d9c847397eb",
       "unsafe_blocks": 0,
@@ -737,7 +737,7 @@
       "pub_signatures": ["pub fn cancel(&self)", "pub fn extract(prefix: &[f32],rate: u32)-> Result<Vec<Mode>>", "pub fn generate(", "pub fn is_cancelled(&self)-> bool", "pub fn measure_quiet_attacks(x: &[f32],rate: u32)-> Result<Vec<AttackEvidence>>", "pub fn new()-> Self", "pub fn pre_attack_gain(mix: &[f32],events: &[AttackEvidence])-> Result<Vec<f32>>", "pub fn quiet_entry_gain(mix: &[f32],events: &[AttackEvidence])-> Result<Vec<f32>>", "pub fn sha256(bytes: &[u8])-> String", "pub fn valid_rate(rate: u32)-> bool", "pub fn validate_for_len(samples: usize,events: &[AttackEvidence])-> Result<()>", "pub struct AttackEvidence", "pub struct CancellationToken(Arc<AtomicBool>)", "pub struct Mode", "pub type Result<T>"]
     },
     {
-      "rel_path": "crates/vc-core/tests/integration/main.rs",
+      "rel_path": "crates/vx-core/tests/integration/main.rs",
       "inline_test_assertion_count": 12,
       "inline_test_assertions_sha256": "d519de91e19e36a360c554c1ff1647e1ab5470d90a221db127de83e0205f2cb4",
       "unsafe_blocks": 0,
@@ -747,7 +747,7 @@
       "pub_signatures": []
     },
     {
-      "rel_path": "crates/vc-instruments/src/acoustic_math.rs",
+      "rel_path": "crates/vx-instruments/src/acoustic_math.rs",
       "inline_test_assertion_count": 63,
       "inline_test_assertions_sha256": "1e3c76a93d95b6b775f3bfd93537d08d5d7e5fb1e63f7583207ea6ca4ec490e1",
       "unsafe_blocks": 0,
@@ -757,7 +757,7 @@
       "pub_signatures": ["pub const ORTF_INCLUDED_ANGLE_DEG: f64", "pub const ORTF_SPACING_M: f64", "pub const SABINE_CONSTANT_METRIC: f64", "pub const STANDARD_SPEED_OF_SOUND_MPS: f64", "pub const XY_MAX_ANGLE_DEG: f64", "pub const XY_MIN_ANGLE_DEG: f64", "pub fn absorption_to_pressure_multiplier(effective_alpha: f64)-> f64", "pub fn analyze_studio_rig(", "pub fn axial_room_modes(", "pub fn distance_ratio_level_diff_db(d_other_m: f64,d_ref_m: f64)-> f64", "pub fn distance_to_delay_ms(distance_m: f64,speed_mps: f64)-> f64", "pub fn distance_to_delay_s(distance_m: f64,speed_mps: f64)-> f64", "pub fn effective_absorption(raw_alpha: f64)-> f64", "pub fn evaluate_direct_mic_trigonometry(", "pub fn frequency_from_wavelength_hz(lambda_m: f64,speed_mps: f64)-> Option<f64>", "pub fn intensity_ratio_to_db(ratio: f64)-> Option<f64>", "pub fn inverse_square_level_db(distance_m: f64,reference_m: f64)-> f64", "pub fn inverse_square_pressure_ratio(distance_m: f64,reference_m: f64)-> f64", "pub fn pressure_ratio_to_db(ratio: f64)-> Option<f64>", "pub fn sabine_rt60_s(volume_m3: f64,total_absorption_sabins_m2: f64)-> Option<f64>", "pub fn spaced_pair_spacing_m(source_distance_m: f64,desired_width_deg: f64)-> f64", "pub fn three_to_one_min_distance_m(nearest_source_distance_m: f64)-> f64", "pub fn wavelength_m(freq_hz: f64,speed_mps: f64)-> Option<f64>", "pub fn xy_clamped_angle_deg(angle_deg: f64)-> f64", "pub struct AxialRoomMode", "pub struct FaceAbsorptionContribution", "pub struct MicAngularAnalysis", "pub struct MicSlotPlacementRow", "pub struct MultiMicPlacementGuidance", "pub struct StereoPairGuidance", "pub struct StudioAcousticAnalysis"]
     },
     {
-      "rel_path": "crates/vc-instruments/src/acoustics_offaxis_and_fdn.rs",
+      "rel_path": "crates/vx-instruments/src/acoustics_offaxis_and_fdn.rs",
       "inline_test_assertion_count": 2,
       "inline_test_assertions_sha256": "3fa70e8a0a39eb5e241889d51371109ea0f7c50b4fe84d9e4736e62402babcff",
       "unsafe_blocks": 0,
@@ -767,7 +767,7 @@
       "pub_signatures": ["pub fn eyring_rt60_seconds(volume_m3: f64,area_m2: f64,alpha_bar: f64)-> Option<f64>", "pub fn from_room_physics(", "pub fn mixing_time_seconds(volume_m3: f64)-> f64", "pub fn offaxis_6band_pressure(", "pub fn recommended_tail_seconds(&self,threshold_db: f64,max_tail_s: f64)-> f64", "pub fn residual_peak(&self)-> f64", "pub fn tick(&mut self,x: f64)-> f64", "pub fn tick_stereo(&mut self,x: f64)->[f64;2]", "pub fn unbounded_tail_seconds(&self,threshold_db: f64)-> f64", "pub struct LateRoomFdn"]
     },
     {
-      "rel_path": "crates/vc-instruments/src/acoustics_physics.rs",
+      "rel_path": "crates/vx-instruments/src/acoustics_physics.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -777,7 +777,7 @@
       "pub_signatures": []
     },
     {
-      "rel_path": "crates/vc-instruments/src/acoustics_physics/tests.rs",
+      "rel_path": "crates/vx-instruments/src/acoustics_physics/tests.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -787,7 +787,7 @@
       "pub_signatures": []
     },
     {
-      "rel_path": "crates/vc-instruments/src/acoustics_preamp_and_loudness.rs",
+      "rel_path": "crates/vx-instruments/src/acoustics_preamp_and_loudness.rs",
       "inline_test_assertion_count": 2,
       "inline_test_assertions_sha256": "3fa70e8a0a39eb5e241889d51371109ea0f7c50b4fe84d9e4736e62402babcff",
       "unsafe_blocks": 0,
@@ -797,17 +797,17 @@
       "pub_signatures": ["pub fn apply_slice(&mut self,input: &[f32])-> Vec<f32>", "pub fn measure_loudness_bs1770(channels: &[&[f32]],rate: u32)-> LoudnessMetrics", "pub fn measure_true_peak_4x_linear(samples: &[f32])-> f64", "pub fn new(sample_rate: u32,drive_0_to_1: f64)-> Self", "pub fn quantize_i24_tpdf(samples: &[f32],seed: u64)-> Vec<i32>", "pub fn sinc8_weights_phase(frac: f64)->[f64;8]", "pub struct LoudnessMetrics", "pub struct PreampStage"]
     },
     {
-      "rel_path": "crates/vc-instruments/src/batch_mirror_lookup_and_hybrid_spoke.rs",
+      "rel_path": "crates/vx-instruments/src/batch_mirror_lookup_and_hybrid_spoke.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
       "todo_or_unimplemented": 0,
       "prod_unwrap_or_expect": 0,
       "allow_dead_code_shims": 0,
-      "pub_signatures": ["pub fn lookup_mirrored_vector_for_source_file(", "pub fn lookup_vector_in_consolidated_vcpack_vault(", "pub fn strip_hybrid_pockets_from_tree(target_root: &Path)-> Result<usize,String>"]
+      "pub_signatures": ["pub fn lookup_mirrored_vector_for_source_file(", "pub fn lookup_vector_in_consolidated_vxpack_vault(", "pub fn strip_hybrid_pockets_from_tree(target_root: &Path)-> Result<usize,String>"]
     },
     {
-      "rel_path": "crates/vc-instruments/src/book_priors/catalog_204.rs",
+      "rel_path": "crates/vx-instruments/src/book_priors/catalog_204.rs",
       "inline_test_assertion_count": 75,
       "inline_test_assertions_sha256": "cc2ed9778a0dd57d8f7896a6ebebb677c9ecd5aa6cefc1fe77a383d583add011",
       "unsafe_blocks": 0,
@@ -817,7 +817,7 @@
       "pub_signatures": ["pub const CATALOG_204:[InstrumentBookPrior;204]", "pub const fn encode_banked_wire_u16(addr: BankedPriorAddress)-> u16", "pub const fn family_bank_slice(family: InstrumentFamily)-> &'static[InstrumentBookPrior]", "pub fn decode_banked_wire_u16(wire_u16: u16)-> Option<BankedPriorAddress>", "pub fn lookup_banked_address_by_id(instrument_id: &str)-> Option<BankedPriorAddress>", "pub fn resolve_banked_prior(addr: BankedPriorAddress)-> Option<&'static InstrumentBookPrior>", "pub struct BankedPriorAddress"]
     },
     {
-      "rel_path": "crates/vc-instruments/src/book_priors/catalog_banks/acoustic_plucked_strings.rs",
+      "rel_path": "crates/vx-instruments/src/book_priors/catalog_banks/acoustic_plucked_strings.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -827,7 +827,7 @@
       "pub_signatures": ["pub const PLUCKED_STRING_BANK:[InstrumentBookPrior;28]"]
     },
     {
-      "rel_path": "crates/vc-instruments/src/book_priors/catalog_banks/bowed_strings.rs",
+      "rel_path": "crates/vx-instruments/src/book_priors/catalog_banks/bowed_strings.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -837,7 +837,7 @@
       "pub_signatures": ["pub const BOWED_STRING_BANK:[InstrumentBookPrior;22]"]
     },
     {
-      "rel_path": "crates/vc-instruments/src/book_priors/catalog_banks/brass.rs",
+      "rel_path": "crates/vx-instruments/src/book_priors/catalog_banks/brass.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -847,7 +847,7 @@
       "pub_signatures": ["pub const BRASS_BANK:[InstrumentBookPrior;22]"]
     },
     {
-      "rel_path": "crates/vc-instruments/src/book_priors/catalog_banks/electric_strings.rs",
+      "rel_path": "crates/vx-instruments/src/book_priors/catalog_banks/electric_strings.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -857,7 +857,7 @@
       "pub_signatures": ["pub const ELECTRIC_STRING_BANK:[InstrumentBookPrior;26]"]
     },
     {
-      "rel_path": "crates/vc-instruments/src/book_priors/catalog_banks/electromechanical_keys.rs",
+      "rel_path": "crates/vx-instruments/src/book_priors/catalog_banks/electromechanical_keys.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -867,7 +867,7 @@
       "pub_signatures": ["pub const ELECTROMECH_KEY_BANK:[InstrumentBookPrior;20]"]
     },
     {
-      "rel_path": "crates/vc-instruments/src/book_priors/catalog_banks/mod.rs",
+      "rel_path": "crates/vx-instruments/src/book_priors/catalog_banks/mod.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -877,7 +877,7 @@
       "pub_signatures": ["pub const EXPANSION_CARTRIDGE_BANKS: &[(u8,InstrumentFamily,&[InstrumentBookPrior])]", "pub const FAMILY_CARTRIDGE_SLICES:[(InstrumentFamily,&[InstrumentBookPrior]);9]"]
     },
     {
-      "rel_path": "crates/vc-instruments/src/book_priors/catalog_banks/percussion.rs",
+      "rel_path": "crates/vx-instruments/src/book_priors/catalog_banks/percussion.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -887,7 +887,7 @@
       "pub_signatures": ["pub const PERCUSSION_BANK:[InstrumentBookPrior;24]"]
     },
     {
-      "rel_path": "crates/vc-instruments/src/book_priors/catalog_banks/pianos.rs",
+      "rel_path": "crates/vx-instruments/src/book_priors/catalog_banks/pianos.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -897,7 +897,7 @@
       "pub_signatures": ["pub const PIANO_BANK:[InstrumentBookPrior;18]"]
     },
     {
-      "rel_path": "crates/vc-instruments/src/book_priors/catalog_banks/vocals.rs",
+      "rel_path": "crates/vx-instruments/src/book_priors/catalog_banks/vocals.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -907,7 +907,7 @@
       "pub_signatures": ["pub const VOCAL_BANK:[InstrumentBookPrior;18]"]
     },
     {
-      "rel_path": "crates/vc-instruments/src/book_priors/catalog_banks/woodwinds.rs",
+      "rel_path": "crates/vx-instruments/src/book_priors/catalog_banks/woodwinds.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -917,7 +917,7 @@
       "pub_signatures": ["pub const WOODWIND_BANK:[InstrumentBookPrior;26]"]
     },
     {
-      "rel_path": "crates/vc-instruments/src/book_priors/hdr_solid_pipeline.rs",
+      "rel_path": "crates/vx-instruments/src/book_priors/hdr_solid_pipeline.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -927,7 +927,7 @@
       "pub_signatures": ["pub const VISUAL_BLOOM_COLUMNS: usize", "pub enum SoloVectorStem", "pub fn davinci_intermediate_decode(v_log: f64)-> f64", "pub fn davinci_intermediate_encode(lin_l: f64)-> f64", "pub fn evaluate_column_envelope(", "pub fn from_prior_and_tuning(", "pub fn hable_filmic_s_curve(x_in: f64)-> f64", "pub fn is_empty(&self)-> bool", "pub fn len(&self)-> usize", "pub fn peel_gabor_exposure_mono(", "pub fn sanitize_open_string_tuning_hz(raw_hz: &[f64],fs: f64,fallback_low_hz: f64)-> Vec<f64>", "pub fn solve_screened_biharmonic_1d(", "pub fn tick_mono(&mut self,bridge_force: f64)-> f64", "pub fn tick_mono_with_palm_mute(&mut self,bridge_force: f64,palm_mute_0_to_1: f64)-> f64", "pub fn total_energy_joules(&self)-> f64", "pub struct CachedHdrVectorStems", "pub struct HdrSolidGradingControls", "pub struct HdrSolidTelemetry", "pub struct PassiveMonoSympatheticBody", "pub struct PeeledWaveAtom", "pub struct RealtimeSliderParams", "pub struct VisualBloomColumn", "pub struct VisualBloomEnvelopePyramid"]
     },
     {
-      "rel_path": "crates/vc-instruments/src/book_priors/hdr_solid_pipeline/pipeline_impl.rs",
+      "rel_path": "crates/vx-instruments/src/book_priors/hdr_solid_pipeline/pipeline_impl.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -937,7 +937,7 @@
       "pub_signatures": ["pub fn mix_realtime_from_stems(", "pub fn mix_realtime_slice_into(", "pub fn prepare_realtime_vector_stems_mono(", "pub fn solidify_and_grade_mono(", "pub struct AcousticHdrSolidPipeline"]
     },
     {
-      "rel_path": "crates/vc-instruments/src/book_priors/hdr_solid_pipeline/tests.rs",
+      "rel_path": "crates/vx-instruments/src/book_priors/hdr_solid_pipeline/tests.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -947,7 +947,7 @@
       "pub_signatures": []
     },
     {
-      "rel_path": "crates/vc-instruments/src/book_priors/mod.rs",
+      "rel_path": "crates/vx-instruments/src/book_priors/mod.rs",
       "inline_test_assertion_count": 8,
       "inline_test_assertions_sha256": "48d4f0b3686dcc5a375e7f309e1d576f59a2ef510175035efa5df5066b88ffbe",
       "unsafe_blocks": 0,
@@ -957,7 +957,7 @@
       "pub_signatures": ["pub const DEFAULT_RSB1_RELATIVE_PATH: &str", "pub const fn standalone_physics_ready(&self)-> bool", "pub const fn without_swatch(book: &'static InstrumentBookPrior)-> Self", "pub enum InstrumentFamily", "pub enum PhysicalDispersionLaw", "pub enum ProvenanceTier", "pub fn all_book_priors()-> &'static[InstrumentBookPrior]", "pub fn attach_swatch(", "pub fn book_priors_by_family(family: InstrumentFamily)-> Vec<&'static InstrumentBookPrior>", "pub fn bridge_legacy_studio_source(legacy_hint: &str)-> Option<&'static InstrumentBookPrior>", "pub fn effective_swatch(", "pub fn load_rosetta_204_catalog_with_optional_rsb1(", "pub fn lookup_book_prior(id: &str)-> Option<&'static InstrumentBookPrior>", "pub fn search_book_priors(query: &str)-> Vec<&'static InstrumentBookPrior>", "pub fn synthesize_swatch_for_book_prior(", "pub struct InstrumentBookPrior", "pub struct RebodyVectorTargets", "pub struct RosettaInstrumentPrior"]
     },
     {
-      "rel_path": "crates/vc-instruments/src/book_priors/rosetta_v2_contract.rs",
+      "rel_path": "crates/vx-instruments/src/book_priors/rosetta_v2_contract.rs",
       "inline_test_assertion_count": 31,
       "inline_test_assertions_sha256": "6c94ff9f7a44a8adb640a4a4270a5fb92609c2af01a54d480936b1c1d46864d9",
       "unsafe_blocks": 0,
@@ -967,7 +967,7 @@
       "pub_signatures": ["pub const ROSETTA_SPECIMEN_CATALOG: &[InstrumentBookPrior;204]", "pub const fn as_rosetta_view(&self)-> RosettaPriorView<'static>", "pub enum ExcitationRegime", "pub enum NoiseCouplingLaw", "pub fn acoustic_contract(&self)-> RosettaAcousticContract", "pub fn expected_min_upper_harmonic_ratio(&self,nominal_f0_hz: f64,sample_rate: u32)-> f64", "pub fn partial_frequency_ratios(&self,max_partials: usize)-> Vec<f64>", "pub fn supports_integer_chebyshev_recurrence(self,overtone_ratios: &[f64])-> bool", "pub struct RosettaAcousticContract", "pub struct RosettaPriorView<'a>", "pub type PhysicalDispersionKind", "pub type RosettaFamily", "pub type RosettaSpecimenPrior"]
     },
     {
-      "rel_path": "crates/vc-instruments/src/book_priors/solvers.rs",
+      "rel_path": "crates/vx-instruments/src/book_priors/solvers.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -977,7 +977,7 @@
       "pub_signatures": ["pub const N_PIANO_PARTIALS: usize", "pub const STEINWAY_B_UIOWA_ANCHORS:[SteinwayCalibratedNote;6]", "pub const fn for_model(model: PianoModelPreset)-> Self", "pub enum PianoModelPreset", "pub enum VocalRegisterStyle", "pub fn compute_rebody_vector_targets(", "pub fn electric_pickup_rlc_response_db(freq_hz: f64,peak_hz: f64,loaded_q: f64)-> f64", "pub fn estimate_book_guided_piano_f0_and_b(", "pub fn estimate_book_guided_vocal_state(", "pub fn flattop_window_weight(index: usize,len: usize)-> f64", "pub fn lf_return_corner_hz(&self,f0_hz: f64,rd: f64)-> f64", "pub fn lf_return_phase_ra(&self,rd: f64)-> f64", "pub fn lf_spectral_tilt_db_per_oct(&self,rd: f64)-> f64", "pub fn lookup_piano_note_for_model(", "pub fn model_railsback_cents(&self,midi_note: u8)-> f64", "pub fn predict_partial_frequencies_hz(prior: &InstrumentBookPrior,f0_hz: f64)-> Vec<f64>", "pub fn predicted_inharmonicity_b(&self,midi_note: u8)-> f64", "pub fn render_piano_dry_strings(", "pub fn target_f1_resonance_hz(", "pub fn topfer_organ_pipe_diameter_ratio(semitones_above_ref: f64)-> f64", "pub fn total_strings_for_key(&self,midi_note: u8)-> u8", "pub struct IngestedVocalState", "pub struct PianoScaleParameters", "pub struct SteinwayCalibratedNote", "pub struct VocalBookBounds", "pub struct VocalFrameObservation"]
     },
     {
-      "rel_path": "crates/vc-instruments/src/book_priors/studio_pipeline.rs",
+      "rel_path": "crates/vx-instruments/src/book_priors/studio_pipeline.rs",
       "inline_test_assertion_count": 44,
       "inline_test_assertions_sha256": "abe606c56b12fd1e61fd37b10cd43af6dc82401630a9cc1ae2ca776e8b46b54f",
       "unsafe_blocks": 0,
@@ -987,7 +987,7 @@
       "pub_signatures": ["pub fn analyze_way_in_decoloration(", "pub fn apply_character_macro_overlay(", "pub fn estimate_olson_proximity_excess_db(", "pub fn render_way_out_three_stage_studio(", "pub fn resolve_stage1_prior_for_rig(", "pub struct InputDecolorationGuard", "pub struct ThreeStageRenderReport", "pub struct ThreeStageSessionConfig"]
     },
     {
-      "rel_path": "crates/vc-instruments/src/codec_and_library_autodiscovery.rs",
+      "rel_path": "crates/vx-instruments/src/codec_and_library_autodiscovery.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -997,7 +997,7 @@
       "pub_signatures": ["pub const CRAFT_LIBS_SYNCED_REV: &str", "pub const DEFAULT_INGEST_MAX_SAMPLES: u64", "pub const DEFAULT_SCAN_MAX_DEPTH: usize", "pub const DEFAULT_SCAN_MAX_ENTRIES: usize", "pub const DISCOVERY_LEDGER_SCHEMA_VERSION: u32", "pub const DISCOVERY_SUBNORMAL_FLOOR: f32", "pub enum CodecSurfaceCategory", "pub enum DiscoveredLibraryKind", "pub enum LibraryOptInDecision", "pub enum LibraryOptInState", "pub fn default_platform_host_codec_roots()-> Vec<PathBuf>", "pub fn default_platform_sample_library_roots()-> Vec<PathBuf>", "pub fn discover_universal_codec_inventory(", "pub fn load_discovery_state_ledger(ledger_path: &Path)-> Result<DiscoveryStateLedger,String>", "pub fn save_discovery_state_ledger_atomic(", "pub struct AutoDiscoveryScanConfig", "pub struct DiscoveredCodecDescriptor", "pub struct DiscoveredSampleLibraryRecord", "pub struct DiscoveryPassSummary", "pub struct DiscoveryStateLedger", "pub struct IngestedLibraryCatalogEntry", "pub struct OptInIngestedSamplerCatalog", "pub struct UniversalCodecInventory", "pub struct UniversalDecodedAudioAsset"]
     },
     {
-      "rel_path": "crates/vc-instruments/src/lib.rs",
+      "rel_path": "crates/vx-instruments/src/lib.rs",
       "inline_test_assertion_count": 7,
       "inline_test_assertions_sha256": "658fb024821e6114764bfc6e13f73440572a67e27b2c0c958c6a4915b075c3d3",
       "unsafe_blocks": 0,
@@ -1007,7 +1007,7 @@
       "pub_signatures": ["pub struct SimplePerformanceCues", "pub trait PerformanceCuesView: Serialize"]
     },
     {
-      "rel_path": "crates/vc-instruments/src/library_autodiscovery_spokes.rs",
+      "rel_path": "crates/vx-instruments/src/library_autodiscovery_spokes.rs",
       "inline_test_assertion_count": 44,
       "inline_test_assertions_sha256": "2c6056050a302a7b062e69c8ce5ee0b483c0a094a6985f5a757606a34a930b65",
       "unsafe_blocks": 0,
@@ -1017,7 +1017,7 @@
       "pub_signatures": ["pub fn approve_all_pending_libraries(ledger: &mut DiscoveryStateLedger)-> usize", "pub fn ingest_opted_in_libraries_into_catalog(", "pub fn scan_codecs_and_sample_libraries_fast(", "pub fn set_library_opt_in_decision("]
     },
     {
-      "rel_path": "crates/vc-instruments/src/non_destructive_batch_mirror.rs",
+      "rel_path": "crates/vx-instruments/src/non_destructive_batch_mirror.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1027,7 +1027,7 @@
       "pub_signatures": ["pub const DEFAULT_BATCH_MAX_DEPTH: usize", "pub const DEFAULT_BATCH_MAX_FILES: usize", "pub const VECTOR_MIRROR_INDEX_FILENAME: &str", "pub const VECTOR_MIRROR_INDEX_SCHEMA_VERSION: u32", "pub const fn as_str(self)-> &'static str", "pub enum BatchOutputMode", "pub enum StandaloneVectorExtension", "pub fn mirrored_folder_archival(source_root: PathBuf,mirror_root: PathBuf)-> Self", "pub fn run_non_destructive_batch_mirror(", "pub struct BatchMirrorConfig", "pub struct BatchMirrorRunReport", "pub struct VectorMirrorCatalogIndex", "pub struct VectorMirrorCatalogRecord"]
     },
     {
-      "rel_path": "crates/vc-instruments/src/non_destructive_batch_mirror_tests.rs",
+      "rel_path": "crates/vx-instruments/src/non_destructive_batch_mirror_tests.rs",
       "inline_test_assertion_count": 31,
       "inline_test_assertions_sha256": "d45c7c6daafa4199beb9329cd5319474ac2de6aeb9f8037757b0efc01d3c4b81",
       "unsafe_blocks": 0,
@@ -1037,7 +1037,7 @@
       "pub_signatures": []
     },
     {
-      "rel_path": "crates/vc-instruments/src/reference_profiles.rs",
+      "rel_path": "crates/vx-instruments/src/reference_profiles.rs",
       "inline_test_assertion_count": 22,
       "inline_test_assertions_sha256": "409087c9cd6455575afa9fc844ce3ba69affed813c766489951d27b1d5aecdef",
       "unsafe_blocks": 0,
@@ -1047,7 +1047,7 @@
       "pub_signatures": ["pub fn estimate_signal_character<P: PerformanceCuesView>(", "pub fn loose_profile_library()-> LooseProfileLibrary", "pub struct LooseCharacterProfile", "pub struct LooseInstrumentProfile", "pub struct LooseMicStyleProfile", "pub struct LooseProfileLibrary", "pub struct LooseRoomCategoryProfile", "pub struct ProfileSuggestion", "pub struct SignalCharacterEstimate"]
     },
     {
-      "rel_path": "crates/vc-instruments/src/rosetta_204_dispersion_router.rs",
+      "rel_path": "crates/vx-instruments/src/rosetta_204_dispersion_router.rs",
       "inline_test_assertion_count": 25,
       "inline_test_assertions_sha256": "5d61738a32aa94774d07441d6642dcac4f59da481d6ad4e2f7c6b63715b36bcf",
       "unsafe_blocks": 0,
@@ -1057,7 +1057,7 @@
       "pub_signatures": ["pub const ALL:[Self;6]", "pub const fn classify_prior_excitation_regime(", "pub enum PhysicalExcitationRegime", "pub fn extract_pitch_invariant_digest_probe(", "pub fn match_top3_rosetta_204_by_dispersion_regime(", "pub fn rank_excitation_regimes_for_probe(", "pub struct PitchInvariantDigestProbe"]
     },
     {
-      "rel_path": "crates/vc-instruments/src/rosetta_204_signature_bank.rs",
+      "rel_path": "crates/vx-instruments/src/rosetta_204_signature_bank.rs",
       "inline_test_assertion_count": 24,
       "inline_test_assertions_sha256": "08630cf6ba278fce4ce99f5c727cbab6f9ad4e71408a71c0e9c4c69d9501065b",
       "unsafe_blocks": 0,
@@ -1067,7 +1067,7 @@
       "pub_signatures": ["pub const EXPECTED_ROSETTA_204_RSB2_CRC32: u32", "pub const ROSETTA_204_COUNT: usize", "pub const ROSETTA_204_ENTRY_WIRE_BYTES: usize", "pub const RSB2_BANK_MAGIC:[u8;4]", "pub const RSB2_TOTAL_WIRE_BYTES: usize", "pub fn crc32_rsb2(bytes: &[u8])-> u32", "pub fn derive_rosetta_signature_for_prior(prior: &InstrumentBookPrior)-> Rosetta204AudioSignature", "pub fn heal_stereo_with_rosetta_204_catalog(", "pub fn lookup_rosetta_204_index(instrument_id: &str)-> Option<u16>", "pub fn lookup_rosetta_204_signature(instrument_id: &str)-> Option<Rosetta204AudioSignature>", "pub fn match_top3_rosetta_204_signatures(", "pub fn materialize_rosetta_204_signature_bank()-> Rosetta204SignatureBank", "pub struct Rosetta204AudioSignature", "pub struct Rosetta204CatalogMatch", "pub struct Rosetta204HealReport", "pub struct Rosetta204SignatureBank"]
     },
     {
-      "rel_path": "crates/vc-instruments/src/shape_profile.rs",
+      "rel_path": "crates/vx-instruments/src/shape_profile.rs",
       "inline_test_assertion_count": 28,
       "inline_test_assertions_sha256": "18a5be7ba0422586fff4008f4e2ffbf096e4e1ea9996baa042f91e16823a0782",
       "unsafe_blocks": 0,
@@ -1077,7 +1077,7 @@
       "pub_signatures": ["pub const SHAPE_BANDS_HZ:[f64;6]", "pub fn extract_reference_shape<P: PerformanceCuesView>(", "pub struct AttackDecayShape", "pub struct DynamicsShape", "pub struct HarmonicNoiseShape", "pub struct PitchTrajectoryShape", "pub struct ReferenceShape", "pub struct SpectralEnvelopeShape", "pub struct SpectralProminence", "pub struct TransitionsShape", "pub struct UncertaintySummary"]
     },
     {
-      "rel_path": "crates/vc-instruments/src/studio_catalog.rs",
+      "rel_path": "crates/vx-instruments/src/studio_catalog.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1087,7 +1087,7 @@
       "pub_signatures": ["pub const ALL:[Self;3]", "pub const ALL:[Self;6]", "pub const BANDS_HZ:[f64;6]", "pub const DIRECT_REF_DISTANCE_M: f64", "pub const FEET_TO_METRES: f32", "pub const fn id_str(self)-> &'static str", "pub const fn model_type_hint(self)-> &'static str", "pub const fn physics_constraint(self)-> SourcePhysicsConstraint", "pub enum Directivity", "pub enum Pattern", "pub enum SourceCategory", "pub enum SourceRadiation", "pub enum SourceRegenKind", "pub enum SourceSymbol", "pub enum Unit", "pub fn alpha(self)-> f64", "pub fn decimals(self)-> usize", "pub fn directivity_alpha(self)-> f32", "pub fn from_metres(self,m: f32)-> f32", "pub fn gain(self,cos_forward: f64)-> f64", "pub fn label(self)-> &'static str", "pub fn metres_per_unit(self)-> f32", "pub fn midi_to_hz(midi: f64)-> f64", "pub fn nice_grid_step_m(self,visible_span_m: f32)-> f32", "pub fn pressure(self,cos_theta: f64)-> Option<f64>", "pub fn pressure(self,cos_theta: f64)-> f64", "pub fn speed_of_sound_celsius(celsius: f64)-> f64", "pub fn suffix(self)-> &'static str", "pub fn to_metres(self,v: f32)-> f32", "pub struct PolarSample", "pub struct SourcePhysicsConstraint", "pub struct SpectralRegions"]
     },
     {
-      "rel_path": "crates/vc-instruments/src/studio_catalog/capture_6band.rs",
+      "rel_path": "crates/vx-instruments/src/studio_catalog/capture_6band.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1097,7 +1097,7 @@
       "pub_signatures": ["pub enum Timing", "pub fn capture_paths_6band(", "pub struct CapturePath6", "pub struct CapturePlan6"]
     },
     {
-      "rel_path": "crates/vc-instruments/src/studio_catalog/embedded_blobs.rs",
+      "rel_path": "crates/vx-instruments/src/studio_catalog/embedded_blobs.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1107,7 +1107,7 @@
       "pub_signatures": []
     },
     {
-      "rel_path": "crates/vc-instruments/src/studio_catalog/mic_bank.rs",
+      "rel_path": "crates/vx-instruments/src/studio_catalog/mic_bank.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1117,7 +1117,7 @@
       "pub_signatures": ["pub const ALL:[Self;5]", "pub const fn short_label(self)-> &'static str", "pub enum MicRendererProfile", "pub enum Transducer", "pub fn description(self)-> &'static str", "pub fn display_name(&self)-> String", "pub fn id(self)-> &'static str", "pub fn label(self)-> &'static str", "pub fn mic_catalog()-> Vec<MicEntry>", "pub fn shared_model_explanation(&self)-> String", "pub fn supported_patterns(&self)-> Vec<Pattern>", "pub fn supports_pattern(&self,candidate: Pattern)-> bool", "pub struct MicEntry", "pub struct PublishedOffaxisTable"]
     },
     {
-      "rel_path": "crates/vc-instruments/src/studio_catalog/rig_and_room.rs",
+      "rel_path": "crates/vx-instruments/src/studio_catalog/rig_and_room.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1127,7 +1127,7 @@
       "pub_signatures": ["pub const ALL:[Self;5]", "pub const FACE_LABELS:[&str;6]", "pub enum RoomPreset", "pub fn default_surface_faces(self)->[usize;6]", "pub fn dimensions_m(self)->[f32;3]", "pub fn label(self)-> &'static str"]
     },
     {
-      "rel_path": "crates/vc-instruments/src/studio_catalog/source_bank.rs",
+      "rel_path": "crates/vx-instruments/src/studio_catalog/source_bank.rs",
       "inline_test_assertion_count": 2,
       "inline_test_assertions_sha256": "d358daae1bbfca0a8547ebcb37a13613b866550334a5c6ecf88c6de8b2f7bb4a",
       "unsafe_blocks": 0,
@@ -1137,7 +1137,7 @@
       "pub_signatures": ["pub const DEFAULT_UNSPECIFIED_SOURCE_ID: &str", "pub fn catalog_families_for_category(", "pub fn catalog_sources_for_category_and_family<'a>(", "pub fn default_unspecified_source_index(sources: &[SourceEntry])-> usize", "pub fn find_source_by_id<'a>(", "pub fn get_validated_source(", "pub fn load_source_catalog_from_disk_or_embedded()-> Vec<SourceEntry>", "pub fn parse_source_catalog_json(json: &str)-> Result<Vec<SourceEntry>,String>", "pub fn source_catalog()-> Vec<SourceEntry>", "pub struct SourceEntry", "pub struct SourceRegenModel"]
     },
     {
-      "rel_path": "crates/vc-instruments/src/studio_catalog/surface_bank.rs",
+      "rel_path": "crates/vx-instruments/src/studio_catalog/surface_bank.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1147,7 +1147,7 @@
       "pub_signatures": ["pub fn effective_absorption(&self)->[f64;6]", "pub fn mean_reflectance(&self)-> f64", "pub fn oblique_pressure_reflectance(&self,incidence_rad: f64)->[f64;6]", "pub fn pressure_reflectance(&self)->[f64;6]", "pub fn surface_catalog()-> Vec<SurfaceEntry>", "pub struct BiotParameters", "pub struct SurfaceEntry"]
     },
     {
-      "rel_path": "crates/vc-instruments/src/studio_catalog/tests.rs",
+      "rel_path": "crates/vx-instruments/src/studio_catalog/tests.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1157,7 +1157,7 @@
       "pub_signatures": []
     },
     {
-      "rel_path": "crates/vc-instruments/src/universal_audio_decoder_spoke.rs",
+      "rel_path": "crates/vx-instruments/src/universal_audio_decoder_spoke.rs",
       "inline_test_assertion_count": 7,
       "inline_test_assertions_sha256": "42a8436ed3c7b086d109a4be292430e8a63902dedef3802373ef8ae7d8627e6e",
       "unsafe_blocks": 0,
@@ -1167,7 +1167,7 @@
       "pub_signatures": ["pub fn decode_any_supported_audio_bytes("]
     },
     {
-      "rel_path": "crates/vc-qa/src/baseline_repeatability.rs",
+      "rel_path": "crates/vx-qa/src/baseline_repeatability.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1177,7 +1177,7 @@
       "pub_signatures": ["pub const DEFAULT_MANIFEST_PATH: &str", "pub const EXPECTED_SCHEMA_VERSION: &str", "pub fn load_manifest(path: &Path)-> Result<BaselineRepeatabilityManifest>", "pub fn validate_manifest(manifest: &BaselineRepeatabilityManifest)-> Result<()>", "pub struct BaselineFixtureEntry", "pub struct BaselineRepeatabilityManifest", "pub struct BaselineRepeatabilityReport", "pub struct BaselineSlot", "pub struct ContractCheckResult", "pub struct DeterminismTripleResult", "pub struct FrozenContractRef", "pub struct PendingBaselineSlot", "pub struct RepeatabilityVoiceFrame", "pub struct SlotRepeatabilityResult", "pub struct Tier1ProbeReport", "pub struct Tier2FixtureResult", "pub trait RepeatabilityBackend"]
     },
     {
-      "rel_path": "crates/vc-qa/src/baseline_repeatability_probes.rs",
+      "rel_path": "crates/vx-qa/src/baseline_repeatability_probes.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1187,7 +1187,7 @@
       "pub_signatures": ["pub fn build_probe(probe_id: &str)-> Result<ProbeSpec>", "pub struct ProbeSpec"]
     },
     {
-      "rel_path": "crates/vc-qa/src/baseline_repeatability_runner.rs",
+      "rel_path": "crates/vx-qa/src/baseline_repeatability_runner.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1197,7 +1197,7 @@
       "pub_signatures": ["pub fn run_repeat_baseline_with_backend("]
     },
     {
-      "rel_path": "crates/vc-qa/src/baseline_repeatability_tests.rs",
+      "rel_path": "crates/vx-qa/src/baseline_repeatability_tests.rs",
       "inline_test_assertion_count": 31,
       "inline_test_assertions_sha256": "deb87af146ce3b1c619c605fdc49a1db7f709f807a453fc1718b1bbd64b9353a",
       "unsafe_blocks": 0,
@@ -1207,7 +1207,7 @@
       "pub_signatures": []
     },
     {
-      "rel_path": "crates/vc-qa/src/lib.rs",
+      "rel_path": "crates/vx-qa/src/lib.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1217,7 +1217,7 @@
       "pub_signatures": ["pub fn sha256_f32_slice(samples: &[f32])-> String", "pub fn valid_rate(rate: u32)-> bool"]
     },
     {
-      "rel_path": "crates/vc-qa/src/metrics.rs",
+      "rel_path": "crates/vx-qa/src/metrics.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1227,7 +1227,7 @@
       "pub_signatures": ["pub const ARTIFACT_MEASUREMENT_VERSION: u32", "pub enum MeasurementValidity", "pub enum RenderedPitchObservation", "pub fn criteria_from_pitch_tracks(", "pub fn display_text(self)-> String", "pub fn envelope(x: &[f32],h: usize)-> Vec<f64>", "pub fn frozen_score(x: &[f32],y: &[f32],rate: u32,tonal: bool)-> Result<FrozenScore>", "pub fn landmarks(x: &[f32],rate: u32)-> std::collections::BTreeMap<String,Option<f64>>", "pub fn peaks(x: &[f32],rate: u32)-> Result<serde_json::Value>", "pub fn resolve_rendered_note_pitch(", "pub fn stft(x: &[f32],rate: u32,n: usize,hop: usize)->(Vec<f64>,Vec<f64>,Vec<Vec<f64>>)", "pub fn verify_corpus_reports(", "pub fn verify_flute_report(report: &serde_json::Value)-> Result<serde_json::Value>", "pub fn welch(x: &[f32],rate: u32,segment: usize)-> Result<(Vec<f64>,Vec<f64>)>", "pub struct ArtifactMeasurement", "pub struct FrozenScore", "pub struct LoudnessMeasurement", "pub struct MeasuredPitchFrame", "pub struct SpectralDistribution"]
     },
     {
-      "rel_path": "crates/vc-qa/src/metrics_artifact_measure.rs",
+      "rel_path": "crates/vx-qa/src/metrics_artifact_measure.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1237,7 +1237,7 @@
       "pub_signatures": ["pub fn compute_artifact_measurement("]
     },
     {
-      "rel_path": "crates/vc-qa/src/metrics_tests.rs",
+      "rel_path": "crates/vx-qa/src/metrics_tests.rs",
       "inline_test_assertion_count": 75,
       "inline_test_assertions_sha256": "0faafb7551ad82786c145b25db1ac1cce38cd6776741048fc1d4dab5a5c13bb9",
       "unsafe_blocks": 0,
@@ -1247,7 +1247,7 @@
       "pub_signatures": []
     },
     {
-      "rel_path": "crates/vc-qa/src/qa.rs",
+      "rel_path": "crates/vx-qa/src/qa.rs",
       "inline_test_assertion_count": 28,
       "inline_test_assertions_sha256": "039b2b57e0f4fd0c4714b5ceb1cfe4d29a054c8a920bc2a70d846178f646ec89",
       "unsafe_blocks": 0,
@@ -1257,7 +1257,7 @@
       "pub_signatures": ["pub fn atomic_write_bytes(path: &Path,bytes: &[u8])-> Result<()>", "pub fn atomic_write_new_bytes(path: &Path,bytes: &[u8])-> Result<()>", "pub fn continuation_score(", "pub fn impulse(h: &[f32],rate: u32)-> Result<ImpulseMetrics>", "pub fn pre_onset_ratio(x: &[f32],onset: usize,pre: usize,attack: usize)-> Result<Option<f64>>", "pub fn read_audio(path: &Path)-> Result<(hound::WavSpec,Vec<f32>)>", "pub fn signal_stats(samples: &[f32])->(f64,Option<f64>,Option<f64>)", "pub fn six_note()->(Vec<i16>,serde_json::Value)", "pub fn spectrogram_svg(x: &[f32],rate: u32)-> Result<String>", "pub fn stereo(x: &[f32])-> Result<StereoMetrics>", "pub fn validate_wav_spec(", "pub fn write_float_wav_unscaled(rate: u32,samples: &[f32],path: &Path)-> Result<()>", "pub fn write_new(path: &Path,bytes: &[u8])-> Result<()>", "pub fn write_wav_new_i16(rate: u32,samples: &[i16],path: &Path)-> Result<()>", "pub struct ImpulseMetrics", "pub struct StereoMetrics"]
     },
     {
-      "rel_path": "crates/vc-qa/src/research_diagnostics.rs",
+      "rel_path": "crates/vx-qa/src/research_diagnostics.rs",
       "inline_test_assertion_count": 49,
       "inline_test_assertions_sha256": "8b0b35719961109237962e532f829f5000b1e2d523c0fde38d56499b8ff8f922",
       "unsafe_blocks": 0,
@@ -1267,7 +1267,7 @@
       "pub_signatures": ["pub const FFT_ENERGY_CONSISTENCY_LABEL: &str", "pub const RUSTFFT_FORWARD_SCALE: f64", "pub enum EvidenceProposal<T>", "pub enum MathematicalOrigin", "pub enum ResearchStatus", "pub fn alpoge_claude_rh_investigation_record()-> RhResearchRecord", "pub fn check_rustfft_real_frame_f32(", "pub fn check_rustfft_real_frame_f64(", "pub fn for_f32_fft(n: usize)-> Self", "pub fn for_f64_fft(n: usize)-> Self", "pub fn neumaier_sum<I>(values: I)-> f64", "pub fn parseval_energy_source()-> MathematicalSource", "pub fn verify_complex_spectrum_energy(", "pub fn verify_real_full_spectrum_energy(", "pub fn verify_real_one_sided_spectrum_energy(", "pub struct EnergyConsistencyReport", "pub struct FftToleranceConfig", "pub struct MathematicalSource", "pub struct NoApplicableRhEvidenceMethod", "pub struct RhResearchRecord", "pub trait ExperimentalEvidenceMethod"]
     },
     {
-      "rel_path": "crates/vc-qa/src/source_qualification/campaign.rs",
+      "rel_path": "crates/vx-qa/src/source_qualification/campaign.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1277,7 +1277,7 @@
       "pub_signatures": ["pub fn build_scorer_identity(", "pub fn build_scorer_identity_with_placement(", "pub fn evaluate_case(", "pub fn run_qualification_campaign_with_backend(", "pub fn run_qualification_campaign_with_backend_and_options(", "pub fn run_qualification_campaign_with_backend_and_scorer(", "pub fn score_rendered_audio_under_identical_scorers(", "pub struct CaseRenderOutcome", "pub struct RoutingComparisonOutcome", "pub trait QualificationBackend"]
     },
     {
-      "rel_path": "crates/vc-qa/src/source_qualification/campaign_evidence_and_matrix.rs",
+      "rel_path": "crates/vx-qa/src/source_qualification/campaign_evidence_and_matrix.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1287,7 +1287,7 @@
       "pub_signatures": ["pub fn build_coverage_matrix(manifest_path: &Path)-> Result<serde_json::Value>", "pub fn generate_coverage_matrix_file(", "pub fn package_qualification_evidence_with_backend(", "pub fn package_qualification_evidence_with_backend_and_placement("]
     },
     {
-      "rel_path": "crates/vc-qa/src/source_qualification/campaign_historical_attribution.rs",
+      "rel_path": "crates/vx-qa/src/source_qualification/campaign_historical_attribution.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1297,7 +1297,7 @@
       "pub_signatures": ["pub fn evaluate_verified_historical_artifact_dirs(", "pub fn run_identical_scorer_baseline_attribution_with_backend("]
     },
     {
-      "rel_path": "crates/vc-qa/src/source_qualification/campaign_tests.rs",
+      "rel_path": "crates/vx-qa/src/source_qualification/campaign_tests.rs",
       "inline_test_assertion_count": 20,
       "inline_test_assertions_sha256": "70899a34af9b36a5d79f7ee2001131bfc313fd1049d9f17d7f91137ca62f0021",
       "unsafe_blocks": 0,
@@ -1307,7 +1307,7 @@
       "pub_signatures": []
     },
     {
-      "rel_path": "crates/vc-qa/src/source_qualification/capability.rs",
+      "rel_path": "crates/vx-qa/src/source_qualification/capability.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1317,7 +1317,7 @@
       "pub_signatures": ["pub fn describe_source_capability(source: &SourceEntry)-> SourceCapabilityDescriptor", "pub fn source_analysis_capability(source: &SourceEntry)-> SourceAnalysisCapability"]
     },
     {
-      "rel_path": "crates/vc-qa/src/source_qualification/controls.rs",
+      "rel_path": "crates/vx-qa/src/source_qualification/controls.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1327,7 +1327,7 @@
       "pub_signatures": []
     },
     {
-      "rel_path": "crates/vc-qa/src/source_qualification/mod.rs",
+      "rel_path": "crates/vx-qa/src/source_qualification/mod.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1337,7 +1337,7 @@
       "pub_signatures": []
     },
     {
-      "rel_path": "crates/vc-qa/src/source_qualification/scorer.rs",
+      "rel_path": "crates/vx-qa/src/source_qualification/scorer.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1347,7 +1347,7 @@
       "pub_signatures": ["pub fn compute_audio_pitch_frames(dry: &[f32],rate: u32)-> Vec<(f64,Option<f64>)>", "pub fn compute_audio_pitch_frames_with_bounds("]
     },
     {
-      "rel_path": "crates/vc-qa/src/source_qualification/scorer_contour.rs",
+      "rel_path": "crates/vx-qa/src/source_qualification/scorer_contour.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1357,7 +1357,7 @@
       "pub_signatures": ["pub fn evaluate_pitch_coverage(", "pub fn evaluate_pitch_coverage_from_frames(", "pub fn evaluate_reference_vs_dry_contour(", "pub fn evaluate_reference_vs_dry_contour_from_frames("]
     },
     {
-      "rel_path": "crates/vc-qa/src/source_qualification/scorer_resonance.rs",
+      "rel_path": "crates/vx-qa/src/source_qualification/scorer_resonance.rs",
       "inline_test_assertion_count": 5,
       "inline_test_assertions_sha256": "e511ee873078658e9fb5461ac0c01e5d10c9aabfc86f7b1ca2ae9b475222eb1f",
       "unsafe_blocks": 0,
@@ -1367,7 +1367,7 @@
       "pub_signatures": ["pub fn evaluate_resonance_vs_false_excitation("]
     },
     {
-      "rel_path": "crates/vc-qa/src/source_qualification/scorer_tests.rs",
+      "rel_path": "crates/vx-qa/src/source_qualification/scorer_tests.rs",
       "inline_test_assertion_count": 78,
       "inline_test_assertions_sha256": "632a915714eff5a94fac458dcb9b9387200ab9471818fb4697330079d6b4b3a2",
       "unsafe_blocks": 0,
@@ -1377,7 +1377,7 @@
       "pub_signatures": []
     },
     {
-      "rel_path": "crates/vc-qa/src/source_qualification/scorer_unpitched.rs",
+      "rel_path": "crates/vx-qa/src/source_qualification/scorer_unpitched.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1387,7 +1387,7 @@
       "pub_signatures": []
     },
     {
-      "rel_path": "crates/vc-qa/src/source_qualification/types.rs",
+      "rel_path": "crates/vx-qa/src/source_qualification/types.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1397,7 +1397,7 @@
       "pub_signatures": ["pub const fn algorithm_summary(self)-> &'static str", "pub const fn includes_v2_diagnostics(self)-> bool", "pub const fn version_id(self)-> &'static str", "pub enum ScorerVersion", "pub struct CaseMismatchTable", "pub struct CaseQualificationResult", "pub struct ContinuousVoicedPitchCriteria", "pub struct ContourEvaluationReport", "pub struct ExpectedEvent", "pub struct FalseVoicingCriteria", "pub struct FixtureCase", "pub struct MultiPitchEvaluationReport", "pub struct MusicalTargetCriteria", "pub struct NoteMismatchEntry", "pub struct PitchCoverageReport", "pub struct PitchedNoteCriteria", "pub struct QualificationCriteria", "pub struct QualificationManifest", "pub struct QualificationRunReport", "pub struct ResonanceExcitationReport", "pub struct ScorerIdentity", "pub struct StatusRulesCriteria", "pub struct TechnicalGateCriteria", "pub struct UnmatchedDetectedEntry", "pub struct UnpitchedHitCriteria"]
     },
     {
-      "rel_path": "crates/vc-qa/src/vector_audit.rs",
+      "rel_path": "crates/vx-qa/src/vector_audit.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1407,7 +1407,7 @@
       "pub_signatures": ["pub const BARK_EDGES_HZ:[f64;25]", "pub const N_BARK: usize", "pub fn audit_mono_f32_buffer(", "pub fn audit_seven_gates(", "pub fn detect_gate_chop(&self,x_open: &[f64])-> Option<usize>", "pub fn effective_gains(self)->(f64,f64)", "pub fn encode_stereo_loudness_matched(", "pub fn from_auto_grid(x_raw: &[f64],f0_hz: f64,fs: f64)-> Self", "pub fn heal_if_chopped(&self,x_open: &[f64])->(Vec<f64>,bool)", "pub fn new(f0_hz: f64,sample_rate: f64)-> Self", "pub fn new(sample_rate: f64)-> Self", "pub fn new(sample_rate: f64,stereo_width: f64)-> Self", "pub fn process_clean(&mut self,x_raw: &[f64])-> Vec<f64>", "pub fn process_side_coupled(&mut self,x_healed: &[f64],v_mid: &[f64])-> Vec<f64>", "pub fn process_v_mid_with_corridor(", "pub fn run_vector_layer_self_audit_suite()-> serde_json::Value", "pub struct BarkSonorityCorridorReadout", "pub struct BaseCleanHealMask", "pub struct KendallGerzonEarlyAir", "pub struct OrganicTailExtrapolator", "pub struct SevenGatesAuditReport", "pub struct VectorDiagnosticsSnapshot", "pub struct VectorLayerMixControls", "pub struct VectorSonorityLayer"]
     },
     {
-      "rel_path": "crates/vc-qa/src/vector_audit_hdr_solid.rs",
+      "rel_path": "crates/vx-qa/src/vector_audit_hdr_solid.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1417,7 +1417,7 @@
       "pub_signatures": ["pub fn audit_hdr_solid_buffer(", "pub fn audit_hdr_solid_buffer_with_outputs(", "pub fn run_study12_hdr_solid_suite()-> HdrSolidStudy12SuiteReport", "pub struct HdrSolidBufferAuditReport", "pub struct HdrSolidStudy12SuiteReport"]
     },
     {
-      "rel_path": "crates/vc-qa/src/vector_audit_metrics.rs",
+      "rel_path": "crates/vx-qa/src/vector_audit_metrics.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1427,7 +1427,7 @@
       "pub_signatures": []
     },
     {
-      "rel_path": "crates/vc-qa/src/vector_audit_tests.rs",
+      "rel_path": "crates/vx-qa/src/vector_audit_tests.rs",
       "inline_test_assertion_count": 23,
       "inline_test_assertions_sha256": "cf921474eacb6a1046d89e90c123bf4eede2c32e9f0b90880f6acd23252f6d94",
       "unsafe_blocks": 0,
@@ -1437,7 +1437,7 @@
       "pub_signatures": []
     },
     {
-      "rel_path": "crates/vc-reperform/src/equal_depth_archival_splicer.rs",
+      "rel_path": "crates/vx-reperform/src/equal_depth_archival_splicer.rs",
       "inline_test_assertion_count": 18,
       "inline_test_assertions_sha256": "16148b79f3d36e1a7a7ef1a60894122054084317e6a2b79a0fd56f6c7f0a94ce",
       "unsafe_blocks": 0,
@@ -1447,7 +1447,7 @@
       "pub_signatures": ["pub const ARCHIVAL_STREAM_CHUNK_FRAMES: usize", "pub fn one_line_summary(&self)-> String", "pub fn stream_full_mix_archival_spliced_master(", "pub struct FullMixArchivalBandMetrics", "pub struct FullMixArchivalSplicedResult"]
     },
     {
-      "rel_path": "crates/vc-reperform/src/equal_depth_canvas.rs",
+      "rel_path": "crates/vx-reperform/src/equal_depth_canvas.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1457,7 +1457,7 @@
       "pub_signatures": ["pub const EQ_HOP_LEN: usize", "pub const EQ_NUM_BINS: usize", "pub const EQ_WIN_LEN: usize", "pub fn apply_dynamic_velocity_blend(", "pub fn detect_true_quantization_bits(", "pub fn fft_radix2_eq(re: &mut[f64],im: &mut[f64],inverse: bool)", "pub fn measure_active_k_loudness_lufs(channels: &[Vec<f64>],onset_frame: usize,sr: u32)-> f64", "pub fn rerecord_to_equal_depth_studio_canvas(", "pub fn wrap_phase_pi(rad: f64)-> f64", "pub struct EqualDepthConfig", "pub struct EqualDepthWaveImageResult", "pub struct EqualDepthZoneReceipt"]
     },
     {
-      "rel_path": "crates/vc-reperform/src/equal_depth_canvas_tests.rs",
+      "rel_path": "crates/vx-reperform/src/equal_depth_canvas_tests.rs",
       "inline_test_assertion_count": 21,
       "inline_test_assertions_sha256": "92f7dd4eea8017e455a00428f5aabb61941a588e66ab0450ff520e94dc667caa",
       "unsafe_blocks": 0,
@@ -1467,7 +1467,7 @@
       "pub_signatures": []
     },
     {
-      "rel_path": "crates/vc-reperform/src/equal_depth_wav_io.rs",
+      "rel_path": "crates/vx-reperform/src/equal_depth_wav_io.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1477,7 +1477,7 @@
       "pub_signatures": ["pub const MAX_STEREO_24BIT_WAV_FRAMES: usize", "pub const MAX_UNIVERSAL_WAV_FILE_BYTES: u64", "pub fn build_locked_two_take_ab_wav_24bit(", "pub fn decode_universal_wav_bytes(", "pub fn encode_stereo_24bit_tpdf_wav_bytes(left: &[f64],right: &[f64],sr: u32)-> Vec<u8>", "pub fn read_universal_wav(path: &Path,max_frames: Option<usize>)-> Result<UniversalWav,String>", "pub fn write_24bit_stereo_wav(", "pub struct UniversalWav"]
     },
     {
-      "rel_path": "crates/vc-reperform/src/four_layer_triangulation.rs",
+      "rel_path": "crates/vx-reperform/src/four_layer_triangulation.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1487,7 +1487,7 @@
       "pub_signatures": ["pub enum GuardrailStatus", "pub fn encode_vcs1_sub_haas_master(", "pub fn find_bounded_sine_mainlobes(mag_row: &[f64])-> Vec<(Vec<usize>,usize)>", "pub fn new(sample_rate: u32,donor_strength: f64)-> Self", "pub fn over_edit_verdict(&self)-> OverEditVerdict", "pub fn pack_sub_haas_polyphonic_frame(", "pub fn solve_four_layer_triangulation(", "pub fn solve_four_layer_triangulation_auto(", "pub struct FourLayerTriangulationConfig", "pub struct FourLayerWorkbenchResult"]
     },
     {
-      "rel_path": "crates/vc-reperform/src/four_layer_triangulation_tests.rs",
+      "rel_path": "crates/vx-reperform/src/four_layer_triangulation_tests.rs",
       "inline_test_assertion_count": 26,
       "inline_test_assertions_sha256": "ea38280b685135ffc4e40c94ec0cc7bcc72bf7abf42e1ef29d0c27373d64e1d8",
       "unsafe_blocks": 0,
@@ -1497,7 +1497,7 @@
       "pub_signatures": []
     },
     {
-      "rel_path": "crates/vc-reperform/src/four_layer_triangulation_theorems.rs",
+      "rel_path": "crates/vx-reperform/src/four_layer_triangulation_theorems.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1507,7 +1507,7 @@
       "pub_signatures": ["pub fn degrade_into_ai_split_stem_fixture(clean: &[f64],sr: u32)-> Vec<f64>", "pub fn mlt_sine_window_normalized_mag(delta_bins: f64)-> f64", "pub fn plomp_levelt_sethares_roughness(f1_hz: f64,f2_hz: f64)->(f64,f64,f64)", "pub fn verify_cappe_cohen_musical_noise_and_onset()->(f64,f64,f64,f64,f64)", "pub fn verify_laroche_dolson_and_sub_haas_pre_echo()->(f64,f64,f64,f64)", "pub fn verify_schroter_multiframe_complex_vs_1tap_real()->(f64,f64,f64)"]
     },
     {
-      "rel_path": "crates/vc-reperform/src/ingest_intent_body_lift.rs",
+      "rel_path": "crates/vx-reperform/src/ingest_intent_body_lift.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1517,7 +1517,7 @@
       "pub_signatures": ["pub const fn archival_passthrough(intent: UserImportIntent)-> Self", "pub const fn badge_label(self)-> &'static str", "pub enum UserImportIntent", "pub fn apply_optional_4band_upward_body_lift(", "pub fn execute_engineer_audio_import(", "pub fn execute_idempotent_engineer_audio_import(", "pub fn heal_4band_with_rosetta_prior(", "pub fn measure_stereo_k_weighted_lufs(left: &[f64],right: &[f64],sample_rate: u32)-> f64", "pub fn splice_stereo_4_speaker_bands(", "pub fn with_upward_body_lift(intent: UserImportIntent,amount: f64)-> Self", "pub struct EngineerImportOptions", "pub struct EngineerImportResult", "pub struct Heal4BandSummary", "pub struct PriorCodecSignalState"]
     },
     {
-      "rel_path": "crates/vc-reperform/src/ingest_intent_body_lift_tests.rs",
+      "rel_path": "crates/vx-reperform/src/ingest_intent_body_lift_tests.rs",
       "inline_test_assertion_count": 25,
       "inline_test_assertions_sha256": "2a832c0c6bc34cb2b6ed750b3a79f9404103d09c2e4968d2e790c3ad8369979f",
       "unsafe_blocks": 0,
@@ -1527,7 +1527,7 @@
       "pub_signatures": []
     },
     {
-      "rel_path": "crates/vc-reperform/src/ingest_router.rs",
+      "rel_path": "crates/vx-reperform/src/ingest_router.rs",
       "inline_test_assertion_count": 10,
       "inline_test_assertions_sha256": "f6deacb60205d7f89e4f81ab732fad46c1e0c8b57583c7bd6ba4c1f202be51ed",
       "unsafe_blocks": 0,
@@ -1537,7 +1537,7 @@
       "pub_signatures": ["pub const fn badge_label(self)-> &'static str", "pub enum IngestMode", "pub fn count_hard_rail_clip_runs(channels: &[Vec<f64>])-> usize", "pub fn detect_stationary_mains_hum_hz(", "pub fn route_incoming_audio_asset(wav: &UniversalWav,policy: IngestPolicy)-> IngestRouteReceipt", "pub struct IngestPolicy", "pub struct IngestRouteReceipt"]
     },
     {
-      "rel_path": "crates/vc-reperform/src/lib.rs",
+      "rel_path": "crates/vx-reperform/src/lib.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1547,7 +1547,7 @@
       "pub_signatures": []
     },
     {
-      "rel_path": "crates/vc-reperform/src/real_recording_acoustic_guard_and_healer.rs",
+      "rel_path": "crates/vx-reperform/src/real_recording_acoustic_guard_and_healer.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1557,7 +1557,7 @@
       "pub_signatures": ["pub const fn new(re: f64,im: f64)-> Self", "pub enum AcousticDecayVerdict", "pub enum RepairSeamVerdict", "pub fn arg(self)-> f64", "pub fn audit_free_decay_note(", "pub fn audit_repaired_recording_seam(", "pub fn c_add(self,rhs: Self)-> Self", "pub fn c_mul(self,rhs: Self)-> Self", "pub fn c_sub(self,rhs: Self)-> Self", "pub fn extract_band_knot(", "pub fn fft_radix2_inplace(buf: &mut[Complex64],inverse: bool)-> bool", "pub fn flush_subnormal(x: f64)-> f64", "pub fn frame_centroid_and_upper_ratio(", "pub fn has_clean_state(&self)-> bool", "pub fn new(cfg: SoundboardCouplerConfig)-> Self", "pub fn new(fft_len_pow2: usize,sample_rate: u32,window_sigma_s: f64)-> Self", "pub fn norm(self)-> f64", "pub fn norm_sq(self)-> f64", "pub fn process_real_buffer(&mut self,input: &[f64])-> Vec<f64>", "pub fn process_real_sample(&mut self,x_real: f64)-> f64", "pub fn safe_div(self,rhs: Self)-> Self", "pub fn scale(self,s: f64)-> Self", "pub fn step_unforced_body_only(&mut self)-> f64", "pub fn stored_energy_joules(&self)-> f64", "pub struct Complex64", "pub struct Fsst2BezierKnotObservation", "pub struct Fsst2ChirpletExtractor", "pub struct PassiveSoundboardBodyCoupler", "pub struct PerceptualAcousticSanityAuditor", "pub struct SoundboardCouplerConfig"]
     },
     {
-      "rel_path": "crates/vc-reperform/src/real_recording_acoustic_guard_and_healer/healer.rs",
+      "rel_path": "crates/vx-reperform/src/real_recording_acoustic_guard_and_healer/healer.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1567,7 +1567,7 @@
       "pub_signatures": ["pub fn auto_detect_and_heal_micro_dropouts(", "pub fn baseline_vertical_spectral_crossfade(", "pub fn detect_sub6frame_micro_dropouts(frame_rms: &[f64],drop_thresh_db: f64)-> Vec<usize>", "pub fn heal_mid_bend_dropout(", "pub fn new(fft_len_pow2: usize,sample_rate: u32)-> Self", "pub fn vertical_c1_hermite_fallback(buf: &mut[f64],gap_start: usize,gap_end: usize)", "pub struct RealRecordingWassersteinHealer", "pub struct RealWassersteinHealTelemetry"]
     },
     {
-      "rel_path": "crates/vc-reperform/src/real_recording_acoustic_guard_and_healer/tests.rs",
+      "rel_path": "crates/vx-reperform/src/real_recording_acoustic_guard_and_healer/tests.rs",
       "inline_test_assertion_count": 33,
       "inline_test_assertions_sha256": "1c9496f6e2dd9846110ad0d3da0015592867d9a0593e81a0971417499c3f1575",
       "unsafe_blocks": 0,
@@ -1577,7 +1577,7 @@
       "pub_signatures": []
     },
     {
-      "rel_path": "crates/vc-reperform/src/region_edit.rs",
+      "rel_path": "crates/vx-reperform/src/region_edit.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1587,7 +1587,7 @@
       "pub_signatures": ["pub const fn is_anchor_locked_touchup(self)-> bool", "pub enum RegionFixAction", "pub fn apply_anchor_locked_vector_touchup(", "pub fn apply_dry_region_edit<P,Src>(", "pub fn bandpass_delta_fft(delta: &[f64],rate: f64,flo: f64,fhi: f64)-> Vec<f64>", "pub fn resolve_effective_action(action: RegionFixAction,note: &str)-> Option<RegionFixAction>", "pub struct DryRegionEdit", "pub struct RegionEditOutput", "pub trait DryRegionContext<Src>: Clone"]
     },
     {
-      "rel_path": "crates/vc-reperform/src/region_edit_tests.rs",
+      "rel_path": "crates/vx-reperform/src/region_edit_tests.rs",
       "inline_test_assertion_count": 27,
       "inline_test_assertions_sha256": "c6ed2a7a9989df6e62085817f7282aaf0a12da3c21480f025cff9eba94cc866a",
       "unsafe_blocks": 0,
@@ -1597,7 +1597,7 @@
       "pub_signatures": []
     },
     {
-      "rel_path": "crates/vc-reperform/src/reperform/capabilities.rs",
+      "rel_path": "crates/vx-reperform/src/reperform/capabilities.rs",
       "inline_test_assertion_count": 5,
       "inline_test_assertions_sha256": "79593bc2ed25a28ad64d18c9c9fb01b25317345dde00ceab47d854f62ec572d0",
       "unsafe_blocks": 0,
@@ -1607,7 +1607,7 @@
       "pub_signatures": ["pub const ALL:[Self;15]", "pub const fn analyzer_hpf_hz(self)-> Option<f64>", "pub const fn analyzer_label(self)-> &'static str", "pub const fn f0_bounds_hz(self)-> Option<(f64,f64)>", "pub const fn id_str(self)-> &'static str", "pub const fn supports_note_repick(self)-> bool", "pub const fn ui_badge_label(self)-> &'static str", "pub enum CatalogRangeSemantics", "pub enum SourceAnalysisCapability", "pub fn capability_supports_requirement(cap: SourceAnalysisCapability,requirement: &str)-> bool", "pub fn is_tuned_chromatic_percussion_id(id: &str)-> bool", "pub struct SourceCapabilityDescriptor"]
     },
     {
-      "rel_path": "crates/vc-reperform/src/reperform/cues.rs",
+      "rel_path": "crates/vx-reperform/src/reperform/cues.rs",
       "inline_test_assertion_count": 14,
       "inline_test_assertions_sha256": "f3995bff3d8c1d4dcdec0e5a6d62e21573cdae709e6e828a9cd8d5c4aba3c881",
       "unsafe_blocks": 0,
@@ -1617,7 +1617,7 @@
       "pub_signatures": ["pub const DRY_RENDER_INSTRUCTIONS_VERSION: u32", "pub enum EvidenceStatus", "pub fn contextual_selected_hz(&self)-> f64", "pub fn effective_requested_hz(&self,reference_a4_hz: f64)-> f64", "pub fn has_any_directive(&self)-> bool", "pub fn has_authoritative_pitch_override(&self)-> bool", "pub fn hz_to_nearest_midi_cents(hz: f64)-> Option<(u8,f64)>", "pub fn instructions_sha256(&self)-> Result<String>", "pub fn is_effectively_neutral(&self,base_repicks_empty: bool)-> bool", "pub fn is_empty(&self)-> bool", "pub fn manual_target_label(&self)-> String", "pub fn midi_note_to_hz(midi: u8)-> f64", "pub fn neutral_interpreted_hz(&self)-> f64", "pub fn new(parent_evidence_sha256: String)-> Self", "pub fn patch_for_note(&self,note_index: usize)-> Option<&NoteEditPatch>", "pub fn remove_patch(&mut self,note_index: usize)-> bool", "pub fn resolved_explicit_target_hz(&self)-> Option<f64>", "pub fn upsert_patch<T: InstructionTarget>(", "pub fn upsert_patch_against_notes(", "pub fn validate_against_notes(", "pub fn validate_for<T: InstructionTarget>(", "pub fn validate_note_patch_against_notes(", "pub struct DryRenderInstructions", "pub struct FrameEvidence", "pub struct Note", "pub struct NoteEditPatch", "pub struct NoteSummaryReport", "pub struct PerformanceSummary", "pub struct PitchHypothesis", "pub struct RepickPatch", "pub struct Shape", "pub struct Strike", "pub trait InstructionTarget"]
     },
     {
-      "rel_path": "crates/vc-reperform/src/reperform/mod.rs",
+      "rel_path": "crates/vx-reperform/src/reperform/mod.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1627,7 +1627,7 @@
       "pub_signatures": []
     },
     {
-      "rel_path": "crates/vc-reperform/src/reperform/pitch_audit.rs",
+      "rel_path": "crates/vx-reperform/src/reperform/pitch_audit.rs",
       "inline_test_assertion_count": 23,
       "inline_test_assertions_sha256": "bb5da56843e697e86012790552059dc340cd181c537160679be1ded0a29adbbd",
       "unsafe_blocks": 0,
@@ -1637,7 +1637,7 @@
       "pub_signatures": ["pub fn cents_diff(a: f64,b: f64)-> f64", "pub fn contour(source: &[f32],rate: u32,time: f64)-> Option<f64>", "pub fn independent_pitch_check(", "pub fn interp(x: &[f64],t: f64)-> f64", "pub fn local_floor_at_scratch(", "pub fn local_peaks(", "pub fn median_of_slice(values: &[f64])-> f64", "pub fn smooth(x: &[f64])-> Vec<f64>", "pub struct BoundaryEvidence", "pub struct BoundaryPatch", "pub struct IndependentPitchReport"]
     },
     {
-      "rel_path": "crates/vc-reperform/src/reperform/voicing.rs",
+      "rel_path": "crates/vx-reperform/src/reperform/voicing.rs",
       "inline_test_assertion_count": 11,
       "inline_test_assertions_sha256": "a25dd6ee762c045ec14409276441fc275168f3733d6510eb9c97d839c142a51d",
       "unsafe_blocks": 0,
@@ -1647,7 +1647,7 @@
       "pub_signatures": ["pub const INITIAL_SPEC_CONSISTENCY_STRENGTH: f64", "pub const fn next(self)-> Self", "pub const fn short_label(self)-> &'static str", "pub enum CharacterTarget", "pub enum NoteConsistencyTargetMode", "pub enum PitchPlacementMode", "pub enum SignalPathStyle", "pub enum SourceCharacterVariant", "pub enum StraightenMode", "pub fn apply_biquad_lowpass(buf: &mut[f64],rate: f64,f0: f64,q: f64)", "pub fn apply_biquad_peaking(buf: &mut[f64],rate: f64,f0: f64,q: f64,gain_db: f64)", "pub fn apply_character_and_path_conditioning(", "pub fn as_str(self)-> &'static str", "pub fn is_neutral_default(&self)-> bool", "pub fn measure_spectral_summary(samples: &[f32],rate: u32)-> SpectralSummary", "pub fn next_centered_white_noise(noise_state: &mut u64)-> f64", "pub fn stabilize_note_pitch_mild(", "pub fn validated(self)-> Self", "pub struct PitchInterpretationConfig", "pub struct PitchInterpretationDiagnostics", "pub struct SpectralSummary", "pub struct VoicingControls"]
     },
     {
-      "rel_path": "crates/vc-reperform/src/rosetta_swatches.rs",
+      "rel_path": "crates/vx-reperform/src/rosetta_swatches.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1657,7 +1657,7 @@
       "pub_signatures": ["pub const BARK_10_EDGES_HZ:[f64;11]", "pub const RMS1_CARD_MAGIC:[u8;4]", "pub const RSB1_BANK_MAGIC:[u8;4]", "pub const SWATCH_HOP_LEN: usize", "pub const SWATCH_WIN_LEN: usize", "pub const VCS1_SWATCH_MAGIC:[u8;4]", "pub const WORKBENCH_HOP_LEN: usize", "pub const WORKBENCH_WIN_LEN: usize", "pub enum QuantizedGaborRidge", "pub fn blind_discover_f0_hz(sig: &[f64],sr: u32)-> f64", "pub fn encode_vcs1_with_optional_room_floor(", "pub fn estimate_pre_onset_bark_floor(pre_silence: &[f64],sr: u32)->[f64;10]", "pub fn fft_radix2(buf: &mut[(f64,f64)],inverse: bool)", "pub fn from_68_bytes(raw: &[u8;68])-> Self", "pub fn from_vcs1_bytes(bytes: &[u8])-> Result<Self,&'static str>", "pub fn gain_to_q16(loc_max: f64,win_len: usize)-> u16", "pub fn gain_to_u8(val: f64,win_len: usize)-> u8", "pub fn irfft_n(half_spec: &[(f64,f64)],win_len: usize)-> Vec<f64>", "pub fn next_gaussian_pair(state: &mut u64)->(f64,f64)", "pub fn pack_swatch_spectrum_to_ridges(", "pub fn pearson_correlation(a: &[f64],b: &[f64])-> f64", "pub fn q16_to_gain(q: u16,win_len: usize)-> f64", "pub fn rfft_n(real_in: &[f64],win_len: usize)-> Vec<(f64,f64)>", "pub fn sine_cola_window(win_len: usize)-> Vec<f64>", "pub fn synthesize_wave(&self,include_air: bool)-> Vec<f64>", "pub fn to_68_bytes(&self)->[u8;68]", "pub fn to_vcs1_bytes(&self)-> Vec<u8>", "pub fn u8_to_gain(q: u8,win_len: usize)-> f64", "pub fn unpack_frame_packet(", "pub struct GaborFramePacket", "pub struct HarvestedRosettaSwatch", "pub struct PhaseLockedTransientPacket", "pub struct SonicSignatureV1", "pub struct Vcs1VectorClip"]
     },
     {
-      "rel_path": "crates/vc-reperform/src/rosetta_swatches_bank_and_tiers.rs",
+      "rel_path": "crates/vx-reperform/src/rosetta_swatches_bank_and_tiers.rs",
       "inline_test_assertion_count": 33,
       "inline_test_assertions_sha256": "5334fce1eedc8c8298067be71a124e9d594e2e4d598a13ebee5b75f4067442f6",
       "unsafe_blocks": 0,
@@ -1667,7 +1667,7 @@
       "pub_signatures": ["pub enum ExportTier", "pub enum OverEditVerdict", "pub fn audit_working_take_over_edit(", "pub fn classify_against_swatch_bank(", "pub fn export_by_tier(", "pub fn harvest_directory_to_rsb1(", "pub fn harvest_single_instrument_swatch_from_pcm(", "pub fn harvest_single_instrument_swatch_wav(", "pub fn is_healthy(self)-> bool", "pub fn label(self)-> &'static str", "pub fn match_top3_rosetta_swatches(", "pub fn pack_rosetta_swatch_bank(swatches: &[HarvestedRosettaSwatch])-> Vec<u8>", "pub fn read_any_wav_bytes(wav: &[u8],max_seconds: f64)-> Result<(u32,Vec<f64>),&'static str>", "pub fn read_any_wav_file(path: &Path,max_seconds: f64)-> Result<(u32,Vec<f64>),&'static str>", "pub fn synthesize_physical_swatch_specimen(", "pub fn unpack_rosetta_swatch_bank(", "pub fn write_clean_wav_tier(", "pub struct OverEditAuditReport", "pub struct SwatchMatchEntry"]
     },
     {
-      "rel_path": "crates/vc-reperform/src/rosetta_swatches_signature.rs",
+      "rel_path": "crates/vx-reperform/src/rosetta_swatches_signature.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1677,7 +1677,7 @@
       "pub_signatures": ["pub fn compare_sonic_signature(a: &SonicSignatureV1,b: &SonicSignatureV1)->(f64,f64)", "pub fn detect_octave_shift_semitones(observed_f0_hz: f64,metadata_midi: u8)-> Option<i8>", "pub fn extract_sonic_signature(clip: &Vcs1VectorClip,mono: &[f64])-> SonicSignatureV1"]
     },
     {
-      "rel_path": "crates/vc-reperform/src/rosetta_v2_contract.rs",
+      "rel_path": "crates/vx-reperform/src/rosetta_v2_contract.rs",
       "inline_test_assertion_count": 2,
       "inline_test_assertions_sha256": "76f9132b8b67a973c025fae980e3dd8e76d3b173a31abdcda15bf601bf79857e",
       "unsafe_blocks": 0,
@@ -1687,7 +1687,7 @@
       "pub_signatures": ["pub enum ExcitationRegime", "pub enum NoiseCouplingLaw", "pub enum PhysicalDispersionKind", "pub enum RosettaFamily", "pub fn acoustic_contract(&self)-> RosettaAcousticContract", "pub fn expected_min_upper_harmonic_ratio(&self,nominal_f0_hz: f64,sample_rate: u32)-> f64", "pub fn partial_frequency_ratios(&self,max_partials: usize)-> Vec<f64>", "pub fn supports_integer_chebyshev_recurrence(self,overtone_ratios: &[f64])-> bool", "pub struct RosettaAcousticContract", "pub struct RosettaPriorView<'a>"]
     },
     {
-      "rel_path": "crates/vc-reperform/src/scvec_v2_engine.rs",
+      "rel_path": "crates/vx-reperform/src/scvec_v2_engine.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1697,7 +1697,7 @@
       "pub_signatures": ["pub const DEFAULT_SUB_MODE_WINDOWS_HZ:[(f64,f64);NUM_BORE_OR_BODY_MODES]", "pub const DEFAULT_VALLEY_BAND_EDGES_HZ:[(f64,f64);NUM_VALLEY_BANDS]", "pub const MASTER_TICKS_PER_SEC: u64", "pub const MAX_SCVEC_DURATION_TICKS: u64", "pub const NUM_BORE_OR_BODY_MODES: usize", "pub const NUM_VALLEY_BANDS: usize", "pub const SCVEC_MAGIC:[u8;4]", "pub const SCVEC_SCHEMA_VERSION: u16", "pub const VALLEY_AUDIT_ZONES_HZ:[(f64,f64);5]", "pub enum AnchorKind", "pub enum RosettaMirrorVerdict", "pub fn decode_binary(bytes: &[u8])-> Result<Self,&'static str>", "pub fn encode_binary(&self)-> Vec<u8>", "pub fn eval_at_tick(&self,tick: u64)-> f64", "pub fn ingest_with_rosetta_prior(", "pub fn offset_anchors_in_span(", "pub fn total_anchors(&self)-> usize", "pub struct MirrorReceiptV2", "pub struct ScvecAnchor", "pub struct ScvecCurve", "pub struct ScvecDocumentV2", "pub struct ScvecTransientAtom"]
     },
     {
-      "rel_path": "crates/vc-reperform/src/scvec_v2_engine/codec_and_dsp.rs",
+      "rel_path": "crates/vx-reperform/src/scvec_v2_engine/codec_and_dsp.rs",
       "inline_test_assertion_count": 0,
       "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "unsafe_blocks": 0,
@@ -1707,7 +1707,7 @@
       "pub_signatures": ["pub fn amp_to_db(amp: f64)-> f64", "pub fn bilateral_denoise_1d(", "pub fn build_steffen_scvec_curve(", "pub fn cents_to_hz(cents: f64)-> f64", "pub fn db_to_amp(db: f64)-> f64", "pub fn fit_adaptive_scvec_curve(", "pub fn hz_to_cents(hz: f64)-> f64", "pub fn measure_h3_vibrato_mod_db(", "pub fn measure_release_tail_hf_ratio(", "pub fn measure_valley_median_psds_db(", "pub fn median_in_place(vals: &mut[f64])-> f64", "pub fn parseval_invariant_bin_psd_v2_per_hz(", "pub fn scale_invariant_window_size(base_48k_win: usize,sample_rate: u32)-> usize"]
     },
     {
-      "rel_path": "crates/vc-reperform/src/scvec_v2_engine/rosetta_outgest.rs",
+      "rel_path": "crates/vx-reperform/src/scvec_v2_engine/rosetta_outgest.rs",
       "inline_test_assertion_count": 2,
       "inline_test_assertions_sha256": "119a7ef2fc09a10c15940c0a35fc31e520a19cf74146d057af4f19d70be19677",
       "unsafe_blocks": 0,
@@ -1717,7 +1717,7 @@
       "pub_signatures": ["pub fn audit_outgest_with_rosetta_receipt(", "pub fn outgest_with_rosetta_prior("]
     },
     {
-      "rel_path": "crates/vc-reperform/src/scvec_v2_engine/tests.rs",
+      "rel_path": "crates/vx-reperform/src/scvec_v2_engine/tests.rs",
       "inline_test_assertion_count": 37,
       "inline_test_assertions_sha256": "b43f3ce831a44be3be534ad1e288f66dd3d03d3cbecc56f6587b0906a7459fc8",
       "unsafe_blocks": 0,
@@ -1727,7 +1727,7 @@
       "pub_signatures": []
     },
     {
-      "rel_path": "crates/vc-reperform/src/soft_track_rerecorder.rs",
+      "rel_path": "crates/vx-reperform/src/soft_track_rerecorder.rs",
       "inline_test_assertion_count": 14,
       "inline_test_assertions_sha256": "3bfca0fd84972c8b7fc0a6642f64c4c7a32b93d5c31ac692d6985cae981d9aec",
       "unsafe_blocks": 0,
@@ -1737,7 +1737,7 @@
       "pub_signatures": ["pub fn rerecord_soft_track_to_24bit_headroom(", "pub fn to_24bit_wav_bytes(&self)-> Vec<u8>", "pub struct SoftTrackReRecordDiagnostics", "pub struct SoftTrackReRecordResult"]
     },
     {
-      "rel_path": "crates/vc-reperform/src/string_state.rs",
+      "rel_path": "crates/vx-reperform/src/string_state.rs",
       "inline_test_assertion_count": 36,
       "inline_test_assertions_sha256": "2cc6b8a63e7db9c4b1a6f9ce71c64ddfeff277a1f08e963e804ece815897e1ea",
       "unsafe_blocks": 0,
@@ -1747,7 +1747,7 @@
       "pub_signatures": ["pub const MODE_COUNT: usize", "pub fn advance(&mut self,f: f64,rate: f64,kick: f64)-> f64", "pub fn decay_only(", "pub fn default_string_mode_params(", "pub fn modal_energy(&self)-> f64", "pub fn new(", "pub fn new()-> Self", "pub fn new(harmonic: f64,coupling: f64,decay: f64,rate: f64)-> Self", "pub fn new(sample_rate: f64,mut config: BodyResonanceConfig)-> Self", "pub fn new_with_inharmonicity(", "pub fn per_sample_losses(decays: &[f64;MODE_COUNT],sample_rate: f64)->[f64;MODE_COUNT]", "pub fn process_buffer(&mut self,samples: &mut[f64])", "pub fn process_sample(&mut self,dry: f64)-> f64", "pub fn repick(&mut self,strength: f64,excitation_weights: &[f64;MODE_COUNT])", "pub fn stiff_string_ratio(harmonic: f64,inharmonicity_b: f64)-> f64", "pub fn tick(", "pub fn tick_cached(", "pub struct BodyResonanceConfig", "pub struct BodyResonator", "pub struct Mode", "pub struct StringModeParams", "pub struct StringState"]
     },
     {
-      "rel_path": "crates/vc-reperform/src/vector_bezier.rs",
+      "rel_path": "crates/vx-reperform/src/vector_bezier.rs",
       "inline_test_assertion_count": 34,
       "inline_test_assertions_sha256": "2794fa0c2ad84d8fe7334604c985d5ef2ad0cc28f7a1b04221b8f899f3b53d8b",
       "unsafe_blocks": 0,

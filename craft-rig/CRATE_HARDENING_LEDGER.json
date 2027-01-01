@@ -1,22 +1,21 @@
 {
   "schema_version": 1,
   "hardened_crate_merkles": {
-    "apps/vectracraft-native": "051f2b3b0b7a8d1dcf72e42bb9bbc824b98f82bcd0a805f6eef697ffba8b972f",
-    "crates/vc-codec": "770ae0b8f93e471f187f9a9cb37849a32496fd8ee1df397226076965c2023001",
-    "crates/vc-core": "ad85e496d6dff075eae8cc9a19ec48a752dc839a8d2118de08109f80fbf8f242",
-    "crates/vc-instruments": "f580f6c9e3cd7634b8606de3855128d880ab017134f85ad8172b69297f733cf2",
-    "crates/vc-qa": "28187d1a02629e4554154d820ef772b0cf91b7717e5ade9348bdcf543a28fa5c",
-    "crates/vc-reperform": "d38b0ac84b7fe5b8b6d63764a8dd9ca6361e93ec412c545199eb53deb1b9880a",
+    "apps/vectracraft-native": "8cc360d682c69e87f4e33995f06d7e955ed56e0c067e3028de293ec01f3dc46b",
+    "crates/vx-codec": "8ec036962103de2660e9a98d2636efcc51a8cdadf3822565874e388a39983101",
+    "crates/vx-core": "8ee32dd3162e8a2847c1cdbab8bb6170cae7683c2fadd38d667bf1e48a4c1dac",
+    "crates/vx-instruments": "e790558639077ec400a8f6edcae3118058177802a538077a308f4abaabcf2ba2",
+    "crates/vx-qa": "5ab15e7e0f6c06ce7e2a322e74fd7fdb1ec78edba26c350987939369be2c3e49",
     "crates/vx-recorder": "4b9e453938c410a79f6973ff9aed53a26c14adce495de4e7cc4b360563182609",
-    "crates/vx-stage-player": "6608c2b85c6e0ec108d816f023b9bbbc5c3606a57a1316bf82f518f7dbb8cc0a",
+    "crates/vx-reperform": "86c724dff2f87cee4b591d07636ff427f424845079b029de13637ae361be49fa",
+    "crates/vx-stage-player": "2de5aff55e1e07eb843dd6a0dba954a00730a1cbf43dbe911edad051fe713611",
     "crates/vx-stage-sync": "2ab9e3a11107277ccd7257a15558c06465c14c78ba17bcece134c11a8527e5d6",
     "crates/vx-system-spine": "a5ef5b797cdf8c40371cf9271260685464f02e83083086a59a1df4db0e2b6dff",
     "crates/vx-universal-capture": "a743a59ef0c482069bc8b924a5cffb16ea5c92d783794e4d340e2e0ff93bcf64",
     "crates/vx-universal-driver": "14bced3a2e7ae2ac0ac2532e579e1cf3641576b5d4c2e6cc9fc4d087b760b376",
     "crates/vx-voice-oem": "b4b89fb67c8f0e95174469825f0817d84edba6116b63cb2f9d0619c27cfe023e",
     "crates/vx-workstation-spine": "cf9dd610a6791bd4415f3579f170fc14ec62fe164ae9e05782ba6ef757138a33",
-    "research/vectracraft-causal-lab": "96886a765aaff44e7bb8d225ccbc6e57a8f7c7de32ae194463de21aceb2dda2e",
-    "src-tauri": "22773a71f448828f40ad8f4f87f18b6e3199b9c5cca79693f733ae1552435c82",
-    "vectracraft-mono": "6331482bdb244b782d9000c469ae48ea9ad792792fa8f9870f1c5a1bdcc83b11"
+    "research/vectracraft-causal-lab": "df791b6bfc413014e6c74695827dac5c751cd65dc6d3d2f80cda456aba62cf91",
+    "vectracraft-mono": "2547764863111086ddf4b9917c1eabf9a6fe4bd028c494ad58156953ede9158c"
   }
 }

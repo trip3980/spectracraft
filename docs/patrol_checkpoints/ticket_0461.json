@@ -3,7 +3,7 @@
   "nonce": "6dd297ea6ec68af5",
   "block_reports": [
     {
-      "file": "crates/vc-instruments/src/rosetta_204_dispersion_router.rs",
+      "file": "crates/vx-instruments/src/rosetta_204_dispersion_router.rs",
       "file_sha256": "6a8e124f9eafc60475703ca75a87829edfc06d807b779164dcddc0a082f40a28",
       "block_index": 0,
       "verified_anchors": [
@@ -15,7 +15,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/rosetta_204_dispersion_router.rs",
+      "file": "crates/vx-instruments/src/rosetta_204_dispersion_router.rs",
       "file_sha256": "6a8e124f9eafc60475703ca75a87829edfc06d807b779164dcddc0a082f40a28",
       "block_index": 1,
       "verified_anchors": [
@@ -34,7 +34,7 @@
       ]
     },
     {
-      "file": "crates/vc-instruments/src/rosetta_204_signature_bank.rs",
+      "file": "crates/vx-instruments/src/rosetta_204_signature_bank.rs",
       "file_sha256": "9b64288485d6dce270dc68de387bccc8cc12ba91080a07fbc37d3d8c9722923a",
       "block_index": 0,
       "verified_anchors": [
@@ -46,7 +46,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/rosetta_204_signature_bank.rs",
+      "file": "crates/vx-instruments/src/rosetta_204_signature_bank.rs",
       "file_sha256": "9b64288485d6dce270dc68de387bccc8cc12ba91080a07fbc37d3d8c9722923a",
       "block_index": 1,
       "verified_anchors": [

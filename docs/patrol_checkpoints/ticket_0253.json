@@ -2,50 +2,50 @@
   "ticket_seq": 253,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "nonce": "fb148fadce4f88f1",
-  "patrolled_by": "Gemini-Sealer-vc-qa",
+  "patrolled_by": "Gemini-Sealer-vx-qa",
   "block_reports": [
     {
-      "file": "crates/vc-qa/src/metrics.rs",
+      "file": "crates/vx-qa/src/metrics.rs",
       "block_index": 0,
       "verified_anchors": [
         "use crate::{dsp, valid_rate, Result};",
         "use rustfft::{num_complex::Complex, FftPlanner};",
         "use serde::{Deserialize, Serialize};"
       ],
-      "audit_note": "Verified post-fix block 0 of crates/vc-qa/src/metrics.rs: envelope and stft sanitize non-finite samples, stft rejects n < 2 or n > 1_048_576 eliminating Hann 0/0 NaN, and frozen_score guards non-finite metrics.",
+      "audit_note": "Verified post-fix block 0 of crates/vx-qa/src/metrics.rs: envelope and stft sanitize non-finite samples, stft rejects n < 2 or n > 1_048_576 eliminating Hann 0/0 NaN, and frozen_score guards non-finite metrics.",
       "findings": []
     },
     {
-      "file": "crates/vc-qa/src/metrics.rs",
+      "file": "crates/vx-qa/src/metrics.rs",
       "block_index": 1,
       "verified_anchors": [
         "let mut failures = Vec::new();",
         "let mut check_seeds = |label: &str, row: &serde_json::Value| -> Result<()> {",
         "let seeds = row[\"seeds\"].as_object().ok_or(\"Missing seed metrics\")?;"
       ],
-      "audit_note": "Verified post-fix block 1 of crates/vc-qa/src/metrics.rs: verify_corpus_reports, verify_flute_report, and criteria_from_pitch_tracks enforce explicit finiteness and positivity guards.",
+      "audit_note": "Verified post-fix block 1 of crates/vx-qa/src/metrics.rs: verify_corpus_reports, verify_flute_report, and criteria_from_pitch_tracks enforce explicit finiteness and positivity guards.",
       "findings": []
     },
     {
-      "file": "crates/vc-qa/src/metrics.rs",
+      "file": "crates/vx-qa/src/metrics.rs",
       "block_index": 2,
       "verified_anchors": [
         "for j in 0..half_w {",
         "let diff = seg[j] - seg[j + tau];",
         "cmndf[tau] = if running > 1e-24 {"
       ],
-      "audit_note": "Verified post-fix block 2 of crates/vc-qa/src/metrics.rs: compute_rendered_pitch_frames supports 384 kHz decimation clamp up to 48 and maintains clean CMNDF pitch framing.",
+      "audit_note": "Verified post-fix block 2 of crates/vx-qa/src/metrics.rs: compute_rendered_pitch_frames supports 384 kHz decimation clamp up to 48 and maintains clean CMNDF pitch framing.",
       "findings": []
     },
     {
-      "file": "crates/vc-qa/src/metrics.rs",
+      "file": "crates/vx-qa/src/metrics.rs",
       "block_index": 3,
       "verified_anchors": [
         "let loudness = compute_ebur128_loudness(samples, channels, sample_rate, duration_s, is_silent);",
         "let pitch_frames = compute_rendered_pitch_frames(samples, channels, sample_rate, is_silent);",
         "adversarial_metrics_rejects_nan_gate_bypass_stft_div_zero_and_bad_pitch_windows"
       ],
-      "audit_note": "Verified post-fix block 3 of crates/vc-qa/src/metrics.rs: resolve_rendered_note_pitch rejects non-finite windows and non-positive/non-finite f0_hz; adversarial proof test passes.",
+      "audit_note": "Verified post-fix block 3 of crates/vx-qa/src/metrics.rs: resolve_rendered_note_pitch rejects non-finite windows and non-positive/non-finite f0_hz; adversarial proof test passes.",
       "findings": []
     }
   ]

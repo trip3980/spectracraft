@@ -14,7 +14,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/studio_catalog.rs",
+      "file": "crates/vx-instruments/src/studio_catalog.rs",
       "file_sha256": "43a022e8b54bf415869d0810007b66f03e70d3f1ad5412eb322c30f1d961eb7c",
       "block_index": 1,
       "verified_anchors": [
@@ -25,7 +25,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/studio_catalog/mic_bank.rs",
+      "file": "crates/vx-instruments/src/studio_catalog/mic_bank.rs",
       "file_sha256": "0a8c52e0ac0ab5689e26d27daa172a84bada05c0033253b781510c328eaab1fb",
       "block_index": 0,
       "verified_anchors": [
@@ -36,7 +36,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/studio_catalog/rig_and_room.rs",
+      "file": "crates/vx-instruments/src/studio_catalog/rig_and_room.rs",
       "file_sha256": "29f45be293c9c6c77e7386d76f1d1973fe790ede6af92fed0a7efec16f31969c",
       "block_index": 2,
       "verified_anchors": [

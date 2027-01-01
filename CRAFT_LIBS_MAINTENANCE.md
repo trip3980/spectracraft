@@ -40,7 +40,7 @@ All direct calls into `craft-libs` crates are isolated inside thin domain-bounda
 - **`vectracraft-mono/src/metrics.rs` & `room_bench.rs`** (feature `loudness`) — isolates `craft_audio_dsp::loudness::LoudnessMeter` (replacing external `ebur128 = "=0.1.10"`).
 - **`vectracraft-mono/src/platform.rs`** — isolates `craft_docpath` for safe local/URL asset path validation.
 - **`vectracraft-mono/src/bench.rs`** (feature `bench`) — isolates `craft_zip::{has_traversal_component, sanitize_path}` alongside unified `zip = "=9.8.2"`.
-- **`crates/vc-reperform/src/vector_bezier.rs`** — isolates `craft_geom`, `craft_pathops`, and `craft_ease` for Base-Spine + Micro-Residual note curves.
+- **`crates/vx-reperform/src/vector_bezier.rs`** — isolates `craft_geom`, `craft_pathops`, and `craft_ease` for Base-Spine + Micro-Residual note curves.
 
 ### Exact Upstream Symbols Currently Consumed
 
@@ -50,10 +50,10 @@ All direct calls into `craft-libs` crates are isolated inside thin domain-bounda
 | `craft-atomic` | `report_export.rs` | `craft_atomic::{atomic_write, write_new, written_but_not_flushed}` |
 | `craft-audio-dsp` (feature `loudness`) | `metrics.rs`, `room_bench.rs` | `craft_audio_dsp::loudness::LoudnessMeter::{new, process_interleaved, end_program, integrated, max_short_term, loudness_range, true_peak_dbtp}` |
 | `craft-docpath` | `report_export.rs`, `platform.rs` | `craft_docpath::{classify, is_local, resolve_absolute, read_file_url, PathKind}` |
-| `craft-ease` (feature `serde`) | `crates/vc-reperform/src/vector_bezier.rs` | `craft_ease::{CustomEase, EasePoint, Vec2, MAX_EASE_POINTS, MAX_EASE_Y}` |
-| `craft-geom` | `crates/vc-reperform/src/vector_bezier.rs` | `craft_geom::{Anchor, AnchorKind, CubicBez, Point, Vec2}` |
+| `craft-ease` (feature `serde`) | `crates/vx-reperform/src/vector_bezier.rs` | `craft_ease::{CustomEase, EasePoint, Vec2, MAX_EASE_POINTS, MAX_EASE_Y}` |
+| `craft-geom` | `crates/vx-reperform/src/vector_bezier.rs` | `craft_geom::{Anchor, AnchorKind, CubicBez, Point, Vec2}` |
 | `craft-naming` | `report_export.rs`, `settings_store.rs` | `craft_naming::{replace_reserved, split_ext}` |
-| `craft-pathops` | `crates/vc-reperform/src/vector_bezier.rs` | `craft_pathops::fit_cubics_through` |
+| `craft-pathops` | `crates/vx-reperform/src/vector_bezier.rs` | `craft_pathops::fit_cubics_through` |
 | `craft-wordmodel` (default feature `docx`) | `report_export.rs` | `craft_wordmodel::{Document, CoreProps, Block, Paragraph, ParaProps, CharProps, Rgb, TextColor, Table, Row, Cell, para_block}` |
 | `craft-docx` (default feature `docx`) | `report_export.rs` | `craft_docx::{set_application_name, write, read, DocxError}` |
 | `craft-midi` (`default-features = false`) | `report_export.rs` | `craft_midi::{PPQ, Smf, SmfTrack, Sequence, Note, write_smf, read_smf}` |
@@ -108,7 +108,7 @@ git ls-remote --tags --heads https://github.com/storytold/craft-libs.git
    cargo update -p craft-atomic -p craft-audio-dsp -p craft-docpath -p craft-docx -p craft-ease -p craft-geom -p craft-midi -p craft-naming -p craft-pathops -p craft-pdf -p craft-settings -p craft-wordmodel -p craft-zip
    cargo update --manifest-path src-tauri/Cargo.toml -p craft-atomic -p craft-audio-dsp -p craft-docpath -p craft-docx -p craft-ease -p craft-geom -p craft-midi -p craft-naming -p craft-pathops -p craft-pdf -p craft-settings -p craft-wordmodel -p craft-zip
    ```
-4. If an upstream API changed, update only the corresponding wrapper module (`report_export.rs`, `settings_store.rs`, `metrics.rs`, `room_bench.rs`, `platform.rs`, `bench.rs`, or `crates/vc-reperform/src/vector_bezier.rs`). Do not touch Stage 1 dry physics (`string_state.rs`, `reperform.rs`, `cue_passes.rs`).
+4. If an upstream API changed, update only the corresponding wrapper module (`report_export.rs`, `settings_store.rs`, `metrics.rs`, `room_bench.rs`, `platform.rs`, `bench.rs`, or `crates/vx-reperform/src/vector_bezier.rs`). Do not touch Stage 1 dry physics (`string_state.rs`, `reperform.rs`, `cue_passes.rs`).
 
 ### Step 3 — Mandatory Verification Gate (Must Pass 100%)
 
@@ -148,11 +148,11 @@ If VectraCraft later shares document models, timelines, preferences, or desktop 
 | `craft-docpath` | Safe local/URL path classification & resolution | **Active** (`report_export.rs`, `platform.rs`) | Blocks UNC/SMB/ADS/non-file schemes on project & DAW paths. |
 | `craft-wordmodel` | Shared structured document model | **Active** (`report_export.rs`, feature `docx`) | Builds structured headings, metadata, and tables for native OOXML `.docx` reports. |
 | `craft-docx` | Word (`.docx`) export | **Active** (`report_export.rs`, feature `docx`) | Exports OOXML `.docx` white papers natively; minimal `--no-default-features` C-ABI builds keep Markdown fallback. |
-| `craft-ease` | Normalized easing curves (`CustomEase`, `EasePoint`) | **Active** (`crates/vc-reperform/src/vector_bezier.rs`) | Encodes time-monotonic curve envelopes with `serde` support. |
-| `craft-geom` | 2D anchors, cubic Beziers, and geometry types | **Active** (`crates/vc-reperform/src/vector_bezier.rs`) | Stores Base-Spine + Micro-Residual note curves (`Anchor`, `CubicBez`, `Point`). |
+| `craft-ease` | Normalized easing curves (`CustomEase`, `EasePoint`) | **Active** (`crates/vx-reperform/src/vector_bezier.rs`) | Encodes time-monotonic curve envelopes with `serde` support. |
+| `craft-geom` | 2D anchors, cubic Beziers, and geometry types | **Active** (`crates/vx-reperform/src/vector_bezier.rs`) | Stores Base-Spine + Micro-Residual note curves (`Anchor`, `CubicBez`, `Point`). |
 | `craft-midi` | Standard MIDI File (960-PPQ SMF) cues | **Active** (`report_export.rs`) | Emits sample-accurate SMF Format-1 `cues-markers.mid` files in DAW interchange bundles. |
 | `craft-naming` | Cross-platform filename/preset sanitization | **Active** (`report_export.rs`, `settings_store.rs`) | Replaces reserved OS characters via `craft_naming::replace_reserved`. |
-| `craft-pathops` | Cubic Bezier fitting (`fit_cubics_through`) | **Active** (`crates/vc-reperform/src/vector_bezier.rs`) | Fits clean macro pitch spines without over-smoothing micro-vibrato. |
+| `craft-pathops` | Cubic Bezier fitting (`fit_cubics_through`) | **Active** (`crates/vx-reperform/src/vector_bezier.rs`) | Fits clean macro pitch spines without over-smoothing micro-vibrato. |
 | `craft-zip` | Safe archive path checks (aligned on `zip 9.8.2`) | **Active** (`bench.rs`, feature `bench`) | Replaces hand-rolled `..` checks and shares one `zip 9.8.2` + `flate2/rust_backend`. |
 | `craft-timeline` | Shared timeline tracks, clips, markers | Stable future integration point | Adopt headless models only (never `features = ["ui"]`) if VectraCraft expands into multi-clip timelines. |
 | `craft-ui` / `craft-theme` | Shared ArtCraft desktop widgets & theme | **Excluded** (native desktop uses GPUI) | Strictly keep desktop UI on Zed **GPUI** (`apps/vectracraft-gpui`); never link `craft-theme*`, `craft-ui*`, `craft-window`, `storytold/artcraft`, or `egui`/`eframe`. Brutalist tokens ported directly into `apps/vectracraft-gpui/src/theme.rs`. |

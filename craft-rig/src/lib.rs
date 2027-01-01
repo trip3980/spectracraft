@@ -16,12 +16,14 @@ pub mod cli_v10_stations;
 pub mod cli_v11_cartridges;
 pub mod cli_v12_intake_and_qol;
 pub mod cli_v13_telemetry_and_cassette;
+pub mod cli_v16_footprint;
 pub mod code_token_lock;
 pub mod config_and_json;
 pub mod container_diet;
 pub mod cruncher_and_scheduler;
 pub mod cruncher_menu_v09;
 pub mod cruncher_stage_recommender;
+pub mod dependency_footprint_advisor;
 pub mod discipline_compiler;
 pub mod friction_history_ring;
 pub mod friction_observer_and_drag;
@@ -62,3 +64,5 @@ mod tests_v13;
 mod tests_v15;
 #[cfg(test)]
 mod tests_v16;
+#[cfg(test)]
+mod tests_v18_footprint;

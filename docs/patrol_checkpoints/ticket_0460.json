@@ -3,7 +3,7 @@
   "nonce": "1819bd7f63a88ec5",
   "block_reports": [
     {
-      "file": "crates/vc-instruments/src/book_priors/catalog_banks/woodwinds.rs",
+      "file": "crates/vx-instruments/src/book_priors/catalog_banks/woodwinds.rs",
       "file_sha256": "b60a8669e130dbe9e3fa8df68d759340f5242c6b8f0e307703d6b5d4879d75c0",
       "block_index": 0,
       "verified_anchors": [
@@ -15,7 +15,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/book_priors/mod.rs",
+      "file": "crates/vx-instruments/src/book_priors/mod.rs",
       "file_sha256": "c0931cf154ed6b89c363ad700e2fc6edd8b6060726c8940d506a390a0bd5dd12",
       "block_index": 0,
       "verified_anchors": [
@@ -27,7 +27,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/book_priors/mod.rs",
+      "file": "crates/vx-instruments/src/book_priors/mod.rs",
       "file_sha256": "c0931cf154ed6b89c363ad700e2fc6edd8b6060726c8940d506a390a0bd5dd12",
       "block_index": 1,
       "verified_anchors": [
@@ -39,7 +39,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/lib.rs",
+      "file": "crates/vx-instruments/src/lib.rs",
       "file_sha256": "461c69b837550af3b453b4f71e1e1c6d8933e4c018edab7c866755d21ce68c03",
       "block_index": 0,
       "verified_anchors": [

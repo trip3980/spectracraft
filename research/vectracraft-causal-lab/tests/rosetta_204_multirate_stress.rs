@@ -437,7 +437,7 @@ fn unit01_tick_grid_and_scaffolding_smoke() -> Result<(), String> {
 }
 
 // Unit 02 — Family 1: GrandAndUprightPianos (18 specimens, catalog_204.rs:50..67)
-// Exact B(60) derived from PianoScaleParameters::for_model in crates/vc-instruments/src/book_priors/solvers.rs.
+// Exact B(60) derived from PianoScaleParameters::for_model in crates/vx-instruments/src/book_priors/solvers.rs.
 const FAMILY_1_PRIORS: &[RosettaPriorView<'static>] = &[
     RosettaPriorView {
         id: "steinway_model_d_274",

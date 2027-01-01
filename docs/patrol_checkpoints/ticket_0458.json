@@ -3,7 +3,7 @@
   "nonce": "c980e51ce7ada2dd",
   "block_reports": [
     {
-      "file": "crates/vc-instruments/src/book_priors/catalog_banks/bowed_strings.rs",
+      "file": "crates/vx-instruments/src/book_priors/catalog_banks/bowed_strings.rs",
       "file_sha256": "cca877c4a67559824422d1db1524d0a40d8ef3e9044e83687670f0326bb803aa",
       "block_index": 0,
       "verified_anchors": [
@@ -15,7 +15,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/book_priors/catalog_banks/brass.rs",
+      "file": "crates/vx-instruments/src/book_priors/catalog_banks/brass.rs",
       "file_sha256": "a6f146ea05b3891599d1397ffc6ae85476f4d4688f0a19adebb62193f2ff8142",
       "block_index": 0,
       "verified_anchors": [
@@ -27,7 +27,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/book_priors/catalog_banks/electric_strings.rs",
+      "file": "crates/vx-instruments/src/book_priors/catalog_banks/electric_strings.rs",
       "file_sha256": "e03f53b6b8d9b49c5655768114125264f4f1ce7fd2ccb64e38752eaa8e229029",
       "block_index": 0,
       "verified_anchors": [
@@ -39,7 +39,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/book_priors/catalog_banks/electromechanical_keys.rs",
+      "file": "crates/vx-instruments/src/book_priors/catalog_banks/electromechanical_keys.rs",
       "file_sha256": "c9476f2f3d17072fd149bef03060517dc29c8b9aac13209bdae1301cf15a5450",
       "block_index": 0,
       "verified_anchors": [

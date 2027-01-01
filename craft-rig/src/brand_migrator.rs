@@ -219,10 +219,14 @@ fn parse_json(raw: &str) -> Result<JsonVal, String> {
 #[derive(Clone, Debug)]
 pub struct BrandMigrationPlan {
     pub legacy_forbidden_probe: String,
+    pub forbidden_residual_tokens: Vec<String>,
+    pub delete_paths: Vec<String>,
+    pub include_craft_rig: bool,
     pub path_moves: Vec<(String, String)>,
     pub exact_replacements: Vec<(String, String)>,
     pub case_fold_fallback: Option<(String, String)>,
     pub file_writes: Vec<(String, String)>,
+    pub rustfmt_manifests: Vec<String>,
     pub cargo_lock_paths: Vec<String>,
     pub fleet_baton_path: String,
     pub state_json_path: String,
@@ -309,12 +313,41 @@ impl BrandMigrationPlan {
             None
         };
 
+        let mut forbidden_residual_tokens = Vec::new();
+        if let Some(arr) = val
+            .get("forbidden_residual_tokens")
+            .and_then(JsonVal::as_array)
+        {
+            for item in arr {
+                if let Some(s) = item.as_str()
+                    && !s.is_empty()
+                {
+                    forbidden_residual_tokens.push(s.to_string());
+                } else if let (Some(p), Some(suf)) = (
+                    item.get("prefix").and_then(JsonVal::as_str),
+                    item.get("suffix").and_then(JsonVal::as_str),
+                ) {
+                    let joined = format!("{p}{suf}");
+                    if !joined.is_empty() {
+                        forbidden_residual_tokens.push(joined);
+                    }
+                }
+            }
+        }
+
         Ok(Self {
             legacy_forbidden_probe,
+            forbidden_residual_tokens,
+            delete_paths: parse_strs("delete_paths"),
+            include_craft_rig: val
+                .get("include_craft_rig")
+                .and_then(JsonVal::as_bool)
+                .unwrap_or(false),
             path_moves: parse_pairs("path_moves"),
             exact_replacements: parse_pairs("exact_replacements"),
             case_fold_fallback,
             file_writes: parse_pairs("file_writes"),
+            rustfmt_manifests: parse_strs("rustfmt_manifests"),
             cargo_lock_paths: parse_strs("cargo_lock_paths"),
             fleet_baton_path: get_str("fleet_baton_path", "docs/FLEET_BATON.json"),
             state_json_path: get_str("state_json_path", "STATE.json"),
@@ -327,6 +360,24 @@ impl BrandMigrationPlan {
                 .and_then(JsonVal::as_bool)
                 .unwrap_or(true),
         })
+    }
+
+    pub fn apply_to_str(&self, input: &str) -> String {
+        apply_replacements_to_str(input, &self.exact_replacements, &self.case_fold_fallback)
+    }
+
+    pub fn is_applied_on_live_disk(&self, repo_root: &Path) -> bool {
+        if self.path_moves.is_empty() && self.delete_paths.is_empty() {
+            return false;
+        }
+        let moves_ok = self.path_moves.iter().all(|(from_rel, to_rel)| {
+            !repo_root.join(from_rel).exists() && repo_root.join(to_rel).exists()
+        });
+        let deletes_ok = self
+            .delete_paths
+            .iter()
+            .all(|del_rel| !repo_root.join(del_rel).exists());
+        moves_ok && deletes_ok
     }
 }
 
@@ -395,10 +446,16 @@ fn collect_repo_files(
         let Some(name) = p.file_name().and_then(|n| n.to_str()) else {
             continue;
         };
-        if matches!(name, ".git" | "target" | "node_modules" | ".aistudio") {
+        if matches!(
+            name,
+            ".git" | "target" | "node_modules" | ".aistudio" | ".runtime-telemetry"
+        ) {
             continue;
         }
         if !include_craft_rig && p.strip_prefix(root).ok() == Some(Path::new("craft-rig")) {
+            continue;
+        }
+        if p.strip_prefix(root).ok() == Some(Path::new("public/assets/aistudio")) {
             continue;
         }
         if p.is_dir() {
@@ -776,7 +833,6 @@ fn refresh_state_json_ratchet_hashes(
         ("license_sha256", "LICENSE"),
         ("whitepaper_sha256", "WHITEPAPER.md"),
         ("cargo_lock_sha256", "Cargo.lock"),
-        ("src_tauri_cargo_lock_sha256", "src-tauri/Cargo.lock"),
         ("source_manifest_sha256", source_manifest_rel),
     ] {
         if !file_rel.is_empty()
@@ -852,6 +908,18 @@ pub fn execute_brand_migration(
     let pre_clean_old_paths =
         snapshot_pre_migration_clean_baton_paths(repo_root, &plan.fleet_baton_path);
 
+    // 1b. Delete any retired directories or files listed in `delete_paths`.
+    for del_rel in &plan.delete_paths {
+        let target = repo_root.join(del_rel);
+        if target.is_dir() {
+            fs::remove_dir_all(&target)
+                .map_err(|e| format!("remove_dir_all {}: {e}", target.display()))?;
+        } else if target.exists() {
+            fs::remove_file(&target)
+                .map_err(|e| format!("remove_file {}: {e}", target.display()))?;
+        }
+    }
+
     // 2. Execute explicit path_moves (files & directories) in listed order, plus any unlisted file
     //    whose filename contains the legacy probe string!
     let mut moved_paths = 0_usize;
@@ -890,11 +958,19 @@ pub fn execute_brand_migration(
         }
     }
 
-    // 3. Rewrite all UTF-8 text files across the repository (excluding craft-rig/).
+    // 3. Rewrite all UTF-8 text files across the repository (including craft-rig/ when requested,
+    //    while skipping the plan JSON file).
+    let plan_canon = fs::canonicalize(plan_path).ok();
     let mut all_files = Vec::new();
-    collect_repo_files(repo_root, repo_root, false, &mut all_files);
+    collect_repo_files(repo_root, repo_root, plan.include_craft_rig, &mut all_files);
     let mut rewritten_files = 0_usize;
     for f in &all_files {
+        if plan_canon
+            .as_ref()
+            .is_some_and(|pc| fs::canonicalize(f).ok().as_ref() == Some(pc))
+        {
+            continue;
+        }
         if let Ok(raw_txt) = fs::read_to_string(f) {
             let updated = apply_replacements_to_str(
                 &raw_txt,
@@ -937,6 +1013,26 @@ pub fn execute_brand_migration(
             let sorted_lock = resort_cargo_lock_v4(&raw_lock);
             fs::write(&lp, sorted_lock.as_bytes()).map_err(|e| e.to_string())?;
             resorted_lockfiles += 1;
+        }
+    }
+
+    // 6b. Run `cargo fmt` across configured manifests so renamed `Vx*` / `vx_*` imports sort
+    //     canonically BEFORE computing topological SHA-256 hash chains!
+    for manifest_rel in &plan.rustfmt_manifests {
+        let mf = repo_root.join(manifest_rel);
+        if mf.is_file() {
+            let mut cmd = std::process::Command::new("cargo");
+            cmd.current_dir(repo_root)
+                .args(["fmt", "--all", "--manifest-path", manifest_rel]);
+            if let Some(aug) = crate::container_diet::augmented_path_with_cargo_bin() {
+                cmd.env("PATH", aug);
+            }
+            let status = cmd
+                .status()
+                .map_err(|e| format!("cargo fmt {manifest_rel}: {e}"))?;
+            if !status.success() {
+                return Err(format!("cargo fmt failed on {manifest_rel}: {status}"));
+            }
         }
     }
 
@@ -995,31 +1091,54 @@ pub fn execute_brand_migration(
         let _ = fs::remove_file(plan_path);
     }
 
-    // 9. Full-repository zero-legacy verification scan (including craft-rig/)!
+    // 9. Full-repository zero-legacy verification scan (including craft-rig/, skipping plan_path)!
     let mut residual_legacy_hits = 0_usize;
     let mut residual_examples: Vec<String> = Vec::new();
-    if !plan.legacy_forbidden_probe.is_empty() {
+    if !plan.legacy_forbidden_probe.is_empty() || !plan.forbidden_residual_tokens.is_empty() {
         let probe_low = plan.legacy_forbidden_probe.to_ascii_lowercase();
         let mut verify_files = Vec::new();
         collect_repo_files(repo_root, repo_root, true, &mut verify_files);
         for vf in verify_files {
+            if plan_canon
+                .as_ref()
+                .is_some_and(|pc| fs::canonicalize(&vf).ok().as_ref() == Some(pc))
+            {
+                continue;
+            }
             let rel_s = vf
                 .strip_prefix(repo_root)
                 .unwrap_or(&vf)
                 .to_string_lossy()
                 .replace('\\', "/");
-            if rel_s.to_ascii_lowercase().contains(&probe_low) {
+            if !probe_low.is_empty() && rel_s.to_ascii_lowercase().contains(&probe_low) {
                 residual_legacy_hits += 1;
                 if residual_examples.len() < 10 {
                     residual_examples.push(format!("PATH: {rel_s}"));
                 }
             }
+            for exact_forbidden in &plan.forbidden_residual_tokens {
+                if rel_s.contains(exact_forbidden) {
+                    residual_legacy_hits += 1;
+                    if residual_examples.len() < 10 {
+                        residual_examples.push(format!("PATH({exact_forbidden}): {rel_s}"));
+                    }
+                }
+            }
             if let Ok(txt) = fs::read_to_string(&vf) {
                 for (ln_idx, ln) in txt.lines().enumerate() {
-                    if ln.to_ascii_lowercase().contains(&probe_low) {
+                    if !probe_low.is_empty() && ln.to_ascii_lowercase().contains(&probe_low) {
                         residual_legacy_hits += 1;
                         if residual_examples.len() < 10 {
                             residual_examples.push(format!("{rel_s}:{}", ln_idx + 1));
+                        }
+                    }
+                    for exact_forbidden in &plan.forbidden_residual_tokens {
+                        if ln.contains(exact_forbidden) {
+                            residual_legacy_hits += 1;
+                            if residual_examples.len() < 10 {
+                                residual_examples
+                                    .push(format!("{rel_s}:{} ({exact_forbidden})", ln_idx + 1));
+                            }
                         }
                     }
                 }

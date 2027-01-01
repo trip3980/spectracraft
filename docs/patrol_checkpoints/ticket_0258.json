@@ -2,50 +2,50 @@
   "ticket_seq": 258,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "nonce": "665fa0556831bf15",
-  "patrolled_by": "Gemini-Sealer-vc-qa",
+  "patrolled_by": "Gemini-Sealer-vx-qa",
   "block_reports": [
     {
-      "file": "crates/vc-qa/src/source_qualification/scorer.rs",
+      "file": "crates/vx-qa/src/source_qualification/scorer.rs",
       "block_index": 1,
       "verified_anchors": [
         "if cur_start.is_some() {",
         "if gap_frames >= 2 {",
         "flush(&mut events, &mut cur_start, cur_end, &mut cur_hz);"
       ],
-      "audit_note": "Verified post-fix block 1 of crates/vc-qa/src/source_qualification/scorer.rs: detect_audio_pitched_events and evaluate_pitch_coverage_from_frames filter non-finite timestamps and Hz values cleanly.",
+      "audit_note": "Verified post-fix block 1 of crates/vx-qa/src/source_qualification/scorer.rs: detect_audio_pitched_events and evaluate_pitch_coverage_from_frames filter non-finite timestamps and Hz values cleanly.",
       "findings": []
     },
     {
-      "file": "crates/vc-qa/src/source_qualification/scorer.rs",
+      "file": "crates/vx-qa/src/source_qualification/scorer.rs",
       "block_index": 2,
       "verified_anchors": [
         "let mut pk = 0.0_f64;",
         "for &(pk_hz, pk_amp) in &peaks {",
         "if pk_amp >= min_partial && cents_diff(pk_hz, target) <= 34.0 {"
       ],
-      "audit_note": "Verified post-fix block 2 of crates/vc-qa/src/source_qualification/scorer.rs: estimate_multi_pitch_frames uses checked_mul, checked_next_power_of_two, max_bin < 2 guard, and rate <= 384_000 guard.",
+      "audit_note": "Verified post-fix block 2 of crates/vx-qa/src/source_qualification/scorer.rs: estimate_multi_pitch_frames uses checked_mul, checked_next_power_of_two, max_bin < 2 guard, and rate <= 384_000 guard.",
       "findings": []
     },
     {
-      "file": "crates/vc-qa/src/source_qualification/scorer.rs",
+      "file": "crates/vx-qa/src/source_qualification/scorer.rs",
       "block_index": 3,
       "verified_anchors": [
         "\"post_offset_or_sustained_partial_resonance\".to_string()",
         "\"spurious_false_excitation\".to_string()",
         "MultiPitchEvaluationReport {"
       ],
-      "audit_note": "Verified post-fix block 3 of crates/vc-qa/src/source_qualification/scorer.rs: detect_multi_pitch_events filters non-finite inputs and evaluate_reference_vs_dry_contour sanitizes non-finite PCM samples.",
+      "audit_note": "Verified post-fix block 3 of crates/vx-qa/src/source_qualification/scorer.rs: detect_multi_pitch_events filters non-finite inputs and evaluate_reference_vs_dry_contour sanitizes non-finite PCM samples.",
       "findings": []
     },
     {
-      "file": "crates/vc-qa/src/source_qualification/scorer.rs",
+      "file": "crates/vx-qa/src/source_qualification/scorer.rs",
       "block_index": 4,
       "verified_anchors": [
         "let Some(hz) = active_hz else {",
         "let r_rms = rms_at(reference, t);",
         "if r_rms < REF_SILENCE_RMS {"
       ],
-      "audit_note": "Verified post-fix block 4 of crates/vc-qa/src/source_qualification/scorer.rs: evaluate_resonance_vs_false_excitation sanitizes non-finite samples in rms_at without poisoning resonance RMS ratios.",
+      "audit_note": "Verified post-fix block 4 of crates/vx-qa/src/source_qualification/scorer.rs: evaluate_resonance_vs_false_excitation sanitizes non-finite samples in rms_at without poisoning resonance RMS ratios.",
       "findings": []
     }
   ]

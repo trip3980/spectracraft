@@ -4,7 +4,7 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-instruments/src/book_priors/studio_pipeline.rs",
+      "file": "crates/vx-instruments/src/book_priors/studio_pipeline.rs",
       "file_sha256": "221b9c34c9a9d6f84ded6341503eb357c7510e6c0585687bb85b38e8a5cdd1e3",
       "block_index": 1,
       "verified_anchors": [
@@ -12,7 +12,7 @@
         "apply_gentle_macro_tilt_shelf",
         "way_out_bypass_is_bit_identical_and_active_three_stage_chain_renders_cleanly"
       ],
-      "audit_note": "Audited crates/vc-instruments/src/book_priors/studio_pipeline.rs block 1 Way-OUT FDN tail allocation and mic slot resolution, finding inverted sign passed to LateRoomFdn::recommended_tail_seconds(-60.0, 2.0) and unclamped active_mic lookup before clamp_all.",
+      "audit_note": "Audited crates/vx-instruments/src/book_priors/studio_pipeline.rs block 1 Way-OUT FDN tail allocation and mic slot resolution, finding inverted sign passed to LateRoomFdn::recommended_tail_seconds(-60.0, 2.0) and unclamped active_mic lookup before clamp_all.",
       "findings": [
         {
           "tier": "TIER_1_PEON",
@@ -23,14 +23,14 @@
       ]
     },
     {
-      "file": "crates/vc-instruments/src/codec_and_library_autodiscovery.rs",
+      "file": "crates/vx-instruments/src/codec_and_library_autodiscovery.rs",
       "file_sha256": "e365bdec1233db43f936a17300b19428d79b4ac02c0951601af87ddb77fe1c60",
       "block_index": 0,
       "verified_anchors": [
         "pub const CRAFT_LIBS_SYNCED_REV: &str = \"4557d965013a5472dd75436a9748c15bbd4c4444\";",
         "pub fn save_discovery_state_ledger_atomic("
       ],
-      "audit_note": "Audited crates/vc-instruments/src/codec_and_library_autodiscovery.rs block 0 subnormal helper and identified hard [-1.0, 1.0] clamping inside flush_subnormal_f32 that clips > 0 dBFS IEEE float audio streams.",
+      "audit_note": "Audited crates/vx-instruments/src/codec_and_library_autodiscovery.rs block 0 subnormal helper and identified hard [-1.0, 1.0] clamping inside flush_subnormal_f32 that clips > 0 dBFS IEEE float audio streams.",
       "findings": [
         {
           "tier": "TIER_1_PEON",
@@ -41,14 +41,14 @@
       ]
     },
     {
-      "file": "crates/vc-instruments/src/codec_and_library_autodiscovery.rs",
+      "file": "crates/vx-instruments/src/codec_and_library_autodiscovery.rs",
       "file_sha256": "e365bdec1233db43f936a17300b19428d79b4ac02c0951601af87ddb77fe1c60",
       "block_index": 2,
       "verified_anchors": [
         "pub fn discover_universal_codec_inventory(",
         "pub fn decode_any_supported_audio_bytes("
       ],
-      "audit_note": "Audited crates/vc-instruments/src/codec_and_library_autodiscovery.rs block 2 universal audio decoding and module size budget, noting 1,235-line breach of 1,200-line spoke ceiling plus missing max_samples truncation on QOA and DSD decode branches.",
+      "audit_note": "Audited crates/vx-instruments/src/codec_and_library_autodiscovery.rs block 2 universal audio decoding and module size budget, noting 1,235-line breach of 1,200-line spoke ceiling plus missing max_samples truncation on QOA and DSD decode branches.",
       "findings": [
         {
           "tier": "TIER_2_STRUCTURAL",

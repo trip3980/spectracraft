@@ -341,7 +341,7 @@ fn storytold_pure_rust_cartridge_enforces_python_ban_panic_ban_sdk_layer_and_ear
         forbidden_file_suffixes: vec![".py".to_string(), "CLAUDE.md".to_string()],
         banned_prod_patterns: vec![".unwrap(".to_string()],
         forbidden_layer_imports: vec![(
-            "crates/vc-codec/".to_string(),
+            "crates/vx-codec/".to_string(),
             "vectracraft_mono".to_string(),
         )],
         human_sensory_gates: vec!["v18_human_listening".to_string()],
@@ -351,12 +351,12 @@ fn storytold_pure_rust_cartridge_enforces_python_ban_panic_ban_sdk_layer_and_ear
     ));
 
     let files = vec![
-        "crates/vc-codec/src/lib.rs".to_string(),
+        "crates/vx-codec/src/lib.rs".to_string(),
         "scripts/helper.py".to_string(),
     ];
     let mut scanned = BTreeMap::new();
     scanned.insert(
-        "crates/vc-codec/src/lib.rs".to_string(),
+        "crates/vx-codec/src/lib.rs".to_string(),
         scan_rust_source_balanced(
             "use vectracraft_mono::foo; pub fn bad() { let x = Some(1).unwrap(); let _ = x; }",
         ),
@@ -594,14 +594,14 @@ fn v02_marathon_governor_blocks_13_minute_early_exit_and_yields_at_45m_or_conver
 #[test]
 fn v03_cargo_lock_v4_semver_resorter_preserves_exact_cargo_ordering() {
     use crate::brand_migrator::resort_cargo_lock_v4;
-    let raw = "# Lock\nversion = 4\n\n[[package]]\nname = \"vectracraft-mono\"\nversion = \"0.1.0\"\ndependencies = [\n \"vc-reperform\",\n \"vc-core\",\n]\n\n[[package]]\nname = \"adler2\"\nversion = \"0.10.0\"\n\n[[package]]\nname = \"adler2\"\nversion = \"0.2.0\"\n";
+    let raw = "# Lock\nversion = 4\n\n[[package]]\nname = \"vectracraft-mono\"\nversion = \"0.1.0\"\ndependencies = [\n \"vx-reperform\",\n \"vx-core\",\n]\n\n[[package]]\nname = \"adler2\"\nversion = \"0.10.0\"\n\n[[package]]\nname = \"adler2\"\nversion = \"0.2.0\"\n";
     let sorted = resort_cargo_lock_v4(raw);
     let p_02 = sorted.find("version = \"0.2.0\"").unwrap();
     let p_010 = sorted.find("version = \"0.10.0\"").unwrap();
     let p_vc = sorted.find("name = \"vectracraft-mono\"").unwrap();
     assert!(p_02 < p_010 && p_010 < p_vc);
-    let d_core = sorted.find(" \"vc-core\"").unwrap();
-    let d_rep = sorted.find(" \"vc-reperform\"").unwrap();
+    let d_core = sorted.find(" \"vx-core\"").unwrap();
+    let d_rep = sorted.find(" \"vx-reperform\"").unwrap();
     assert!(d_core < d_rep);
 }
 

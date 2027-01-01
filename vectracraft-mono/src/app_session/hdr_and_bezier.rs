@@ -56,7 +56,7 @@ impl AppSession {
         Self::post_dry_config_digest_parts(&cfg, hdr)
     }
 
-    /// Ordered list of all 9 physical families in `vc_instruments::book_priors::CATALOG_204`.
+    /// Ordered list of all 9 physical families in `vx_instruments::book_priors::CATALOG_204`.
     pub const BOOK_PRIOR_FAMILIES: [crate::book_priors::InstrumentFamily; 9] = [
         crate::book_priors::InstrumentFamily::GrandAndUprightPianos,
         crate::book_priors::InstrumentFamily::ElectromechanicalAndPipeKeys,
@@ -313,7 +313,7 @@ impl AppSession {
                 .and_then(|p| p.vector_curves.as_ref())
                 .and_then(|vc| vc.pitch_spine_hz.clone())
                 .or_else(|| {
-                    vc_reperform::vector_bezier::decompose_note_pitch_spine(
+                    vx_reperform::vector_bezier::decompose_note_pitch_spine(
                         &note.hz, note.start, hop_s, 6,
                     )
                     .map(|d| d.spine_hz)
@@ -394,7 +394,7 @@ impl AppSession {
                 .and_then(|p| p.vector_curves.as_ref())
                 .and_then(|vc| vc.pitch_spine_hz.clone())
                 .or_else(|| {
-                    vc_reperform::vector_bezier::decompose_note_pitch_spine(
+                    vx_reperform::vector_bezier::decompose_note_pitch_spine(
                         &note.hz, note.start, hop_s, 6,
                     )
                     .map(|d| d.spine_hz)
@@ -455,7 +455,7 @@ impl AppSession {
             .and_then(|p| p.vector_curves.as_ref())
             .and_then(|vc| vc.pitch_spine_hz.clone())
             .or_else(|| {
-                vc_reperform::vector_bezier::decompose_note_pitch_spine(
+                vx_reperform::vector_bezier::decompose_note_pitch_spine(
                     &note.hz, note.start, hop_s, 6,
                 )
                 .map(|d| d.spine_hz)
@@ -570,7 +570,7 @@ impl AppSession {
             .and_then(|p| p.vector_curves.as_ref())
             .and_then(|vc| vc.pitch_spine_hz.clone())
             .or_else(|| {
-                vc_reperform::vector_bezier::decompose_note_pitch_spine(
+                vx_reperform::vector_bezier::decompose_note_pitch_spine(
                     &note.hz, note.start, hop_s, 6,
                 )
                 .map(|d| d.spine_hz)
@@ -585,8 +585,8 @@ impl AppSession {
 
         let has_custom_handles = base_curve.anchors.windows(2).any(|pair| {
             let dt = pair[1].time_s - pair[0].time_s;
-            pair[0].kind == vc_reperform::vector_bezier::BezierAnchorKind::Corner
-                || pair[1].kind == vc_reperform::vector_bezier::BezierAnchorKind::Corner
+            pair[0].kind == vx_reperform::vector_bezier::BezierAnchorKind::Corner
+                || pair[1].kind == vx_reperform::vector_bezier::BezierAnchorKind::Corner
                 || (pair[0].handle_out[0] - (pair[0].time_s + dt / 3.0)).abs() > 1.0e-5
                 || (pair[1].handle_in[0] - (pair[1].time_s - dt / 3.0)).abs() > 1.0e-5
         });
@@ -608,7 +608,7 @@ impl AppSession {
                     .enumerate()
                     .map(|(idx, a)| (a.time_s, if idx == knot_idx { clamped_hz } else { a.value }))
                     .collect();
-                vc_reperform::vector_bezier::MonotoneBezierCurve::from_keyframes(&keyframes)
+                vx_reperform::vector_bezier::MonotoneBezierCurve::from_keyframes(&keyframes)
                     .ok_or_else(|| "Failed to construct monotonic Bezier pitch curve".to_owned())?
             }
         } else {
@@ -618,7 +618,7 @@ impl AppSession {
                 .enumerate()
                 .map(|(idx, a)| (a.time_s, if idx == knot_idx { clamped_hz } else { a.value }))
                 .collect();
-            vc_reperform::vector_bezier::MonotoneBezierCurve::from_keyframes(&keyframes)
+            vx_reperform::vector_bezier::MonotoneBezierCurve::from_keyframes(&keyframes)
                 .ok_or_else(|| "Failed to construct monotonic Bezier pitch curve".to_owned())?
         };
 
@@ -634,7 +634,7 @@ impl AppSession {
             .cloned()
             .unwrap_or_else(|| reperform::DryRenderInstructions::new(ev_sha));
         let mut patch =
-            existing_patch.unwrap_or_else(|| vc_reperform::reperform::cues::NoteEditPatch {
+            existing_patch.unwrap_or_else(|| vx_reperform::reperform::cues::NoteEditPatch {
                 index: note_idx,
                 ..Default::default()
             });
@@ -705,7 +705,7 @@ impl AppSession {
             .and_then(|p| p.vector_curves.as_ref())
             .and_then(|vc| vc.pitch_spine_hz.clone())
             .or_else(|| {
-                vc_reperform::vector_bezier::decompose_note_pitch_spine(
+                vx_reperform::vector_bezier::decompose_note_pitch_spine(
                     &note.hz, note.start, hop_s, 6,
                 )
                 .map(|d| d.spine_hz)
@@ -740,10 +740,10 @@ impl AppSession {
                 };
                 new_curve.anchors[knot_idx].handle_in = [anchor_t - dt_in, mirrored_hz];
                 new_curve.anchors[knot_idx].kind =
-                    vc_reperform::vector_bezier::BezierAnchorKind::Smooth;
+                    vx_reperform::vector_bezier::BezierAnchorKind::Smooth;
             } else if !symmetric_smooth {
                 new_curve.anchors[knot_idx].kind =
-                    vc_reperform::vector_bezier::BezierAnchorKind::Corner;
+                    vx_reperform::vector_bezier::BezierAnchorKind::Corner;
             }
         } else {
             if knot_idx == 0 {
@@ -765,10 +765,10 @@ impl AppSession {
                 };
                 new_curve.anchors[knot_idx].handle_out = [anchor_t + dt_out, mirrored_hz];
                 new_curve.anchors[knot_idx].kind =
-                    vc_reperform::vector_bezier::BezierAnchorKind::Smooth;
+                    vx_reperform::vector_bezier::BezierAnchorKind::Smooth;
             } else if !symmetric_smooth {
                 new_curve.anchors[knot_idx].kind =
-                    vc_reperform::vector_bezier::BezierAnchorKind::Corner;
+                    vx_reperform::vector_bezier::BezierAnchorKind::Corner;
             }
         }
 
@@ -786,7 +786,7 @@ impl AppSession {
             .cloned()
             .unwrap_or_else(|| reperform::DryRenderInstructions::new(ev_sha));
         let mut patch =
-            existing_patch.unwrap_or_else(|| vc_reperform::reperform::cues::NoteEditPatch {
+            existing_patch.unwrap_or_else(|| vx_reperform::reperform::cues::NoteEditPatch {
                 index: note_idx,
                 ..Default::default()
             });

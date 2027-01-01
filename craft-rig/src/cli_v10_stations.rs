@@ -259,9 +259,46 @@ pub fn try_dispatch_early_maintenance_cmd(
         };
         return match crate::brand_migrator::execute_brand_migration(repo_root, &plan_path, &plan) {
             Ok(rec) => {
+                if let Ok(fresh_cfg) =
+                    CraftRigRepoConfig::load_from_path(&repo_root.join("craft-rig.json"))
+                {
+                    let (_, _, digests_and_lines) =
+                        collect_repo_rs_sources_lines_and_digests(repo_root, &fresh_cfg.scan_roots);
+                    let sha_only: std::collections::BTreeMap<String, String> = digests_and_lines
+                        .into_iter()
+                        .map(|(k, (sha, _))| (k, sha))
+                        .collect();
+                    let live_merkles = crate::config_and_json::compute_per_crate_merkle_digests(
+                        &fresh_cfg.hardening_target_crates,
+                        &sha_only,
+                    );
+                    let ledger_path = repo_root.join("craft-rig/CRATE_HARDENING_LEDGER.json");
+                    let existing_ledger =
+                        crate::config_and_json::load_crate_hardening_ledger(&ledger_path);
+                    let mut refreshed_ledger = std::collections::BTreeMap::new();
+                    for k in existing_ledger.keys() {
+                        if let Some(new_sha) = live_merkles.get(k) {
+                            refreshed_ledger.insert(k.clone(), new_sha.clone());
+                        }
+                    }
+                    let _ = crate::config_and_json::save_crate_hardening_ledger(
+                        &ledger_path,
+                        &refreshed_ledger,
+                    );
+                    let _ = crate::master_completion_ledger::write_oracle_lock_file(
+                        repo_root,
+                        &fresh_cfg.oracle_anchor_files,
+                    );
+                }
                 println!(
-                    "CRAFT-RIG v0.9 BRAND MIGRATION GREEN: moved={} | rewritten={} | residual={}",
-                    rec.moved_paths, rec.rewritten_files, rec.residual_legacy_hits
+                    "CRAFT-RIG v1.6 BRAND MIGRATION GREEN: moved={} | rewritten={} | locks={} | manifest_entries={} | baton_files={} | ratchets={} | residual={}",
+                    rec.moved_paths,
+                    rec.rewritten_files,
+                    rec.resorted_lockfiles,
+                    rec.updated_source_manifest_entries,
+                    rec.preserved_clean_baton_files,
+                    rec.updated_state_ratchet_hashes,
+                    rec.residual_legacy_hits
                 );
                 Some(ExitCode::SUCCESS)
             }

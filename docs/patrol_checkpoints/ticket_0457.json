@@ -15,7 +15,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/book_priors/catalog_204.rs",
+      "file": "crates/vx-instruments/src/book_priors/catalog_204.rs",
       "file_sha256": "b440ea3be5af161b00b351fd1c24b3a1c353e765a1d20b6fb17467b2373d58f2",
       "block_index": 0,
       "verified_anchors": [
@@ -27,7 +27,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/book_priors/catalog_204.rs",
+      "file": "crates/vx-instruments/src/book_priors/catalog_204.rs",
       "file_sha256": "b440ea3be5af161b00b351fd1c24b3a1c353e765a1d20b6fb17467b2373d58f2",
       "block_index": 1,
       "verified_anchors": [
@@ -38,7 +38,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/book_priors/catalog_banks/acoustic_plucked_strings.rs",
+      "file": "crates/vx-instruments/src/book_priors/catalog_banks/acoustic_plucked_strings.rs",
       "file_sha256": "66770d4cdc29d9b23c777b51d3cc6165de6170ffa3df255b7d7363c96bc71b45",
       "block_index": 0,
       "verified_anchors": [

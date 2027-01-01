@@ -5,47 +5,47 @@
   "patrolled_by": "gemini-hydrogen-stage1-spoke-split",
   "block_reports": [
     {
-      "file": "crates/vc-instruments/src/book_priors/hdr_solid_pipeline/pipeline_impl.rs",
+      "file": "crates/vx-instruments/src/book_priors/hdr_solid_pipeline/pipeline_impl.rs",
       "block_index": 2,
       "verified_anchors": [
         "mix_realtime_from_stems",
         "start_idx",
         "out_buf"
       ],
-      "audit_note": "Verified verbatim Stage-1 spoke-split block 2 (crates/vc-instruments/src/book_priors/hdr_solid_pipeline/pipeline_impl.rs L801..906, anchors: mix_realtime_from_stems, start_idx, out_buf): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 2 (crates/vx-instruments/src/book_priors/hdr_solid_pipeline/pipeline_impl.rs L801..906, anchors: mix_realtime_from_stems, start_idx, out_buf): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/book_priors/hdr_solid_pipeline/tests.rs",
+      "file": "crates/vx-instruments/src/book_priors/hdr_solid_pipeline/tests.rs",
       "block_index": 0,
       "verified_anchors": [
         "davinci_intermediate_log_transfer_is_strictly_monotonic_and_invertible",
         "fourth_order_screened_biharmonic_healer_matches_c1_boundary_values_and_slopes",
         "passive_mono_sherman_morrison_body_never_creates_energy"
       ],
-      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (crates/vc-instruments/src/book_priors/hdr_solid_pipeline/tests.rs L1..400, anchors: davinci_intermediate_log_transfer_is_strictly_monotonic_and_invertible, fourth_order_screened_biharmonic_healer_matches_c1_boundary_values_and_slopes, passive_mono_sherman_morrison_body_never_creates_energy): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (crates/vx-instruments/src/book_priors/hdr_solid_pipeline/tests.rs L1..400, anchors: davinci_intermediate_log_transfer_is_strictly_monotonic_and_invertible, fourth_order_screened_biharmonic_healer_matches_c1_boundary_values_and_slopes, passive_mono_sherman_morrison_body_never_creates_energy): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/book_priors/hdr_solid_pipeline/tests.rs",
+      "file": "crates/vx-instruments/src/book_priors/hdr_solid_pipeline/tests.rs",
       "block_index": 1,
       "verified_anchors": [
         "tick_mono_with_palm_mute",
         "e_next",
         "total_energy_joules"
       ],
-      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (crates/vc-instruments/src/book_priors/hdr_solid_pipeline/tests.rs L401..456, anchors: tick_mono_with_palm_mute, e_next, total_energy_joules): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (crates/vx-instruments/src/book_priors/hdr_solid_pipeline/tests.rs L401..456, anchors: tick_mono_with_palm_mute, e_next, total_energy_joules): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/studio_catalog.rs",
+      "file": "crates/vx-instruments/src/studio_catalog.rs",
       "block_index": 0,
       "verified_anchors": [
         "FEET_TO_METRES",
         "DIRECT_REF_DISTANCE_M",
         "BANDS_HZ"
       ],
-      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (crates/vc-instruments/src/studio_catalog.rs L1..400, anchors: FEET_TO_METRES, DIRECT_REF_DISTANCE_M, BANDS_HZ): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (crates/vx-instruments/src/studio_catalog.rs L1..400, anchors: FEET_TO_METRES, DIRECT_REF_DISTANCE_M, BANDS_HZ): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
       "findings": []
     }
   ]

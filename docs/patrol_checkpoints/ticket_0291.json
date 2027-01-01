@@ -4,7 +4,7 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-instruments/src/lib.rs",
+      "file": "crates/vx-instruments/src/lib.rs",
       "file_sha256": "5453b0d8915c392dc5ec806f43335971f9efd3fb5a0a1434814b8972c35f7b8e",
       "block_index": 0,
       "verified_anchors": [
@@ -15,7 +15,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/library_autodiscovery_spokes.rs",
+      "file": "crates/vx-instruments/src/library_autodiscovery_spokes.rs",
       "file_sha256": "6317e5b17e180253ec261d1622477b860f45325e809ec3899f0fe41df0d10e76",
       "block_index": 0,
       "verified_anchors": [
@@ -26,7 +26,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/library_autodiscovery_spokes.rs",
+      "file": "crates/vx-instruments/src/library_autodiscovery_spokes.rs",
       "file_sha256": "6317e5b17e180253ec261d1622477b860f45325e809ec3899f0fe41df0d10e76",
       "block_index": 1,
       "verified_anchors": [
@@ -37,7 +37,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/library_autodiscovery_spokes.rs",
+      "file": "crates/vx-instruments/src/library_autodiscovery_spokes.rs",
       "file_sha256": "6317e5b17e180253ec261d1622477b860f45325e809ec3899f0fe41df0d10e76",
       "block_index": 2,
       "verified_anchors": [

@@ -4,14 +4,14 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-reperform/src/equal_depth_canvas.rs",
+      "file": "crates/vx-reperform/src/equal_depth_canvas.rs",
       "file_sha256": "014242b50e20d5217daa3e042db3167a1718610ea235d7ad88ff33ce91cdd943",
       "block_index": 1,
       "verified_anchors": [
         "detect_true_quantization_bits(&ac_channels[0], wav.bits_per_sample, raw_peak);",
         "let mut is_transient_hop = vec![false; num_hops];"
       ],
-      "audit_note": "Verified vc-reperform equal_depth_canvas.rs block 1 empty channel guard against adversarial channel counts, DC removal, and transient-preserving Bezier canvas solver.",
+      "audit_note": "Verified vx-reperform equal_depth_canvas.rs block 1 empty channel guard against adversarial channel counts, DC removal, and transient-preserving Bezier canvas solver.",
       "findings": []
     },
     {
@@ -22,7 +22,7 @@
         "let raw_lufs_active = measure_active_k_loudness_lufs(&ac_channels, playable_onset_frame, sr);",
         "let mut is_transient_hop = vec![false; num_hops];"
       ],
-      "audit_note": "Verified causal-lab twin equal_depth_canvas.rs block 1 byte-identical parity with vc-reperform across adversarial channel-count hardening and Equal-Depth studio canvas solver.",
+      "audit_note": "Verified causal-lab twin equal_depth_canvas.rs block 1 byte-identical parity with vx-reperform across adversarial channel-count hardening and Equal-Depth studio canvas solver.",
       "findings": []
     },
     {
@@ -33,7 +33,7 @@
         "pub fn solve_four_layer_triangulation(",
         "let mut raw_hole_gain = vec![1.0_f64; nf];"
       ],
-      "audit_note": "Verified causal-lab twin four_layer_triangulation.rs block 1 byte-identical parity with vc-reperform across spectral band energy integration and finite body warmth boost.",
+      "audit_note": "Verified causal-lab twin four_layer_triangulation.rs block 1 byte-identical parity with vx-reperform across spectral band energy integration and finite body warmth boost.",
       "findings": []
     }
   ]

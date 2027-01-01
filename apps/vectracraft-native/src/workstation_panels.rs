@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
 //! Phase 4 Native egui 0.36 Workstation Modals, Inspector Cards & Off-Thread Controllers.
 //!
-//! Wires previously headless `vectracraft-mono`, `vc-reperform`, `vc-instruments`, and `vc-codec`
+//! Wires previously headless `vectracraft-mono`, `vx-reperform`, `vx-instruments`, and `vx-codec`
 //! modules into the native egui 0.36 desktop surface without touching audio/canvas thread seams:
 //! 1. Persistent Preferences Modal (`settings_store::{load_settings, save_settings, reset_settings}`).
 //! 2. Non-blocking Release / Dependency Update Badge & Modal (`update_manager`).
-//! 3. Disk-backed `RevisionLedger`, Reversible `Flatten`/`Unflatten` (`vc_codec`), and Dirty-Close Modal.
+//! 3. Disk-backed `RevisionLedger`, Reversible `Flatten`/`Unflatten` (`vx_codec`), and Dirty-Close Modal.
 //! 4. Off-thread Multi-File Batch Queue (`Laws 31–34`: `MirrorReceiptV2` + `RealRecordingWassersteinHealer`).
-//! 5. Bedroom Conditioning (`translation_layer`), 4-Format Clean-Room Sampler Import (`vc_codec::sampler_bridge`
+//! 5. Bedroom Conditioning (`translation_layer`), 4-Format Clean-Room Sampler Import (`vx_codec::sampler_bridge`
 //!    with `.dsproduct` DRM refusal), and 5-Container Dual-Codec / 3-Tier DRM-Free Export (`Laws 38 & 42`).
 //! 6. Searchable 972-Microphone Picker (`studio_catalog::mic_catalog`), Timeline `MarkerKind` Flags
 //!    (`daw_bridge::SessionMarker`), and Four-Layer Triangulation + Top-3 Rosetta Swatch Inspector (`Laws 39–44`).
@@ -57,7 +57,7 @@ use vectracraft_mono::soft_track_rerecorder::SoftTrackReRecordResult;
 use vectracraft_mono::studio_catalog::{MicEntry, mic_catalog};
 use vectracraft_mono::translation_layer::BedroomProfile;
 use vectracraft_mono::update_manager::UpdateCheckReport;
-use vectracraft_mono::vc_codec::{
+use vectracraft_mono::vx_codec::{
     BiquadTransfer, BoundedWaveImageLruCache, ColdMicroBurstReceipt, CompoundFlattenReceipt,
     DualCodecContainerKind, FULL_SONG_STREAM_CHUNK_FRAMES, FlatStereoZoneArena,
     MASTER_TICKS_PER_SEC, MultiSignalCodecBundle, PartialStroke, ResonatorStroke,
@@ -104,7 +104,7 @@ pub enum ExportContainerChoice {
     AppleAiff,
     IsoBmffM4a,
     Id3v24Mp3,
-    PureVcpack,
+    PureVxpack,
 }
 
 impl ExportContainerChoice {
@@ -115,7 +115,7 @@ impl ExportContainerChoice {
         Self::AppleAiff,
         Self::IsoBmffM4a,
         Self::Id3v24Mp3,
-        Self::PureVcpack,
+        Self::PureVxpack,
     ];
 
     pub const fn label(self) -> &'static str {
@@ -126,7 +126,7 @@ impl ExportContainerChoice {
             Self::AppleAiff => ".aiff (80-bit IEEE + VCS1)",
             Self::IsoBmffM4a => ".m4a (ISO-BMFF uuid Pocket)",
             Self::Id3v24Mp3 => ".mp3 (ID3v2.4 Unsync PRIV)",
-            Self::PureVcpack => ".vcpack (Pure VCS1 Stream)",
+            Self::PureVxpack => ".vxpack (Pure VCS1 Stream)",
         }
     }
 
@@ -138,7 +138,7 @@ impl ExportContainerChoice {
             Self::AppleAiff => "aiff",
             Self::IsoBmffM4a => "m4a",
             Self::Id3v24Mp3 => "mp3",
-            Self::PureVcpack => "vcpack",
+            Self::PureVxpack => "vxpack",
         }
     }
 }
@@ -761,7 +761,7 @@ pub fn build_live_canvas_layers(app: &VectraCraftGpuiApp) -> (Vec<VectorCanvasLa
     )
 }
 
-/// Encodes the active take into any of the 5 Dual-Codec containers or pure `.vcpack` (`Law 38`)
+/// Encodes the active take into any of the 5 Dual-Codec containers or pure `.vxpack` (`Law 38`)
 /// and verifies roundtrip CRC-32 pocket integrity via `probe_any_dual_codec_container`, or emits one of
 /// the 3 DRM-Free Export Tiers (`Law 42`).
 pub fn build_dual_codec_or_tier_bytes(
@@ -869,7 +869,7 @@ pub fn build_dual_codec_or_tier_bytes(
                 .map_err(|e| format!("MP3 ID3v2.4 Dual-Codec pocket write failed: {e:?}"))?;
             (dual_mp3, DualCodecContainerKind::Id3v24Mp3)
         }
-        ExportContainerChoice::PureVcpack => {
+        ExportContainerChoice::PureVxpack => {
             (vcs1_payload.clone(), DualCodecContainerKind::RawVcs1)
         }
     };
@@ -1006,7 +1006,7 @@ mod tests {
         assert!(!stem.contains('/'));
         assert!(!stem.contains('\\'));
         assert!(!stem.contains(".."));
-        let dir = Path::new("/tmp/vc_dual_export");
+        let dir = Path::new("/tmp/vx_dual_export");
         assert_eq!(dir.join(format!("{stem}_dual.wav")).parent(), Some(dir));
     }
 }

@@ -22,14 +22,14 @@
       ]
     },
     {
-      "file": "crates/vc-codec/src/appearance_flatten.rs",
+      "file": "crates/vx-codec/src/appearance_flatten.rs",
       "file_sha256": "e882740afa696d42e2161b9cf7ae786f1643cde52965b4b6a10b4a018805c564",
       "block_index": 1,
       "verified_anchors": [
         "pub fn flatten_layers_to_compound_vector(",
         "let united_phase0 = z0_im.atan2(z0_re).rem_euclid(TAU) as f32;"
       ],
-      "audit_note": "Audited crates/vc-codec/src/appearance_flatten.rs block 1 Law 36B co-spine complex phasor knot unite and identified onset-zero phase erasure.",
+      "audit_note": "Audited crates/vx-codec/src/appearance_flatten.rs block 1 Law 36B co-spine complex phasor knot unite and identified onset-zero phase erasure.",
       "findings": [
         {
           "tier": "TIER_2_STRUCTURAL",

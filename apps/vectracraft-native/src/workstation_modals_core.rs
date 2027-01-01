@@ -252,7 +252,7 @@ pub fn render_active_workstation_modal(
                             if ui.button("Mode: Mirrored Folder").clicked() {
                                 app.set_batch_shadow_mirror_mode(0);
                             }
-                            if ui.button("Mode: .vcpack Vault").clicked() {
+                            if ui.button("Mode: .vxpack Vault").clicked() {
                                 app.set_batch_shadow_mirror_mode(1);
                             }
                             if ui.button("Mode: Hybrid Pocket").clicked() {
@@ -272,7 +272,7 @@ pub fn render_active_workstation_modal(
                             if ui.small_button("Verify First Entry").clicked() {
                                 app.verify_first_shadow_mirror_entry();
                             }
-                            if ui.small_button("Toggle .vcs1/.vcvec").clicked() {
+                            if ui.small_button("Toggle .vcs1/.vxvec").clicked() {
                                 app.toggle_shadow_mirror_vector_extension();
                             }
                             if ui.small_button("Strip Hybrid Pockets").clicked() {

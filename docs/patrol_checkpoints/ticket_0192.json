@@ -4,7 +4,7 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-codec/src/dual_real_arena.rs",
+      "file": "crates/vx-codec/src/dual_real_arena.rs",
       "block_index": 2,
       "file_sha256": "8c684c2ce17c030c649c383a1dec5e7af60484a8909b70d8792b4477456e766b",
       "verified_anchors": [
@@ -12,11 +12,11 @@
         "fn stiffness_estimator_and_arena_lift_survive_nan_inf_f32_max_and_extreme_sr() {",
         "fn render_stereo_slice_survives_max_tile_exponent_and_nan_dc_bias() {"
       ],
-      "audit_note": "Re-verified crates/vc-codec/src/dual_real_arena.rs lines 801..917 adversarial test suite verifying i8::MAX exponent clamping and NaN DC bias resistance.",
+      "audit_note": "Re-verified crates/vx-codec/src/dual_real_arena.rs lines 801..917 adversarial test suite verifying i8::MAX exponent clamping and NaN DC bias resistance.",
       "findings": []
     },
     {
-      "file": "crates/vc-codec/src/full_song_band_splicer.rs",
+      "file": "crates/vx-codec/src/full_song_band_splicer.rs",
       "block_index": 0,
       "file_sha256": "0b37bf2879927e7de2ddf4117ce0374dc692fb884abe4c8c250f8a4c1ced7b13",
       "verified_anchors": [
@@ -24,11 +24,11 @@
         "pub const fn index(self) -> usize {",
         "pub const fn label(self) -> &'static str {"
       ],
-      "audit_note": "Re-verified crates/vc-codec/src/full_song_band_splicer.rs lines 1..400 after Stage 2 hardening: TransducerBandArchivalReceipt::from_vcs1_bytes rejects non-finite f64 fields and zero sample rate.",
+      "audit_note": "Re-verified crates/vx-codec/src/full_song_band_splicer.rs lines 1..400 after Stage 2 hardening: TransducerBandArchivalReceipt::from_vcs1_bytes rejects non-finite f64 fields and zero sample rate.",
       "findings": []
     },
     {
-      "file": "crates/vc-codec/src/full_song_band_splicer.rs",
+      "file": "crates/vx-codec/src/full_song_band_splicer.rs",
       "block_index": 1,
       "file_sha256": "0b37bf2879927e7de2ddf4117ce0374dc692fb884abe4c8c250f8a4c1ced7b13",
       "verified_anchors": [
@@ -36,11 +36,11 @@
         "pub struct FullSongStreamingSplicer {",
         "pub fn new(sample_rate: u32, chunk_frames: usize) -> Self {"
       ],
-      "audit_note": "Re-verified crates/vc-codec/src/full_song_band_splicer.rs lines 401..800 confirming bounded-RAM streaming band-splitter crossover setup and chunk buffering.",
+      "audit_note": "Re-verified crates/vx-codec/src/full_song_band_splicer.rs lines 401..800 confirming bounded-RAM streaming band-splitter crossover setup and chunk buffering.",
       "findings": []
     },
     {
-      "file": "crates/vc-codec/src/full_song_band_splicer.rs",
+      "file": "crates/vx-codec/src/full_song_band_splicer.rs",
       "block_index": 2,
       "file_sha256": "0b37bf2879927e7de2ddf4117ce0374dc692fb884abe4c8c250f8a4c1ced7b13",
       "verified_anchors": [
@@ -48,7 +48,7 @@
         "fn lin_to_dbfs(amp: f64) -> f64 {",
         "mod tests {"
       ],
-      "audit_note": "Re-verified crates/vc-codec/src/full_song_band_splicer.rs lines 801..1200 after Stage 2 hardening: sanitized sl32/sr32, err_sq_sum, max_abs_err, and lin_to_dbfs against f32::MAX overflow and NaN.",
+      "audit_note": "Re-verified crates/vx-codec/src/full_song_band_splicer.rs lines 801..1200 after Stage 2 hardening: sanitized sl32/sr32, err_sq_sum, max_abs_err, and lin_to_dbfs against f32::MAX overflow and NaN.",
       "findings": []
     }
   ]

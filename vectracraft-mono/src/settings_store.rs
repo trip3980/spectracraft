@@ -382,15 +382,15 @@ impl VectraCraftSettings {
         self.eula.acceptance_channel = sanitize_eula_token(&self.eula.acceptance_channel, 64);
     }
 
-    /// Converts persisted `[eula]` fields into a `vc_codec::VxEulaAcceptanceReceipt` when
+    /// Converts persisted `[eula]` fields into a `vx_codec::VxEulaAcceptanceReceipt` when
     /// non-empty, or `None` when the user has not yet accepted `VCSAL-1.0`.
-    pub fn to_vx_eula_receipt(&self) -> Option<vc_codec::VxEulaAcceptanceReceipt> {
+    pub fn to_vx_eula_receipt(&self) -> Option<vx_codec::VxEulaAcceptanceReceipt> {
         if self.eula.accepted_version.trim().is_empty()
             || self.eula.accepted_license_sha256.trim().is_empty()
         {
             return None;
         }
-        Some(vc_codec::VxEulaAcceptanceReceipt {
+        Some(vx_codec::VxEulaAcceptanceReceipt {
             accepted_version: self.eula.accepted_version.clone(),
             accepted_license_sha256: self.eula.accepted_license_sha256.clone(),
             accepted_unix_epoch: self.eula.accepted_unix_epoch,
@@ -400,11 +400,11 @@ impl VectraCraftSettings {
 
     /// Evaluates current offline clickwrap status against the compile-time `LICENSE` SHA-256
     /// digest and optional `VECTRACRAFT_ACCEPT_EULA` / `VECTRACRAFT_VX_LICENSE_KEY` variables.
-    pub fn clickwrap_eula_status(&self) -> vc_codec::VxClickwrapStatus {
+    pub fn clickwrap_eula_status(&self) -> vx_codec::VxClickwrapStatus {
         let receipt = self.to_vx_eula_receipt();
-        let env_accept = std::env::var(vc_codec::VX_ACCEPT_EULA_ENV_VAR).ok();
-        let vx_key = std::env::var(vc_codec::VX_LICENSE_ENV_VAR).ok();
-        vc_codec::evaluate_clickwrap_eula_gate(
+        let env_accept = std::env::var(vx_codec::VX_ACCEPT_EULA_ENV_VAR).ok();
+        let vx_key = std::env::var(vx_codec::VX_LICENSE_ENV_VAR).ok();
+        vx_codec::evaluate_clickwrap_eula_gate(
             receipt.as_ref(),
             false,
             env_accept.as_deref(),
@@ -418,7 +418,7 @@ impl VectraCraftSettings {
             .duration_since(std::time::UNIX_EPOCH)
             .map(|dur| dur.as_secs())
             .unwrap_or(1_775_000_000);
-        let receipt = vc_codec::mint_eula_acceptance_receipt(channel, now_epoch);
+        let receipt = vx_codec::mint_eula_acceptance_receipt(channel, now_epoch);
         self.eula = EulaAcceptancePrefs {
             accepted_version: receipt.accepted_version,
             accepted_license_sha256: receipt.accepted_license_sha256,
@@ -790,8 +790,8 @@ mod tests {
         let _env_guard = test_env_lock().lock().unwrap_or_else(|p| p.into_inner());
         let (mut mem_store, _) = SettingsStore::<VectraCraftSettings>::open(Location::Memory);
         assert!(mem_store.get().to_vx_eula_receipt().is_none());
-        if std::env::var(vc_codec::VX_ACCEPT_EULA_ENV_VAR).is_err()
-            && std::env::var(vc_codec::VX_LICENSE_ENV_VAR).is_err()
+        if std::env::var(vx_codec::VX_ACCEPT_EULA_ENV_VAR).is_err()
+            && std::env::var(vx_codec::VX_LICENSE_ENV_VAR).is_err()
         {
             assert!(!mem_store.get().clickwrap_eula_status().is_accepted());
         }
@@ -801,7 +801,7 @@ mod tests {
         assert!(accepted.clickwrap_eula_status().is_accepted());
         assert_eq!(
             accepted.eula.accepted_license_sha256,
-            vc_codec::embedded_vcsal_license_sha256_hex()
+            vx_codec::embedded_vcsal_license_sha256_hex()
         );
         mem_store.set(accepted.clone());
         assert!(mem_store.get().clickwrap_eula_status().is_accepted());
@@ -812,7 +812,7 @@ mod tests {
         assert!(reloaded.settings.clickwrap_eula_status().is_accepted());
         assert_eq!(
             reloaded.settings.eula.accepted_license_sha256,
-            vc_codec::embedded_vcsal_license_sha256_hex()
+            vx_codec::embedded_vcsal_license_sha256_hex()
         );
         let _ = std::fs::remove_dir_all(&dir);
     }

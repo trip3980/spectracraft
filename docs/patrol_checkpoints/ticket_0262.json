@@ -4,7 +4,7 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-reperform/src/equal_depth_canvas.rs",
+      "file": "crates/vx-reperform/src/equal_depth_canvas.rs",
       "block_index": 2,
       "file_sha256": "20487b2e02d794bab6df8daa5107b2c3341eee508875f22609d86e1ed8830e49",
       "verified_anchors": [
@@ -16,7 +16,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-reperform/src/equal_depth_canvas.rs",
+      "file": "crates/vx-reperform/src/equal_depth_canvas.rs",
       "block_index": 3,
       "file_sha256": "20487b2e02d794bab6df8daa5107b2c3341eee508875f22609d86e1ed8830e49",
       "verified_anchors": [
@@ -28,7 +28,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-reperform/src/equal_depth_canvas.rs",
+      "file": "crates/vx-reperform/src/equal_depth_canvas.rs",
       "block_index": 4,
       "file_sha256": "20487b2e02d794bab6df8daa5107b2c3341eee508875f22609d86e1ed8830e49",
       "verified_anchors": [
@@ -40,7 +40,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-reperform/src/four_layer_triangulation.rs",
+      "file": "crates/vx-reperform/src/four_layer_triangulation.rs",
       "block_index": 0,
       "file_sha256": "e2ab444b1bc11318d820883017185b2f60329b9d829b8fe3e45db33dbf6de6b2",
       "verified_anchors": [

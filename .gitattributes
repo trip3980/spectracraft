@@ -16,5 +16,5 @@
 *.icns binary
 *.rsb1 binary
 *.rsb2 binary
-*.vcpack binary
-*.vcvec binary
+*.vxpack binary
+*.vxvec binary

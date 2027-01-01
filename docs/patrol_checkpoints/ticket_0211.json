@@ -5,47 +5,47 @@
   "patrolled_by": "gemini-hydrogen-stage1-spoke-split",
   "block_reports": [
     {
-      "file": "crates/vc-reperform/src/scvec_v2_engine.rs",
+      "file": "crates/vx-reperform/src/scvec_v2_engine.rs",
       "block_index": 0,
       "verified_anchors": [
         "MASTER_TICKS_PER_SEC",
         "MAX_SCVEC_DURATION_TICKS",
         "SCVEC_MAGIC"
       ],
-      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (crates/vc-reperform/src/scvec_v2_engine.rs L1..400, anchors: MASTER_TICKS_PER_SEC, MAX_SCVEC_DURATION_TICKS, SCVEC_MAGIC): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (crates/vx-reperform/src/scvec_v2_engine.rs L1..400, anchors: MASTER_TICKS_PER_SEC, MAX_SCVEC_DURATION_TICKS, SCVEC_MAGIC): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
       "findings": []
     },
     {
-      "file": "crates/vc-reperform/src/scvec_v2_engine.rs",
+      "file": "crates/vx-reperform/src/scvec_v2_engine.rs",
       "block_index": 1,
       "verified_anchors": [
         "codec_and_dsp",
         "rosetta_outgest",
         "ingest_with_rosetta_prior"
       ],
-      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (crates/vc-reperform/src/scvec_v2_engine.rs L401..800, anchors: codec_and_dsp, rosetta_outgest, ingest_with_rosetta_prior): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (crates/vx-reperform/src/scvec_v2_engine.rs L401..800, anchors: codec_and_dsp, rosetta_outgest, ingest_with_rosetta_prior): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
       "findings": []
     },
     {
-      "file": "crates/vc-reperform/src/scvec_v2_engine.rs",
+      "file": "crates/vx-reperform/src/scvec_v2_engine.rs",
       "block_index": 2,
       "verified_anchors": [
         "tests",
         "audible_tail",
         "emit_valley_noise"
       ],
-      "audit_note": "Verified verbatim Stage-1 spoke-split block 2 (crates/vc-reperform/src/scvec_v2_engine.rs L801..1095, anchors: tests, audible_tail, emit_valley_noise): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 2 (crates/vx-reperform/src/scvec_v2_engine.rs L801..1095, anchors: tests, audible_tail, emit_valley_noise): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
       "findings": []
     },
     {
-      "file": "crates/vc-reperform/src/scvec_v2_engine/codec_and_dsp.rs",
+      "file": "crates/vx-reperform/src/scvec_v2_engine/codec_and_dsp.rs",
       "block_index": 0,
       "verified_anchors": [
         "bilateral_denoise_1d",
         "build_steffen_scvec_curve",
         "fit_adaptive_scvec_curve"
       ],
-      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (crates/vc-reperform/src/scvec_v2_engine/codec_and_dsp.rs L1..400, anchors: bilateral_denoise_1d, build_steffen_scvec_curve, fit_adaptive_scvec_curve): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (crates/vx-reperform/src/scvec_v2_engine/codec_and_dsp.rs L1..400, anchors: bilateral_denoise_1d, build_steffen_scvec_curve, fit_adaptive_scvec_curve): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
       "findings": []
     }
   ]

@@ -62,10 +62,10 @@ fn v04_dedicated_test_spokes_skip_banned_unwrap_while_prod_files_get_caught() {
         human_sensory_gates: Vec::new(),
     };
     let paths = vec![
-        "crates/vc-reperform/src/scvec_v2_engine/tests.rs".to_string(),
+        "crates/vx-reperform/src/scvec_v2_engine/tests.rs".to_string(),
         "vectracraft-mono/src/reperform/source_regen_tests_ext.rs".to_string(),
-        "crates/vc-reperform/src/clean_prod.rs".to_string(),
-        "crates/vc-reperform/src/leaky_prod.rs".to_string(),
+        "crates/vx-reperform/src/clean_prod.rs".to_string(),
+        "crates/vx-reperform/src/leaky_prod.rs".to_string(),
     ];
     let mut scanned = BTreeMap::new();
     scanned.insert(
@@ -88,7 +88,7 @@ fn v04_dedicated_test_spokes_skip_banned_unwrap_while_prod_files_get_caught() {
     assert_eq!(rep.banned_pattern_hits.len(), 1);
     assert_eq!(
         rep.banned_pattern_hits[0].0,
-        "crates/vc-reperform/src/leaky_prod.rs"
+        "crates/vx-reperform/src/leaky_prod.rs"
     );
 }
 
@@ -149,32 +149,32 @@ fn v04_unverified_seal_blocks_premature_converged_green_until_receipt_matches_me
 #[test]
 fn v04_per_crate_merkle_hardening_ledger_tracks_progress_and_invalidates_on_edit() {
     let roots = vec![
-        "crates/vc-qa".to_string(),
-        "crates/vc-reperform".to_string(),
-        "crates/vc-codec".to_string(),
+        "crates/vx-qa".to_string(),
+        "crates/vx-reperform".to_string(),
+        "crates/vx-codec".to_string(),
     ];
     let mut files = BTreeMap::new();
-    files.insert("crates/vc-qa/src/lib.rs".to_string(), sha256_hex(b"qa_v1"));
+    files.insert("crates/vx-qa/src/lib.rs".to_string(), sha256_hex(b"qa_v1"));
     files.insert(
-        "crates/vc-reperform/src/lib.rs".to_string(),
+        "crates/vx-reperform/src/lib.rs".to_string(),
         sha256_hex(b"rep_v1"),
     );
     files.insert(
-        "crates/vc-codec/src/lib.rs".to_string(),
+        "crates/vx-codec/src/lib.rs".to_string(),
         sha256_hex(b"codec_v1"),
     );
 
     let merkles = compute_per_crate_merkle_digests(&roots, &files);
     let mut ledger = BTreeMap::new();
-    ledger.insert("crates/vc-qa".to_string(), merkles["crates/vc-qa"].clone());
+    ledger.insert("crates/vx-qa".to_string(), merkles["crates/vx-qa"].clone());
     ledger.insert(
-        "crates/vc-reperform".to_string(),
-        merkles["crates/vc-reperform"].clone(),
+        "crates/vx-reperform".to_string(),
+        merkles["crates/vx-reperform"].clone(),
     );
 
     let (done, total, next_c) = evaluate_crate_hardening_progress(&roots, &merkles, &ledger);
     assert_eq!((done, total), (2, 3));
-    assert_eq!(next_c.as_deref(), Some("crates/vc-codec"));
+    assert_eq!(next_c.as_deref(), Some("crates/vx-codec"));
 
     let menu = build_prompt_menu_v04(
         &RigStageSummary::ConvergedGreen,
@@ -184,22 +184,22 @@ fn v04_per_crate_merkle_hardening_ledger_tracks_progress_and_invalidates_on_edit
         next_c.as_deref(),
         (done, total),
     );
-    assert!(menu[1].headline.contains("crates/vc-codec"));
+    assert!(menu[1].headline.contains("crates/vx-codec"));
     assert!(
         menu[1]
             .copy_paste_prompt
-            .contains("record-crate-hardened --crate crates/vc-codec")
+            .contains("record-crate-hardened --crate crates/vx-codec")
     );
 
     files.insert(
-        "crates/vc-qa/src/lib.rs".to_string(),
+        "crates/vx-qa/src/lib.rs".to_string(),
         sha256_hex(b"qa_v2_edited"),
     );
     let merkles_after = compute_per_crate_merkle_digests(&roots, &files);
     let (done2, total2, next_c2) =
         evaluate_crate_hardening_progress(&roots, &merkles_after, &ledger);
     assert_eq!((done2, total2), (1, 3));
-    assert_eq!(next_c2.as_deref(), Some("crates/vc-qa"));
+    assert_eq!(next_c2.as_deref(), Some("crates/vx-qa"));
 }
 
 #[test]
@@ -376,7 +376,7 @@ fn v06_ui_contract_referee_catches_gpui_stateful_div_id_return_and_allows_wrappe
 fn v06_ui_contract_referee_catches_retired_tokens_missing_struct_fields_and_broken_imports() {
     let mut files = BTreeMap::new();
     files.insert(
-        "crates/vc-codec/src/lib.rs".to_string(),
+        "crates/vx-codec/src/lib.rs".to_string(),
         scan_rust_source_balanced(
             r#"
                 pub struct SplicedStereoChunk<'a> {
@@ -396,8 +396,8 @@ fn v06_ui_contract_referee_catches_retired_tokens_missing_struct_fields_and_brok
             "apps/vectracraft-gpui/src/volume_v_intent_spokes.rs".to_string(),
             scan_rust_source_balanced(
                 r#"
-                use vc_codec::{nested_mod::{self, NestedItem}, SplicedStereoChunk, ghost_deleted_fn};
-                pub fn audition(chunk: &vc_codec::SplicedStereoChunk<'_>) -> usize {
+                use vx_codec::{nested_mod::{self, NestedItem}, SplicedStereoChunk, ghost_deleted_fn};
+                pub fn audition(chunk: &vx_codec::SplicedStereoChunk<'_>) -> usize {
                     let _bad = chunk.non_existent_band_field;
                     let _old = chunk.reconstructed_left;
                     chunk.frames
@@ -419,7 +419,7 @@ fn v06_ui_contract_referee_catches_retired_tokens_missing_struct_fields_and_brok
     );
     assert!(rep.violations.iter().any(|v| {
         v.kind == UiContractViolationKind::BrokenCrossCrateSymbolImport
-            && v.subject == "vc_codec::ghost_deleted_fn"
+            && v.subject == "vx_codec::ghost_deleted_fn"
     }));
     assert!(rep.violations.iter().any(|v| {
         v.kind == UiContractViolationKind::RetiredOrUnknownStructFieldAccess
@@ -435,13 +435,13 @@ fn v06_ui_contract_referee_catches_retired_tokens_missing_struct_fields_and_brok
 fn v06_non_overlapping_retired_token_deduplicates_typed_struct_projection() {
     let mut files = BTreeMap::new();
     files.insert(
-        "crates/vc-codec/src/lib.rs".to_string(),
+        "crates/vx-codec/src/lib.rs".to_string(),
         scan_rust_source_balanced("pub struct SplicedStereoChunk { pub frames: usize }"),
     );
     files.insert(
         "apps/vectracraft-gpui/src/panel.rs".to_string(),
         scan_rust_source_balanced(
-            "pub fn check(c: &vc_codec::SplicedStereoChunk) { let _x = c.reconstructed_right; }",
+            "pub fn check(c: &vx_codec::SplicedStereoChunk) { let _x = c.reconstructed_right; }",
         ),
     );
     let rep = audit_ui_contracts_and_cross_crate_wiring(
@@ -462,7 +462,7 @@ fn v06_hardware_admission_controller_routes_4gib_sandbox_vs_16gib_host_and_ci() 
 
     fs::write(
             tmp.join("src-tauri/Cargo.toml"),
-            "[package]\nname = \"vc-tauri\"\nedition = \"2024\"\n[features]\ndefault = [\"tauri-native\"]\ntauri-native = [\"dep:tauri\", \"dep:tauri-build\"]\n[dependencies]\ntauri = { version = \"2\", optional = true }\n[build-dependencies]\ntauri-build = { version = \"2\", optional = true }\n",
+            "[package]\nname = \"vx-tauri\"\nedition = \"2024\"\n[features]\ndefault = [\"tauri-native\"]\ntauri-native = [\"dep:tauri\", \"dep:tauri-build\"]\n[dependencies]\ntauri = { version = \"2\", optional = true }\n[build-dependencies]\ntauri-build = { version = \"2\", optional = true }\n",
         )
         .unwrap();
     fs::write(

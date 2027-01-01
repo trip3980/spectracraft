@@ -15,7 +15,7 @@ use vectracraft_mono::equal_depth_canvas::{
 use vectracraft_mono::ingest_router::{IngestPolicy, route_incoming_audio_asset};
 use vectracraft_mono::report_export::atomic_write_bytes;
 use vectracraft_mono::soft_track_rerecorder::rerecord_soft_track_to_24bit_headroom;
-use vectracraft_mono::vc_codec::{
+use vectracraft_mono::vx_codec::{
     DsPreflightError, PrecomputedMcltKernel1024, WaveImageTier, build_mixed_pkzip_dslibrary,
     lift_stereo_zone_to_flat_arena, mount_loose_wav_folder_zero_handle,
     mount_pkzip_dslibrary_zero_handle, stream_cold_note_on_first_block,
@@ -452,7 +452,7 @@ impl VectraCraftGpuiApp {
     }
 
     /// Exports the active take to `dest_path` using the chosen 5-Container Dual-Codec carrier
-    /// (`.wav`, `.bw64`, `.flac`, `.aiff`, `.m4a`, `.vcpack`) and 3-Tier DRM-Free `ExportTier`.
+    /// (`.wav`, `.bw64`, `.flac`, `.aiff`, `.m4a`, `.vxpack`) and 3-Tier DRM-Free `ExportTier`.
     pub fn export_dual_codec_to_path(&mut self, dest_path: &Path) {
         let Some(art) = self
             .session

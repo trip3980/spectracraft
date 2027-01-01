@@ -4,7 +4,7 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-qa/src/baseline_repeatability.rs",
+      "file": "crates/vx-qa/src/baseline_repeatability.rs",
       "file_sha256": "e8b9afe3d01503edfc6d6a8a0e15898542fbb439d8eb0549434d6fcc07882097",
       "block_index": 2,
       "verified_anchors": [
@@ -12,7 +12,7 @@
         "let found_count = targets",
         "notes.iter().any(|n| {"
       ],
-      "audit_note": "Audited crates/vc-qa/src/baseline_repeatability.rs block 2 corpus WAV indexing and contract verification setup, finding unbounded symlink-following directory traversal in index_corpus_wavs and silent PASS when frozen_contracts files are missing on disk.",
+      "audit_note": "Audited crates/vx-qa/src/baseline_repeatability.rs block 2 corpus WAV indexing and contract verification setup, finding unbounded symlink-following directory traversal in index_corpus_wavs and silent PASS when frozen_contracts files are missing on disk.",
       "findings": [
         {
           "tier": "TIER_1_PEON",
@@ -23,7 +23,7 @@
       ]
     },
     {
-      "file": "crates/vc-qa/src/baseline_repeatability.rs",
+      "file": "crates/vx-qa/src/baseline_repeatability.rs",
       "file_sha256": "e8b9afe3d01503edfc6d6a8a0e15898542fbb439d8eb0549434d6fcc07882097",
       "block_index": 3,
       "verified_anchors": [
@@ -31,7 +31,7 @@
         "let probe = run_tier1_probe(&slot.deterministic_probe_id, backend)?;",
         "adversarial_baseline_repeatability_guards_nan_cents_pearson_and_manifest_overflow"
       ],
-      "audit_note": "Audited crates/vc-qa/src/baseline_repeatability.rs block 3 slot integrity evaluation and module size budget, noting 1,454-line breach of the 1,200-line ceiling and PASS verdict when slot.report_path is MISSING on disk.",
+      "audit_note": "Audited crates/vx-qa/src/baseline_repeatability.rs block 3 slot integrity evaluation and module size budget, noting 1,454-line breach of the 1,200-line ceiling and PASS verdict when slot.report_path is MISSING on disk.",
       "findings": [
         {
           "tier": "TIER_2_STRUCTURAL",
@@ -42,7 +42,7 @@
       ]
     },
     {
-      "file": "crates/vc-qa/src/metrics.rs",
+      "file": "crates/vx-qa/src/metrics.rs",
       "file_sha256": "7dcc98416e0cd6d87d8b17dc00f1efc107449cc537e09be16923f3fe2eaf0a2b",
       "block_index": 2,
       "verified_anchors": [
@@ -50,7 +50,7 @@
         "let diff = seg[j] - seg[j + tau];",
         "cmndf[tau] = if running > 1e-24 {"
       ],
-      "audit_note": "Audited crates/vc-qa/src/metrics.rs block 2 rendered waveform YIN pitch observation, finding antiphase stereo cancellation to Silent during 0.5*(L+R) downmix and ignored channels >= 2 on multichannel buffers.",
+      "audit_note": "Audited crates/vx-qa/src/metrics.rs block 2 rendered waveform YIN pitch observation, finding antiphase stereo cancellation to Silent during 0.5*(L+R) downmix and ignored channels >= 2 on multichannel buffers.",
       "findings": [
         {
           "tier": "TIER_1_PEON",

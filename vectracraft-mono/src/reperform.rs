@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
-//! Dry rendering from performance cues, delegating extracted domain models to `vc-reperform`.
+//! Dry rendering from performance cues, delegating extracted domain models to `vx-reperform`.
 use crate::{dsp, Result};
 use serde::{Deserialize, Serialize};
 use std::{borrow::Cow, collections::BTreeMap, f64::consts::PI, path::Path};
-pub use vc_reperform::reperform::*;
+pub use vx_reperform::reperform::*;
 
 mod dry_synthesis;
 mod guitar_analyzer;
@@ -84,7 +84,7 @@ impl InstructionTarget for Performance {
     }
 }
 
-impl vc_instruments::PerformanceCuesView for Performance {
+impl vx_instruments::PerformanceCuesView for Performance {
     fn rate(&self) -> u32 {
         self.rate
     }
@@ -110,7 +110,7 @@ impl vc_instruments::PerformanceCuesView for Performance {
     }
 }
 
-impl vc_reperform::region_edit::DryRegionContext<crate::studio_catalog::SourceEntry>
+impl vx_reperform::region_edit::DryRegionContext<crate::studio_catalog::SourceEntry>
     for Performance
 {
     fn validate_source_free_packet(&self) -> Result<()> {
@@ -148,7 +148,7 @@ impl vc_reperform::region_edit::DryRegionContext<crate::studio_catalog::SourceEn
         start_s: f64,
         end_s: f64,
         band_bounds: Option<(f64, f64)>,
-        action: vc_reperform::region_edit::RegionFixAction,
+        action: vx_reperform::region_edit::RegionFixAction,
         strength: f64,
     ) -> Result<Option<(usize, Vec<f32>, Vec<f32>)>> {
         if source_analysis_capability(source) != SourceAnalysisCapability::SoloVoice {

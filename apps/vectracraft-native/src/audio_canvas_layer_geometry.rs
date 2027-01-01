@@ -611,10 +611,7 @@ mod tests {
         assert_eq!(sample_peak_span(&empty, 0.0, 1.0, 0, 64), (0.0, 0.0));
         let single = vec![(-0.25_f32, 0.5_f32)];
         assert_eq!(sample_peak_span(&single, 0.0, 1.0, 0, 0), (0.0, 0.0));
-        assert_eq!(
-            sample_peak_span(&single, f64::NAN, 1.0, 0, 64),
-            (0.0, 0.0)
-        );
+        assert_eq!(sample_peak_span(&single, f64::NAN, 1.0, 0, 64), (0.0, 0.0));
         assert_eq!(sample_peak_span(&single, 0.0, 1.0, 0, 1), (-0.25, 0.5));
     }
 }

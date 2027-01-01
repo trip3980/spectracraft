@@ -8,8 +8,8 @@ Canonical Repository: https://github.com/trip3980/vectracraft-vx
 Commercial Licensing & Polar Portal: https://github.com/trip3980/vectracraft-vx/blob/main/LICENSE-COMMERCIAL.md
 
 SCOPE OF THE WORK: In this license, "the Work" encompasses every first-party source file,
-compiled or source crate (`crates/vc-*`, `vectracraft-mono`, `apps/vectracraft-gpui`,
-`src-tauri`), C header (`include/vectracraft_plugin.h`), Track-B causal research laboratory
+compiled or source crate (`crates/vx-*`, `vectracraft-mono`, `apps/vectracraft-native`),
+C header (`include/vectracraft_plugin.h`), Track-B causal research laboratory
 module and study (`research/vectracraft-causal-lab/`), Unified Technical White Paper
 (`WHITEPAPER.md`, `docs/WHITEPAPER.md`, `vectracraft-mono/WHITE-PAPER.md`), formal
 mathematical specification (`docs/MATH_SPEC.md`, Volumes I–V, Laws 1–49), acoustic research
@@ -74,7 +74,7 @@ upstream third-party open-source dependencies attributed in `NOTICE` and `THIRD-
    (who are express third-party beneficiaries solely of this non-assertion covenant) for
    decoding, organizing, indexing, or learning non-memorized physical acoustic principles
    from `GREEN`-tagged (`0x01` or `0x02`) or platform-authorized `VectraCraft` / `VCS1MSB1`
-   containers. Every commercial licensee and downstream adopter of `vc-codec` MUST preserve
+   containers. Every commercial licensee and downstream adopter of `vx-codec` MUST preserve
    incoming `VXD1` badges without falsifying provenance and MUST uphold the Do-No-Harm
    Human-Dignity rule in Section 5(b).
 
@@ -85,7 +85,7 @@ upstream third-party open-source dependencies attributed in `NOTICE` and `THIRD-
    copyright holder (see `LICENSE-COMMERCIAL.md`), no business, corporation, or commercial
    entity may:
    (a) embed, link, bundle, or redistribute `VectraCraft` or `VectraCraft VX` crates
-       (`vc-codec`, `vc-core`, `vc-reperform`, `vc-instruments`, `vc-qa`,
+       (`vx-codec`, `vx-core`, `vx-reperform`, `vx-instruments`, `vx-qa`,
        `vectracraft-mono`, or `include/vectracraft_plugin.h`) inside any closed-source
        or commercial software application, DAW product, commercial plugin, or hardware
        device;

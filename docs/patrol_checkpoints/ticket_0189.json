@@ -4,7 +4,7 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-codec/src/appearance_flatten.rs",
+      "file": "crates/vx-codec/src/appearance_flatten.rs",
       "block_index": 0,
       "file_sha256": "e882740afa696d42e2161b9cf7ae786f1643cde52965b4b6a10b4a018805c564",
       "verified_anchors": [
@@ -12,11 +12,11 @@
         "pub fn peaking_eq(sample_rate: f64, center_hz: f64, q: f64, gain_db: f64) -> Self {",
         "pub fn low_shelf(sample_rate: f64, shelf_hz: f64, gain_db: f64) -> Self {"
       ],
-      "audit_note": "Re-verified crates/vc-codec/src/appearance_flatten.rs lines 1..400 after Stage 2 hardening: BiquadTransfer constructors clamp 8k..=384k Hz and sanitize non-finite gain/Q/coefficients cleanly.",
+      "audit_note": "Re-verified crates/vx-codec/src/appearance_flatten.rs lines 1..400 after Stage 2 hardening: BiquadTransfer constructors clamp 8k..=384k Hz and sanitize non-finite gain/Q/coefficients cleanly.",
       "findings": []
     },
     {
-      "file": "crates/vc-codec/src/appearance_flatten.rs",
+      "file": "crates/vx-codec/src/appearance_flatten.rs",
       "block_index": 1,
       "file_sha256": "e882740afa696d42e2161b9cf7ae786f1643cde52965b4b6a10b4a018805c564",
       "verified_anchors": [
@@ -24,22 +24,22 @@
         "pub fn cull_schroeder_occluded_tubes(",
         "pub fn flatten_layers_to_compound_vector("
       ],
-      "audit_note": "Re-verified crates/vc-codec/src/appearance_flatten.rs lines 401..800 after Stage 2 hardening: render_universal_strokes flushes subnormals < 1e-15 and cull_schroeder_occluded_tubes isolates NaN partial ratios.",
+      "audit_note": "Re-verified crates/vx-codec/src/appearance_flatten.rs lines 401..800 after Stage 2 hardening: render_universal_strokes flushes subnormals < 1e-15 and cull_schroeder_occluded_tubes isolates NaN partial ratios.",
       "findings": []
     },
     {
-      "file": "crates/vc-codec/src/appearance_flatten.rs",
+      "file": "crates/vx-codec/src/appearance_flatten.rs",
       "block_index": 2,
       "file_sha256": "e882740afa696d42e2161b9cf7ae786f1643cde52965b4b6a10b4a018805c564",
       "verified_anchors": [
         "tick: MASTER_TICKS_PER_SEC / 10,",
         "initial_phase_rad: f64::INFINITY,"
       ],
-      "audit_note": "Re-verified crates/vc-codec/src/appearance_flatten.rs lines 801..877 adversarial test suite confirming finite transfer outputs and H4 survival despite NaN H2 ratio.",
+      "audit_note": "Re-verified crates/vx-codec/src/appearance_flatten.rs lines 801..877 adversarial test suite confirming finite transfer outputs and H4 survival despite NaN H2 ratio.",
       "findings": []
     },
     {
-      "file": "crates/vc-codec/src/auto_label_ucs.rs",
+      "file": "crates/vx-codec/src/auto_label_ucs.rs",
       "block_index": 0,
       "file_sha256": "715ae8fa76d13ef64b64e6da40a71925474dff57c6317e16a86cb56b9796c1fb",
       "verified_anchors": [
@@ -47,7 +47,7 @@
         "pub struct AutoLabelFoundation {",
         "pub fn fft_radix2(re: &mut [f64], im: &mut [f64], invert: bool) {"
       ],
-      "audit_note": "Re-verified crates/vc-codec/src/auto_label_ucs.rs lines 1..400 after Stage 2 hardening: auto_ingest_audio_clip scales >1e6 amplitudes before squaring to prevent 1e200 overflow to NaN kurtosis.",
+      "audit_note": "Re-verified crates/vx-codec/src/auto_label_ucs.rs lines 1..400 after Stage 2 hardening: auto_ingest_audio_clip scales >1e6 amplitudes before squaring to prevent 1e200 overflow to NaN kurtosis.",
       "findings": []
     }
   ]

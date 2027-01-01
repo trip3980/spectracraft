@@ -72,3 +72,13 @@ with $H_{\mathrm{assert}}(m, W_t) \equiv H_{\mathrm{assert}}(m, W_0)$ whenever $
 $$
 V_{\mathrm{Top}} = \{d_{\mathrm{in}}^{\mathrm{prod}} = 0 \lor \text{test}\}\;(b^* \le 7), \quad V_{\mathrm{L2}} = \{1 \le d_{\mathrm{in}}^{\mathrm{prod}} \le 2\}\;(b^* \le 2), \quad V_{\mathrm{L1}} = \{3 \le d_{\mathrm{in}}^{\mathrm{prod}} \le 6\}\;(b^* = 1), \quad V_{\mathrm{L0}} = \{d_{\mathrm{in}}^{\mathrm{prod}} \ge 7\}\;(b^* = 1)
 $$
+
+## 8. Sandbox Footprint Admission Envelope & Chat-R&D Compute-Preservation Routing
+
+Let a candidate dependency or R&D proposal $P$ carry peak single-job linker resident set $M_{\mathrm{link}}(P)$, required non-Rust container sysroot header count $H_{\mathrm{sys}}(P)$, active GUI shell multiplicity $N_{\mathrm{shell}}(W \cup P)$, and parameter-specification entropy $\mathcal{U}_{\theta}(P) \in \{0, 1\}$ ($\mathcal{U}_{\theta}=0$ iff closed-form equations $f(\mathbf{x};\boldsymbol{\theta})$, clamped domains, and `<= 24,576 B` cartridge slots are sealed). Under `< 4096 MiB` container ceiling $M_{\max}$, coding-department admission holds iff:
+
+$$
+\operatorname{Admit}_{\mathrm{code}}(P) \iff \Bigl(M_{\mathrm{link}}(P) \le 0.55\,M_{\max}\Bigr) \;\land\; \Bigl(H_{\mathrm{sys}}^{\mathrm{headless}}(P) = 0\Bigr) \;\land\; \Bigl(N_{\mathrm{shell}}(W \cup P) \le 1\Bigr) \;\land\; \Bigl(\mathcal{U}_{\theta}(P) = 0\Bigr)
+$$
+
+When $\neg\operatorname{Admit}_{\mathrm{code}}(P)$ (for example $M_{\mathrm{link}}(\mathrm{GPUI}) \approx 9200\text{ MiB} > 2252\text{ MiB}$, $H_{\mathrm{sys}}^{\mathrm{headless}}(\mathrm{Tauri/WebKit2GTK}) > 0$, or $\mathcal{U}_{\theta}(P) = 1$), routing $P$ to off-sandbox conversational Chat R&D saves $\Delta C = K \cdot (c_{\mathrm{fixed}} + c_{\mathrm{edit}})$ wasted compile-trial seconds in the coding container while preserving monotonic Lyapunov descent $\mathcal{V}(S^{(e+1)}) < \mathcal{V}(S^{(e)})$ on active pure-Rust queues.

@@ -3,7 +3,7 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-codec/src/auto_label_ucs.rs",
+      "file": "crates/vx-codec/src/auto_label_ucs.rs",
       "block_index": 1,
       "verified_anchors": [
         "SubbandBiquad",
@@ -15,7 +15,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-codec/src/containers_strip_and_reuse.rs",
+      "file": "crates/vx-codec/src/containers_strip_and_reuse.rs",
       "block_index": 1,
       "verified_anchors": [
         "VCS1_M4A_UUID",
@@ -27,7 +27,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-codec/src/containers_tests.rs",
+      "file": "crates/vx-codec/src/containers_tests.rs",
       "block_index": 0,
       "verified_anchors": [
         "verify_id3v24_synchsafe_bijection_and_mpeg_sync_escape_morphism",
@@ -39,7 +39,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-codec/src/full_song_band_splicer_tests.rs",
+      "file": "crates/vx-codec/src/full_song_band_splicer_tests.rs",
       "block_index": 0,
       "verified_anchors": [
         "full_4_minute_stereo_master_streams_bounded_with_exact_120db_null_and_zero_seam_clicks",

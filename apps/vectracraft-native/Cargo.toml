@@ -18,7 +18,7 @@ os-audio-dialogs = ["vectracraft-mono/playback", "vectracraft-mono/dialogs"]
 [dependencies]
 egui = "0.36"
 eframe = { version = "0.36", default-features = false, features = ["default_fonts", "glow", "accesskit", "wayland", "x11", "links"] }
-vc-codec = { version = "=0.1.0", path = "../../crates/vc-codec" }
+vx-codec = { version = "=0.1.0", path = "../../crates/vx-codec" }
 vectracraft-mono = { version = "=0.1.0", path = "../../vectracraft-mono", default-features = false, features = ["loudness", "docx", "multi-codec"] }
 vx-voice-oem = { version = "=3.2.0", path = "../../crates/vx-voice-oem" }
 vx-system-spine = { version = "=1.0.0", path = "../../crates/vx-system-spine" }
@@ -62,19 +62,19 @@ strip = "none"
 incremental = true
 codegen-units = 16
 
-[profile.test.package.vc-codec]
+[profile.test.package.vx-codec]
 opt-level = 1
 
-[profile.test.package.vc-core]
+[profile.test.package.vx-core]
 opt-level = 1
 
-[profile.test.package.vc-reperform]
+[profile.test.package.vx-reperform]
 opt-level = 1
 
-[profile.test.package.vc-instruments]
+[profile.test.package.vx-instruments]
 opt-level = 1
 
-[profile.test.package.vc-qa]
+[profile.test.package.vx-qa]
 opt-level = 1
 
 [profile.test.package.vx-stage-player]

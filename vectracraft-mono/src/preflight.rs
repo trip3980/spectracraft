@@ -2,7 +2,7 @@
 //! Platform checks are evidence, not promises of device/runtime support.
 //! Desktop host checks target the sole native egui desktop (`apps/vectracraft-native/Cargo.toml`);
 //! mobile targets (`ios`, `android`) check the GUI-free `vectracraft-mono` core library
-//! paired with the excluded mobile-only `src-tauri/` shell.
+//! via headless staticlib/cdylib FFI with zero Tauri or WebView wrapper.
 use crate::Result;
 use std::{
     io::Read,
@@ -116,9 +116,18 @@ pub fn check(
     let unconditional: Vec<_> = deps
         .iter()
         .filter(|d| {
-            ["gpui", "gpui_platform", "eframe", "egui", "rodio", "rfd"]
-                .iter()
-                .any(|name| d["name"] == *name)
+            [
+                "gpui",
+                "gpui_platform",
+                "tauri",
+                "wry",
+                "eframe",
+                "egui",
+                "rodio",
+                "rfd",
+            ]
+            .iter()
+            .any(|name| d["name"] == *name)
                 && d["optional"] != true
         })
         .map(|d| d["name"].clone())

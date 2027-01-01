@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
 //! Guided Studio DSP & Spatial Acoustic Engine composing `craft_audio_dsp` (`DeReverb`, `DeEsser`,
-//! `Biquad`, `LoudnessMeter`, `Limiter`) with `vc_instruments` (`capture_paths_6band`,
+//! `Biquad`, `LoudnessMeter`, `Limiter`) with `vx_instruments` (`capture_paths_6band`,
 //! `render_capture_6band`, `ProximityFilter`, `LateRoomFdn`).
 
 use super::live_vector_grade::{clean_s, measure_layer_metrics, BeforeAfterMetricsComparison};

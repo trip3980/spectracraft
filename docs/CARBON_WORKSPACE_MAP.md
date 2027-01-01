@@ -10,11 +10,11 @@ Unsealed fast-lookup index maintained by Gemini Hydrogen & Gemini Helium.
 - **Referee, Baton & Host-VFS Checkpoints**: [`scripts/fleet-relay.mjs`](../scripts/fleet-relay.mjs) (`v4.1`) · [`docs/FLEET_BATON.json`](./FLEET_BATON.json) (`schema_version: 4`, epoch `POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226`, `537/537` 400-line blocks across `156` `.rs` files) · `docs/patrol_checkpoints/ticket_NNNN.json` & `docs/patrol_checkpoints/fix_<CARD_ID>.json`.
 - **White Paper Volumes**: [`WHITEPAPER.md`](../WHITEPAPER.md) & byte-identical [`docs/WHITEPAPER.md`](./WHITEPAPER.md) (`Laws 1–49`, `Section 10.6`, `Twenty-Three` falsifications, `Studies 1–21`, `References 1–60`) · [`docs/POLYPHONIC_FULL_SONG_AND_HYBRID_DUAL_CODEC_WHITEPAPER.md`](./POLYPHONIC_FULL_SONG_AND_HYBRID_DUAL_CODEC_WHITEPAPER.md) · [`docs/FROM_GOOGLE_DDSP_TO_CONSTRUCTIVE_VECTOR_REBODYING.md`](./FROM_GOOGLE_DDSP_TO_CONSTRUCTIVE_VECTOR_REBODYING.md).
 - **Nine-Member Workspace (`Laws 1–49`)**:
-  1. `crates/vc-codec` (`SPDX-License-Identifier: MIT OR Apache-2.0`, `0` `VCSAL-1.0` dependencies): `VCS1`/`.vcpack` codec, `containers.rs`, `sampler_bridge.rs`, `stream_decoder.rs`, `appearance_flatten.rs`, `tick_spline.rs`, `wave_image_mount.rs` (`RFC 1951` DEFLATE zero-copy archive mount), `wave_image_frame.rs`, `dual_real_arena.rs`, `full_song_band_splicer.rs`, `sampler_4band_layers.rs`, `multi_signal_codec.rs`, and `auto_label_ucs.rs` (`Laws 35–40`, `Laws 45–47`, full-song 4-band streaming & `VCS1MSB1` pocket).
-  2. `crates/vc-core` (`LicenseRef-VectraCraft-Source-Available-1.0`): Core error contracts, `8 kHz..=384 kHz` rate checks, and attack guards.
-  3. `crates/vc-qa` (`LicenseRef-VectraCraft-Source-Available-1.0`): Extracted `research_diagnostics.rs`, `metrics.rs`, `baseline_repeatability.rs`, `vector_audit.rs`, `source_qualification.rs`, and `qa.rs`.
-  4. `crates/vc-instruments` (`LicenseRef-VectraCraft-Source-Available-1.0`): `CATALOG_204` `book_priors`, `rosetta_v2_contract.rs`, `hdr_solid_pipeline.rs` (`Laws 25–30`), and 972-microphone `studio_catalog.rs` / `studio_pipeline.rs`.
-  5. `crates/vc-reperform` (`LicenseRef-VectraCraft-Source-Available-1.0`): `scvec_v2_engine.rs`, `rosetta_v2_contract.rs`, `real_recording_acoustic_guard_and_healer.rs`, `rosetta_swatches.rs` (`RSB1`/`RSB2`), `four_layer_triangulation.rs`, `ingest_router.rs`, `ingest_intent_body_lift.rs`, `soft_track_rerecorder.rs` (`Law 48`), and `equal_depth_canvas.rs` (`Law 49`).
+  1. `crates/vx-codec` (`SPDX-License-Identifier: MIT OR Apache-2.0`, `0` `VCSAL-1.0` dependencies): `VCS1`/`.vxpack` codec, `containers.rs`, `sampler_bridge.rs`, `stream_decoder.rs`, `appearance_flatten.rs`, `tick_spline.rs`, `wave_image_mount.rs` (`RFC 1951` DEFLATE zero-copy archive mount), `wave_image_frame.rs`, `dual_real_arena.rs`, `full_song_band_splicer.rs`, `sampler_4band_layers.rs`, `multi_signal_codec.rs`, and `auto_label_ucs.rs` (`Laws 35–40`, `Laws 45–47`, full-song 4-band streaming & `VCS1MSB1` pocket).
+  2. `crates/vx-core` (`LicenseRef-VectraCraft-Source-Available-1.0`): Core error contracts, `8 kHz..=384 kHz` rate checks, and attack guards.
+  3. `crates/vx-qa` (`LicenseRef-VectraCraft-Source-Available-1.0`): Extracted `research_diagnostics.rs`, `metrics.rs`, `baseline_repeatability.rs`, `vector_audit.rs`, `source_qualification.rs`, and `qa.rs`.
+  4. `crates/vx-instruments` (`LicenseRef-VectraCraft-Source-Available-1.0`): `CATALOG_204` `book_priors`, `rosetta_v2_contract.rs`, `hdr_solid_pipeline.rs` (`Laws 25–30`), and 972-microphone `studio_catalog.rs` / `studio_pipeline.rs`.
+  5. `crates/vx-reperform` (`LicenseRef-VectraCraft-Source-Available-1.0`): `scvec_v2_engine.rs`, `rosetta_v2_contract.rs`, `real_recording_acoustic_guard_and_healer.rs`, `rosetta_swatches.rs` (`RSB1`/`RSB2`), `four_layer_triangulation.rs`, `ingest_router.rs`, `ingest_intent_body_lift.rs`, `soft_track_rerecorder.rs` (`Law 48`), and `equal_depth_canvas.rs` (`Law 49`).
   6. `vectracraft-mono` (`LicenseRef-VectraCraft-Source-Available-1.0`): Session spine, Undo/Redo, `.scproj` persistence, DAW C99 FFI plugin host, and `vectracraft-cli` / `vectracraft-qa` (`61`-entry `SOURCE-SHA256.json`).
   7. `apps/vectracraft-gpui` (`LicenseRef-VectraCraft-Source-Available-1.0`, `[workspace] exclude`): Native Zed GPUI 3-pane desktop (`workstation_panels.rs`, `audio_canvas.rs`, `inspector.rs`, `transport.rs`, `help_about.rs`, `app.rs`).
   8. `src-tauri` (`LicenseRef-VectraCraft-Source-Available-1.0`, `[workspace] exclude`): Tauri IPC bridge.
@@ -33,15 +33,15 @@ Unsealed fast-lookup index maintained by Gemini Hydrogen & Gemini Helium.
 | :--- | :--- | :--- |
 | `WHITEPAPER.md` vs `docs/WHITEPAPER.md` | **MATCH** | Byte-identical Volumes I–IV + Section `10.6` (`Laws 1–49`, Studies `1–21`, References `1–60`, preserving Volume I `"Laws 1–30"` heading & DOI `10.5281/zenodo.25549024`) |
 | `docs/POLYPHONIC_FULL_SONG_AND_HYBRID_DUAL_CODEC_WHITEPAPER.md` | **SYNCED** | Complete standalone monograph linked in `docs/index.md` and `WHITEPAPER.md` §10.6 |
-| `crates/vc-reperform/src/rosetta_v2_contract.rs` vs `research/vectracraft-causal-lab/src/rosetta_v2_contract.rs` | **MATCH** | Byte-identical shared runtime contract |
-| `crates/vc-reperform/src/rosetta_swatches.rs` vs `research/vectracraft-causal-lab/src/rosetta_swatches.rs` | **MATCH** | Byte-identical `RSB1`/`RSB2` 204-instrument swatch bank (post-fix synced) |
-| `crates/vc-reperform/src/four_layer_triangulation.rs` vs `research/vectracraft-causal-lab/src/four_layer_triangulation.rs` | **MATCH** | Byte-identical sub-Haas `23.2 ms` four-layer triangulation engine |
-| `crates/vc-reperform/src/equal_depth_canvas.rs` vs `research/vectracraft-causal-lab/src/equal_depth_canvas.rs` | **MATCH** | Byte-identical `Law 49` equal-depth canvas engine |
-| `crates/vc-reperform/src/soft_track_rerecorder.rs` vs `research/vectracraft-causal-lab/src/soft_track_rerecorder.rs` | **MATCH** | Byte-identical `Law 48` soft-track re-recorder (`Take 1 = Raw / Take 2 = Re-Recorded`) |
-| `crates/vc-reperform/src/ingest_router.rs` vs `research/vectracraft-causal-lab/src/ingest_router.rs` | **MATCH** | Byte-identical ingest router |
-| `crates/vc-reperform/src/ingest_intent_body_lift.rs` vs `research/vectracraft-causal-lab/src/ingest_intent_body_lift.rs` | **MATCH** | Byte-identical ingest intent & noise-decoupled body-lift engine |
-| `crates/vc-reperform/src/scvec_v2_engine.rs` vs `research/vectracraft-causal-lab/src/scvec_v2_engine.rs` | **MATCH** | Aligned `.scvec v2` engine |
-| `crates/vc-reperform/src/real_recording_acoustic_guard_and_healer.rs` vs `research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs` | **EXPECTED LAB SUPERSET** | Track B adds `evolve_gate` Stage-4 wrapper (`AcousticGuardedEvolveVerdict`) |
+| `crates/vx-reperform/src/rosetta_v2_contract.rs` vs `research/vectracraft-causal-lab/src/rosetta_v2_contract.rs` | **MATCH** | Byte-identical shared runtime contract |
+| `crates/vx-reperform/src/rosetta_swatches.rs` vs `research/vectracraft-causal-lab/src/rosetta_swatches.rs` | **MATCH** | Byte-identical `RSB1`/`RSB2` 204-instrument swatch bank (post-fix synced) |
+| `crates/vx-reperform/src/four_layer_triangulation.rs` vs `research/vectracraft-causal-lab/src/four_layer_triangulation.rs` | **MATCH** | Byte-identical sub-Haas `23.2 ms` four-layer triangulation engine |
+| `crates/vx-reperform/src/equal_depth_canvas.rs` vs `research/vectracraft-causal-lab/src/equal_depth_canvas.rs` | **MATCH** | Byte-identical `Law 49` equal-depth canvas engine |
+| `crates/vx-reperform/src/soft_track_rerecorder.rs` vs `research/vectracraft-causal-lab/src/soft_track_rerecorder.rs` | **MATCH** | Byte-identical `Law 48` soft-track re-recorder (`Take 1 = Raw / Take 2 = Re-Recorded`) |
+| `crates/vx-reperform/src/ingest_router.rs` vs `research/vectracraft-causal-lab/src/ingest_router.rs` | **MATCH** | Byte-identical ingest router |
+| `crates/vx-reperform/src/ingest_intent_body_lift.rs` vs `research/vectracraft-causal-lab/src/ingest_intent_body_lift.rs` | **MATCH** | Byte-identical ingest intent & noise-decoupled body-lift engine |
+| `crates/vx-reperform/src/scvec_v2_engine.rs` vs `research/vectracraft-causal-lab/src/scvec_v2_engine.rs` | **MATCH** | Aligned `.scvec v2` engine |
+| `crates/vx-reperform/src/real_recording_acoustic_guard_and_healer.rs` vs `research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs` | **EXPECTED LAB SUPERSET** | Track B adds `evolve_gate` Stage-4 wrapper (`AcousticGuardedEvolveVerdict`) |
 | `llms.txt` vs `docs/llms.txt` | **SYNCED (PATH-SCOPED)** | Identical `Laws 1–49` content; relative link prefixes scoped for `docs/` |
 | `llms-full.txt` vs `docs/llms-full.txt` | **SYNCED (PATH-SCOPED)** | Identical `Laws 1–49` content; relative link prefixes scoped for `docs/` |
 
@@ -103,7 +103,7 @@ Unsealed fast-lookup index maintained by Gemini Hydrogen & Gemini Helium.
 - `1603..2678`: `render_hdr_solid_and_book_prior_card`, `render_stage345_card`, `render_scene_subpanel`, `render_export_card`
 - `2679..3396`: `render_measurement_card`, `gate_badge_pill`, `render_vector_sonority_audit_card`, `render_tone_and_body_studio_card`, `render_vector_touchup_card`, `render_pro_vector_layers_card`, `render_inspector`
 
-### `crates/vc-instruments/src/studio_catalog.rs` (`3,250L`)
+### `crates/vx-instruments/src/studio_catalog.rs` (`3,250L`)
 - `49..345`: `Unit`, `Pattern`, `PolarSample`, `Directivity`, `SourceCategory`, `SourceRadiation`, `SourceSymbol`, `SpectralRegions`, `SourceRegenKind`, `SourcePhysicsConstraint`
 - `346..894`: `SourceRegenKind` impls, `SourceRegenModel`, `SourceEntry`, raw JSON loaders
 - `895..3250`: `Transducer`, `MicRendererProfile`, `PublishedOffaxisTable`, `MicEntry`, `StudioRig` & room/surface physics
@@ -126,14 +126,14 @@ Unsealed fast-lookup index maintained by Gemini Hydrogen & Gemini Helium.
 | :--- | ---: | :--- | ---: |
 | `vectracraft-mono/src/bin/vectracraft-qa.rs` | `2,714L` | `main` (`:5`), `print_json` (`:12`), `parse_pattern` (`:17`), `pattern_key` (`:29`), `room_preset_key` (`:40`) | *(none)* |
 | `vectracraft-mono/src/pipeline.rs` | `2,451L` | `PluginId` (`:32`), `PluginSlotConfig` (`:42`), `default_plugin_amount` (`:61`), `default_ceiling_dbfs` (`:64`), `PostDryPipelineConfig` (`:96`) | `:1653` |
-| `crates/vc-instruments/src/book_priors/hdr_solid_pipeline.rs` | `2,427L` | `flush_subnormal_f64` (`:33`), `HdrSolidGradingControls` (`:44`), `HdrSolidTelemetry` (`:83`), `PeeledWaveAtom` (`:93`), `davinci_intermediate_encode` (`:102`) | `:1962` |
+| `crates/vx-instruments/src/book_priors/hdr_solid_pipeline.rs` | `2,427L` | `flush_subnormal_f64` (`:33`), `HdrSolidGradingControls` (`:44`), `HdrSolidTelemetry` (`:83`), `PeeledWaveAtom` (`:93`), `davinci_intermediate_encode` (`:102`) | `:1962` |
 | `vectracraft-mono/src/measured_harmonics.rs` | `2,423L` | `HarmonicMeasurement` (`:33`), `MeasuredHarmonicProfile` (`:49`), `BlendConfig` (`:63`), `ExcitationRegime` (`:89`), `DynamicAnalysisConfig` (`:97`) | `:1910` |
 | `vectracraft-mono/src/voice_model.rs` | `2,391L` | `VoiceFrameState` (`:63`), `VoiceFrame` (`:73`), `VoiceRegionDirective` (`:86`), `VoiceTrack` (`:97`), `VoiceHarmonicDiagnostics` (`:260`) | `:1984` |
 | `research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs` | `2,331L` | `flush_subnormal` (`:33`), `Complex64` (`:47`), `fft_radix2_inplace` (`:119`), `AcousticDecayVerdict` (`:174`), `RepairSeamVerdict` (`:201`), `AcousticGuardedEvolveVerdict` (`:229`), `PerceptualAcousticSanityAuditor` (`:241`), `PassiveSoundboardBodyCoupler` (`:638`), `Fsst2ChirpletExtractor` (`:818`), `RealRecordingWassersteinHealer` (`:1046`) | `:2001` |
 | `research/vectracraft-causal-lab/src/scvec_v2_engine.rs` | `2,286L` | `AnchorKind` (`:48`), `ScvecAnchor` (`:54`), `ScvecCurve` (`:63`), `ScvecTransientAtom` (`:134`), `MirrorReceiptV2` (`:145`), `RosettaMirrorVerdict` (`:159`), `ScvecDocumentV2` (`:187`), `measure_valley_median_psds_db` (`:712`), `ingest_with_rosetta_prior` (`:1036`), `outgest_with_rosetta_prior` (`:1557`), `audit_outgest_with_rosetta_receipt` (`:1896`) | `:2021` |
-| `crates/vc-reperform/src/scvec_v2_engine.rs` | `2,217L` | `AnchorKind` (`:48`), `ScvecAnchor` (`:54`), `ScvecCurve` (`:63`), `ScvecTransientAtom` (`:134`), `MirrorReceiptV2` (`:145`) | `:1998` |
-| `crates/vc-reperform/src/real_recording_acoustic_guard_and_healer.rs` | `2,128L` | `flush_subnormal` (`:32`), `Complex64` (`:46`), `fft_radix2_inplace` (`:118`), `AcousticDecayVerdict` (`:173`), `RepairSeamVerdict` (`:200`) | `:1882` |
-| `crates/vc-instruments/src/acoustics_physics.rs` | `2,115L` | `iso9613_air_absorption_db_per_m` (`:30`), `air_absorption_amplitude_6band` (`:76`), `jca_reflection_magnitude` (`:94`), `ProximityFilter` (`:183`), `interpolate_fr_db` (`:286`) | `:1686` |
+| `crates/vx-reperform/src/scvec_v2_engine.rs` | `2,217L` | `AnchorKind` (`:48`), `ScvecAnchor` (`:54`), `ScvecCurve` (`:63`), `ScvecTransientAtom` (`:134`), `MirrorReceiptV2` (`:145`) | `:1998` |
+| `crates/vx-reperform/src/real_recording_acoustic_guard_and_healer.rs` | `2,128L` | `flush_subnormal` (`:32`), `Complex64` (`:46`), `fft_radix2_inplace` (`:118`), `AcousticDecayVerdict` (`:173`), `RepairSeamVerdict` (`:200`) | `:1882` |
+| `crates/vx-instruments/src/acoustics_physics.rs` | `2,115L` | `iso9613_air_absorption_db_per_m` (`:30`), `air_absorption_amplitude_6band` (`:76`), `jca_reflection_magnitude` (`:94`), `ProximityFilter` (`:183`), `interpolate_fr_db` (`:286`) | `:1686` |
 | `vectracraft-mono/src/report_export.rs` | `1,900L` | `CraftLibsPinInfo` (`:41`), `ArtCraftSharedCratePoint` (`:51`), `atomic_write_bytes` (`:282`), `atomic_write_new_bytes` (`:297`), `sanitize_export_filename` (`:308`) | `:1754` |
 | `vectracraft-mono/src/capture.rs` | `1,856L` | `Room` (`:9`), `Material` (`:59`), `Mic` (`:104`), `Setup` (`:150`), `Prediction` (`:171`) | `:1660` |
 | `vectracraft-mono/src/qa.rs` | `1,850L` | `StereoMetrics` (`:7`), `stereo` (`:13`), `pre_onset_ratio` (`:34`), `ImpulseMetrics` (`:51`), `impulse` (`:55`), `read_audio` (`:69`), `gap_corpus` (`:186`), `engineering_checks` (`:339`), `flute_layers` (`:370`) | `:1776` |
@@ -150,12 +150,12 @@ Unsealed fast-lookup index maintained by Gemini Hydrogen & Gemini Helium.
 | `vectracraft-mono/src/research_diagnostics.rs` | `928L` | `MathematicalOrigin` (`:28`), `ResearchStatus` (`:48`), `RhResearchRecord` (`:56`), `EnergyConsistencyReport` (`:65`), `parseval_energy_source` (`:99`), `NoApplicableRhEvidenceMethod` (`:185`) | `:653` |
 
 ### Read-Only Track-A vs Track-B Diff Summary (`Unit 16`)
-- **`scvec_v2_engine.rs`** (`crates/vc-reperform/src/` `2,217L` vs `research/vectracraft-causal-lab/src/` `2,286L`): Track B expands docstrings and inline phase/Chebyshev/rotor/audit comments at `:1027`, `:1152`, `:1366`, `:1539`, `:1606`, `:1760`, `:1779`, `:1838`, `:1899`, `:1914`, `:1924`, `:1949`, `:1965`; zero algorithmic DSP drift detected.
-- **`real_recording_acoustic_guard_and_healer.rs`** (`crates/vc-reperform/src/` `2,128L` vs `research/vectracraft-causal-lab/src/` `2,331L`): Expected Lab superset adding `AcousticGuardedEvolveVerdict` (`:229`) and `evaluate_challenger_with_acoustic_gate` (`:559`) plus expanded inline doc comments across 44 diff hunks (`:24..2310`).
+- **`scvec_v2_engine.rs`** (`crates/vx-reperform/src/` `2,217L` vs `research/vectracraft-causal-lab/src/` `2,286L`): Track B expands docstrings and inline phase/Chebyshev/rotor/audit comments at `:1027`, `:1152`, `:1366`, `:1539`, `:1606`, `:1760`, `:1779`, `:1838`, `:1899`, `:1914`, `:1924`, `:1949`, `:1965`; zero algorithmic DSP drift detected.
+- **`real_recording_acoustic_guard_and_healer.rs`** (`crates/vx-reperform/src/` `2,128L` vs `research/vectracraft-causal-lab/src/` `2,331L`): Expected Lab superset adding `AcousticGuardedEvolveVerdict` (`:229`) and `evaluate_challenger_with_acoustic_gate` (`:559`) plus expanded inline doc comments across 44 diff hunks (`:24..2310`).
 
 ---
 
-## 3. Pre-Staged `Slice 4: crates/vc-qa` Extraction Blueprint
+## 3. Pre-Staged `Slice 4: crates/vx-qa` Extraction Blueprint
 
 | Module | Lines | SHA-256 Prefix | Internal `crate::` Dependencies | Extraction Order |
 | :--- | ---: | :--- | :--- | :--- |
@@ -166,13 +166,13 @@ Unsealed fast-lookup index maintained by Gemini Hydrogen & Gemini Helium.
 | `vector_audit.rs` | `1,701` | `3473ce2c6868` | `crate::app_session`, `crate::book_priors` | 5 (needs trait seam over `app_session`) |
 | `qa.rs` | `1,850` | `34facabdcc08` | `capture`, `continuation`, `cue_passes`, `digest`, `dsp`, `edge`, `figures`, `gap`, `harmonic`, `metrics`, `pipeline`, `reperform`, `report_export`, `Result`, `studio_catalog`, `validate_wav_spec`, `workspace`, `write_wav` | 6 (heaviest coupling — extract via context trait or stay in facade) |
 
-- **Manifest Impact**: Moving any of these 6 files requires updating their entries in `vectracraft-mono/SOURCE-SHA256.json` (`62` total) and re-exporting via `pub use vc_qa::*` in `vectracraft-mono/src/lib.rs`.
+- **Manifest Impact**: Moving any of these 6 files requires updating their entries in `vectracraft-mono/SOURCE-SHA256.json` (`62` total) and re-exporting via `pub use vx_qa::*` in `vectracraft-mono/src/lib.rs`.
 - **Verified `seam_09` SHA-256 (`Unit 17`)**: `apps/vectracraft-gpui/src/transport.rs` live SHA-256 = `b4fcde17462de68afc75927401ef1b1674d030fee9985db8e889fc5ec09d0a9c` (full digest recorded; do not modify `STATE.json` in Lane 2).
 
 ### Queued Multi-Wave Structural Splits (`docs/FLEET_BATON.json -> tier2_structural_queue`)
 
-- **`STRUCT-01-WAVE-4A-SC-QA-LEAVES` (Neon Wave A)**: Create `crates/vc-qa/Cargo.toml` (`VCSAL-1.0`, `#![forbid(unsafe_code)]`, depends only on `vc-core`, `vc-instruments`, `vc-reperform`, `serde`, `serde_json`) and port self-contained leaf modules (`research_diagnostics.rs`, `metrics.rs`, `baseline_repeatability.rs`) with unit tests passing `cargo test --locked -p vc-qa --lib`; leave `vectracraft-mono` untouched cleanly until Wave B/C.
-- **`STRUCT-02-WAVE-4B-4C-SC-QA-COMPLETE-FACADE` (Neon Waves B & C)**: Port `qa.rs`, `vector_audit.rs`, and `source_qualification.rs` (via clean trait seams) into `crates/vc-qa/src/` with `0` Clippy `-D warnings`, switch `vectracraft-mono` QA modules to thin `vc_qa::*` re-exports, refresh `vectracraft-mono/SOURCE-SHA256.json`, verify `node scripts/verify-source-manifest.mjs`, and mark structural cards `"closed"` with `needs_hydrogen_resurvey: true`.
+- **`STRUCT-01-WAVE-4A-SC-QA-LEAVES` (Neon Wave A)**: Create `crates/vx-qa/Cargo.toml` (`VCSAL-1.0`, `#![forbid(unsafe_code)]`, depends only on `vx-core`, `vx-instruments`, `vx-reperform`, `serde`, `serde_json`) and port self-contained leaf modules (`research_diagnostics.rs`, `metrics.rs`, `baseline_repeatability.rs`) with unit tests passing `cargo test --locked -p vx-qa --lib`; leave `vectracraft-mono` untouched cleanly until Wave B/C.
+- **`STRUCT-02-WAVE-4B-4C-SC-QA-COMPLETE-FACADE` (Neon Waves B & C)**: Port `qa.rs`, `vector_audit.rs`, and `source_qualification.rs` (via clean trait seams) into `crates/vx-qa/src/` with `0` Clippy `-D warnings`, switch `vectracraft-mono` QA modules to thin `vx_qa::*` re-exports, refresh `vectracraft-mono/SOURCE-SHA256.json`, verify `node scripts/verify-source-manifest.mjs`, and mark structural cards `"closed"` with `needs_hydrogen_resurvey: true`.
 - **`STRUCT-03-SEAM09-GPUI-TRANSPORT-AND-TWIN-SYNC`**: Verify `apps/vectracraft-gpui/src/transport.rs` (`#[cfg(test)]` toggle gate) with unit test check and synchronize `seam_09` SHA-256 entry cleanly.
 
 ---

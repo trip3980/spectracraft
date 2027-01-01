@@ -3,25 +3,25 @@
   "nonce": "39e30fc541cf79f7",
   "block_reports": [
     {
-      "file": "crates/vc-reperform/src/ingest_intent_body_lift.rs",
+      "file": "crates/vx-reperform/src/ingest_intent_body_lift.rs",
       "file_sha256": "21089f17a467d005957b01d61bafefa8dcc6e25183d088c7394d8f3821882e50",
       "block_index": 0,
       "verified_anchors": [
         "pub enum UserImportIntent",
         "pub fn measure_stereo_k_weighted_lufs"
       ],
-      "audit_note": "Re-audited vc-reperform ingest_intent_body_lift.rs lines 1..400 covering UserImportIntent policies and K-weighted LUFS loudness measurement; confirmed finite guards and subnormal flushes hold.",
+      "audit_note": "Re-audited vx-reperform ingest_intent_body_lift.rs lines 1..400 covering UserImportIntent policies and K-weighted LUFS loudness measurement; confirmed finite guards and subnormal flushes hold.",
       "findings": []
     },
     {
-      "file": "crates/vc-reperform/src/ingest_intent_body_lift.rs",
+      "file": "crates/vx-reperform/src/ingest_intent_body_lift.rs",
       "file_sha256": "21089f17a467d005957b01d61bafefa8dcc6e25183d088c7394d8f3821882e50",
       "block_index": 1,
       "verified_anchors": [
         "pub fn apply_optional_4band_upward_body_lift",
         "pub fn heal_4band_with_rosetta_prior"
       ],
-      "audit_note": "Re-audited vc-reperform ingest_intent_body_lift.rs lines 401..800 covering 4-band upward body lift and Rosetta prior spectral healing; confirmed clean bounded envelope scaling.",
+      "audit_note": "Re-audited vx-reperform ingest_intent_body_lift.rs lines 401..800 covering 4-band upward body lift and Rosetta prior spectral healing; confirmed clean bounded envelope scaling.",
       "findings": []
     },
     {

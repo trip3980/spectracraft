@@ -1,7 +1,7 @@
 # Rust / Cargo build outputs
 # Note: Cargo.lock IS tracked intentionally at the workspace root because
 # VectraCraft builds executable binaries (vectracraft-mono, vectracraft-qa,
-# vectracraft-gpui) and uses --locked builds for reproducibility.
+# vectracraft-native) and uses --locked builds for reproducibility.
 /target/
 **/target/
 .craftrig-target/
@@ -49,9 +49,7 @@ build/
 coverage/
 bun.lock
 
-# Tauri 2 build outputs, local installer outputs & generated mobile Xcode/Gradle scaffolds
-src-tauri/target/
-src-tauri/gen/
+# Local desktop installer & bundle outputs
 dist-installers/
 
 # Local verification, Python evaluator caches & AI Studio-only scratch directories

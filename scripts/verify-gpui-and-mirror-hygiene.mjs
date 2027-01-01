@@ -150,35 +150,35 @@ const twinPairs = [
   ['llms.txt', 'docs/llms.txt'],
   ['llms-full.txt', 'docs/llms-full.txt'],
   [
-    'crates/vc-reperform/src/scvec_v2_engine.rs',
+    'crates/vx-reperform/src/scvec_v2_engine.rs',
     'research/vectracraft-causal-lab/src/scvec_v2_engine.rs',
   ],
   [
-    'crates/vc-reperform/src/rosetta_v2_contract.rs',
+    'crates/vx-reperform/src/rosetta_v2_contract.rs',
     'research/vectracraft-causal-lab/src/rosetta_v2_contract.rs',
   ],
   [
-    'crates/vc-reperform/src/real_recording_acoustic_guard_and_healer.rs',
+    'crates/vx-reperform/src/real_recording_acoustic_guard_and_healer.rs',
     'research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs',
   ],
   [
-    'crates/vc-reperform/src/rosetta_swatches.rs',
+    'crates/vx-reperform/src/rosetta_swatches.rs',
     'research/vectracraft-causal-lab/src/rosetta_swatches.rs',
   ],
   [
-    'crates/vc-reperform/src/four_layer_triangulation.rs',
+    'crates/vx-reperform/src/four_layer_triangulation.rs',
     'research/vectracraft-causal-lab/src/four_layer_triangulation.rs',
   ],
   [
-    'crates/vc-reperform/src/equal_depth_canvas.rs',
+    'crates/vx-reperform/src/equal_depth_canvas.rs',
     'research/vectracraft-causal-lab/src/equal_depth_canvas.rs',
   ],
   [
-    'crates/vc-reperform/src/soft_track_rerecorder.rs',
+    'crates/vx-reperform/src/soft_track_rerecorder.rs',
     'research/vectracraft-causal-lab/src/soft_track_rerecorder.rs',
   ],
   [
-    'crates/vc-reperform/src/ingest_router.rs',
+    'crates/vx-reperform/src/ingest_router.rs',
     'research/vectracraft-causal-lab/src/ingest_router.rs',
   ],
 ];

@@ -38,9 +38,9 @@ pub(crate) use crate::audio_canvas_layer_geometry::{
 pub use crate::audio_canvas_stereo_layers::paint_stereo_spectral_layers;
 pub use crate::bridge::{BridgeShutdownHandle, GpuiJobBridge, TileViewportRequest, UtilityOutcome};
 pub use crate::guided_orientation_cube::paint_isolated_3d_orientation_cube;
+pub(crate) use crate::guided_orientation_cube::paint_vertical_y_axis_slider;
 #[cfg(test)]
 pub use crate::guided_orientation_cube::project_isometric_cube_point;
-pub(crate) use crate::guided_orientation_cube::paint_vertical_y_axis_slider;
 pub(crate) use crate::guided_studio_cascades::render_guided_cascade_popover_overlay;
 pub use crate::guided_studio_deck::{
     GuidedCascadePopup, StudioDoorwayMode, render_guided_studio_three_card_deck,

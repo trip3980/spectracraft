@@ -37,7 +37,7 @@ const statePath = path.join(root, 'STATE.json');
 const BLOCK_SIZE = 400;
 const MAX_BLOCKS_PER_TICKET = 4;
 const DEFAULT_CAMPAIGN_EPOCH = 'POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V41';
-const SCAN_ROOTS = ['crates', 'vectracraft-mono', 'apps', 'src-tauri', 'research'];
+const SCAN_ROOTS = ['crates', 'vectracraft-mono', 'apps', 'research'];
 const SKIP_DIRS = new Set(['.git', 'target', 'node_modules', '.aistudio']);
 
 function sha256File(absPath) {
@@ -50,8 +50,17 @@ function readLines(absPath) {
   return raw.replace(/\n$/, '').split('\n');
 }
 
+function isRetiredShellCard(card) {
+  const files = Array.isArray(card?.files) ? card.files : [];
+  return files.length > 0 && files.every((f) => String(f).startsWith('src-tauri/'));
+}
+
 function isActiveCard(card) {
-  return card && (card.status === 'open' || card.status === 'patched_awaiting_cargo_test');
+  return (
+    card &&
+    !isRetiredShellCard(card) &&
+    (card.status === 'open' || card.status === 'patched_awaiting_cargo_test')
+  );
 }
 
 function walkProjectRustFiles(absDir, out) {
@@ -302,7 +311,7 @@ function decideActiveModel(baton, staleHashFiles, ratchetMismatches) {
       active_baton_model: 'GEMINI NEON',
       reason: `${openStruct.length} active TIER_2_STRUCTURAL card(s) and ${ratchetMismatches.length} STATE.json ratchet hash mismatch(es) open`,
       stop_when:
-        'Persist each structural/GPUI/lockfile/twin fix via replace_file_content/write_to_file BEFORE running checks (respecting 12 GB MemTotal guard on vectracraft-gpui), seal STATE.json & SOURCE-SHA256.json via write_to_file, and write fix_<CARD_ID>.json.',
+        'Persist each structural/native-desktop/lockfile/twin fix via replace_file_content/write_to_file BEFORE running checks (using --no-default-features on apps/vectracraft-native in 4 GB sandboxes), seal STATE.json & SOURCE-SHA256.json via write_to_file, and write fix_<CARD_ID>.json.',
     };
   }
 
@@ -332,7 +341,7 @@ function decideActiveModel(baton, staleHashFiles, ratchetMismatches) {
       active_baton_model: 'GEMINI CARBON',
       reason: '100% of blocks patrolled with 0 open Tier 1/2/3 cards; awaiting final low-RAM per-crate test & verify-*.mjs green seal',
       stop_when:
-        'Run single-crate low-RAM checks (with immediate rm -rf /tmp/sc-target and 12 GB MemTotal guard on vectracraft-gpui) + all verify-*.mjs scripts, run `mark-clean-baseline-verified`, and persist docs/FLEET_BATON.json via write_to_file.',
+        'Run single-crate low-RAM checks (with immediate rm -rf /tmp/sc-target and --no-default-features on apps/vectracraft-native/Cargo.toml) + all verify-*.mjs scripts, run `mark-clean-baseline-verified`, and persist docs/FLEET_BATON.json via write_to_file.',
     };
   }
 
@@ -380,16 +389,20 @@ function loadOrInitBaton(liveFiles, forceFullRescan = false, isCheckinCmd = fals
     post_v4_initial_patrol_complete: forceFullRescan ? false : Boolean(existing.post_v4_initial_patrol_complete),
     clean_baseline_green_gate_verified: forceFullRescan ? false : Boolean(existing.clean_baseline_green_gate_verified),
     active_ticket: forceFullRescan ? null : existing.active_ticket || null,
-    tier1_peon_queue: forceFullRescan ? [] : Array.isArray(existing.tier1_peon_queue) ? existing.tier1_peon_queue : [],
+    tier1_peon_queue: forceFullRescan
+      ? []
+      : Array.isArray(existing.tier1_peon_queue)
+        ? existing.tier1_peon_queue.filter((c) => !isRetiredShellCard(c))
+        : [],
     tier2_structural_queue: forceFullRescan
       ? []
       : Array.isArray(existing.tier2_structural_queue)
-        ? existing.tier2_structural_queue
+        ? existing.tier2_structural_queue.filter((c) => !isRetiredShellCard(c))
         : [],
     tier3_kingpin_queue: forceFullRescan
       ? []
       : Array.isArray(existing.tier3_kingpin_queue)
-        ? existing.tier3_kingpin_queue
+        ? existing.tier3_kingpin_queue.filter((c) => !isRetiredShellCard(c))
         : [],
     archived_pre_v4_history: archivedHistory,
     territory_map: {},

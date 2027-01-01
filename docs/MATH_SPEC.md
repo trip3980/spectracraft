@@ -359,7 +359,7 @@ Sub-$25\text{ ms}$ non-stationary onset articulations (flute chiff, bow-bite scr
 ## 33. Law 33 — Rosetta-Driven Multi-Family Synthesis: Dispersion-Branched Chebyshev vs. Rotor Accumulation, Analytical High-Q Bore Normalization & Cycle-Locked Turbulence `[Arfib1979; Fletcher1964; Coltman1968; Verge1994; Chafe1990]`
 
 ### Governing Equations
-Out-gest synthesis queries the instrument's `RosettaAcousticContract` derived from `CATALOG_204` (`vc_instruments::book_priors`) to route each specimen through its physically admissible synthesis branch at arbitrary target rate $f_s \in [8{,}000,\, 384{,}000]\text{ Hz}$:
+Out-gest synthesis queries the instrument's `RosettaAcousticContract` derived from `CATALOG_204` (`vx_instruments::book_priors`) to route each specimen through its physically admissible synthesis branch at arbitrary target rate $f_s \in [8{,}000,\, 384{,}000]\text{ Hz}$:
 
 1. **Dispersion-Branched Coherent Partial Synthesis**:
    - *Integer-Harmonic Branch* ($r_k = k \in \mathbb{N}$, $B_{\mathrm{stiff}} = 0$, e.g. cylindrical/conical woodwinds, brass, pipe organs, human voice): Evaluates $S_1 = \sin\theta[n]$, $C_1 = \cos\theta[n]$ once per sample and generates all $K$ harmonics trigonometrically-free via Daniel Arfib's three-term Chebyshev recurrence $S_0 = 0,\; S_m = 2 C_1 S_{m-1} - S_{m-2}$.
@@ -412,7 +412,7 @@ $$\text{Gate 7:}\quad E_{\text{dB}}(2\hat{f}_0\text{–}4\hat{f}_0) - E_{\text{d
 ## 37. Volume III Unified Mathematical Specification: Open-Foundation Stroke-Primitive Dual-Codec (`VCS1`), Clean-Room Sampler Lowering, Scale-Invariant Kingpin Guards, 1.38-MB Rosetta Master Swatches, and Sub-Haas Four-Layer Variational Triangulation (`Laws 35–44` & `KINGPIN-01..03`)
 
 **Document Version**: Volume III Unified Mathematical Reference (`2026-12-24`)\
-**Scope**: Complete closed-form equations, integral identities, psychoacoustic bounds, and empirical constants governing `Laws 35–44` (extending `Law 31`) and `KINGPIN-01..03` across `crates/vc-codec` (`VCSAL-1.0`), `crates/vc-core`, `crates/vc-qa`, and `crates/vc-reperform`.
+**Scope**: Complete closed-form equations, integral identities, psychoacoustic bounds, and empirical constants governing `Laws 35–44` (extending `Law 31`) and `KINGPIN-01..03` across `crates/vx-codec` (`VCSAL-1.0`), `crates/vx-core`, `crates/vx-qa`, and `crates/vx-reperform`.
 
 ### 37.1 Sample-Rate-Invariant Master Tick Grid, Monotone Steffen Splines, and Gauss–Legendre Phase Quadrature (`Law 31` & `Law 37`)
 
@@ -569,7 +569,7 @@ lifts damaged classical guitar master correlation from **$0.7836$ to $0.9866$** 
 
 **Specification Date**: `2026-12-24`\
 **Target Repository**: `https://github.com/trip3980/vectracraft-vx` (all workspace crates, white papers, and R&D modules unified under `LicenseRef-VectraCraft-Source-Available-1.0`; see `LICENSE` and `LICENSE-COMMERCIAL.md`)\
-**Companion Compiled Pure-Rust Engine**: `crates/vc-codec/src/{wave_image_mount.rs,wave_image_frame.rs,dual_real_arena.rs}` & `crates/vc-reperform/src/{soft_track_rerecorder.rs,equal_depth_canvas.rs,ingest_router.rs}` (`#![forbid(unsafe_code)]`, `#![deny(warnings)]`, verified across `100.79 MB` / `571.36 s` University of Iowa Steinway Model B stereo recordings, `14` cross-library real instruments, and `PKZIP` `.dslibrary` containers)
+**Companion Compiled Pure-Rust Engine**: `crates/vx-codec/src/{wave_image_mount.rs,wave_image_frame.rs,dual_real_arena.rs}` & `crates/vx-reperform/src/{soft_track_rerecorder.rs,equal_depth_canvas.rs,ingest_router.rs}` (`#![forbid(unsafe_code)]`, `#![deny(warnings)]`, verified across `100.79 MB` / `571.36 s` University of Iowa Steinway Model B stereo recordings, `14` cross-library real instruments, and `PKZIP` `.dslibrary` containers)
 
 ## 45. Architectural Separation: Three Non-Conflicting Operating Modes
 
@@ -577,8 +577,8 @@ Earlier VectraCraft volumes (`Laws 1–44`) established forensic audio restorati
 
 Volume IV (`Laws 45–49`) introduces two distinct, non-destructive wave-image modes alongside Forensic Healing (`Laws 1–44`):
 
-1. **Zero-Judgment `1-to-1` Wave-Image Mount & Stream (`Laws 45–47`, `crates/vc-codec`)**: Treats external libraries as read-only optical references in their existing disk locations. Mounts multi-hundred-megabyte folders and `.dslibrary` archives in sub-millisecond wall-clock time with **zero retained file descriptors** and **zero new disk files**, streams sub-millisecond cold MIDI Note-On callbacks via a `1,024`-frame causal micro-burst, and caches active zones inside a memory-capped ephemeral RAM Least-Recently-Used (`LRU`) arena at `79.7` to `159.9 dB` `1-to-1` waveform SNR.
-2. **Universal Equal-Depth `24-Bit` Studio-Canvas Re-Recording (`Laws 48–49`, `crates/vc-reperform`)**: Separates physical performance character (soft felt hammer vs. hard fortissimo strike, warm thumb pluck vs. bright fingernail snap) from digital container starvation. Automatically diagnoses quiet fixed-preamp recordings (`8.8 bits` at `-43.4 dBFS`), pre-normalized noisy `16-bit` imposters (`127-LSB` coarse integer steps masquerading at `-1.1 dBFS`), digitally zero-gated pre-rolls (`-300 dBFS`), and `0 ms` continuous-sustain clips, then re-records every zone onto one consistent, hiss-free `24-bit` foreground studio loudness plane (`-16.0 LUFS` active K-weighted foreground, `-2.20 dBFS` true-peak safety ceiling, `0.00 dB` artificial equalization tilt) while preserving the original capture dynamic offset $\Delta G_{\mathrm{capture}}$ as lossless header metadata.
+1. **Zero-Judgment `1-to-1` Wave-Image Mount & Stream (`Laws 45–47`, `crates/vx-codec`)**: Treats external libraries as read-only optical references in their existing disk locations. Mounts multi-hundred-megabyte folders and `.dslibrary` archives in sub-millisecond wall-clock time with **zero retained file descriptors** and **zero new disk files**, streams sub-millisecond cold MIDI Note-On callbacks via a `1,024`-frame causal micro-burst, and caches active zones inside a memory-capped ephemeral RAM Least-Recently-Used (`LRU`) arena at `79.7` to `159.9 dB` `1-to-1` waveform SNR.
+2. **Universal Equal-Depth `24-Bit` Studio-Canvas Re-Recording (`Laws 48–49`, `crates/vx-reperform`)**: Separates physical performance character (soft felt hammer vs. hard fortissimo strike, warm thumb pluck vs. bright fingernail snap) from digital container starvation. Automatically diagnoses quiet fixed-preamp recordings (`8.8 bits` at `-43.4 dBFS`), pre-normalized noisy `16-bit` imposters (`127-LSB` coarse integer steps masquerading at `-1.1 dBFS`), digitally zero-gated pre-rolls (`-300 dBFS`), and `0 ms` continuous-sustain clips, then re-records every zone onto one consistent, hiss-free `24-bit` foreground studio loudness plane (`-16.0 LUFS` active K-weighted foreground, `-2.20 dBFS` true-peak safety ceiling, `0.00 dB` artificial equalization tilt) while preserving the original capture dynamic offset $\Delta G_{\mathrm{capture}}$ as lossless header metadata.
 
 ## 46. Law 45 — Zero-Judgment 2-D Complex Wave-Image Identity Lift and Dual-Real Stereo Arena
 

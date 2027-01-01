@@ -4,7 +4,7 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-instruments/src/book_priors/hdr_solid_pipeline.rs",
+      "file": "crates/vx-instruments/src/book_priors/hdr_solid_pipeline.rs",
       "file_sha256": "20fdf5cced48fe5f642ebfdf4c1844ffb88b7af7315533acbccea250b4e1392b",
       "block_index": 1,
       "verified_anchors": [
@@ -12,7 +12,7 @@
         "tick_mono_with_palm_mute",
         "total_energy_joules"
       ],
-      "audit_note": "Audited crates/vc-instruments/src/book_priors/hdr_solid_pipeline.rs block 1 visual bloom envelope pyramid and identified unhandled SoloVectorStem variants during single-layer solo inspection.",
+      "audit_note": "Audited crates/vx-instruments/src/book_priors/hdr_solid_pipeline.rs block 1 visual bloom envelope pyramid and identified unhandled SoloVectorStem variants during single-layer solo inspection.",
       "findings": [
         {
           "tier": "TIER_1_PEON",
@@ -23,14 +23,14 @@
       ]
     },
     {
-      "file": "crates/vc-instruments/src/book_priors/hdr_solid_pipeline/pipeline_impl.rs",
+      "file": "crates/vx-instruments/src/book_priors/hdr_solid_pipeline/pipeline_impl.rs",
       "file_sha256": "d6829c827dd3ce8f5f5572e71d3cdd9e9017f984ee3ad3bd9a7a95340e6032bb",
       "block_index": 1,
       "verified_anchors": [
         "pub fn prepare_realtime_vector_stems_mono(",
         "let mut columns = vec![VisualBloomColumn::default(); VISUAL_BLOOM_COLUMNS];"
       ],
-      "audit_note": "Audited crates/vc-instruments/src/book_priors/hdr_solid_pipeline/pipeline_impl.rs block 1 solidify_and_grade_mono f32 output conversion and identified un-flushed f32 subnormals on out_f32 and trash_f32.",
+      "audit_note": "Audited crates/vx-instruments/src/book_priors/hdr_solid_pipeline/pipeline_impl.rs block 1 solidify_and_grade_mono f32 output conversion and identified un-flushed f32 subnormals on out_f32 and trash_f32.",
       "findings": [
         {
           "tier": "TIER_1_PEON",

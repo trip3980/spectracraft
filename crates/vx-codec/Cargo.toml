@@ -1,0 +1,14 @@
+[package]
+name = "vx-codec"
+version = "0.1.0"
+edition = "2021"
+license-file.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish = false
+description = "VectraCraft VX (Vector Exchange) stroke-primitive & 4-band wave-image codec (VCS1 / .vxpack), 6-container Dual-Codec carrier (+ MP3 ID3v2.4), clean-room sampler bridge, and offline Polar.sh commercial provenance gate"
+
+[lib]
+doctest = false
+
+[dependencies]

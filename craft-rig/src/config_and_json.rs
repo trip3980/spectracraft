@@ -69,6 +69,8 @@ pub struct CraftRigRepoConfig {
     pub legacy_ui_migration_pair: Option<(String, String)>,
     pub superseded_orphan_assets: Vec<String>,
     pub twin_mirror_pairs: Vec<(String, String)>,
+    pub forbidden_dependency_crates: Vec<String>,
+    pub max_lockfile_packages: usize,
     pub discipline_cartridge: DisciplineCartridge,
 }
 
@@ -105,6 +107,8 @@ impl Default for CraftRigRepoConfig {
             legacy_ui_migration_pair: None,
             superseded_orphan_assets: Vec::new(),
             twin_mirror_pairs: Vec::new(),
+            forbidden_dependency_crates: Vec::new(),
+            max_lockfile_packages: 850,
             discipline_cartridge: DisciplineCartridge::default(),
         }
     }
@@ -199,6 +203,11 @@ impl CraftRigRepoConfig {
             legacy_ui_migration_pair,
             superseded_orphan_assets: extract_json_string_array(raw, "superseded_orphan_assets"),
             twin_mirror_pairs,
+            forbidden_dependency_crates: extract_json_string_array(
+                raw,
+                "forbidden_dependency_crates",
+            ),
+            max_lockfile_packages: extract_json_usize(raw, "max_lockfile_packages").unwrap_or(850),
             discipline_cartridge: cartridge,
         }
     }

@@ -4,7 +4,7 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-codec/src/vx_stem_attribution_foundation.rs",
+      "file": "crates/vx-codec/src/vx_stem_attribution_foundation.rs",
       "block_index": 0,
       "file_sha256": "ca8a7a44ee18369ecbffa83b04541010f91fbf43176f0a2941899047c0e60118",
       "verified_anchors": [
@@ -12,11 +12,11 @@
         "pub enum VxStemTopology {",
         "pub const fn roles(self) -> &'static [VxStemRole] {"
       ],
-      "audit_note": "Re-verified crates/vc-codec/src/vx_stem_attribution_foundation.rs lines 1..400 after Stage 2 hardening: project_complex_brick and recombine_projected_stem_bricks sanitize NaN, Inf, and < 1e-15 subnormals.",
+      "audit_note": "Re-verified crates/vx-codec/src/vx_stem_attribution_foundation.rs lines 1..400 after Stage 2 hardening: project_complex_brick and recombine_projected_stem_bricks sanitize NaN, Inf, and < 1e-15 subnormals.",
       "findings": []
     },
     {
-      "file": "crates/vc-codec/src/vx_stem_attribution_foundation.rs",
+      "file": "crates/vx-codec/src/vx_stem_attribution_foundation.rs",
       "block_index": 1,
       "file_sha256": "ca8a7a44ee18369ecbffa83b04541010f91fbf43176f0a2941899047c0e60118",
       "verified_anchors": [
@@ -24,11 +24,11 @@
         "dispersion_stiffness_q16: 44_000,",
         "formant_stability_q16: 12_000,"
       ],
-      "audit_note": "Re-verified crates/vc-codec/src/vx_stem_attribution_foundation.rs lines 401..440 confirming 5-stem non-finite brick sanitization test passes cleanly.",
+      "audit_note": "Re-verified crates/vx-codec/src/vx_stem_attribution_foundation.rs lines 401..440 confirming 5-stem non-finite brick sanitization test passes cleanly.",
       "findings": []
     },
     {
-      "file": "crates/vc-codec/src/wave_image_frame.rs",
+      "file": "crates/vx-codec/src/wave_image_frame.rs",
       "block_index": 0,
       "file_sha256": "fd261eccfa6c6086f8a6664fff18d527acd6a9656e1cc9e57a1ed3ae63a87f64",
       "verified_anchors": [
@@ -36,11 +36,11 @@
         "pub fn build_malvar_sine_window_1024() -> [f64; WAVE_IMG_WIN] {",
         "pub fn verify_tight_gabor_partition_of_unity() -> f64 {"
       ],
-      "audit_note": "Re-verified crates/vc-codec/src/wave_image_frame.rs lines 1..400 after Stage 2 hardening: WaveImageColumn::from_spectrum_tier_a prevents f64-to-f32 overflow to infinity and flushes < 1e-15 subnormals.",
+      "audit_note": "Re-verified crates/vx-codec/src/wave_image_frame.rs lines 1..400 after Stage 2 hardening: WaveImageColumn::from_spectrum_tier_a prevents f64-to-f32 overflow to infinity and flushes < 1e-15 subnormals.",
       "findings": []
     },
     {
-      "file": "crates/vc-codec/src/wave_image_frame.rs",
+      "file": "crates/vx-codec/src/wave_image_frame.rs",
       "block_index": 1,
       "file_sha256": "fd261eccfa6c6086f8a6664fff18d527acd6a9656e1cc9e57a1ed3ae63a87f64",
       "verified_anchors": [
@@ -48,7 +48,7 @@
         "pub struct BoundedWaveImageLruCache {",
         "pub fn new(max_ram_bytes: usize) -> Self {"
       ],
-      "audit_note": "Re-verified crates/vc-codec/src/wave_image_frame.rs lines 401..797 after Stage 2 hardening: render_slice_from_wave_image flushes non-finite and subnormal outputs and passes adversarial test.",
+      "audit_note": "Re-verified crates/vx-codec/src/wave_image_frame.rs lines 401..797 after Stage 2 hardening: render_slice_from_wave_image flushes non-finite and subnormal outputs and passes adversarial test.",
       "findings": []
     }
   ]

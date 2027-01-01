@@ -4,7 +4,7 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-reperform/src/four_layer_triangulation.rs",
+      "file": "crates/vx-reperform/src/four_layer_triangulation.rs",
       "file_sha256": "9c2821c43ecf0d850175fd24a8950eb83aa5d3c7b1b742f4e137f40fdd88a096",
       "block_index": 3,
       "verified_anchors": [

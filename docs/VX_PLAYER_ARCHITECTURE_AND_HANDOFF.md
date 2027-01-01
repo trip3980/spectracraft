@@ -12,11 +12,11 @@ Stage 1 Intake staged the standalone **VectraCraft VX Player** specification and
 
 - **CraftRig Release Seal**: `CRAFT_RIG_CONVERGED_GREEN` (`seal=51587558ae82c7782a89b88b`, tier `SANDBOX_HEADLESS_AND_CONTRACT_SEAL`, `craft-rig/VERIFICATION_GATE_RECEIPT.json`).
 - **Hardened Crates (`9 / 9` Complete — Superseded Earlier `4 / 9` Snapshot)**:
-  1. `crates/vc-qa` (including `crates/vc-qa/src/source_qualification/scorer.rs` already peeled to `1461L` against budget `1468L`, with leaf spoke `scorer_contour.rs`)
-  2. `crates/vc-reperform`
-  3. `crates/vc-codec`
-  4. `crates/vc-core`
-  5. `crates/vc-instruments`
+  1. `crates/vx-qa` (including `crates/vx-qa/src/source_qualification/scorer.rs` already peeled to `1461L` against budget `1468L`, with leaf spoke `scorer_contour.rs`)
+  2. `crates/vx-reperform`
+  3. `crates/vx-codec`
+  4. `crates/vx-core`
+  5. `crates/vx-instruments`
   6. `vectracraft-mono`
   7. `apps/vectracraft-gpui` (`audio_canvas.rs` already peeled to `1418L`, budget `1440L`)
   8. `src-tauri` (`src/lib.rs` already peeled to `1420L`, budget `1440L`)
@@ -66,7 +66,7 @@ Decompose `crates/vx-stage-player` into **`8` focused Rust modules (`< 1,150` li
 2. **Renderer-Agnostic Solid GPU Quad Backend (`RustUiBackend`)**:
    - Consumed identically by `HeadlessUiCommandRecorder` in deterministic CI tests, `apps/vectracraft-gpui` (`gpui = "=0.2.2"`, `Apache-2.0`) on desktop, and `src-tauri` (`Tauri v2`, `MIT OR Apache-2.0`) for six-platform packaging.
 3. **Mirrored Legal & Commercial Governance (`VCSAL-1.0` + Clickwrap EULA)**:
-   - `evaluate_player_clickwrap_eula_gate` enforces first-launch legal acknowledgment aligned with root `LICENSE` (`LicenseRef-VectraCraft-Source-Available-1.0`), `LICENSE-COMMERCIAL.md`, `PRIOR_ART_AND_INNOVATION_LEDGER.md`, and `vc_codec::vx_license_and_provenance`.
+   - `evaluate_player_clickwrap_eula_gate` enforces first-launch legal acknowledgment aligned with root `LICENSE` (`LicenseRef-VectraCraft-Source-Available-1.0`), `LICENSE-COMMERCIAL.md`, `PRIOR_ART_AND_INNOVATION_LEDGER.md`, and `vx_codec::vx_license_and_provenance`.
 4. **Companion Studio & Queue Bridges**:
    - `Media -> VectraCraft VX Studio -> Send Job to encoderCraft Queue...` emits JSON-RPC 2.0 `queue.submit` payloads targeting `/tmp/encodercraft-$UID.sock` or `127.0.0.1:8998`.
    - `export_standalone_player_from_desktop_app` provides the turnkey seam for `apps/vectracraft-gpui` and `src-tauri` to materialize desktop player bundles with OS file associations and the `192 x 192` transparent golden emblem.

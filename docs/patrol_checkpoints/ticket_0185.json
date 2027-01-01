@@ -4,7 +4,7 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-codec/src/lib.rs",
+      "file": "crates/vx-codec/src/lib.rs",
       "block_index": 0,
       "file_sha256": "7437626dc732a702c63444158102154a886028f34645d5c505b5ee637075bf50",
       "verified_anchors": [
@@ -12,11 +12,11 @@
         "pub use vx_license_and_provenance::{",
         "VCSAL_CONSPICUOUS_CLICKWRAP_NOTICE, VCSAL_VERSION_ID, VECTRACRAFT_CODEC_DIGNITY_CHARTER,"
       ],
-      "audit_note": "Audited crates/vc-codec/src/lib.rs lines 1..400 confirming public re-exports of VxAiTrainingClearanceTag, VECTRACRAFT_CODEC_DIGNITY_CHARTER, clickwrap EULA symbols, and Laws 35-38 test proofs.",
+      "audit_note": "Audited crates/vx-codec/src/lib.rs lines 1..400 confirming public re-exports of VxAiTrainingClearanceTag, VECTRACRAFT_CODEC_DIGNITY_CHARTER, clickwrap EULA symbols, and Laws 35-38 test proofs.",
       "findings": []
     },
     {
-      "file": "crates/vc-codec/src/lib.rs",
+      "file": "crates/vx-codec/src/lib.rs",
       "block_index": 1,
       "file_sha256": "7437626dc732a702c63444158102154a886028f34645d5c505b5ee637075bf50",
       "verified_anchors": [
@@ -24,11 +24,11 @@
         "fn law45_tight_4x_and_2x_cola_unity_and_three_wave_image_tiers() {",
         "fn law46_causal_1024_microburst_exact_zero_error_fd_hygiene_and_bounded_lru() {"
       ],
-      "audit_note": "Audited crates/vc-codec/src/lib.rs lines 401..800 confirming .dsproduct DRM refusal, four clean-room sampler bridges, Jacobi-Anger FM Bessel lowering, and tight 4x/2x-COLA wave-image frame tests.",
+      "audit_note": "Audited crates/vx-codec/src/lib.rs lines 401..800 confirming .dsproduct DRM refusal, four clean-room sampler bridges, Jacobi-Anger FM Bessel lowering, and tight 4x/2x-COLA wave-image frame tests.",
       "findings": []
     },
     {
-      "file": "crates/vc-codec/src/lib.rs",
+      "file": "crates/vx-codec/src/lib.rs",
       "block_index": 2,
       "file_sha256": "7437626dc732a702c63444158102154a886028f34645d5c505b5ee637075bf50",
       "verified_anchors": [
@@ -36,11 +36,11 @@
         "let mounted = mount_pkzip_dslibrary_zero_handle(&lib_path).unwrap();",
         "assert_eq!(arena.slab_buffer_count(), 4);"
       ],
-      "audit_note": "Audited crates/vc-codec/src/lib.rs lines 801..924 confirming Zero-Handle PKZIP DEFLATE range slicing, .dsproduct refusal, and 4-Buffer Dual-Real Stereo Arena forensics verification.",
+      "audit_note": "Audited crates/vx-codec/src/lib.rs lines 801..924 confirming Zero-Handle PKZIP DEFLATE range slicing, .dsproduct refusal, and 4-Buffer Dual-Real Stereo Arena forensics verification.",
       "findings": []
     },
     {
-      "file": "crates/vc-codec/src/vx_license_and_provenance.rs",
+      "file": "crates/vx-codec/src/vx_license_and_provenance.rs",
       "block_index": 0,
       "file_sha256": "901e4e2811528eb8901907bd1d9d57c7e27cf53e6a0f93eff073ac82a2a98e0f",
       "verified_anchors": [
@@ -48,7 +48,7 @@
         "pub enum VxAiTrainingClearanceTag {",
         "pub const fn to_export_wire_bytes(self) -> [u8; 4] {"
       ],
-      "audit_note": "Audited crates/vc-codec/src/vx_license_and_provenance.rs lines 1..400 confirming VECTRACRAFT_CODEC_DIGNITY_CHARTER, Always-Green VXD1 export clamping refusing 0x00 Red emission, and offline FIPS 180-4 SHA-256 clickwrap evaluation.",
+      "audit_note": "Audited crates/vx-codec/src/vx_license_and_provenance.rs lines 1..400 confirming VECTRACRAFT_CODEC_DIGNITY_CHARTER, Always-Green VXD1 export clamping refusing 0x00 Red emission, and offline FIPS 180-4 SHA-256 clickwrap evaluation.",
       "findings": []
     }
   ]

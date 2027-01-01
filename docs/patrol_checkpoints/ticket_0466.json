@@ -3,7 +3,7 @@
   "nonce": "1b9a8b74d49b0c59",
   "block_reports": [
     {
-      "file": "crates/vc-instruments/src/book_priors/studio_pipeline.rs",
+      "file": "crates/vx-instruments/src/book_priors/studio_pipeline.rs",
       "file_sha256": "a28bd82ea0cb9a53233522dd1aa6d10024d8a901fd1f0d5fffc567bb44f7b742",
       "block_index": 2,
       "verified_anchors": [
@@ -15,7 +15,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/codec_and_library_autodiscovery.rs",
+      "file": "crates/vx-instruments/src/codec_and_library_autodiscovery.rs",
       "file_sha256": "c167472a13fb95b34e598fad906ab2a0850e44e1e04da4f612638e44e5597be5",
       "block_index": 0,
       "verified_anchors": [
@@ -27,7 +27,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/codec_and_library_autodiscovery.rs",
+      "file": "crates/vx-instruments/src/codec_and_library_autodiscovery.rs",
       "file_sha256": "c167472a13fb95b34e598fad906ab2a0850e44e1e04da4f612638e44e5597be5",
       "block_index": 1,
       "verified_anchors": [
@@ -39,7 +39,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/codec_and_library_autodiscovery.rs",
+      "file": "crates/vx-instruments/src/codec_and_library_autodiscovery.rs",
       "file_sha256": "c167472a13fb95b34e598fad906ab2a0850e44e1e04da4f612638e44e5597be5",
       "block_index": 2,
       "verified_anchors": [

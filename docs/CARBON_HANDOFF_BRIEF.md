@@ -12,16 +12,16 @@ This staging pass intentionally left **zero** `.rs` source edits, **zero** `Carg
 
 - **CraftRig Seal**: `CRAFT_RIG_CONVERGED_GREEN` (`seal=51587558ae82c7782a89b88b`, tier `SANDBOX_HEADLESS_AND_CONTRACT_SEAL`, `craft-rig/VERIFICATION_GATE_RECEIPT.json`, `609 / 609` `400`-line rooms patrolled).
 - **Hardened Crates (`9/9`, NOT `4/9`)**: Both master prompts were drafted at an earlier snapshot (`61fb030`, `4` hardened crates). In the live workspace today, **all `9/9` target crates** in `craft-rig/CRATE_HARDENING_LEDGER.json` are already hardened and sealed:
-  1. `crates/vc-qa`
-  2. `crates/vc-reperform`
-  3. `crates/vc-codec`
-  4. `crates/vc-core`
-  5. `crates/vc-instruments`
+  1. `crates/vx-qa`
+  2. `crates/vx-reperform`
+  3. `crates/vx-codec`
+  4. `crates/vx-core`
+  5. `crates/vx-instruments`
   6. `vectracraft-mono`
   7. `apps/vectracraft-gpui`
   8. `src-tauri`
   9. `research/vectracraft-causal-lab`
-- **Recent Shopkeeper Ceilings**: `crates/vc-qa/src/source_qualification/scorer.rs` (`1461L`, ceiling `1468L`, leaf spoke `scorer_contour.rs`), `apps/vectracraft-gpui/src/audio_canvas.rs` (`1418L`, ceiling `1440L`), and `src-tauri/src/lib.rs` (`1420L`, ceiling `1440L`) were already peeled and sealed. Do not revert any prior hardening work, `craft-rig/` v0.8.0 modules, or `.github/workflows/desktop-ci.yml`.
+- **Recent Shopkeeper Ceilings**: `crates/vx-qa/src/source_qualification/scorer.rs` (`1461L`, ceiling `1468L`, leaf spoke `scorer_contour.rs`), `apps/vectracraft-gpui/src/audio_canvas.rs` (`1418L`, ceiling `1440L`), and `src-tauri/src/lib.rs` (`1420L`, ceiling `1440L`) were already peeled and sealed. Do not revert any prior hardening work, `craft-rig/` v0.8.0 modules, or `.github/workflows/desktop-ci.yml`.
 - **Governance Gates**: All four `node scripts/verify-*.mjs` scripts, `node scripts/fleet-relay.mjs status`, and `craft-rig audit-discipline` pass cleanly on this baseline.
 
 ---

@@ -4,47 +4,47 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-codec/src/wave_image_pkzip_mount.rs",
+      "file": "crates/vx-codec/src/wave_image_pkzip_mount.rs",
       "file_sha256": "6a5e6d068721c15dab446a8296ea7bfbf38469beed09b11bd36b0264189a877a",
       "block_index": 1,
       "verified_anchors": [
         "locator: ZoneStorageLocator::ZipArchiveDeflateEntry {",
         "Unsupported PKZIP compression method {method} on entry {entry_name}"
       ],
-      "audit_note": "Verified vc-codec wave_image_pkzip_mount.rs block 1 DEFLATE virtual zone descriptor construction and unsupported PKZIP compression method rejection.",
+      "audit_note": "Verified vx-codec wave_image_pkzip_mount.rs block 1 DEFLATE virtual zone descriptor construction and unsupported PKZIP compression method rejection.",
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/acoustics_offaxis_and_fdn.rs",
+      "file": "crates/vx-instruments/src/acoustics_offaxis_and_fdn.rs",
       "file_sha256": "36089055d7e3a18e068cea1c1afb33564ff8c82f272163edc7a1729cd0f1f293",
       "block_index": 0,
       "verified_anchors": [
         "pub fn offaxis_6band_pressure(",
         "pub struct LateRoomFdn {"
       ],
-      "audit_note": "Verified vc-instruments acoustics_offaxis_and_fdn.rs block 0 6-band off-axis polar cosine interpolation, Eyring RT60 bounds, and 8-channel Householder FDN subnormal flush.",
+      "audit_note": "Verified vx-instruments acoustics_offaxis_and_fdn.rs block 0 6-band off-axis polar cosine interpolation, Eyring RT60 bounds, and 8-channel Householder FDN subnormal flush.",
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/acoustics_physics.rs",
+      "file": "crates/vx-instruments/src/acoustics_physics.rs",
       "file_sha256": "5e5ff2862a8a70ac41bc4e958117469bcd82509d722c9f69f42339ab416490aa",
       "block_index": 1,
       "verified_anchors": [
         "pub fn stiff_string_ratio(harmonic: f64, inharmonicity_b: f64) -> f64 {",
         "pub struct Lr4SixBandSplit {"
       ],
-      "audit_note": "Verified vc-instruments acoustics_physics.rs block 1 causal FIR filter, Fletcher stiff-string dispersion, 16-tap windowed sinc fractional delay, and LR4 6-band biquads.",
+      "audit_note": "Verified vx-instruments acoustics_physics.rs block 1 causal FIR filter, Fletcher stiff-string dispersion, 16-tap windowed sinc fractional delay, and LR4 6-band biquads.",
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/acoustics_physics.rs",
+      "file": "crates/vx-instruments/src/acoustics_physics.rs",
       "file_sha256": "5e5ff2862a8a70ac41bc4e958117469bcd82509d722c9f69f42339ab416490aa",
       "block_index": 2,
       "verified_anchors": [
         "pub struct ModalBodyResonator {",
         "pub fn synthesize_onset_transient("
       ],
-      "audit_note": "Verified vc-instruments acoustics_physics.rs block 2 phase-compensated LR4 6-band split, parallel modal body resonator bank, and bounded onset transient synthesizer.",
+      "audit_note": "Verified vx-instruments acoustics_physics.rs block 2 phase-compensated LR4 6-band split, parallel modal body resonator bank, and bounded onset transient synthesizer.",
       "findings": []
     }
   ]

@@ -4,14 +4,14 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-codec/src/wave_image_pkzip_mount.rs",
+      "file": "crates/vx-codec/src/wave_image_pkzip_mount.rs",
       "file_sha256": "6a5e6d068721c15dab446a8296ea7bfbf38469beed09b11bd36b0264189a877a",
       "block_index": 0,
       "verified_anchors": [
         "pub fn mount_pkzip_dslibrary_zero_handle(",
         "let (midi_root, vel_lo, vel_hi) = infer_midi_key_and_velocity(&entry_name);"
       ],
-      "audit_note": "Audited crates/vc-codec/src/wave_image_pkzip_mount.rs block 0 PKZIP .dslibrary mount and identified unstripped .wav extension breaking MIDI root-note inference across all archive zones plus unchecked comp_sz == uncomp_sz on STORE entries.",
+      "audit_note": "Audited crates/vx-codec/src/wave_image_pkzip_mount.rs block 0 PKZIP .dslibrary mount and identified unstripped .wav extension breaking MIDI root-note inference across all archive zones plus unchecked comp_sz == uncomp_sz on STORE entries.",
       "findings": [
         {
           "tier": "TIER_1_PEON",

@@ -32,7 +32,7 @@
       "file_sha256": "8e10d2ebffe11d2f786446637e47f1ad76d17d5cfdbbc767b8d7309c161bb634",
       "block_index": 2,
       "verified_anchors": [
-        "fn reexported_vc_instruments_custom_catalog_and_shape_integration() {",
+        "fn reexported_vx_instruments_custom_catalog_and_shape_integration() {",
         "mod gpui_volume_v_contract_tests {",
         "fn gpui_volume_v_and_shadow_mirror_api_contract_roundtrip() {"
       ],

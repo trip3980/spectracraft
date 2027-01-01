@@ -179,7 +179,7 @@ fn v09_oracle_lock_catches_tampering_and_shopkeeper_rotates_untracked_files_trut
         1649,
     );
     counts.insert("vectracraft-mono/src/session_ledger.rs".to_string(), 1475);
-    counts.insert("crates/vc-core/src/clean.rs".to_string(), 420);
+    counts.insert("crates/vx-core/src/clean.rs".to_string(), 420);
 
     let mut budgets = BTreeMap::new();
     budgets.insert("vectracraft-mono/src/session_ledger.rs".to_string(), 1475);
@@ -387,14 +387,14 @@ fn v09_autopilot_budget_cap_path_sandbox_and_atomic_rollback_hold() {
     assert_eq!(utc_ymd_from_unix_secs(1_798_502_400), "2026-12-29");
 
     // Path sandbox permits target file and same-directory sibling .rs, blocks workflow/oracle/parent escapes.
-    let target = "crates/vc-core/src/big_module.rs";
+    let target = "crates/vx-core/src/big_module.rs";
     assert!(is_permitted_autopilot_write_path(
         target,
-        "crates/vc-core/src/big_module.rs"
+        "crates/vx-core/src/big_module.rs"
     ));
     assert!(is_permitted_autopilot_write_path(
         target,
-        "crates/vc-core/src/big_module_spoke.rs"
+        "crates/vx-core/src/big_module_spoke.rs"
     ));
     assert!(!is_permitted_autopilot_write_path(
         target,
@@ -406,17 +406,17 @@ fn v09_autopilot_budget_cap_path_sandbox_and_atomic_rollback_hold() {
     ));
     assert!(!is_permitted_autopilot_write_path(
         target,
-        "crates/vc-codec/src/lib.rs"
+        "crates/vx-codec/src/lib.rs"
     ));
     assert!(!is_permitted_autopilot_write_path(
         target,
-        "crates/vc-core/src/../Cargo.toml"
+        "crates/vx-core/src/../Cargo.toml"
     ));
 
     // Daily budget ledger enforces cap and rolls over cleanly on a new UTC date.
     let tmp = std::env::temp_dir().join(format!("craftrig_ap_test_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&tmp);
-    std::fs::create_dir_all(tmp.join("crates/vc-core/src")).unwrap();
+    std::fs::create_dir_all(tmp.join("crates/vx-core/src")).unwrap();
     let ladder = AutopilotModelLadder::default();
     let mut ledger = AutopilotBudgetLedger::load_or_rollover(&tmp, "2026-12-28", 5_000); // $0.005 cap
     assert!(ledger.has_budget_remaining());
@@ -438,7 +438,7 @@ fn v09_autopilot_budget_cap_path_sandbox_and_atomic_rollback_hold() {
     // Fenced Rust extractor + AtomicSliceRollbackGuard restores exact bytes on drop/rollback.
     let orig_file = tmp.join(target);
     std::fs::write(&orig_file, b"pub fn original() -> u32 { 7 }\n").unwrap();
-    let reply = "=== FILE: crates/vc-core/src/big_module.rs ===\n```rust\npub fn broken() {}\n```\n=== FILE: crates/vc-core/src/big_module_spoke.rs ===\n```rust\npub fn spoke() {}\n```\n";
+    let reply = "=== FILE: crates/vx-core/src/big_module.rs ===\n```rust\npub fn broken() {}\n```\n=== FILE: crates/vx-core/src/big_module_spoke.rs ===\n```rust\npub fn spoke() {}\n```\n";
     let blocks = extract_fenced_rust_files(reply);
     assert_eq!(blocks.len(), 2);
     {
@@ -446,13 +446,13 @@ fn v09_autopilot_budget_cap_path_sandbox_and_atomic_rollback_hold() {
         for (rel, body) in &blocks {
             guard.stage_file_write(rel, body.as_bytes()).unwrap();
         }
-        assert!(tmp.join("crates/vc-core/src/big_module_spoke.rs").exists());
+        assert!(tmp.join("crates/vx-core/src/big_module_spoke.rs").exists());
         // Drop without commit triggers automatic rollback.
     }
     assert_eq!(
         std::fs::read_to_string(&orig_file).unwrap(),
         "pub fn original() -> u32 { 7 }\n"
     );
-    assert!(!tmp.join("crates/vc-core/src/big_module_spoke.rs").exists());
+    assert!(!tmp.join("crates/vx-core/src/big_module_spoke.rs").exists());
     let _ = std::fs::remove_dir_all(&tmp);
 }

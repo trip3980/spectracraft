@@ -446,7 +446,7 @@ pub fn challenger_block_damped_inharmonic_phasor_bank(
 // EVOLVE-BLOCK-END
 
 /// Reference 8-channel Eyring Householder Feedback Delay Network (`LateRoomFdn::tick` structure
-/// in `crates/vc-instruments/src/acoustics_physics.rs:714`) using 8 separate `Vec<f64>` delay
+/// in `crates/vx-instruments/src/acoustics_physics.rs:714`) using 8 separate `Vec<f64>` delay
 /// allocations and 9 `% len` integer modulo divisions per sample.
 pub fn reference_modulo_vec_householder_fdn8(
     input: &[f64],

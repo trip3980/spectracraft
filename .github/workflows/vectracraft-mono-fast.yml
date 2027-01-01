@@ -1,4 +1,4 @@
-# Lightweight headless Rust verification workflow for vc-core, vc-reperform, vc-instruments & vectracraft-mono.
+# Lightweight headless Rust verification workflow for vx-core, vx-reperform, vx-instruments & vectracraft-mono.
 # Complements desktop-ci.yml without compiling GPUI desktop, Tauri, or OS GUI headers.
 name: VectraCraft Mono Fast Verify
 
@@ -14,7 +14,7 @@ on:
       - "GEMINI.md"
       - ".agents/**"
       - "crates/**"
-      - "crates/vc-instruments/**"
+      - "crates/vx-instruments/**"
       - "vectracraft-mono/**"
       - "scripts/verify-source-manifest.mjs"
       - "scripts/verify-research-docs.mjs"
@@ -31,7 +31,7 @@ on:
       - "GEMINI.md"
       - ".agents/**"
       - "crates/**"
-      - "crates/vc-instruments/**"
+      - "crates/vx-instruments/**"
       - "vectracraft-mono/**"
       - "scripts/verify-source-manifest.mjs"
       - "scripts/verify-research-docs.mjs"
@@ -74,14 +74,14 @@ jobs:
           node scripts/verify-source-manifest.mjs
           node scripts/verify-research-docs.mjs
 
-      - name: Check formatting (vc-core, vc-reperform, vc-instruments, vectracraft-mono)
-        run: cargo fmt -p vc-core -p vc-reperform -p vc-instruments -p vectracraft-mono -- --check
+      - name: Check formatting (vx-core, vx-reperform, vx-instruments, vectracraft-mono)
+        run: cargo fmt -p vx-core -p vx-reperform -p vx-instruments -p vectracraft-mono -- --check
 
       - name: Check core library without desktop/docx heavy optional deps
-        run: cargo check --locked -p vc-core -p vc-reperform -p vc-instruments -p vectracraft-mono --lib --no-default-features
+        run: cargo check --locked -p vx-core -p vx-reperform -p vx-instruments -p vectracraft-mono --lib --no-default-features
 
-      - name: Run vc-instruments catalog, physics, and shape unit tests
-        run: cargo test --locked -p vc-instruments --lib
+      - name: Run vx-instruments catalog, physics, and shape unit tests
+        run: cargo test --locked -p vx-instruments --lib
 
       - name: Run Phase 1 baseline_repeatability unit tests
         run: cargo test --locked -p vectracraft-mono --lib --no-default-features baseline_repeatability
@@ -110,7 +110,7 @@ jobs:
             --json-out artifacts/repeat-baseline/blind-bundle-replay.json
 
       - name: Run strict Clippy on no-default-features lib & bin
-        run: cargo clippy --locked -p vc-core -p vc-reperform -p vc-instruments -p vectracraft-mono --lib --bins --no-default-features -- -D warnings -A clippy::needless_range_loop -A clippy::too_many_arguments -A clippy::type_complexity -A clippy::if_same_then_else
+        run: cargo clippy --locked -p vx-core -p vx-reperform -p vx-instruments -p vectracraft-mono --lib --bins --no-default-features -- -D warnings -A clippy::needless_range_loop -A clippy::too_many_arguments -A clippy::type_complexity -A clippy::if_same_then_else
 
       - name: Upload Tier 1 repeatability & blind bundle replay reports
         if: always()

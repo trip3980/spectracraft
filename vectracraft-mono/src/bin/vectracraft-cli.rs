@@ -14,7 +14,7 @@ const MAX_SAMPLER_PREFLIGHT_BYTES: usize = 128 * 1024 * 1024;
 
 fn print_transducer_band_receipt(
     source_label: &str,
-    receipt: &vc_codec::full_song_band_splicer::TransducerBandArchivalReceipt,
+    receipt: &vx_codec::full_song_band_splicer::TransducerBandArchivalReceipt,
 ) {
     println!("Splice Master Audit: {source_label}");
     println!("  Summary: {}", receipt.one_line_summary());
@@ -56,14 +56,14 @@ fn print_transducer_band_receipt(
 fn audit_wav_streaming(
     wav_path: &Path,
 ) -> Result<
-    vc_codec::full_song_band_splicer::TransducerBandArchivalReceipt,
+    vx_codec::full_song_band_splicer::TransducerBandArchivalReceipt,
     Box<dyn std::error::Error>,
 > {
     let meta = std::fs::metadata(wav_path)?;
     if !meta.is_file() {
         return Err(format!("Path '{}' is not a regular file", wav_path.display()).into());
     }
-    let chunk_frames = vc_codec::full_song_band_splicer::FULL_SONG_STREAM_CHUNK_FRAMES;
+    let chunk_frames = vx_codec::full_song_band_splicer::FULL_SONG_STREAM_CHUNK_FRAMES;
     if let Ok(mut reader) = hound::WavReader::open(wav_path) {
         let spec = reader.spec();
         if spec.channels == 0 || !(8_000..=384_000).contains(&spec.sample_rate) {
@@ -76,13 +76,13 @@ fn audit_wav_streaming(
             .into());
         }
         let ch = usize::from(spec.channels);
-        let mut splicer = vc_codec::full_song_band_splicer::FullSongStreamingSplicer::new(
+        let mut splicer = vx_codec::full_song_band_splicer::FullSongStreamingSplicer::new(
             spec.sample_rate,
             chunk_frames,
         );
         let mut in_l = Vec::with_capacity(chunk_frames);
         let mut in_r = Vec::with_capacity(chunk_frames);
-        let mut noop = |_chunk: vc_codec::full_song_band_splicer::SplicedStereoChunk<'_>| {};
+        let mut noop = |_chunk: vx_codec::full_song_band_splicer::SplicedStereoChunk<'_>| {};
 
         match spec.sample_format {
             hound::SampleFormat::Float => {
@@ -145,7 +145,7 @@ fn audit_wav_streaming(
 
     // Fallback for extended WAV containers (e.g. 64-bit float or RF64/BW64) via universal decoder
     let raw = read_bounded_regular_file(wav_path, MAX_CONTAINER_PROBE_BYTES)?;
-    let wav = vc_reperform::equal_depth_canvas::decode_universal_wav_bytes(&raw, None)?;
+    let wav = vx_reperform::equal_depth_canvas::decode_universal_wav_bytes(&raw, None)?;
     let total_frames = wav.ch_data.iter().map(Vec::len).min().unwrap_or(0) as u64;
     let left_src: &[f64] = wav.ch_data.first().map_or(&[], Vec::as_slice);
     let right_src: &[f64] = if wav.ch_data.len() > 1 {
@@ -154,7 +154,7 @@ fn audit_wav_streaming(
         left_src
     };
     Ok(
-        vc_codec::full_song_band_splicer::stream_splice_full_song_transducer_bands(
+        vx_codec::full_song_band_splicer::stream_splice_full_song_transducer_bands(
             wav.sample_rate,
             total_frames,
             chunk_frames,
@@ -251,10 +251,10 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let raw_args: Vec<String> = std::env::args().skip(1).collect();
     let cli_accept_flag_passed = raw_args
         .iter()
-        .any(|arg| arg == vc_codec::VX_ACCEPT_EULA_CLI_FLAG);
+        .any(|arg| arg == vx_codec::VX_ACCEPT_EULA_CLI_FLAG);
     let args: Vec<String> = raw_args
         .into_iter()
-        .filter(|arg| arg != vc_codec::VX_ACCEPT_EULA_CLI_FLAG)
+        .filter(|arg| arg != vx_codec::VX_ACCEPT_EULA_CLI_FLAG)
         .collect();
 
     let mut snap = vectracraft_mono::settings_store::load_settings(None);
@@ -263,9 +263,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             .record_affirmative_eula_assent("cli_accept_eula_flag");
         let _ = vectracraft_mono::settings_store::save_settings(None, snap.settings.clone());
     }
-    let env_accept = std::env::var(vc_codec::VX_ACCEPT_EULA_ENV_VAR).ok();
-    let vx_key = std::env::var(vc_codec::VX_LICENSE_ENV_VAR).ok();
-    let eula_status = vc_codec::evaluate_clickwrap_eula_gate(
+    let env_accept = std::env::var(vx_codec::VX_ACCEPT_EULA_ENV_VAR).ok();
+    let vx_key = std::env::var(vx_codec::VX_LICENSE_ENV_VAR).ok();
+    let eula_status = vx_codec::evaluate_clickwrap_eula_gate(
         snap.settings.to_vx_eula_receipt().as_ref(),
         cli_accept_flag_passed,
         env_accept.as_deref(),
@@ -274,14 +274,14 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     if !eula_status.is_accepted() {
         return Err(format!(
             "{}\n\nAffirmative VCSAL-1.0 license acceptance required before running CLI commands: re-run once with --accept-eula (or set VECTRACRAFT_ACCEPT_EULA=1 in automated CI).",
-            vc_codec::VCSAL_CONSPICUOUS_CLICKWRAP_NOTICE
+            vx_codec::VCSAL_CONSPICUOUS_CLICKWRAP_NOTICE
         )
         .into());
     }
     if cli_accept_flag_passed && args.is_empty() {
         println!(
             "Recorded affirmative VCSAL-1.0 acceptance (LICENSE SHA-256: {}).",
-            vc_codec::embedded_vcsal_license_sha256_hex()
+            vx_codec::embedded_vcsal_license_sha256_hex()
         );
         return Ok(());
     }
@@ -289,7 +289,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let strs: Vec<&str> = args.iter().map(String::as_str).collect();
     match strs.as_slice() {
         ["harvest-swatches", "--input-dir", input_dir, "--out", out_path] => {
-            let swatches = vc_reperform::rosetta_swatches::harvest_directory_to_rsb1(
+            let swatches = vx_reperform::rosetta_swatches::harvest_directory_to_rsb1(
                 Path::new(input_dir),
                 Path::new(out_path),
             )?;
@@ -300,15 +300,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             );
         }
         ["harvest-swatches", "--bootstrap-204", "--out", out_path] => {
-            let priors = vc_instruments::book_priors::all_book_priors();
+            let priors = vx_instruments::book_priors::all_book_priors();
             let mut swatches = Vec::with_capacity(priors.len());
             for prior in priors {
                 swatches.push(
-                    vc_instruments::book_priors::synthesize_swatch_for_book_prior(prior, 44_100),
+                    vx_instruments::book_priors::synthesize_swatch_for_book_prior(prior, 44_100),
                 );
             }
             let out_p = Path::new(out_path);
-            let rsb1 = vc_reperform::rosetta_swatches::pack_rosetta_swatch_bank(&swatches);
+            let rsb1 = vx_reperform::rosetta_swatches::pack_rosetta_swatch_bank(&swatches);
             write_bytes_atomic(out_p, &rsb1)?;
             println!(
                 "Bootstrapped {} Rosetta RSB1 swatches ({:.2} MB) -> {}",
@@ -320,7 +320,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         ["probe-dual-codec", container_path] => {
             let raw =
                 read_bounded_regular_file(Path::new(container_path), MAX_CONTAINER_PROBE_BYTES)?;
-            match vc_codec::containers::probe_any_dual_codec_container(&raw) {
+            match vx_codec::containers::probe_any_dual_codec_container(&raw) {
                 Some((kind, payload)) => {
                     println!(
                         "Detected {:?} Dual-Codec container with {} B VCS1 pocket",
@@ -340,10 +340,10 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 .file_name()
                 .and_then(|n| n.to_str())
                 .unwrap_or(sampler_path);
-            let format = vc_codec::sampler_bridge::detect_clean_room_sampler_format(filename, &raw)
+            let format = vx_codec::sampler_bridge::detect_clean_room_sampler_format(filename, &raw)
                 .map_err(|e| format!("Sampler preflight rejected '{sampler_path}': {e:?}"))?;
-            let vocab = vc_codec::sampler_bridge::DsEngineVocabulary::default();
-            let catalog = vc_codec::sampler_bridge::dispatch_clean_room_sampler_import(
+            let vocab = vx_codec::sampler_bridge::DsEngineVocabulary::default();
+            let catalog = vx_codec::sampler_bridge::dispatch_clean_room_sampler_import(
                 filename, &raw, &vocab,
             )
             .map_err(|e| format!("Sampler preflight failed for '{sampler_path}': {e:?}"))?;
@@ -359,10 +359,10 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             let total_frames = u64::from(sr) * 240;
             let inv_sr = 1.0 / f64::from(sr);
             let receipt =
-                vc_codec::full_song_band_splicer::stream_splice_full_song_transducer_bands(
+                vx_codec::full_song_band_splicer::stream_splice_full_song_transducer_bands(
                     sr,
                     total_frames,
-                    vc_codec::full_song_band_splicer::FULL_SONG_STREAM_CHUNK_FRAMES,
+                    vx_codec::full_song_band_splicer::FULL_SONG_STREAM_CHUNK_FRAMES,
                     |offset, out_l, out_r| {
                         let n = out_l.len().min(out_r.len());
                         for i in 0..n {

@@ -4,7 +4,7 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-core/tests/integration/main.rs",
+      "file": "crates/vx-core/tests/integration/main.rs",
       "block_index": 0,
       "verified_anchors": ["bandpass_passes_in_band_and_attenuates_out_of_band", "quiet_entry_and_prefix_modal_continuation_contracts"],
       "audit_note": "Verified SPDX header, forbid(unsafe_code), SHA-256 1MB vector, bandpass in/out-of-band contract, and quiet-entry/modal-continuation integration tests.",

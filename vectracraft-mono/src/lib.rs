@@ -13,18 +13,18 @@ pub mod gap;
 pub mod harmonic;
 pub mod layers;
 pub use app_session::VectorRegionPin;
-pub use vc_codec;
-pub use vc_codec::full_song_band_splicer;
-pub use vc_core::{attack_guard, continuation, digest, dsp};
-pub use vc_instruments::{
+pub use vx_codec;
+pub use vx_codec::full_song_band_splicer;
+pub use vx_core::{attack_guard, continuation, digest, dsp};
+pub use vx_instruments::{
     acoustic_math, acoustics_physics, book_priors, reference_profiles, rosetta_204_signature_bank,
     shape_profile, studio_catalog, PerformanceCuesView,
 };
 #[cfg(feature = "multi-codec")]
-pub use vc_instruments::{codec_and_library_autodiscovery, non_destructive_batch_mirror};
-pub use vc_qa::{research_diagnostics, vector_audit};
-pub use vc_reperform::ingest_router::intent_body_lift as ingest_intent_body_lift;
-pub use vc_reperform::{
+pub use vx_instruments::{codec_and_library_autodiscovery, non_destructive_batch_mirror};
+pub use vx_qa::{research_diagnostics, vector_audit};
+pub use vx_reperform::ingest_router::intent_body_lift as ingest_intent_body_lift;
+pub use vx_reperform::{
     equal_depth_canvas, four_layer_triangulation, ingest_router,
     real_recording_acoustic_guard_and_healer, region_edit, rosetta_swatches, rosetta_v2_contract,
     scvec_v2_engine, soft_track_rerecorder, string_state, vector_bezier,

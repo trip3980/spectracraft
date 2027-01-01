@@ -3,7 +3,7 @@
   "nonce": "052bdd91a80a969c",
   "block_reports": [
     {
-      "file": "crates/vc-instruments/src/book_priors/catalog_banks/mod.rs",
+      "file": "crates/vx-instruments/src/book_priors/catalog_banks/mod.rs",
       "file_sha256": "9bfe008ec2e4f29d373539c810d5fb70762bc9bd0c84cf7bd326604347ad735b",
       "block_index": 0,
       "verified_anchors": [
@@ -15,7 +15,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/book_priors/catalog_banks/percussion.rs",
+      "file": "crates/vx-instruments/src/book_priors/catalog_banks/percussion.rs",
       "file_sha256": "b90c2996aa8246a0c6a82cf38b0c395f3f69d8d3a168fa803a26cef7d0dda4ea",
       "block_index": 0,
       "verified_anchors": [
@@ -27,7 +27,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/book_priors/catalog_banks/pianos.rs",
+      "file": "crates/vx-instruments/src/book_priors/catalog_banks/pianos.rs",
       "file_sha256": "ba732916944b2f0ad3ea5006c9e87411eef1d658c1b4f4b8db4359cbd27e21bd",
       "block_index": 0,
       "verified_anchors": [
@@ -39,7 +39,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/book_priors/catalog_banks/vocals.rs",
+      "file": "crates/vx-instruments/src/book_priors/catalog_banks/vocals.rs",
       "file_sha256": "b27b39e2f15113434f595c871d218f5e7e7c2b5b149c289695166938fa30a53f",
       "block_index": 0,
       "verified_anchors": [

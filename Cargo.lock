@@ -2891,66 +2891,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "vc-codec"
-version = "0.1.0"
-
-[[package]]
-name = "vc-core"
-version = "0.1.0"
-dependencies = [
- "rustfft",
- "serde",
-]
-
-[[package]]
-name = "vc-instruments"
-version = "0.1.0"
-dependencies = [
- "craft-atomic",
- "craft-audio",
- "craft-docpath",
- "craft-media",
- "craft-naming",
- "craft-sf2",
- "craft-sniff",
- "craft-zip",
- "rustfft",
- "serde",
- "serde_json",
- "vc-codec",
- "vc-core",
- "vc-reperform",
-]
-
-[[package]]
-name = "vc-qa"
-version = "0.1.0"
-dependencies = [
- "craft-atomic",
- "craft-audio-dsp",
- "hound",
- "rustfft",
- "serde",
- "serde_json",
- "vc-core",
- "vc-instruments",
- "vc-reperform",
-]
-
-[[package]]
-name = "vc-reperform"
-version = "0.1.0"
-dependencies = [
- "craft-ease",
- "craft-geom",
- "craft-pathops",
- "rustfft",
- "serde",
- "serde_json",
- "vc-core",
-]
-
-[[package]]
 name = "vectracraft-mono"
 version = "0.1.0"
 dependencies = [
@@ -2972,11 +2912,11 @@ dependencies = [
  "rustfft",
  "serde",
  "serde_json",
- "vc-codec",
- "vc-core",
- "vc-instruments",
- "vc-qa",
- "vc-reperform",
+ "vx-codec",
+ "vx-core",
+ "vx-instruments",
+ "vx-qa",
+ "vx-reperform",
  "zip",
 ]
 
@@ -2987,8 +2927,68 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
+name = "vx-codec"
+version = "0.1.0"
+
+[[package]]
+name = "vx-core"
+version = "0.1.0"
+dependencies = [
+ "rustfft",
+ "serde",
+]
+
+[[package]]
+name = "vx-instruments"
+version = "0.1.0"
+dependencies = [
+ "craft-atomic",
+ "craft-audio",
+ "craft-docpath",
+ "craft-media",
+ "craft-naming",
+ "craft-sf2",
+ "craft-sniff",
+ "craft-zip",
+ "rustfft",
+ "serde",
+ "serde_json",
+ "vx-codec",
+ "vx-core",
+ "vx-reperform",
+]
+
+[[package]]
+name = "vx-qa"
+version = "0.1.0"
+dependencies = [
+ "craft-atomic",
+ "craft-audio-dsp",
+ "hound",
+ "rustfft",
+ "serde",
+ "serde_json",
+ "vx-core",
+ "vx-instruments",
+ "vx-reperform",
+]
+
+[[package]]
 name = "vx-recorder"
 version = "1.0.0"
+
+[[package]]
+name = "vx-reperform"
+version = "0.1.0"
+dependencies = [
+ "craft-ease",
+ "craft-geom",
+ "craft-pathops",
+ "rustfft",
+ "serde",
+ "serde_json",
+ "vx-core",
+]
 
 [[package]]
 name = "vx-stage-player"

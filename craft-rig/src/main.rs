@@ -186,6 +186,14 @@ fn main() -> ExitCode {
     {
         return code;
     }
+    if let Some(code) = craft_rig::cli_v16_footprint::try_dispatch_v16_footprint_subcommand(
+        cmd,
+        &args[2..],
+        &repo_root,
+        &cfg,
+    ) {
+        return code;
+    }
 
     if cmd == "finalize-egui-migration" {
         match execute_finalize_egui_migration(&repo_root, &cfg) {
@@ -797,12 +805,30 @@ fn main() -> ExitCode {
                 );
             }
 
+            let footprint_rep =
+                craft_rig::dependency_footprint_advisor::audit_workspace_dependency_footprint(
+                    &repo_root,
+                    &cfg.forbidden_dependency_crates,
+                    cfg.max_lockfile_packages,
+                );
+            for f in &footprint_rep.findings {
+                if f.blocking {
+                    eprintln!(
+                        "  [LAW_16_FOOTPRINT_BLOCKER {}] `{}` in `{}` -> offload via `craft-rig audit-footprint --write-brief`",
+                        f.hazard_class.as_str(),
+                        f.detected_token,
+                        f.source_location
+                    );
+                }
+            }
+
             let witness = match mint_machine_green_witness_v06(
                 &GreenWitnessInputs {
                     tree_merkle_sha256: &tree_merkle,
                     live_oracle_sha256: &live_oracle,
                     locked_oracle_sha256: &locked_oracle,
-                    discipline_violations: discipline_rep.total_violations(),
+                    discipline_violations: discipline_rep.total_violations()
+                        + footprint_rep.blocking_hazard_count(),
                     missing_enforced_doorknobs: doorknob_res.missing_enforced_tokens.len(),
                     dead_shim_files: doorknob_res.dead_code_shim_files.len(),
                     hard_topology_violations: hard_web_violations,
@@ -1029,6 +1055,12 @@ fn main() -> ExitCode {
                 &seal_merkle[..24],
                 &tree_merkle[..16]
             );
+            let footprint_rep =
+                craft_rig::dependency_footprint_advisor::audit_workspace_dependency_footprint(
+                    &repo_root,
+                    &cfg.forbidden_dependency_crates,
+                    cfg.max_lockfile_packages,
+                );
             println!(
                 "DISCIPLINE       : violations={} | UI_CONTRACTS={} | DOORKNOBS={}/{} (dead_shims={})",
                 discipline_rep.total_violations(),
@@ -1037,6 +1069,7 @@ fn main() -> ExitCode {
                 cfg.enforced_doorknobs.len(),
                 doorknob_res.dead_code_shim_files.len()
             );
+            println!("SANDBOX FOOTPRINT: {}", footprint_rep.short_status_line());
             println!(
                 "PATROL & QUEUES  : unread_400L_rooms={} | active_open={} (easy={}, med={}, hard={}) | archived_patrol_receipts={}",
                 baton_snap.unread_400_line_rooms,

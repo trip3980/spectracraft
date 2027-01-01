@@ -4,7 +4,7 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-reperform/src/ingest_intent_body_lift.rs",
+      "file": "crates/vx-reperform/src/ingest_intent_body_lift.rs",
       "file_sha256": "66ca2e44cd6f2bb2fb46e2d3b63534ae208a0e2663ba57854bb4c9d19998da3d",
       "block_index": 2,
       "verified_anchors": [
@@ -12,7 +12,7 @@
         "pub fn execute_idempotent_engineer_audio_import(",
         "fn adversarial_ingest_intent_body_lift_sanitizes_passthrough_nan_and_biquad() {"
       ],
-      "audit_note": "Audited crates/vc-reperform/src/ingest_intent_body_lift.rs block 2 stereo/multichannel import assembly and idempotent re-import path, finding untouched surround channels 2..N on multichannel WAVs and mismatched channel-length truncation when ch_data[1] differs in length from ch_data[0].",
+      "audit_note": "Audited crates/vx-reperform/src/ingest_intent_body_lift.rs block 2 stereo/multichannel import assembly and idempotent re-import path, finding untouched surround channels 2..N on multichannel WAVs and mismatched channel-length truncation when ch_data[1] differs in length from ch_data[0].",
       "findings": [
         {
           "tier": "TIER_1_PEON",
@@ -23,7 +23,7 @@
       ]
     },
     {
-      "file": "crates/vc-reperform/src/ingest_router.rs",
+      "file": "crates/vx-reperform/src/ingest_router.rs",
       "file_sha256": "179881f724c005ee049357d2a49b25afca8a464a081d1802468f4011f04746fd",
       "block_index": 0,
       "verified_anchors": [
@@ -31,7 +31,7 @@
         "let hop = ((safe_sr as usize) / 200).max(128);",
         "let lufs_drift = (receipt.raw_lufs_active - safe_target_lufs).abs();"
       ],
-      "audit_note": "Audited crates/vc-reperform/src/ingest_router.rs blocks 0-1 stationary mains-hum detector and 3-mode ingest router, finding sample-count-only 4096-sample minimum window length causing Hann mainlobe collapse across +-7 Hz sidebands at >= 48..384 kHz and unrenormalized sin/cos recurrence drift on long captures.",
+      "audit_note": "Audited crates/vx-reperform/src/ingest_router.rs blocks 0-1 stationary mains-hum detector and 3-mode ingest router, finding sample-count-only 4096-sample minimum window length causing Hann mainlobe collapse across +-7 Hz sidebands at >= 48..384 kHz and unrenormalized sin/cos recurrence drift on long captures.",
       "findings": [
         {
           "tier": "TIER_1_PEON",
@@ -42,7 +42,7 @@
       ]
     },
     {
-      "file": "crates/vc-reperform/src/real_recording_acoustic_guard_and_healer.rs",
+      "file": "crates/vx-reperform/src/real_recording_acoustic_guard_and_healer.rs",
       "file_sha256": "c4b80080cca95fd7d0a89997d89bcd4693fb5248dc8df1feb428403ba3553ed8",
       "block_index": 1,
       "verified_anchors": [
@@ -50,7 +50,7 @@
         "SoundboardCouplerConfig",
         "default"
       ],
-      "audit_note": "Audited crates/vc-reperform/src/real_recording_acoustic_guard_and_healer.rs blocks 0-2 perceptual decay auditor, passive soundboard coupler, and FSST2 chirplet extractor, finding 360 ms decay audit truncation, single-hop-only envelope pumping check, and unclamped NaN fallback window_sigma_s.",
+      "audit_note": "Audited crates/vx-reperform/src/real_recording_acoustic_guard_and_healer.rs blocks 0-2 perceptual decay auditor, passive soundboard coupler, and FSST2 chirplet extractor, finding 360 ms decay audit truncation, single-hop-only envelope pumping check, and unclamped NaN fallback window_sigma_s.",
       "findings": [
         {
           "tier": "TIER_1_PEON",
@@ -61,7 +61,7 @@
       ]
     },
     {
-      "file": "crates/vc-reperform/src/real_recording_acoustic_guard_and_healer/healer.rs",
+      "file": "crates/vx-reperform/src/real_recording_acoustic_guard_and_healer/healer.rs",
       "file_sha256": "630ae4a40010caf8cc9aed11ec9827a43662849e2355497809b234e11043a7a2",
       "block_index": 0,
       "verified_anchors": [
@@ -69,7 +69,7 @@
         "RealWassersteinHealTelemetry",
         "RealRecordingWassersteinHealer"
       ],
-      "audit_note": "Audited crates/vc-reperform/src/real_recording_acoustic_guard_and_healer/healer.rs block 0 KINGPIN-02 1..=5-hop micro-dropout detector and auto-healer, finding collar-offset under-reach on 5-hop dropouts that leaves boundary dropout hops unhealed inside the reference collar.",
+      "audit_note": "Audited crates/vx-reperform/src/real_recording_acoustic_guard_and_healer/healer.rs block 0 KINGPIN-02 1..=5-hop micro-dropout detector and auto-healer, finding collar-offset under-reach on 5-hop dropouts that leaves boundary dropout hops unhealed inside the reference collar.",
       "findings": [
         {
           "tier": "TIER_1_PEON",

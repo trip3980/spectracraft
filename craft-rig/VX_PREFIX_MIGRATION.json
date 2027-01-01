@@ -1,0 +1,429 @@
+{
+  "schema": "craftrig-vx-prefix-unification-v1",
+  "delete_paths": [
+    "src-tauri"
+  ],
+  "include_craft_rig": true,
+  "self_purge_plan_file": false,
+  "path_moves": [
+    {
+      "from_prefix": "crates/v",
+      "from_suffix": "c-codec",
+      "to": "crates/vx-codec"
+    },
+    {
+      "from_prefix": "crates/v",
+      "from_suffix": "c-core",
+      "to": "crates/vx-core"
+    },
+    {
+      "from_prefix": "crates/v",
+      "from_suffix": "c-instruments",
+      "to": "crates/vx-instruments"
+    },
+    {
+      "from_prefix": "crates/v",
+      "from_suffix": "c-qa",
+      "to": "crates/vx-qa"
+    },
+    {
+      "from_prefix": "crates/v",
+      "from_suffix": "c-reperform",
+      "to": "crates/vx-reperform"
+    },
+    {
+      "from_prefix": "docs/patrol_checkpoints/fix_batch_v42_v",
+      "from_suffix": "c_codec_bite1.json",
+      "to": "docs/patrol_checkpoints/fix_batch_v42_vx_codec_bite1.json"
+    },
+    {
+      "from_prefix": "docs/patrol_checkpoints/fix_batch_v42_v",
+      "from_suffix": "c_codec_bite2.json",
+      "to": "docs/patrol_checkpoints/fix_batch_v42_vx_codec_bite2.json"
+    },
+    {
+      "from_prefix": "docs/patrol_checkpoints/fix_batch_v42_v",
+      "from_suffix": "c_instruments_bite1.json",
+      "to": "docs/patrol_checkpoints/fix_batch_v42_vx_instruments_bite1.json"
+    },
+    {
+      "from_prefix": "docs/patrol_checkpoints/fix_batch_v42_v",
+      "from_suffix": "c_instruments_bite2.json",
+      "to": "docs/patrol_checkpoints/fix_batch_v42_vx_instruments_bite2.json"
+    },
+    {
+      "from_prefix": "docs/patrol_checkpoints/fix_batch_v42_v",
+      "from_suffix": "c_instruments_bite3.json",
+      "to": "docs/patrol_checkpoints/fix_batch_v42_vx_instruments_bite3.json"
+    },
+    {
+      "from_prefix": "docs/patrol_checkpoints/fix_batch_v42_v",
+      "from_suffix": "c_instruments_bite4.json",
+      "to": "docs/patrol_checkpoints/fix_batch_v42_vx_instruments_bite4.json"
+    },
+    {
+      "from_prefix": "docs/patrol_checkpoints/fix_batch_v42_v",
+      "from_suffix": "c_qa_bite1.json",
+      "to": "docs/patrol_checkpoints/fix_batch_v42_vx_qa_bite1.json"
+    },
+    {
+      "from_prefix": "docs/patrol_checkpoints/fix_batch_v42_v",
+      "from_suffix": "c_qa_bite2.json",
+      "to": "docs/patrol_checkpoints/fix_batch_v42_vx_qa_bite2.json"
+    },
+    {
+      "from_prefix": "docs/patrol_checkpoints/fix_batch_v42_v",
+      "from_suffix": "c_reperform_final13.json",
+      "to": "docs/patrol_checkpoints/fix_batch_v42_vx_reperform_final13.json"
+    }
+  ],
+  "exact_replacements": [
+    {
+      "from_prefix": "crates/v",
+      "from_suffix": "c-*",
+      "to": "crates/vx-*"
+    },
+    {
+      "from_prefix": "v",
+      "from_suffix": "c-{codec,core,reperform,instruments,qa}",
+      "to": "vx-{codec,core,reperform,instruments,qa}"
+    },
+    {
+      "from_prefix": "v",
+      "from_suffix": "c-instruments",
+      "to": "vx-instruments"
+    },
+    {
+      "from_prefix": "v",
+      "from_suffix": "c-reperform",
+      "to": "vx-reperform"
+    },
+    {
+      "from_prefix": "v",
+      "from_suffix": "c-core-extra",
+      "to": "vx-core-extra"
+    },
+    {
+      "from_prefix": "v",
+      "from_suffix": "c-codec",
+      "to": "vx-codec"
+    },
+    {
+      "from_prefix": "v",
+      "from_suffix": "c-core",
+      "to": "vx-core"
+    },
+    {
+      "from_prefix": "v",
+      "from_suffix": "c-dsp",
+      "to": "vx-dsp"
+    },
+    {
+      "from_prefix": "v",
+      "from_suffix": "c-tauri",
+      "to": "vx-tauri"
+    },
+    {
+      "from_prefix": "v",
+      "from_suffix": "c-qa",
+      "to": "vx-qa"
+    },
+    {
+      "from_prefix": "V",
+      "from_suffix": "C-PLATFORM-01",
+      "to": "VX-PLATFORM-01"
+    },
+    {
+      "from_prefix": "V",
+      "from_suffix": "C-WORKSPACE-01",
+      "to": "VX-WORKSPACE-01"
+    },
+    {
+      "from_prefix": "V",
+      "from_suffix": "cPackDualCodecArchive",
+      "to": "VxPackDualCodecArchive"
+    },
+    {
+      "from_prefix": "V",
+      "from_suffix": "cSafeStreamRegistry",
+      "to": "VxSafeStreamRegistry"
+    },
+    {
+      "from_prefix": "V",
+      "from_suffix": "cDecoderRegistry",
+      "to": "VxDecoderRegistry"
+    },
+    {
+      "from_prefix": "V",
+      "from_suffix": "cStreamDecoder",
+      "to": "VxStreamDecoder"
+    },
+    {
+      "from_prefix": "V",
+      "from_suffix": "cStreamInfo",
+      "to": "VxStreamInfo"
+    },
+    {
+      "from_prefix": "ConsolidatedV",
+      "from_suffix": "cpackVault",
+      "to": "ConsolidatedVxpackVault"
+    },
+    {
+      "from_prefix": "V",
+      "from_suffix": "cpack",
+      "to": "Vxpack"
+    },
+    {
+      "from_prefix": "V",
+      "from_suffix": "cPack",
+      "to": "VxPack"
+    },
+    {
+      "from_prefix": "v",
+      "from_suffix": "cpack",
+      "to": "vxpack"
+    },
+    {
+      "from_prefix": "v",
+      "from_suffix": "cvec",
+      "to": "vxvec"
+    },
+    {
+      "from_prefix": "v",
+      "from_suffix": "c_instruments",
+      "to": "vx_instruments"
+    },
+    {
+      "from_prefix": "v",
+      "from_suffix": "c_reperform",
+      "to": "vx_reperform"
+    },
+    {
+      "from_prefix": "v",
+      "from_suffix": "c_codec",
+      "to": "vx_codec"
+    },
+    {
+      "from_prefix": "v",
+      "from_suffix": "c_core",
+      "to": "vx_core"
+    },
+    {
+      "from_prefix": "v",
+      "from_suffix": "c_qa",
+      "to": "vx_qa"
+    },
+    {
+      "from_prefix": "v",
+      "from_suffix": "c_stream_decoder_clamps_unbounded_u32_max_preroll_ticks_on_seek",
+      "to": "vx_stream_decoder_clamps_unbounded_u32_max_preroll_ticks_on_seek"
+    },
+    {
+      "from_prefix": "v",
+      "from_suffix": "c_read_interleaved_f32",
+      "to": "vx_read_interleaved_f32"
+    },
+    {
+      "from_prefix": "v",
+      "from_suffix": "c_pkzip_mount_bad_store_sz_test",
+      "to": "vx_pkzip_mount_bad_store_sz_test"
+    },
+    {
+      "from_prefix": "v",
+      "from_suffix": "c_pkzip_mount_piano_pp_a5_test",
+      "to": "vx_pkzip_mount_piano_pp_a5_test"
+    },
+    {
+      "from_prefix": "v",
+      "from_suffix": "c_loose_mount_utf8_boundary_test",
+      "to": "vx_loose_mount_utf8_boundary_test"
+    },
+    {
+      "from_prefix": "v",
+      "from_suffix": "c_source_bank_oom_guard_",
+      "to": "vx_source_bank_oom_guard_"
+    },
+    {
+      "from_prefix": "v",
+      "from_suffix": "c_layer_receipt_test_",
+      "to": "vx_layer_receipt_test_"
+    },
+    {
+      "from_prefix": "v",
+      "from_suffix": "c_native_layers_",
+      "to": "vx_native_layers_"
+    },
+    {
+      "from_prefix": "v",
+      "from_suffix": "c_5layer_export",
+      "to": "vx_5layer_export"
+    },
+    {
+      "from_prefix": "v",
+      "from_suffix": "c_dual_export",
+      "to": "vx_dual_export"
+    },
+    {
+      "from_prefix": "v",
+      "from_suffix": "c_body_len",
+      "to": "vx_body_len"
+    },
+    {
+      "from_prefix": "v",
+      "from_suffix": "c_wav_tmp",
+      "to": "vx_wav_tmp"
+    },
+    {
+      "from_prefix": "v",
+      "from_suffix": "c_open",
+      "to": "vx_open"
+    },
+    {
+      "from_prefix": "v",
+      "from_suffix": "c_seek",
+      "to": "vx_seek"
+    },
+    {
+      "from_prefix": "v",
+      "from_suffix": "c_close",
+      "to": "vx_close"
+    },
+    {
+      "from_prefix": "v",
+      "from_suffix": "c_perf",
+      "to": "vx_perf"
+    },
+    {
+      "from_prefix": "v",
+      "from_suffix": "c_info",
+      "to": "vx_info"
+    },
+    {
+      "from_prefix": "v",
+      "from_suffix": "c_pkt",
+      "to": "vx_pkt"
+    },
+    {
+      "from_prefix": "v",
+      "from_suffix": "c_sig",
+      "to": "vx_sig"
+    },
+    {
+      "from_prefix": "v",
+      "from_suffix": "c_tmp",
+      "to": "vx_tmp"
+    },
+    {
+      "from_prefix": "use v",
+      "from_suffix": "c_*::",
+      "to": "use vx_*::"
+    }
+  ],
+  "forbidden_residual_tokens": [
+    {
+      "prefix": "crates/v",
+      "suffix": "c-"
+    },
+    {
+      "prefix": "v",
+      "suffix": "c-instruments"
+    },
+    {
+      "prefix": "v",
+      "suffix": "c-reperform"
+    },
+    {
+      "prefix": "v",
+      "suffix": "c-codec"
+    },
+    {
+      "prefix": "v",
+      "suffix": "c-core"
+    },
+    {
+      "prefix": "v",
+      "suffix": "c-qa"
+    },
+    {
+      "prefix": "v",
+      "suffix": "c_instruments"
+    },
+    {
+      "prefix": "v",
+      "suffix": "c_reperform"
+    },
+    {
+      "prefix": "v",
+      "suffix": "c_codec"
+    },
+    {
+      "prefix": "v",
+      "suffix": "c_core"
+    },
+    {
+      "prefix": "v",
+      "suffix": "c_qa"
+    },
+    {
+      "prefix": "V",
+      "suffix": "cStreamDecoder"
+    },
+    {
+      "prefix": "V",
+      "suffix": "cDecoderRegistry"
+    },
+    {
+      "prefix": "V",
+      "suffix": "cStreamInfo"
+    },
+    {
+      "prefix": "V",
+      "suffix": "cPackDualCodecArchive"
+    },
+    {
+      "prefix": "V",
+      "suffix": "cSafeStreamRegistry"
+    },
+    {
+      "prefix": "ConsolidatedV",
+      "suffix": "cpackVault"
+    },
+    {
+      "prefix": "v",
+      "suffix": "cpack"
+    },
+    {
+      "prefix": "v",
+      "suffix": "cvec"
+    },
+    {
+      "prefix": "V",
+      "suffix": "C-WORKSPACE-01"
+    },
+    {
+      "prefix": "V",
+      "suffix": "C-PLATFORM-01"
+    }
+  ],
+  "rustfmt_manifests": [
+    "Cargo.toml",
+    "apps/vectracraft-native/Cargo.toml",
+    "research/vectracraft-causal-lab/Cargo.toml",
+    "craft-rig/Cargo.toml"
+  ],
+  "cargo_lock_paths": [
+    "Cargo.lock",
+    "apps/vectracraft-native/Cargo.lock",
+    "research/vectracraft-causal-lab/Cargo.lock"
+  ],
+  "fleet_baton_path": "docs/FLEET_BATON.json",
+  "state_json_path": "STATE.json",
+  "source_manifest_crate_dir": "vectracraft-mono",
+  "baseline_repeatability_path": "vectracraft-mono/source-qualification/baseline-repeatability-v1.json",
+  "clean_ref_manifests": [
+    "vectracraft-mono/source-qualification/clean-reference-manifest.json",
+    "vectracraft-mono/source-qualification/clean-reference-manifest-v1.1.json"
+  ],
+  "whitepaper_root": "WHITEPAPER.md",
+  "whitepaper_mirror": "docs/WHITEPAPER.md"
+}

@@ -1,11 +1,11 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/vc-codec",
-    "crates/vc-core",
-    "crates/vc-reperform",
-    "crates/vc-instruments",
-    "crates/vc-qa",
+    "crates/vx-codec",
+    "crates/vx-core",
+    "crates/vx-reperform",
+    "crates/vx-instruments",
+    "crates/vx-qa",
     "crates/vx-workstation-spine",
     "crates/vx-stage-sync",
     "crates/vx-stage-player",
@@ -17,11 +17,11 @@ members = [
     "vectracraft-mono",
 ]
 default-members = [
-    "crates/vc-codec",
-    "crates/vc-core",
-    "crates/vc-reperform",
-    "crates/vc-instruments",
-    "crates/vc-qa",
+    "crates/vx-codec",
+    "crates/vx-core",
+    "crates/vx-reperform",
+    "crates/vx-instruments",
+    "crates/vx-qa",
     "crates/vx-workstation-spine",
     "crates/vx-stage-sync",
     "crates/vx-stage-player",
@@ -34,7 +34,6 @@ default-members = [
 ]
 exclude = [
     "apps/vectracraft-native",
-    "src-tauri",
     "research/vectracraft-causal-lab",
     "craft-rig",
 ]
@@ -45,11 +44,11 @@ repository = "https://github.com/trip3980/vectracraft-vx"
 rust-version = "1.95"
 
 [workspace.dependencies]
-vc-codec = { version = "=0.1.0", path = "crates/vc-codec" }
-vc-core = { version = "=0.1.0", path = "crates/vc-core" }
-vc-reperform = { version = "=0.1.0", path = "crates/vc-reperform" }
-vc-instruments = { version = "=0.1.0", path = "crates/vc-instruments", default-features = false }
-vc-qa = { version = "=0.1.0", path = "crates/vc-qa" }
+vx-codec = { version = "=0.1.0", path = "crates/vx-codec" }
+vx-core = { version = "=0.1.0", path = "crates/vx-core" }
+vx-reperform = { version = "=0.1.0", path = "crates/vx-reperform" }
+vx-instruments = { version = "=0.1.0", path = "crates/vx-instruments", default-features = false }
+vx-qa = { version = "=0.1.0", path = "crates/vx-qa" }
 vx-workstation-spine = { version = "=0.8.0", path = "crates/vx-workstation-spine" }
 vx-stage-sync = { version = "=0.8.0", path = "crates/vx-stage-sync" }
 vx-stage-player = { version = "=0.8.0", path = "crates/vx-stage-player" }
@@ -117,19 +116,19 @@ codegen-units = 16
 codegen-units = 16
 
 # Accelerate 44.1 kHz DSP math test loops without altering cross-crate monomorphized layouts.
-[profile.test.package.vc-codec]
+[profile.test.package.vx-codec]
 opt-level = 1
 
-[profile.test.package.vc-core]
+[profile.test.package.vx-core]
 opt-level = 1
 
-[profile.test.package.vc-reperform]
+[profile.test.package.vx-reperform]
 opt-level = 1
 
-[profile.test.package.vc-instruments]
+[profile.test.package.vx-instruments]
 opt-level = 1
 
-[profile.test.package.vc-qa]
+[profile.test.package.vx-qa]
 opt-level = 1
 
 [profile.test.package.vx-workstation-spine]

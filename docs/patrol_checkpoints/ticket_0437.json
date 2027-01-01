@@ -4,14 +4,14 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-codec/src/stream_decoder.rs",
+      "file": "crates/vx-codec/src/stream_decoder.rs",
       "file_sha256": "992af7c825301ff9e7168e107f21c5d0896408e95a7cfebf1798955f4e1734ef",
       "block_index": 2,
       "verified_anchors": [
         "pub fn from_vcs1_bytes(b: &[u8]) -> Result<Self, CodecError> {",
         "layers.push(VectorCanvasLayer {"
       ],
-      "audit_note": "Audited crates/vc-codec/src/stream_decoder.rs block 2 VectorCodecSceneV1 wire decoder and identified missing end-of-slice consumption check.",
+      "audit_note": "Audited crates/vx-codec/src/stream_decoder.rs block 2 VectorCodecSceneV1 wire decoder and identified missing end-of-slice consumption check.",
       "findings": [
         {
           "tier": "TIER_1_PEON",

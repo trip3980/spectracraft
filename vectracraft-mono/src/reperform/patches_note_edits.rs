@@ -153,7 +153,7 @@ impl Performance {
                     && (vc.pitch_spine_hz.is_some() || vc.vibrato_micro_scale.is_some())
                 {
                     if let Some(orig_decomp) =
-                        vc_reperform::vector_bezier::decompose_note_pitch_spine(
+                        vx_reperform::vector_bezier::decompose_note_pitch_spine(
                             &note.hz, note_start, self.hop_s, 5,
                         )
                     {

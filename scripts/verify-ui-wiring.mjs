@@ -135,14 +135,14 @@ const requiredNonTestWiring = [
     ],
   },
   {
-    subsystem: '9. Non-Destructive Batch Shadow-Mirror, .vcpack Vault & Hybrid Strip',
+    subsystem: '9. Non-Destructive Batch Shadow-Mirror, .vxpack Vault & Hybrid Strip',
     tokens: [
       'BatchOutputMode::MirroredVectorFolder',
-      'BatchOutputMode::ConsolidatedVcpackVault',
+      'BatchOutputMode::ConsolidatedVxpackVault',
       'BatchOutputMode::AtomicHybridContainerAttach',
       'run_non_destructive_batch_mirror(',
       'lookup_mirrored_vector_for_source_file(',
-      'lookup_vector_in_consolidated_vcpack_vault(',
+      'lookup_vector_in_consolidated_vxpack_vault(',
       'strip_hybrid_pockets_from_tree(',
     ],
   },

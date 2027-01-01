@@ -4,25 +4,25 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-qa/src/metrics.rs",
+      "file": "crates/vx-qa/src/metrics.rs",
       "file_sha256": "7dcc98416e0cd6d87d8b17dc00f1efc107449cc537e09be16923f3fe2eaf0a2b",
       "block_index": 3,
       "verified_anchors": [
         "fn adversarial_metrics_rejects_nan_gate_bypass_stft_div_zero_and_bad_pitch_windows() {",
         "RenderedPitchObservation::Unresolved"
       ],
-      "audit_note": "Audited crates/vc-qa/src/metrics.rs block 3 tail module boundary, noting 1,249-line total module length exceeding the 1,200-line spoke ceiling.",
+      "audit_note": "Audited crates/vx-qa/src/metrics.rs block 3 tail module boundary, noting 1,249-line total module length exceeding the 1,200-line spoke ceiling.",
       "findings": [
         {
           "tier": "TIER_2_STRUCTURAL",
           "line": 1210,
-          "breaking_input": "crates/vc-qa/src/metrics.rs spans 1,249 lines (> 1,200-line spoke ceiling)",
-          "summary": "Module crates/vc-qa/src/metrics.rs spans 1,249 lines, exceeding the 1,200-line maximum module ceiling and requiring a spoke peel of the inline verification tests or pitch-frame helper routines."
+          "breaking_input": "crates/vx-qa/src/metrics.rs spans 1,249 lines (> 1,200-line spoke ceiling)",
+          "summary": "Module crates/vx-qa/src/metrics.rs spans 1,249 lines, exceeding the 1,200-line maximum module ceiling and requiring a spoke peel of the inline verification tests or pitch-frame helper routines."
         }
       ]
     },
     {
-      "file": "crates/vc-qa/src/qa.rs",
+      "file": "crates/vx-qa/src/qa.rs",
       "file_sha256": "3c98636d3d4b1faa1e3ba4103f9c62a23683a7906fc3bae93439567d7673b62e",
       "block_index": 0,
       "verified_anchors": [
@@ -30,7 +30,7 @@
         "use serde::Serialize;",
         "write_wav_new_i16"
       ],
-      "audit_note": "Audited crates/vc-qa/src/qa.rs block 0 spectrogram SVG and continuation score routines, finding +6 dB DC/Nyquist double-scaling with symmetric Hann denominator in spectrogram_svg and 750 Hz coarse FFT resolution plus out-of-band power floor distortion in continuation_score.",
+      "audit_note": "Audited crates/vx-qa/src/qa.rs block 0 spectrogram SVG and continuation score routines, finding +6 dB DC/Nyquist double-scaling with symmetric Hann denominator in spectrogram_svg and 750 Hz coarse FFT resolution plus out-of-band power floor distortion in continuation_score.",
       "findings": [
         {
           "tier": "TIER_1_PEON",
@@ -41,7 +41,7 @@
       ]
     },
     {
-      "file": "crates/vc-qa/src/source_qualification/campaign.rs",
+      "file": "crates/vx-qa/src/source_qualification/campaign.rs",
       "file_sha256": "a7e338c94ee302b53456d25e3de59566634fb3900d0b23869d093d59e05b0f03",
       "block_index": 0,
       "verified_anchors": [
@@ -49,7 +49,7 @@
         "compute_audio_pitch_frames_for_scorer, estimate_multi_pitch_frames,",
         "evaluate_case"
       ],
-      "audit_note": "Audited crates/vc-qa/src/source_qualification/campaign.rs block 0 campaign orchestration and report persistence, finding raw non-atomic std::fs::write on qualification-report.json.",
+      "audit_note": "Audited crates/vx-qa/src/source_qualification/campaign.rs block 0 campaign orchestration and report persistence, finding raw non-atomic std::fs::write on qualification-report.json.",
       "findings": [
         {
           "tier": "TIER_1_PEON",

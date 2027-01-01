@@ -3,7 +3,7 @@
   "nonce": "c80e99844a281fc7",
   "block_reports": [
     {
-      "file": "crates/vc-instruments/src/book_priors/solvers.rs",
+      "file": "crates/vx-instruments/src/book_priors/solvers.rs",
       "file_sha256": "f28699a8b7106bbcd74be9e6ce4c5c3ecee565c7d75ac982c5a67f85da913946",
       "block_index": 1,
       "verified_anchors": [
@@ -15,7 +15,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/book_priors/solvers.rs",
+      "file": "crates/vx-instruments/src/book_priors/solvers.rs",
       "file_sha256": "f28699a8b7106bbcd74be9e6ce4c5c3ecee565c7d75ac982c5a67f85da913946",
       "block_index": 2,
       "verified_anchors": [
@@ -27,7 +27,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/book_priors/studio_pipeline.rs",
+      "file": "crates/vx-instruments/src/book_priors/studio_pipeline.rs",
       "file_sha256": "a28bd82ea0cb9a53233522dd1aa6d10024d8a901fd1f0d5fffc567bb44f7b742",
       "block_index": 0,
       "verified_anchors": [
@@ -39,7 +39,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/book_priors/studio_pipeline.rs",
+      "file": "crates/vx-instruments/src/book_priors/studio_pipeline.rs",
       "file_sha256": "a28bd82ea0cb9a53233522dd1aa6d10024d8a901fd1f0d5fffc567bb44f7b742",
       "block_index": 1,
       "verified_anchors": [

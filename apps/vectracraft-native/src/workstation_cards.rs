@@ -12,7 +12,7 @@ use crate::app::{
 };
 use crate::theme;
 use egui::{RichText, Slider, Stroke, Ui};
-use vectracraft_mono::vc_codec::TransducerBand;
+use vectracraft_mono::vx_codec::TransducerBand;
 use vx_voice_oem::{VxFoundationLabTab, verify_vocal_stroke_rescue_stage};
 
 fn card_box(ui: &mut Ui, palette: &StudioPalette, title: &str, body: impl FnOnce(&mut Ui)) {

@@ -279,7 +279,7 @@ fn reexported_region_edit_modifies_only_bounds_and_supports_solo_voice() {
 }
 
 #[test]
-fn reexported_vc_instruments_custom_catalog_and_shape_integration() {
+fn reexported_vx_instruments_custom_catalog_and_shape_integration() {
     use crate::acoustic_math::analyze_studio_rig;
     use crate::reference_profiles::estimate_signal_character;
     use crate::reperform::{Note, Performance, Shape};
@@ -364,7 +364,7 @@ mod gpui_volume_v_contract_tests {
     };
     use crate::ingest_router::IngestPolicy;
     use crate::non_destructive_batch_mirror::{
-        lookup_mirrored_vector_for_source_file, lookup_vector_in_consolidated_vcpack_vault,
+        lookup_mirrored_vector_for_source_file, lookup_vector_in_consolidated_vxpack_vault,
         run_non_destructive_batch_mirror, strip_hybrid_pockets_from_tree, BatchMirrorConfig,
         BatchMirrorRunReport, BatchOutputMode, StandaloneVectorExtension,
     };
@@ -373,7 +373,7 @@ mod gpui_volume_v_contract_tests {
         match_top3_rosetta_204_signatures, materialize_rosetta_204_signature_bank,
         Rosetta204CatalogMatch, Rosetta204HealReport, Rosetta204SignatureBank,
     };
-    use crate::vc_codec::{
+    use crate::vx_codec::{
         build_minimal_mp3_with_xing_vbr_frame0, build_minimal_riff_wav_16bit,
         build_multi_signal_codec_bundle, dial_carrier_between_source_and_lifted_body,
         embed_vcs1_in_mp3_id3v24, embed_vcs1_in_riff_wav, emit_decent_sampler_5layer_groups_xml,
@@ -393,7 +393,7 @@ mod gpui_volume_v_contract_tests {
         let _ = fs::remove_dir_all(&base_dir);
         let src_root = base_dir.join("Source_Master");
         let mirror_root = base_dir.join("Shadow_Mirror");
-        let vault_path = base_dir.join("Vault_Out/Consolidated.vcpack");
+        let vault_path = base_dir.join("Vault_Out/Consolidated.vxpack");
         let hybrid_copy_root = base_dir.join("Hybrid_Copy");
         let lib_scan_root = base_dir.join("Sample_Libraries/Acoustic_Guitar");
         let ledger_path = base_dir.join("discovery_ledger.json");
@@ -451,12 +451,12 @@ mod gpui_volume_v_contract_tests {
             DecodedVcs1Pocket::MultiSignalBundle(_)
         ));
 
-        cfg.output_mode = BatchOutputMode::ConsolidatedVcpackVault {
+        cfg.output_mode = BatchOutputMode::ConsolidatedVxpackVault {
             vault_path: vault_path.clone(),
         };
         let rep_vault = run_non_destructive_batch_mirror(&cfg, Some(&bank)).unwrap();
         assert!(rep_vault.newly_processed_files >= 1);
-        let (vault_rec, _) = lookup_vector_in_consolidated_vcpack_vault(
+        let (vault_rec, _) = lookup_vector_in_consolidated_vxpack_vault(
             &vault_path,
             Some("Keys/Grand_C4.wav"),
             None,

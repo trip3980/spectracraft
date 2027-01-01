@@ -3,7 +3,7 @@
   "nonce": "bfd3b0e8afcfbf07",
   "block_reports": [
     {
-      "file": "crates/vc-instruments/src/codec_and_library_autodiscovery.rs",
+      "file": "crates/vx-instruments/src/codec_and_library_autodiscovery.rs",
       "file_sha256": "c167472a13fb95b34e598fad906ab2a0850e44e1e04da4f612638e44e5597be5",
       "block_index": 3,
       "verified_anchors": [
@@ -15,7 +15,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/library_autodiscovery_spokes.rs",
+      "file": "crates/vx-instruments/src/library_autodiscovery_spokes.rs",
       "file_sha256": "c87fcf17193e5ea9b60d092e2ab84c11e11588ddbf08d8d13e56ae2babea5aca",
       "block_index": 0,
       "verified_anchors": [
@@ -27,7 +27,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/library_autodiscovery_spokes.rs",
+      "file": "crates/vx-instruments/src/library_autodiscovery_spokes.rs",
       "file_sha256": "c87fcf17193e5ea9b60d092e2ab84c11e11588ddbf08d8d13e56ae2babea5aca",
       "block_index": 1,
       "verified_anchors": [
@@ -39,7 +39,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/library_autodiscovery_spokes.rs",
+      "file": "crates/vx-instruments/src/library_autodiscovery_spokes.rs",
       "file_sha256": "c87fcf17193e5ea9b60d092e2ab84c11e11588ddbf08d8d13e56ae2babea5aca",
       "block_index": 2,
       "verified_anchors": [

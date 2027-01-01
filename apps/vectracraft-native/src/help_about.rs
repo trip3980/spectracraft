@@ -12,7 +12,7 @@ use crate::theme;
 use egui::{
     Color32, Context as EguiContext, RichText, ScrollArea, Stroke, TextureHandle, Ui, vec2,
 };
-use vectracraft_mono::vc_codec::{
+use vectracraft_mono::vx_codec::{
     VECTRACRAFT_CODEC_DIGNITY_CHARTER, VxAiTrainingClearanceTag, VxExecutionSurface,
     active_vx_provenance_banner, embedded_vcsal_license_sha256_hex,
 };

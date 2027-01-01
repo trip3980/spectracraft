@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
-//! Thin facade delegating two-tier deterministic baseline repeatability verification to `vc-qa`.
+//! Thin facade delegating two-tier deterministic baseline repeatability verification to `vx-qa`.
 
-pub use vc_qa::baseline_repeatability::*;
+pub use vx_qa::baseline_repeatability::*;
 
 use crate::{
     app_session::sha256_f32_slice,
@@ -81,7 +81,7 @@ pub fn run_repeat_baseline(
     slot_selector: &str,
     corpus_dir: Option<&Path>,
 ) -> Result<BaselineRepeatabilityReport> {
-    vc_qa::baseline_repeatability::run_repeat_baseline_with_backend(
+    vx_qa::baseline_repeatability::run_repeat_baseline_with_backend(
         manifest_path,
         slot_selector,
         corpus_dir,

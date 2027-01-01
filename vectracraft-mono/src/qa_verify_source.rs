@@ -5,7 +5,7 @@
 use std::fmt::Write as _;
 use std::path::Path;
 
-use vc_qa::qa::{read_audio, signal_stats, write_float_wav_unscaled, write_new};
+use vx_qa::qa::{read_audio, signal_stats, write_float_wav_unscaled, write_new};
 
 use crate::reperform::{independent_pitch_check, EvidenceStatus, Performance, VoicingControls};
 use crate::Result;

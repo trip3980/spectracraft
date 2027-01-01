@@ -3,7 +3,7 @@
   "nonce": "c63d083884bfb3e5",
   "block_reports": [
     {
-      "file": "crates/vc-instruments/src/studio_catalog/surface_bank.rs",
+      "file": "crates/vx-instruments/src/studio_catalog/surface_bank.rs",
       "file_sha256": "f7c46baa1a6065faa64aec6970ae792be450b4216748b520617488b06d73f80c",
       "block_index": 0,
       "verified_anchors": [

@@ -20,11 +20,11 @@ use vectracraft_mono::translation_layer::{
     analyze_from_bedroom_recording, condition_bedroom_for_analysis,
 };
 use vectracraft_mono::update_manager::{apply_download_later, apply_not_now, run_update_check};
-use vectracraft_mono::vc_codec::{
+use vectracraft_mono::visualization::{FrequencyScale, SpectrogramColorMap};
+use vectracraft_mono::vx_codec::{
     DsEngineVocabulary, DsPreflightError, dispatch_clean_room_sampler_import,
     flatten_layers_to_compound_vector, unflatten_compound_layer,
 };
-use vectracraft_mono::visualization::{FrequencyScale, SpectrogramColorMap};
 
 impl VectraCraftGpuiApp {
     /// Records a session mutation into the in-memory/disk `RevisionLedger` lineage counter and
@@ -350,7 +350,7 @@ impl VectraCraftGpuiApp {
         self.request_repaint();
     }
 
-    /// Executes `Law 35–36` Reversible `Flatten Layers` via `vc_codec::flatten_layers_to_compound_vector`,
+    /// Executes `Law 35–36` Reversible `Flatten Layers` via `vx_codec::flatten_layers_to_compound_vector`,
     /// storing `CompoundFlattenReceipt` for instant 1-click `Unflatten`.
     pub fn flatten_active_vector_layers(&mut self) {
         let (source_layers, dur_ticks) = if self.hub.flatten_layers.len() >= 2 {
@@ -575,7 +575,7 @@ impl VectraCraftGpuiApp {
     }
 
     /// Imports a clean-room sampler patch/archive (`.dslibrary`, `.dspreset`, `.sfz`, `.sf2`, `.exs`)
-    /// via `vc_codec::dispatch_clean_room_sampler_import`, explicitly surfacing `.dsproduct` DRM refusal.
+    /// via `vx_codec::dispatch_clean_room_sampler_import`, explicitly surfacing `.dsproduct` DRM refusal.
     pub fn import_sampler_bytes(&mut self, path_or_name: &str, bytes: &[u8]) {
         let vocab = DsEngineVocabulary::default_embedded();
         match dispatch_clean_room_sampler_import(path_or_name, bytes, &vocab) {

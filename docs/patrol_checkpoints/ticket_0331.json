@@ -4,7 +4,7 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-qa/src/source_qualification/scorer_contour.rs",
+      "file": "crates/vx-qa/src/source_qualification/scorer_contour.rs",
       "file_sha256": "6dcae14ec3add4b7b8c1f0ad1b406767dbae40b23fad2a5a5983a5102a7f47b1",
       "block_index": 0,
       "verified_anchors": [
@@ -12,11 +12,11 @@
         "pub fn evaluate_pitch_coverage_from_frames(",
         "pub fn evaluate_reference_vs_dry_contour("
       ],
-      "audit_note": "Stage-3 Shopkeeper peel verified: cohesive 304-line pitch-coverage and contour evaluation leaf spoke extracted verbatim with zero behavior change and 44/44 vc-qa tests passing.",
+      "audit_note": "Stage-3 Shopkeeper peel verified: cohesive 304-line pitch-coverage and contour evaluation leaf spoke extracted verbatim with zero behavior change and 44/44 vx-qa tests passing.",
       "findings": []
     },
     {
-      "file": "crates/vc-qa/src/source_qualification/scorer.rs",
+      "file": "crates/vx-qa/src/source_qualification/scorer.rs",
       "file_sha256": "4246f9a5be448d3e564c84e6d69eb090d7103f8eeb878e086756b8c778cca8ea",
       "block_index": 0,
       "verified_anchors": [

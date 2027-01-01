@@ -4,7 +4,7 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-qa/src/source_qualification/scorer.rs",
+      "file": "crates/vx-qa/src/source_qualification/scorer.rs",
       "file_sha256": "4246f9a5be448d3e564c84e6d69eb090d7103f8eeb878e086756b8c778cca8ea",
       "block_index": 0,
       "verified_anchors": [
@@ -12,18 +12,18 @@
         "pub fn compute_audio_pitch_frames_with_bounds(",
         "let Some(nfft) = win.checked_next_power_of_two() else {"
       ],
-      "audit_note": "Audited crates/vc-qa/src/source_qualification/scorer.rs block 0 YIN pitch estimator, finding forbidden #[allow(dead_code)] attribute on unused helper estimate_audio_frame_f0_hz_with_guard.",
+      "audit_note": "Audited crates/vx-qa/src/source_qualification/scorer.rs block 0 YIN pitch estimator, finding forbidden #[allow(dead_code)] attribute on unused helper estimate_audio_frame_f0_hz_with_guard.",
       "findings": [
         {
           "tier": "TIER_1_PEON",
           "line": 29,
-          "breaking_input": "crates/vc-qa/src/source_qualification/scorer.rs:29 #[allow(dead_code)] on estimate_audio_frame_f0_hz_with_guard",
+          "breaking_input": "crates/vx-qa/src/source_qualification/scorer.rs:29 #[allow(dead_code)] on estimate_audio_frame_f0_hz_with_guard",
           "summary": "Line 29 carries a forbidden #[allow(dead_code)] attribute on unreferenced helper fn estimate_audio_frame_f0_hz_with_guard, violating the workspace zero-dead-code discipline."
         }
       ]
     },
     {
-      "file": "crates/vc-qa/src/source_qualification/scorer.rs",
+      "file": "crates/vx-qa/src/source_qualification/scorer.rs",
       "file_sha256": "4246f9a5be448d3e564c84e6d69eb090d7103f8eeb878e086756b8c778cca8ea",
       "block_index": 3,
       "verified_anchors": [
@@ -31,7 +31,7 @@
         "\"spurious_false_excitation\".to_string()",
         "MultiPitchEvaluationReport {"
       ],
-      "audit_note": "Audited crates/vc-qa/src/source_qualification/scorer.rs block 3 resonance-vs-excitation classifier and module size budget, noting 1,462-line ceiling breach and upper multi-pitch voice masking when v.first() matches a decaying bass partial.",
+      "audit_note": "Audited crates/vx-qa/src/source_qualification/scorer.rs block 3 resonance-vs-excitation classifier and module size budget, noting 1,462-line ceiling breach and upper multi-pitch voice masking when v.first() matches a decaying bass partial.",
       "findings": [
         {
           "tier": "TIER_2_STRUCTURAL",
@@ -42,7 +42,7 @@
       ]
     },
     {
-      "file": "crates/vc-qa/src/source_qualification/scorer_contour.rs",
+      "file": "crates/vx-qa/src/source_qualification/scorer_contour.rs",
       "file_sha256": "6dcae14ec3add4b7b8c1f0ad1b406767dbae40b23fad2a5a5983a5102a7f47b1",
       "block_index": 0,
       "verified_anchors": [
@@ -50,7 +50,7 @@
         "pub fn evaluate_pitch_coverage_from_frames(",
         "pub fn evaluate_reference_vs_dry_contour("
       ],
-      "audit_note": "Audited crates/vc-qa/src/source_qualification/scorer_contour.rs block 0 contour evaluator, finding misleading voicing_agreement_rate = 1.0 on zero-frame inputs and redundant duplicate FFT-YIN passes across pitch-coverage and contour evaluation.",
+      "audit_note": "Audited crates/vx-qa/src/source_qualification/scorer_contour.rs block 0 contour evaluator, finding misleading voicing_agreement_rate = 1.0 on zero-frame inputs and redundant duplicate FFT-YIN passes across pitch-coverage and contour evaluation.",
       "findings": [
         {
           "tier": "TIER_1_PEON",

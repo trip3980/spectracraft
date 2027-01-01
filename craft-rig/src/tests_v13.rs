@@ -111,9 +111,9 @@ fn tmpfs_cargo_target_override_redirects_to_var_tmp_under_4gib_ram() {
 
 #[test]
 fn two_tier_fnv1a_preserves_rust_primitives_and_generics_without_collision() {
-    let d1 = "error[E0308]: mismatched types --> crates/vc-qa/src/campaign.rs:1165:9 expected `AudioBuffer`, found `Vec<f32>` for `buf_a`";
-    let d2 = "error[E0308]: mismatched types --> crates/vc-qa/src/campaign.rs:1189:4 expected `AudioBuffer`, found `Vec<f32>` for `temp_samples`";
-    let d3 = "error[E0308]: mismatched types --> crates/vc-codec/src/frame.rs:42:12 expected `&[f32]`, found `u8` for `sample_byte`";
+    let d1 = "error[E0308]: mismatched types --> crates/vx-qa/src/campaign.rs:1165:9 expected `AudioBuffer`, found `Vec<f32>` for `buf_a`";
+    let d2 = "error[E0308]: mismatched types --> crates/vx-qa/src/campaign.rs:1189:4 expected `AudioBuffer`, found `Vec<f32>` for `temp_samples`";
+    let d3 = "error[E0308]: mismatched types --> crates/vx-codec/src/frame.rs:42:12 expected `&[f32]`, found `u8` for `sample_byte`";
 
     let (s1, c1) = normalize_diagnostic_two_tier(d1);
     let (s2, c2) = normalize_diagnostic_two_tier(d2);

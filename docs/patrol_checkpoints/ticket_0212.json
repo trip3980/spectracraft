@@ -5,46 +5,46 @@
   "patrolled_by": "gemini-hydrogen-stage1-spoke-split",
   "block_reports": [
     {
-      "file": "crates/vc-reperform/src/scvec_v2_engine/codec_and_dsp.rs",
+      "file": "crates/vx-reperform/src/scvec_v2_engine/codec_and_dsp.rs",
       "block_index": 1,
       "verified_anchors": [
         "measure_h3_vibrato_mod_db",
         "SubnormalSafeBiquad",
         "bandpass_q"
       ],
-      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (crates/vc-reperform/src/scvec_v2_engine/codec_and_dsp.rs L401..650, anchors: measure_h3_vibrato_mod_db, SubnormalSafeBiquad, bandpass_q): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (crates/vx-reperform/src/scvec_v2_engine/codec_and_dsp.rs L401..650, anchors: measure_h3_vibrato_mod_db, SubnormalSafeBiquad, bandpass_q): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
       "findings": []
     },
     {
-      "file": "crates/vc-reperform/src/scvec_v2_engine/rosetta_outgest.rs",
+      "file": "crates/vx-reperform/src/scvec_v2_engine/rosetta_outgest.rs",
       "block_index": 0,
       "verified_anchors": [
         "outgest_with_rosetta_prior",
         "audit_outgest_with_rosetta_receipt"
       ],
-      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (crates/vc-reperform/src/scvec_v2_engine/rosetta_outgest.rs L1..400, anchors: outgest_with_rosetta_prior, audit_outgest_with_rosetta_receipt): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (crates/vx-reperform/src/scvec_v2_engine/rosetta_outgest.rs L1..400, anchors: outgest_with_rosetta_prior, audit_outgest_with_rosetta_receipt): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
       "findings": []
     },
     {
-      "file": "crates/vc-reperform/src/scvec_v2_engine/rosetta_outgest.rs",
+      "file": "crates/vx-reperform/src/scvec_v2_engine/rosetta_outgest.rs",
       "block_index": 1,
       "verified_anchors": [
         "decay_verdict",
         "auditor",
         "audit_free_decay_note"
       ],
-      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (crates/vc-reperform/src/scvec_v2_engine/rosetta_outgest.rs L401..514, anchors: decay_verdict, auditor, audit_free_decay_note): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (crates/vx-reperform/src/scvec_v2_engine/rosetta_outgest.rs L401..514, anchors: decay_verdict, auditor, audit_free_decay_note): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
       "findings": []
     },
     {
-      "file": "crates/vc-reperform/src/scvec_v2_engine/tests.rs",
+      "file": "crates/vx-reperform/src/scvec_v2_engine/tests.rs",
       "block_index": 0,
       "verified_anchors": [
         "suite",
         "boehm_flute_prior",
         "steinway_b_prior"
       ],
-      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (crates/vc-reperform/src/scvec_v2_engine/tests.rs L1..296, anchors: suite, boehm_flute_prior, steinway_b_prior): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (crates/vx-reperform/src/scvec_v2_engine/tests.rs L1..296, anchors: suite, boehm_flute_prior, steinway_b_prior): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
       "findings": []
     }
   ]

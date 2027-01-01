@@ -27,7 +27,9 @@ fn craft_libs_pins_are_explicit_non_floating_and_keep_mono_headless() {
     );
     let guardrail = status["ui_framework_guardrail"].as_str().unwrap_or("");
     assert!(
-        guardrail.contains("apps/vectracraft-native") && !guardrail.contains("vectracraft-gpui")
+        guardrail.contains("apps/vectracraft-native")
+            && !guardrail.contains("vectracraft-gpui")
+            && !guardrail.contains("src-tauri")
     );
 }
 

@@ -232,7 +232,7 @@ mod tests {
         assert!(cmp_bypassed.after.mains_hum_db > cmp.after.mains_hum_db + 5.0);
 
         let tmp =
-            std::env::temp_dir().join(format!("vc_layer_receipt_test_{}", std::process::id()));
+            std::env::temp_dir().join(format!("vx_layer_receipt_test_{}", std::process::id()));
         let _ = std::fs::create_dir_all(&tmp);
         let wav_p = tmp.join("episode_master.wav");
         let (html_p, json_p) = write_before_after_export_proof_bundle(

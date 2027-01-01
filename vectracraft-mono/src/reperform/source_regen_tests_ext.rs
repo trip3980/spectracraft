@@ -432,7 +432,7 @@ fn priority3_sustained_bowed_high_subharmonic_and_envelope_regression() {
 
     // 2. Quiet -40 dBFS bowed-low D2 (73.42 Hz) cello entrance after 0.35 s of silence:
     //    must be captured cleanly without pre-onset false voicing!
-    let mut vc_sig = vec![0.0_f32; rate as usize * 2];
+    let mut vx_sig = vec![0.0_f32; rate as usize * 2];
     let cs = (0.35 * fs) as usize;
     let ce = (1.25 * fs) as usize;
     for i in 0..(ce - cs) {
@@ -443,16 +443,16 @@ fn priority3_sustained_bowed_high_subharmonic_and_envelope_regression() {
             * ((TAU * 73.42 * lt).sin()
                 + 0.65 * (TAU * 146.84 * lt).sin()
                 + 0.40 * (TAU * 220.26 * lt).sin());
-        vc_sig[cs + i] = s as f32;
+        vx_sig[cs + i] = s as f32;
     }
-    let (vc_perf, _) = analyze_for_source(&vc_sig, rate, cello).unwrap();
-    assert_eq!(vc_perf.notes.len(), 1);
+    let (vx_perf, _) = analyze_for_source(&vx_sig, rate, cello).unwrap();
+    assert_eq!(vx_perf.notes.len(), 1);
     assert!(
-        vc_perf.notes[0].start >= 0.335,
+        vx_perf.notes[0].start >= 0.335,
         "Pre-onset guard must prevent pre-attack smear before 0.35s, got start={}",
-        vc_perf.notes[0].start
+        vx_perf.notes[0].start
     );
-    assert!(cents_diff(dsp::median(&vc_perf.notes[0].hz), 73.42).abs() < 25.0);
+    assert!(cents_diff(dsp::median(&vx_perf.notes[0].hz), 73.42).abs() < 25.0);
 }
 
 #[test]
@@ -895,18 +895,18 @@ fn vector_bezier_patch_shifts_macro_spine_preserving_micro_vibrato() {
         voice_track: None,
     };
 
-    let shifted_spine = vc_reperform::vector_bezier::MonotoneBezierCurve::from_keyframes(&[
+    let shifted_spine = vx_reperform::vector_bezier::MonotoneBezierCurve::from_keyframes(&[
         (start_s, 880.0),
         (0.5 * (start_s + end_s), 880.0),
         (end_s, 880.0),
     ])
     .expect("spine curve");
-    let tilt_curve = vc_reperform::vector_bezier::MonotoneBezierCurve::from_keyframes(&[
+    let tilt_curve = vx_reperform::vector_bezier::MonotoneBezierCurve::from_keyframes(&[
         (start_s, -6.0),
         (end_s, -6.0),
     ])
     .expect("tilt curve");
-    let bloom_curve = vc_reperform::vector_bezier::MonotoneBezierCurve::from_keyframes(&[
+    let bloom_curve = vx_reperform::vector_bezier::MonotoneBezierCurve::from_keyframes(&[
         (start_s, 0.0),
         (end_s, 6.0),
     ])
@@ -916,7 +916,7 @@ fn vector_bezier_patch_shifts_macro_spine_preserving_micro_vibrato() {
     let mut instr = DryRenderInstructions::new(ev_sha.clone());
     let patch = NoteEditPatch {
         index: 0,
-        vector_curves: Some(vc_reperform::vector_bezier::NoteVectorBezierPatch {
+        vector_curves: Some(vx_reperform::vector_bezier::NoteVectorBezierPatch {
             pitch_spine_hz: Some(shifted_spine),
             vibrato_micro_scale: Some(1.0),
             harmonic_tilt_db_per_oct: Some(tilt_curve),
@@ -933,7 +933,7 @@ fn vector_bezier_patch_shifts_macro_spine_preserving_micro_vibrato() {
     assert!(instr.note_patches[0].vector_curves.is_some());
 
     let orig_decomp =
-        vc_reperform::vector_bezier::decompose_note_pitch_spine(&orig_hz, start_s, hop_s, 5)
+        vx_reperform::vector_bezier::decompose_note_pitch_spine(&orig_hz, start_s, hop_s, 5)
             .expect("orig decomp");
     perf.apply_note_patches(&[patch]).unwrap();
     let edited = &perf.notes[0];

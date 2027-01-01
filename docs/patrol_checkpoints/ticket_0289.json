@@ -4,7 +4,7 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-instruments/src/book_priors/mod.rs",
+      "file": "crates/vx-instruments/src/book_priors/mod.rs",
       "file_sha256": "b5fca7bd27bd78a7f845b97567d2eeb5f2ea83cd371cd029ad3e2fd18f888658",
       "block_index": 0,
       "verified_anchors": [
@@ -15,7 +15,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/book_priors/mod.rs",
+      "file": "crates/vx-instruments/src/book_priors/mod.rs",
       "file_sha256": "b5fca7bd27bd78a7f845b97567d2eeb5f2ea83cd371cd029ad3e2fd18f888658",
       "block_index": 1,
       "verified_anchors": [
@@ -26,7 +26,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/book_priors/rosetta_v2_contract.rs",
+      "file": "crates/vx-instruments/src/book_priors/rosetta_v2_contract.rs",
       "file_sha256": "d51da26cabe70a2e43cc1dcaaea015eb4ae6878cb7fa2bdf5c51bf332b38eb35",
       "block_index": 0,
       "verified_anchors": [
@@ -37,7 +37,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/book_priors/rosetta_v2_contract.rs",
+      "file": "crates/vx-instruments/src/book_priors/rosetta_v2_contract.rs",
       "file_sha256": "d51da26cabe70a2e43cc1dcaaea015eb4ae6878cb7fa2bdf5c51bf332b38eb35",
       "block_index": 1,
       "verified_anchors": [

@@ -488,7 +488,7 @@ mod tests {
         for v in &mut left[2_000..2_010] {
             *v = 1.0;
         }
-        let tmp = std::env::temp_dir().join(format!("vc_native_layers_{}", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("vx_native_layers_{}", std::process::id()));
         let _ = std::fs::create_dir_all(&tmp);
         let src_path = tmp.join("raw_stereo_input.wav");
         vectracraft_mono::pipeline::write_wav_planar_f32_atomic_with_hash(

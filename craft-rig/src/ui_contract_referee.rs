@@ -491,7 +491,7 @@ pub fn audit_ui_contracts_with_test_blocks(
             );
         }
 
-        // Check `use vc_*::...` across BOTH production and `#[cfg(test)]` code!
+        // Check `use vx_*::...` across BOTH production and `#[cfg(test)]` code!
         audit_cross_crate_imports_and_struct_fields(
             rel_path,
             active_full_code,

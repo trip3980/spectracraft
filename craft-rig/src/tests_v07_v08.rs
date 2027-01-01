@@ -38,16 +38,16 @@ mod v07_tests {
             deferred_gui_manifests: vec!["apps/vectracraft-gpui/Cargo.toml".to_string()],
             hardened_done: 3,
             hardened_total: 9,
-            next_unhardened_crate: "crates/vc-core".to_string(),
+            next_unhardened_crate: "crates/vx-core".to_string(),
             crate_rows: vec![
                 ScoreboardCrateRow {
-                    crate_dir: "crates/vc-codec".to_string(),
+                    crate_dir: "crates/vx-codec".to_string(),
                     hardened_at_head: true,
                     merkle_short: "03128c4773852fb6".to_string(),
                     is_next_target: false,
                 },
                 ScoreboardCrateRow {
-                    crate_dir: "crates/vc-core".to_string(),
+                    crate_dir: "crates/vx-core".to_string(),
                     hardened_at_head: false,
                     merkle_short: "77a1b2c3d4e5f601".to_string(),
                     is_next_target: true,
@@ -70,7 +70,7 @@ mod v07_tests {
         assert!(html.contains("CLOUD BUILD SCOREBOARD"));
         assert!(html.contains("does <strong>not</strong> emulate or replace"));
         assert!(html.contains("3 / 9"));
-        assert!(html.contains("crates/vc-core"));
+        assert!(html.contains("crates/vx-core"));
         assert!(!html.contains("<script"));
 
         let written = sync_sandbox_cloud_scoreboard(&tmp, &snap).unwrap();
@@ -248,17 +248,17 @@ mod v08_tests {
         let src_1050: String = (1..=1050)
             .map(|i| format!("pub fn f_{i}() {{}}\n"))
             .collect();
-        files.insert("crates/vc-core/src/big.rs".to_string(), src_1050);
+        files.insert("crates/vx-core/src/big.rs".to_string(), src_1050);
         files.insert(
-            "crates/vc-core-extra/src/sibling.rs".to_string(),
+            "crates/vx-core-extra/src/sibling.rs".to_string(),
             "pub fn sibling_excluded() {}\n".to_string(),
         );
         files.insert(
-            "crates/vc-qa/src/small.rs".to_string(),
+            "crates/vx-qa/src/small.rs".to_string(),
             "pub fn ok() {}\n".to_string(),
         );
 
-        let core_rooms = build_workspace_clipboard_rooms(&files, "crates/vc-core");
+        let core_rooms = build_workspace_clipboard_rooms(&files, "crates/vx-core");
         assert_eq!(core_rooms.len(), 3);
         assert_eq!(core_rooms[0].start_line_1based, 1);
         assert_eq!(core_rooms[0].end_line_1based, 400);
@@ -280,15 +280,15 @@ mod v08_tests {
 
         let mut files = BTreeMap::new();
         files.insert(
-            "crates/vc-core/src/a.rs".to_string(),
+            "crates/vx-core/src/a.rs".to_string(),
             "pub fn a() {}\n".repeat(900),
         );
         files.insert(
-            "crates/vc-core/src/b.rs".to_string(),
+            "crates/vx-core/src/b.rs".to_string(),
             "pub fn b() {}\n".repeat(450),
         );
 
-        let (state0, bite0) = start_fresh_clipboard_walk(&files, "crates/vc-core", 2);
+        let (state0, bite0) = start_fresh_clipboard_walk(&files, "crates/vx-core", 2);
         assert!(state0.active);
         assert_eq!(state0.total_rooms_snapshot, 5);
         assert_eq!(bite0.len(), 2);
@@ -318,14 +318,14 @@ mod v08_tests {
                 10_200,
                 10_300,
             ),
-            ("crates/vc-dsp/src/smaller_hub.rs".to_string(), 1_500, 1_600),
+            ("crates/vx-dsp/src/smaller_hub.rs".to_string(), 1_500, 1_600),
         ];
         let mut counts = BTreeMap::new();
         counts.insert(
             "apps/vectracraft-gpui/src/giant_panels.rs".to_string(),
             10_200,
         );
-        counts.insert("crates/vc-dsp/src/smaller_hub.rs".to_string(), 1_500);
+        counts.insert("crates/vx-dsp/src/smaller_hub.rs".to_string(), 1_500);
 
         let plan = plan_shopkeeper_upkeep_shift(&backlog, &counts, 1200, 9, 4, 2, 11);
         assert_eq!(
@@ -359,7 +359,7 @@ mod v08_tests {
             3,
             2,
             Some("apps/vectracraft-gpui/src/panels.rs (2150L)"),
-            Some("crates/vc-core"),
+            Some("crates/vx-core"),
             (3, 9),
             &clip,
             None,
@@ -367,7 +367,7 @@ mod v08_tests {
         assert_eq!(menu.len(), 6);
         assert!(menu[1].badge.contains("ON-DEMAND CLIPBOARD WALK"));
         assert!(menu[2].badge.contains("SHOPKEEPER UPKEEP"));
-        assert!(menu[3].headline.contains("crates/vc-core"));
+        assert!(menu[3].headline.contains("crates/vx-core"));
         assert!(menu[4].badge.contains("VERIFICATION"));
 
         for entry in &menu {
@@ -404,10 +404,10 @@ mod v08_tests {
             0,
             0,
             None,
-            Some("crates/vc-core"),
+            Some("crates/vx-core"),
             (3, 9),
         );
-        assert!(m_crate[1].headline.contains("crates/vc-core"));
+        assert!(m_crate[1].headline.contains("crates/vx-core"));
     }
 
     #[test]
@@ -427,9 +427,9 @@ mod v08_tests {
             deferred_gui_manifests: vec!["apps/vectracraft-gpui/Cargo.toml".to_string()],
             hardened_done: 3,
             hardened_total: 9,
-            next_unhardened_crate: "crates/vc-core".to_string(),
+            next_unhardened_crate: "crates/vx-core".to_string(),
             crate_rows: vec![ScoreboardCrateRow {
-                crate_dir: "crates/vc-core".to_string(),
+                crate_dir: "crates/vx-core".to_string(),
                 hardened_at_head: false,
                 merkle_short: "77a1b2c3d4e5f601".to_string(),
                 is_next_target: true,
@@ -448,14 +448,14 @@ mod v08_tests {
         };
         let extras = SandboxScoreboardExtrasV08 {
             clipboard_walk_active: true,
-            clipboard_scope: "crates/vc-core".to_string(),
+            clipboard_scope: "crates/vx-core".to_string(),
             clipboard_cursor: 8,
             clipboard_total_rooms: 32,
             clipboard_tickets_logged: 2,
             shopkeeper_next_aisle_summary: "1-spoke peel on panels.rs (2150L -> <= 1865L)"
                 .to_string(),
             recommended_slot: 2,
-            recommended_headline: "Advance Active Clipboard Walk (`crates/vc-core`: 8/32 rooms)"
+            recommended_headline: "Advance Active Clipboard Walk (`crates/vx-core`: 8/32 rooms)"
                 .to_string(),
             recommended_rationale:
                 "An on-demand clipboard walk is active at room 8/32; inspect the next 8-room slice."

@@ -5,45 +5,45 @@
   "patrolled_by": "gemini-hydrogen-stage1-spoke-split",
   "block_reports": [
     {
-      "file": "crates/vc-instruments/src/book_priors/hdr_solid_pipeline.rs",
+      "file": "crates/vx-instruments/src/book_priors/hdr_solid_pipeline.rs",
       "block_index": 1,
       "verified_anchors": [
         "tick_mono",
         "tick_mono_with_palm_mute",
         "total_energy_joules"
       ],
-      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (crates/vc-instruments/src/book_priors/hdr_solid_pipeline.rs L401..800, anchors: tick_mono, tick_mono_with_palm_mute, total_energy_joules): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (crates/vx-instruments/src/book_priors/hdr_solid_pipeline.rs L401..800, anchors: tick_mono, tick_mono_with_palm_mute, total_energy_joules): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/book_priors/hdr_solid_pipeline.rs",
+      "file": "crates/vx-instruments/src/book_priors/hdr_solid_pipeline.rs",
       "block_index": 2,
       "verified_anchors": [
         "peel_gabor_exposure_mono",
         "pipeline_impl",
         "tests"
       ],
-      "audit_note": "Verified verbatim Stage-1 spoke-split block 2 (crates/vc-instruments/src/book_priors/hdr_solid_pipeline.rs L801..1063, anchors: peel_gabor_exposure_mono, pipeline_impl, tests): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 2 (crates/vx-instruments/src/book_priors/hdr_solid_pipeline.rs L801..1063, anchors: peel_gabor_exposure_mono, pipeline_impl, tests): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/book_priors/hdr_solid_pipeline/pipeline_impl.rs",
+      "file": "crates/vx-instruments/src/book_priors/hdr_solid_pipeline/pipeline_impl.rs",
       "block_index": 0,
       "verified_anchors": [
         "AcousticHdrSolidPipeline",
         "solidify_and_grade_mono"
       ],
-      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (crates/vc-instruments/src/book_priors/hdr_solid_pipeline/pipeline_impl.rs L1..400, anchors: AcousticHdrSolidPipeline, solidify_and_grade_mono): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (crates/vx-instruments/src/book_priors/hdr_solid_pipeline/pipeline_impl.rs L1..400, anchors: AcousticHdrSolidPipeline, solidify_and_grade_mono): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/book_priors/hdr_solid_pipeline/pipeline_impl.rs",
+      "file": "crates/vx-instruments/src/book_priors/hdr_solid_pipeline/pipeline_impl.rs",
       "block_index": 1,
       "verified_anchors": [
         "prepare_realtime_vector_stems_mono",
         "mix_realtime_slice_into"
       ],
-      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (crates/vc-instruments/src/book_priors/hdr_solid_pipeline/pipeline_impl.rs L401..800, anchors: prepare_realtime_vector_stems_mono, mix_realtime_slice_into): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (crates/vx-instruments/src/book_priors/hdr_solid_pipeline/pipeline_impl.rs L401..800, anchors: prepare_realtime_vector_stems_mono, mix_realtime_slice_into): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
       "findings": []
     }
   ]

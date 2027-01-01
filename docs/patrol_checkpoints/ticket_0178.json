@@ -4,7 +4,7 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-codec/src/vx_license_and_provenance.rs",
+      "file": "crates/vx-codec/src/vx_license_and_provenance.rs",
       "block_index": 0,
       "file_sha256": "f3969d695d905ab2c4e3229bccaae65a6446ab9cc209d74904044404ffd53db6",
       "verified_anchors": [
@@ -12,11 +12,11 @@
         "pub const VECTRACRAFT_SUITE_TITLE: &str = \"VectraCraft VX (Vector Exchange)\";",
         "pub fn verify_offline_vx_key(raw_key: &str) -> Result<VxLicenseTier, VxLicenseError> {"
       ],
-      "audit_note": "Audited crates/vc-codec/src/vx_license_and_provenance.rs lines 1..316 confirming offline Polar VX1 key verification, zero-cost CreatorEditionFree compliance, and four-tier commercial schedule tests.",
+      "audit_note": "Audited crates/vx-codec/src/vx_license_and_provenance.rs lines 1..316 confirming offline Polar VX1 key verification, zero-cost CreatorEditionFree compliance, and four-tier commercial schedule tests.",
       "findings": []
     },
     {
-      "file": "crates/vc-codec/src/vx_stem_attribution_foundation.rs",
+      "file": "crates/vx-codec/src/vx_stem_attribution_foundation.rs",
       "block_index": 0,
       "file_sha256": "ae42db5688363a26852b715b029f68bacc52d11de1b8141059443b9645e2de1c",
       "verified_anchors": [
@@ -24,11 +24,11 @@
         "pub fn from_candidate_weights(topology: VxStemTopology, raw_weights: &[f32]) -> Self {",
         "pub struct PassthroughObservationalFoundation;"
       ],
-      "audit_note": "Audited crates/vc-codec/src/vx_stem_attribution_foundation.rs lines 1..377 confirming Q16 Partition-of-Unity simplex largest-remainder conservation, NaN resilience, and zero-neural PassthroughObservationalFoundation.",
+      "audit_note": "Audited crates/vx-codec/src/vx_stem_attribution_foundation.rs lines 1..377 confirming Q16 Partition-of-Unity simplex largest-remainder conservation, NaN resilience, and zero-neural PassthroughObservationalFoundation.",
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/non_destructive_batch_mirror.rs",
+      "file": "crates/vx-instruments/src/non_destructive_batch_mirror.rs",
       "block_index": 0,
       "file_sha256": "72f3f934bf7d3bb7c4c1e9b7bd4997fe130442bcd54315a66d4f5bb2c9a5137b",
       "verified_anchors": [
@@ -36,11 +36,11 @@
         "pub struct BatchMirrorConfig {",
         "fn collect_read_only_audio_candidates("
       ],
-      "audit_note": "Audited crates/vc-instruments/src/non_destructive_batch_mirror.rs lines 1..400 confirming VCSAL-1.0 header, traversal-guarded relative path normalization, and symlink-skipping read-only directory walker.",
+      "audit_note": "Audited crates/vx-instruments/src/non_destructive_batch_mirror.rs lines 1..400 confirming VCSAL-1.0 header, traversal-guarded relative path normalization, and symlink-skipping read-only directory walker.",
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/non_destructive_batch_mirror.rs",
+      "file": "crates/vx-instruments/src/non_destructive_batch_mirror.rs",
       "block_index": 1,
       "file_sha256": "72f3f934bf7d3bb7c4c1e9b7bd4997fe130442bcd54315a66d4f5bb2c9a5137b",
       "verified_anchors": [
@@ -48,7 +48,7 @@
         "fn attach_pocket_by_extension(",
         "pub fn run_non_destructive_batch_mirror("
       ],
-      "audit_note": "Audited crates/vc-instruments/src/non_destructive_batch_mirror.rs lines 401..800 confirming permutation-invariant collision disambiguation, 6-container hybrid attachment, and incremental mtime/CRC-32 resume.",
+      "audit_note": "Audited crates/vx-instruments/src/non_destructive_batch_mirror.rs lines 401..800 confirming permutation-invariant collision disambiguation, 6-container hybrid attachment, and incremental mtime/CRC-32 resume.",
       "findings": []
     }
   ]

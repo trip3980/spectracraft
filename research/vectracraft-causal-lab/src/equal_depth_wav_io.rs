@@ -253,7 +253,7 @@ pub fn write_24bit_stereo_wav(
     let tmp_name = path
         .file_name()
         .and_then(|n| n.to_str())
-        .map_or_else(|| String::from(".vc_wav_tmp"), |n| format!(".{n}.vc_tmp"));
+        .map_or_else(|| String::from(".vx_wav_tmp"), |n| format!(".{n}.vx_tmp"));
     let tmp_path = path.with_file_name(tmp_name);
     let write_res = (|| -> Result<(), String> {
         let mut file = File::create(&tmp_path)

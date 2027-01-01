@@ -4,7 +4,7 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-codec/src/containers_id3_mp3.rs",
+      "file": "crates/vx-codec/src/containers_id3_mp3.rs",
       "file_sha256": "81c9f23a54d098b8378a8289018f63533a47b826d6b663443908f426c98140dc",
       "block_index": 0,
       "verified_anchors": [
@@ -13,11 +13,11 @@
         "pub fn embed_vcs1_in_mp3_id3v24(",
         "pub fn strip_vcs1_from_mp3(mp3: &[u8]) -> Result<Vec<u8>, CodecError>"
       ],
-      "audit_note": "Verified newly peeled 394-line ID3v2.4 MP3 leaf spoke carries synchsafe u28 codecs, unsynchronisation morphisms, PRIV embed/probe/strip routines verbatim with zero behavior change and all 51 vc-codec unit tests passing.",
+      "audit_note": "Verified newly peeled 394-line ID3v2.4 MP3 leaf spoke carries synchsafe u28 codecs, unsynchronisation morphisms, PRIV embed/probe/strip routines verbatim with zero behavior change and all 51 vx-codec unit tests passing.",
       "findings": []
     },
     {
-      "file": "crates/vc-codec/src/containers.rs",
+      "file": "crates/vx-codec/src/containers.rs",
       "file_sha256": "559cf0b0675c9307e926db95a2ca87960f7887732e2aefb5536fefa5a968508f",
       "block_index": 0,
       "verified_anchors": [
@@ -30,7 +30,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-codec/src/containers.rs",
+      "file": "crates/vx-codec/src/containers.rs",
       "file_sha256": "559cf0b0675c9307e926db95a2ca87960f7887732e2aefb5536fefa5a968508f",
       "block_index": 1,
       "verified_anchors": [
@@ -43,7 +43,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-codec/src/containers.rs",
+      "file": "crates/vx-codec/src/containers.rs",
       "file_sha256": "559cf0b0675c9307e926db95a2ca87960f7887732e2aefb5536fefa5a968508f",
       "block_index": 2,
       "verified_anchors": [

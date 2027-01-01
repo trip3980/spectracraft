@@ -4,7 +4,7 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-instruments/src/studio_catalog.rs",
+      "file": "crates/vx-instruments/src/studio_catalog.rs",
       "file_sha256": "28725d62834b6e3bcd526a1da3e36eb1c06feca58a00425b84e9acb066d6d3d6",
       "block_index": 3,
       "verified_anchors": [
@@ -12,18 +12,18 @@
         "oblique_pressure_reflectance",
         "mean_reflectance"
       ],
-      "audit_note": "Audited crates/vc-instruments/src/studio_catalog.rs block 3 surface catalog and module line budget, noting 1,317-line breach of the 1,200-line spoke ceiling.",
+      "audit_note": "Audited crates/vx-instruments/src/studio_catalog.rs block 3 surface catalog and module line budget, noting 1,317-line breach of the 1,200-line spoke ceiling.",
       "findings": [
         {
           "tier": "TIER_2_STRUCTURAL",
           "line": 1205,
-          "breaking_input": "wc -l crates/vc-instruments/src/studio_catalog.rs -> 1317 lines (> 1200 ceiling)",
+          "breaking_input": "wc -l crates/vx-instruments/src/studio_catalog.rs -> 1317 lines (> 1200 ceiling)",
           "summary": "Module studio_catalog.rs spans 1,317 lines, exceeding the 1,200-line module ceiling; source, microphone, and acoustic-surface catalog loaders should peel into dedicated catalog spokes."
         }
       ]
     },
     {
-      "file": "crates/vc-instruments/src/studio_catalog/capture_6band.rs",
+      "file": "crates/vx-instruments/src/studio_catalog/capture_6band.rs",
       "file_sha256": "a86c0f0335edd5a7b3a66b01c5a5490be8d0a35a3ec7e30896de1b1d5ce043cf",
       "block_index": 0,
       "verified_anchors": [
@@ -31,7 +31,7 @@
         "CapturePath6",
         "CapturePlan6"
       ],
-      "audit_note": "Audited crates/vc-instruments/src/studio_catalog/capture_6band.rs block 0 direct-ray polar modeling and MicSlot enablement, finding flat 1-band directivity on off-axis direct rays and ignored MicSlot::enabled flag.",
+      "audit_note": "Audited crates/vx-instruments/src/studio_catalog/capture_6band.rs block 0 direct-ray polar modeling and MicSlot enablement, finding flat 1-band directivity on off-axis direct rays and ignored MicSlot::enabled flag.",
       "findings": [
         {
           "tier": "TIER_1_PEON",
@@ -42,7 +42,7 @@
       ]
     },
     {
-      "file": "crates/vc-instruments/src/studio_catalog/rig_and_room.rs",
+      "file": "crates/vx-instruments/src/studio_catalog/rig_and_room.rs",
       "file_sha256": "a7943ed59fa4109113fbfc17c816598977619a2ebfb2b49a6db6251f647ad953",
       "block_index": 1,
       "verified_anchors": [
@@ -53,7 +53,7 @@
         "swap_mic_model",
         "acoustic_fingerprint"
       ],
-      "audit_note": "Audited crates/vc-instruments/src/studio_catalog/rig_and_room.rs block 1 StudioRig::clamp_all boundary enforcement, finding +0.20 m Y-axis fallback that pushes microphones outside the +Y wall when source sits near size[1] - 0.15 m.",
+      "audit_note": "Audited crates/vx-instruments/src/studio_catalog/rig_and_room.rs block 1 StudioRig::clamp_all boundary enforcement, finding +0.20 m Y-axis fallback that pushes microphones outside the +Y wall when source sits near size[1] - 0.15 m.",
       "findings": [
         {
           "tier": "TIER_1_PEON",

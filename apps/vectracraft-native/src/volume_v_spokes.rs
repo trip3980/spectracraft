@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
 //! Dedicated Volume V GPUI Spoke Module (`Bite 5A`: Non-Destructive Batch Shadow-Mirror,
-//! Consolidated `.vcpack` Vault, Hybrid Pocket Strip, and `24`-Family Codec & Sample-Library
+//! Consolidated `.vxpack` Vault, Hybrid Pocket Strip, and `24`-Family Codec & Sample-Library
 //! Header-Only Auto-Discovery Browser).
 //!
 //! Routes strictly through the central `crate::app` hub shell (`Law 10` Anti-Web Hub-and-Spoke
@@ -19,11 +19,11 @@ use vectracraft_mono::codec_and_library_autodiscovery::{
 };
 use vectracraft_mono::non_destructive_batch_mirror::{
     BatchMirrorConfig, BatchMirrorRunReport, BatchOutputMode, StandaloneVectorExtension,
-    lookup_mirrored_vector_for_source_file, lookup_vector_in_consolidated_vcpack_vault,
+    lookup_mirrored_vector_for_source_file, lookup_vector_in_consolidated_vxpack_vault,
     run_non_destructive_batch_mirror, strip_hybrid_pockets_from_tree,
 };
 use vectracraft_mono::report_export::atomic_write_bytes;
-use vectracraft_mono::vc_codec::{
+use vectracraft_mono::vx_codec::{
     DecodedVcs1Pocket, PassthroughObservationalFoundation, VX_ACCEPT_EULA_ENV_VAR,
     VX_LICENSE_ENV_VAR, VxAiTrainingClearanceTag, VxExecutionSurface, VxLayerAttributionFoundation,
     active_vx_provenance_banner, build_minimal_riff_wav_16bit, evaluate_clickwrap_eula_gate,
@@ -48,7 +48,7 @@ impl WorkstationHubState {
     }
 
     /// Selects one of the three non-destructive batch output modes (`MirroredVectorFolder`,
-    /// `ConsolidatedVcpackVault`, or `AtomicHybridContainerAttach`).
+    /// `ConsolidatedVxpackVault`, or `AtomicHybridContainerAttach`).
     pub fn select_shadow_mirror_mode(&mut self, mode_index: usize) {
         self.shadow_mirror_mode = match mode_index {
             0 => BatchOutputMode::MirroredVectorFolder {
@@ -60,14 +60,14 @@ impl WorkstationHubState {
                     .shadow_mirror_output_path
                     .extension()
                     .and_then(|ext| ext.to_str())
-                    == Some("vcpack")
+                    == Some("vxpack")
                 {
                     self.shadow_mirror_output_path.clone()
                 } else {
                     self.shadow_mirror_output_path
-                        .join("Consolidated_Catalog.vcpack")
+                        .join("Consolidated_Catalog.vxpack")
                 };
-                BatchOutputMode::ConsolidatedVcpackVault {
+                BatchOutputMode::ConsolidatedVxpackVault {
                     vault_path: vault_file,
                 }
             }
@@ -104,7 +104,7 @@ impl WorkstationHubState {
     }
 
     /// Verifies a mirrored standalone vector sidecar (`MirroredVectorFolder`), consolidated
-    /// `.vcpack` vault entry (`ConsolidatedVcpackVault`), or hybrid Dual-Codec carrier against
+    /// `.vxpack` vault entry (`ConsolidatedVxpackVault`), or hybrid Dual-Codec carrier against
     /// `source_file`.
     pub fn verify_shadow_mirror_or_vault_entry(
         &mut self,
@@ -128,16 +128,16 @@ impl WorkstationHubState {
                 self.shadow_mirror_status = msg.clone();
                 Ok(msg)
             }
-            BatchOutputMode::ConsolidatedVcpackVault { vault_path } => {
+            BatchOutputMode::ConsolidatedVxpackVault { vault_path } => {
                 let derived_rel = source_file
                     .strip_prefix(&self.shadow_mirror_source_root)
                     .ok()
                     .map(|rel| rel.to_string_lossy().replace('\\', "/"));
                 let rel_lookup = rel_hint.or(derived_rel.as_deref());
                 let (rec, _pocket) =
-                    lookup_vector_in_consolidated_vcpack_vault(vault_path, rel_lookup, None)?;
+                    lookup_vector_in_consolidated_vxpack_vault(vault_path, rel_lookup, None)?;
                 let msg = format!(
-                    "Verified .vcpack vault entry {} (CRC-32 0x{:08X}, Rosetta {})",
+                    "Verified .vxpack vault entry {} (CRC-32 0x{:08X}, Rosetta {})",
                     rec.vector_rel_path, rec.vector_crc32, rec.matched_rosetta_id
                 );
                 self.shadow_mirror_status = msg.clone();
@@ -330,7 +330,7 @@ impl VectraCraftGpuiApp {
             self.hub.shadow_mirror_output_path = dir;
             let idx = match self.hub.shadow_mirror_mode {
                 BatchOutputMode::MirroredVectorFolder { .. } => 0,
-                BatchOutputMode::ConsolidatedVcpackVault { .. } => 1,
+                BatchOutputMode::ConsolidatedVxpackVault { .. } => 1,
                 BatchOutputMode::AtomicHybridContainerAttach { .. } => 2,
             };
             self.hub.select_shadow_mirror_mode(idx);
@@ -493,7 +493,7 @@ impl VectraCraftGpuiApp {
 mod tests {
     use super::*;
     use vectracraft_mono::settings_store::VectraCraftSettings;
-    use vectracraft_mono::vc_codec::build_minimal_mp3_with_xing_vbr_frame0;
+    use vectracraft_mono::vx_codec::build_minimal_mp3_with_xing_vbr_frame0;
 
     #[test]
     fn shadow_mirror_and_autodiscovery_spoke_doorknobs_execute_end_to_end() {
@@ -501,7 +501,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&base_dir);
         let src_root = base_dir.join("Source_Master");
         let mirror_root = base_dir.join("Mirror_Out");
-        let vault_path = base_dir.join("Vault_Out/Library.vcpack");
+        let vault_path = base_dir.join("Vault_Out/Library.vxpack");
         let hybrid_copy_root = base_dir.join("Hybrid_Copy");
         let sample_lib_dir = base_dir.join("Libraries/Concert_Guitar");
         std::fs::create_dir_all(src_root.join("Piano")).unwrap();
@@ -541,7 +541,7 @@ mod tests {
         assert!(vx_summary.contains("VXD1 Codec Philosophy: ALWAYS GREEN"));
         assert!(vx_summary.contains("PassthroughSingleMaster"));
 
-        // 1. Three-Mode Batch Shadow-Mirror, Consolidated .vcpack Vault & Hybrid Attach/Strip
+        // 1. Three-Mode Batch Shadow-Mirror, Consolidated .vxpack Vault & Hybrid Attach/Strip
         hub.shadow_mirror_source_root = src_root.clone();
         hub.shadow_mirror_output_path = mirror_root.clone();
         hub.select_shadow_mirror_mode(0);
@@ -559,7 +559,7 @@ mod tests {
         let verify_vault = hub
             .verify_shadow_mirror_or_vault_entry(&wav_src, Some("Piano/Note_A3.wav"))
             .unwrap();
-        assert!(verify_vault.contains(".vcpack"));
+        assert!(verify_vault.contains(".vxpack"));
 
         hub.shadow_mirror_output_path = hybrid_copy_root.clone();
         hub.select_shadow_mirror_mode(2);

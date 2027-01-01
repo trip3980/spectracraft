@@ -3,7 +3,7 @@
   "nonce": "55292f409f2a947a",
   "block_reports": [
     {
-      "file": "crates/vc-instruments/src/book_priors/hdr_solid_pipeline/pipeline_impl.rs",
+      "file": "crates/vx-instruments/src/book_priors/hdr_solid_pipeline/pipeline_impl.rs",
       "file_sha256": "c8adab912de40fdb1b7b8da063bcfa2f91ebbcafbdd9b00cbee6cf04e68b9765",
       "block_index": 1,
       "verified_anchors": [
@@ -15,7 +15,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/book_priors/mod.rs",
+      "file": "crates/vx-instruments/src/book_priors/mod.rs",
       "file_sha256": "75e515a10fe8506038e2b6f5c69bd8cd46997e428d1ecfb51f15500542022a25",
       "block_index": 0,
       "verified_anchors": [
@@ -27,7 +27,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/book_priors/mod.rs",
+      "file": "crates/vx-instruments/src/book_priors/mod.rs",
       "file_sha256": "75e515a10fe8506038e2b6f5c69bd8cd46997e428d1ecfb51f15500542022a25",
       "block_index": 1,
       "verified_anchors": [
@@ -39,7 +39,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/book_priors/solvers.rs",
+      "file": "crates/vx-instruments/src/book_priors/solvers.rs",
       "file_sha256": "f28699a8b7106bbcd74be9e6ce4c5c3ecee565c7d75ac982c5a67f85da913946",
       "block_index": 0,
       "verified_anchors": [

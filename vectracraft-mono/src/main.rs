@@ -206,7 +206,7 @@ fn run() -> Result<()> {
         [action, flag_in, input_dir, flag_out, out_path]
             if action == "harvest-swatches" && flag_in == "--input-dir" && flag_out == "--out" =>
         {
-            let swatches = vc_reperform::rosetta_swatches::harvest_directory_to_rsb1(
+            let swatches = vx_reperform::rosetta_swatches::harvest_directory_to_rsb1(
                 Path::new(input_dir),
                 Path::new(out_path),
             )?;
@@ -219,14 +219,14 @@ fn run() -> Result<()> {
         [action, flag_boot, flag_out, out_path]
             if action == "harvest-swatches" && flag_boot == "--bootstrap-204" && flag_out == "--out" =>
         {
-            let mut swatches = Vec::with_capacity(vc_instruments::book_priors::all_book_priors().len());
-            for prior in vc_instruments::book_priors::all_book_priors() {
-                swatches.push(vc_instruments::book_priors::synthesize_swatch_for_book_prior(
+            let mut swatches = Vec::with_capacity(vx_instruments::book_priors::all_book_priors().len());
+            for prior in vx_instruments::book_priors::all_book_priors() {
+                swatches.push(vx_instruments::book_priors::synthesize_swatch_for_book_prior(
                     prior, 44_100,
                 ));
             }
             let out_p = Path::new(out_path);
-            let rsb1 = vc_reperform::rosetta_swatches::pack_rosetta_swatch_bank(&swatches);
+            let rsb1 = vx_reperform::rosetta_swatches::pack_rosetta_swatch_bank(&swatches);
             write_bytes_atomic(out_p, &rsb1)?;
             println!(
                 "Bootstrapped {} Rosetta RSB1 swatches ({:.2} MB) -> {}",

@@ -3,7 +3,7 @@
   "nonce": "85084aff6a866104",
   "block_reports": [
     {
-      "file": "crates/vc-instruments/src/rosetta_204_signature_bank.rs",
+      "file": "crates/vx-instruments/src/rosetta_204_signature_bank.rs",
       "file_sha256": "5b2fe8c538eced01c230e3d0479ea969316d82d4b473c448b7bb39c01facca1c",
       "block_index": 1,
       "verified_anchors": [
@@ -15,7 +15,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/shape_profile.rs",
+      "file": "crates/vx-instruments/src/shape_profile.rs",
       "file_sha256": "13a77e31927e6a99d0fd659be1e850c6a0411f034ff028e08234b943f7d25f18",
       "block_index": 0,
       "verified_anchors": [
@@ -27,7 +27,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/shape_profile.rs",
+      "file": "crates/vx-instruments/src/shape_profile.rs",
       "file_sha256": "13a77e31927e6a99d0fd659be1e850c6a0411f034ff028e08234b943f7d25f18",
       "block_index": 1,
       "verified_anchors": [
@@ -39,7 +39,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/shape_profile.rs",
+      "file": "crates/vx-instruments/src/shape_profile.rs",
       "file_sha256": "13a77e31927e6a99d0fd659be1e850c6a0411f034ff028e08234b943f7d25f18",
       "block_index": 2,
       "verified_anchors": [

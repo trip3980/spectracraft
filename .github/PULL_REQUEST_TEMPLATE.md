@@ -18,8 +18,8 @@
 | `cargo test --locked` | | |
 | `cargo test --locked -p vectracraft-mono --lib --no-default-features --features plugin-ffi plugin_host` | | |
 | `cargo tree --locked -p vectracraft-mono --no-default-features --features plugin-ffi` (isolation gate) | | |
-| `cargo test --manifest-path apps/vectracraft-gpui/Cargo.toml` | | |
-| `cargo check --locked --manifest-path src-tauri/Cargo.toml` | | |
+| `cargo test --manifest-path apps/vectracraft-native/Cargo.toml -- --test-threads=1` | | |
+| `cargo run --manifest-path craft-rig/Cargo.toml -- audit-footprint --enforce` | | |
 | `node scripts/verify-source-manifest.mjs` | | |
 
 ## Skipped / Left Unchecked

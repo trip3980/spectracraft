@@ -5,47 +5,47 @@
   "patrolled_by": "gemini-hydrogen-stage1-spoke-split",
   "block_reports": [
     {
-      "file": "crates/vc-instruments/src/acoustics_physics.rs",
+      "file": "crates/vx-instruments/src/acoustics_physics.rs",
       "block_index": 0,
       "verified_anchors": [
         "iso9613_air_absorption_db_per_m",
         "air_absorption_amplitude_6band",
         "jca_reflection_magnitude"
       ],
-      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (crates/vc-instruments/src/acoustics_physics.rs L1..400, anchors: iso9613_air_absorption_db_per_m, air_absorption_amplitude_6band, jca_reflection_magnitude): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 0 (crates/vx-instruments/src/acoustics_physics.rs L1..400, anchors: iso9613_air_absorption_db_per_m, air_absorption_amplitude_6band, jca_reflection_magnitude): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/acoustics_physics.rs",
+      "file": "crates/vx-instruments/src/acoustics_physics.rs",
       "block_index": 1,
       "verified_anchors": [
         "apply_fir",
         "interp_table_db",
         "offaxis_6band_pressure"
       ],
-      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (crates/vc-instruments/src/acoustics_physics.rs L401..800, anchors: apply_fir, interp_table_db, offaxis_6band_pressure): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 1 (crates/vx-instruments/src/acoustics_physics.rs L401..800, anchors: apply_fir, interp_table_db, offaxis_6band_pressure): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/acoustics_physics.rs",
+      "file": "crates/vx-instruments/src/acoustics_physics.rs",
       "block_index": 2,
       "verified_anchors": [
         "flush_subnormal",
         "flush_subnormal_f32",
         "stiff_string_ratio"
       ],
-      "audit_note": "Verified verbatim Stage-1 spoke-split block 2 (crates/vc-instruments/src/acoustics_physics.rs L801..1200, anchors: flush_subnormal, flush_subnormal_f32, stiff_string_ratio): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 2 (crates/vx-instruments/src/acoustics_physics.rs L801..1200, anchors: flush_subnormal, flush_subnormal_f32, stiff_string_ratio): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
       "findings": []
     },
     {
-      "file": "crates/vc-instruments/src/acoustics_physics.rs",
+      "file": "crates/vx-instruments/src/acoustics_physics.rs",
       "block_index": 3,
       "verified_anchors": [
         "for_source",
         "process_inplace",
         "synthesize_onset_transient"
       ],
-      "audit_note": "Verified verbatim Stage-1 spoke-split block 3 (crates/vc-instruments/src/acoustics_physics.rs L1201..1600, anchors: for_source, process_inplace, synthesize_onset_transient): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
+      "audit_note": "Verified verbatim Stage-1 spoke-split block 3 (crates/vx-instruments/src/acoustics_physics.rs L1201..1600, anchors: for_source, process_inplace, synthesize_onset_transient): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass.",
       "findings": []
     }
   ]

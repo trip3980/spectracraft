@@ -16,6 +16,7 @@
 //!    counters, fast-forwarding automatically across container resets to the first unapplied bite.
 
 use crate::autopilot_gearbox::escape_json;
+use crate::brand_migrator::BrandMigrationPlan;
 use crate::friction_telemetry::TELEMETRY_DIR_REL;
 use crate::pre_ingest_cartridge::DEFAULT_MAX_CARTRIDGE_BYTES;
 use crate::sha256::sha256_hex;
@@ -60,6 +61,9 @@ pub enum CassetteOperation {
     DeleteFile {
         rel_path: String,
     },
+    BrandMigration {
+        plan_rel_path: String,
+    },
 }
 
 impl CassetteOperation {
@@ -68,6 +72,7 @@ impl CassetteOperation {
             Self::FullFileWrite { rel_path, .. }
             | Self::SurgicalSearchReplace { rel_path, .. }
             | Self::DeleteFile { rel_path } => rel_path,
+            Self::BrandMigration { plan_rel_path } => plan_rel_path,
         }
     }
 
@@ -80,17 +85,48 @@ impl CassetteOperation {
                 ..
             } => search_block.len() + replace_block.len(),
             Self::DeleteFile { rel_path } => rel_path.len(),
+            Self::BrandMigration { plan_rel_path } => plan_rel_path.len(),
         }
     }
 
     pub fn is_applied_on_live_disk(&self, repo_root: &Path) -> bool {
-        let full = repo_root.join(self.target_rel_path());
+        self.is_applied_with_migration_context(repo_root, None)
+    }
+
+    pub fn is_applied_with_migration_context(
+        &self,
+        repo_root: &Path,
+        completed_migration: Option<&BrandMigrationPlan>,
+    ) -> bool {
+        let resolved_rel = match completed_migration {
+            Some(plan) => plan.apply_to_str(self.target_rel_path()),
+            None => self.target_rel_path().to_string(),
+        };
+        let full = repo_root.join(&resolved_rel);
         match self {
             Self::FullFileWrite {
-                expected_sha256, ..
-            } => fs::read(&full)
-                .map(|b| sha256_hex(&b) == *expected_sha256)
-                .unwrap_or(false),
+                content,
+                expected_sha256,
+                ..
+            } => {
+                let Ok(disk_bytes) = fs::read(&full) else {
+                    return false;
+                };
+                if sha256_hex(&disk_bytes) == *expected_sha256 {
+                    return true;
+                }
+                if let Some(plan) = completed_migration {
+                    let migrated = plan.apply_to_str(content);
+                    if sha256_hex(&disk_bytes) == sha256_hex(migrated.as_bytes()) {
+                        return true;
+                    }
+                    if let Ok(disk_str) = std::str::from_utf8(&disk_bytes) {
+                        return Self::sorted_non_ws_atoms(disk_str)
+                            == Self::sorted_non_ws_atoms(&migrated);
+                    }
+                }
+                false
+            }
             Self::SurgicalSearchReplace {
                 search_block,
                 replace_block,
@@ -99,18 +135,91 @@ impl CassetteOperation {
                 let Ok(live) = fs::read_to_string(&full) else {
                     return false;
                 };
-                let s_trim = search_block.trim();
-                let r_trim = replace_block.trim();
-                if r_trim.is_empty() {
-                    !s_trim.is_empty() && !live.contains(s_trim)
-                } else if r_trim.contains(s_trim) {
-                    live.contains(r_trim)
-                } else {
-                    live.contains(r_trim) && !live.contains(s_trim)
+                let check_pair = |s_trim: &str, r_trim: &str| -> bool {
+                    if r_trim.is_empty() {
+                        !s_trim.is_empty() && !live.contains(s_trim)
+                    } else if r_trim.contains(s_trim) {
+                        live.contains(r_trim)
+                    } else {
+                        live.contains(r_trim) && !live.contains(s_trim)
+                    }
+                };
+                let s_raw = search_block.trim();
+                let r_raw = replace_block.trim();
+                if check_pair(s_raw, r_raw) {
+                    return true;
                 }
+                if let Some(plan) = completed_migration {
+                    let r_mig = plan.apply_to_str(r_raw);
+                    let s_mig = plan.apply_to_str(s_raw);
+                    let pure_insertion = !s_mig.trim().is_empty() && r_mig.contains(s_mig.trim());
+                    if s_raw.is_empty()
+                        || pure_insertion
+                        || (!live.contains(s_raw) && !live.contains(s_mig.trim()))
+                    {
+                        if live.contains(r_mig.trim()) {
+                            return true;
+                        }
+                        let masked_live = Self::mask_hex64_runs(&live);
+                        let masked_r = Self::mask_hex64_runs(r_mig.trim());
+                        if masked_live.contains(masked_r.as_str()) {
+                            return true;
+                        }
+                        return masked_r
+                            .lines()
+                            .map(str::trim)
+                            .filter(|l| {
+                                !l.is_empty()
+                                    && !l.starts_with("use ")
+                                    && !l.starts_with("pub use ")
+                            })
+                            .all(|l| masked_live.contains(l));
+                    }
+                }
+                false
             }
-            Self::DeleteFile { .. } => !full.exists(),
+            Self::DeleteFile { rel_path } => !repo_root.join(rel_path).exists(),
+            Self::BrandMigration { plan_rel_path } => {
+                fs::read_to_string(repo_root.join(plan_rel_path))
+                    .ok()
+                    .and_then(|raw| BrandMigrationPlan::from_json_str(&raw).ok())
+                    .is_some_and(|plan| plan.is_applied_on_live_disk(repo_root))
+            }
         }
+    }
+
+    fn sorted_non_ws_atoms(src: &str) -> Vec<String> {
+        let masked = Self::mask_hex64_runs(src);
+        let mut atoms: Vec<String> = masked
+            .split(|c: char| {
+                c.is_ascii_whitespace() || matches!(c, ',' | ';' | '{' | '}' | '(' | ')')
+            })
+            .filter(|t| !t.is_empty())
+            .map(str::to_string)
+            .collect();
+        atoms.sort();
+        atoms
+    }
+
+    fn mask_hex64_runs(src: &str) -> String {
+        let bytes = src.as_bytes();
+        let mut out = String::with_capacity(src.len());
+        let mut i = 0_usize;
+        while i < bytes.len() {
+            if i + 64 <= bytes.len()
+                && bytes[i..i + 64].iter().all(u8::is_ascii_hexdigit)
+                && (i == 0 || !bytes[i - 1].is_ascii_hexdigit())
+                && (i + 64 == bytes.len() || !bytes[i + 64].is_ascii_hexdigit())
+            {
+                out.push_str("<SHA256>");
+                i += 64;
+            } else {
+                let ch = src[i..].chars().next().unwrap_or(' ');
+                out.push(ch);
+                i += ch.len_utf8();
+            }
+        }
+        out
     }
 }
 
@@ -185,6 +294,11 @@ impl CassetteBite {
                 CassetteOperation::DeleteFile { rel_path } => {
                     out.push_str(&format!("### Delete: `{rel_path}`\n\n"));
                 }
+                CassetteOperation::BrandMigration { plan_rel_path } => {
+                    out.push_str(&format!(
+                        "### MigrateBrand: `{plan_rel_path}`\nRun `cargo run --manifest-path craft-rig/Cargo.toml -- migrate-brand --plan {plan_rel_path}` to execute the atomic prefix, lockfile, and SHA-256 hash-chain migration.\n\n"
+                    ));
+                }
             }
         }
         out
@@ -227,6 +341,7 @@ fn parse_heading_directive(line: &str) -> Option<(&'static str, String)> {
         ("Patch:", "EDIT"),
         ("Delete:", "DELETE"),
         ("Remove:", "DELETE"),
+        ("MigrateBrand:", "MIGRATE_BRAND"),
     ] {
         if let Some(rest) = t.strip_prefix(prefix)
             && let Some(path) = clean_heading_path(rest)
@@ -250,7 +365,9 @@ fn infer_crate_group(rel_path: &str) -> String {
 
 fn classify_operation_phase(op: &CassetteOperation) -> CassettePhase {
     match op {
-        CassetteOperation::DeleteFile { .. } => CassettePhase::Phase3DeletionsAndFinalGate,
+        CassetteOperation::DeleteFile { .. } | CassetteOperation::BrandMigration { .. } => {
+            CassettePhase::Phase3DeletionsAndFinalGate
+        }
         CassetteOperation::SurgicalSearchReplace { rel_path, .. } => {
             if !rel_path.ends_with(".rs") {
                 CassettePhase::Phase0ManifestsAndConfig
@@ -284,6 +401,12 @@ pub fn parse_prompt_into_operations(prompt_raw: &str) -> Vec<CassetteOperation> 
             idx += 1;
             if kind == "DELETE" {
                 ops.push(CassetteOperation::DeleteFile { rel_path });
+                continue;
+            }
+            if kind == "MIGRATE_BRAND" {
+                ops.push(CassetteOperation::BrandMigration {
+                    plan_rel_path: rel_path,
+                });
                 continue;
             }
             if kind == "FILE" {
@@ -378,25 +501,50 @@ pub fn slice_and_reconcile_prompt_cassette(
 ) -> ReconciledCassettePlan {
     let cap = max_bite_bytes.max(4096);
     let ops = parse_prompt_into_operations(prompt_raw);
-    let mut staged: Vec<(CassettePhase, String, CassetteOperation)> = ops
+    let mut active_completed_migration: Option<BrandMigrationPlan> = None;
+    for op in &ops {
+        if let CassetteOperation::BrandMigration { plan_rel_path } = op
+            && let Ok(raw) = fs::read_to_string(repo_root.join(plan_rel_path))
+            && let Ok(plan) = BrandMigrationPlan::from_json_str(&raw)
+            && plan.is_applied_on_live_disk(repo_root)
+        {
+            active_completed_migration = Some(plan);
+        }
+    }
+
+    let mut staged: Vec<(CassettePhase, u8, String, CassetteOperation)> = ops
         .into_iter()
         .map(|op| {
             let phase = classify_operation_phase(&op);
-            let group = infer_crate_group(op.target_rel_path());
-            (phase, group, op)
+            let (sub_rank, group) = match &op {
+                CassetteOperation::BrandMigration { .. } => {
+                    (1_u8, "zz-atomic-brand-migration".to_string())
+                }
+                _ => (0_u8, infer_crate_group(op.target_rel_path())),
+            };
+            (phase, sub_rank, group, op)
         })
         .collect();
-    staged.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+    staged.sort_by(|a, b| {
+        a.0.cmp(&b.0)
+            .then_with(|| a.1.cmp(&b.1))
+            .then_with(|| a.2.cmp(&b.2))
+    });
 
     let mut bites: Vec<CassetteBite> = Vec::new();
-    for (phase, group, op) in staged {
+    for (phase, sub_rank, group, op) in staged {
         let op_bytes = op.payload_bytes();
-        let can_merge = bites.last().is_some_and(|last| {
-            last.phase == phase
-                && last.crate_group == group
-                && last.target_files().len() < MAX_FILES_PER_SURGICAL_BITE
-                && last.total_payload_bytes().saturating_add(op_bytes) <= cap
-        });
+        let can_merge = sub_rank == 0
+            && bites.last().is_some_and(|last| {
+                last.phase == phase
+                    && last.crate_group == group
+                    && (last
+                        .target_files()
+                        .iter()
+                        .any(|f| f == op.target_rel_path())
+                        || last.target_files().len() < MAX_FILES_PER_SURGICAL_BITE)
+                    && last.total_payload_bytes().saturating_add(op_bytes) <= cap
+            });
         if can_merge && let Some(last) = bites.last_mut() {
             last.operations.push(op);
         } else {
@@ -417,10 +565,9 @@ pub fn slice_and_reconcile_prompt_cassette(
     let mut first_pending = None;
     for (i, bite) in bites.iter_mut().enumerate() {
         let all_done = !bite.operations.is_empty()
-            && bite
-                .operations
-                .iter()
-                .all(|op| op.is_applied_on_live_disk(repo_root));
+            && bite.operations.iter().all(|op| {
+                op.is_applied_with_migration_context(repo_root, active_completed_migration.as_ref())
+            });
         bite.applied_on_disk = all_done;
         if all_done {
             completed_bites += 1;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
-//! Thin facade delegating pure audio measurement metrics & loudness to `vc-qa`.
+//! Thin facade delegating pure audio measurement metrics & loudness to `vx-qa`.
 
-pub use vc_qa::metrics::*;
+pub use vx_qa::metrics::*;
 
 use crate::Result;
 
@@ -17,7 +17,7 @@ pub fn criteria(
     }
     let rate = packet.rate;
     let fitted = crate::harmonic::analyze(y, rate, packet.profile)?;
-    vc_qa::metrics::criteria_from_pitch_tracks(
+    vx_qa::metrics::criteria_from_pitch_tracks(
         x,
         y,
         rate,

@@ -4,14 +4,14 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-instruments/src/rosetta_204_signature_bank.rs",
+      "file": "crates/vx-instruments/src/rosetta_204_signature_bank.rs",
       "file_sha256": "847df020b1a351d77f0b7548073df4446dc52d79ddb7e60355bbaded8de5621f",
       "block_index": 1,
       "verified_anchors": [
         "let (_, sig_sim_pct) = compare_sonic_signature(&probe_sig, &entry.signature_v1);",
         "fn rosetta_204_matcher_and_healer_survive_1e200_overflow_nan_priors_and_extreme_rates() {"
       ],
-      "audit_note": "Audited crates/vc-instruments/src/rosetta_204_signature_bank.rs block 1 Rosetta-204 matcher, finding probe_sig seeded from bank.entries[0] (Steinway Model B) with 12 unmeasured fields left intact and FFT window fixed to index 0..1024 even across leading silence.",
+      "audit_note": "Audited crates/vx-instruments/src/rosetta_204_signature_bank.rs block 1 Rosetta-204 matcher, finding probe_sig seeded from bank.entries[0] (Steinway Model B) with 12 unmeasured fields left intact and FFT window fixed to index 0..1024 even across leading silence.",
       "findings": [
         {
           "tier": "TIER_1_PEON",
@@ -22,14 +22,14 @@
       ]
     },
     {
-      "file": "crates/vc-instruments/src/shape_profile.rs",
+      "file": "crates/vx-instruments/src/shape_profile.rs",
       "file_sha256": "feb1ab313310975d200cf27b8d804142f292d2e93a32d25d088e6ed76dae0160",
       "block_index": 0,
       "verified_anchors": [
         "fn compute_spectral_envelope(samples: &[f32], rate: u32) -> SpectralEnvelopeShape {",
         "pub fn extract_reference_shape<P: PerformanceCuesView>("
       ],
-      "audit_note": "Audited crates/vc-instruments/src/shape_profile.rs block 0 spectral envelope FFT bin spacing and ReferenceShape cue hashing, finding zero FFT bin coverage in the 125 Hz octave band at 384 kHz and early serde_json::to_vec failure on non-finite cue floats.",
+      "audit_note": "Audited crates/vx-instruments/src/shape_profile.rs block 0 spectral envelope FFT bin spacing and ReferenceShape cue hashing, finding zero FFT bin coverage in the 125 Hz octave band at 384 kHz and early serde_json::to_vec failure on non-finite cue floats.",
       "findings": [
         {
           "tier": "TIER_1_PEON",

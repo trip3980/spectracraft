@@ -14,7 +14,7 @@
 //! - Crate `craft-docpath`: `craft_docpath::{PathKind, classify, is_local, read_file_url, resolve_absolute}`
 //! - Crate `craft-naming`: `craft_naming::{NameInput, expand, replace_reserved, split_ext}`
 //! - Crate `craft-zip` (feature `bench`, `default-features = false`): `craft_zip::{has_traversal_component, sanitize_path}`
-//! - Crate `craft-ease` (`features = ["serde"]`), `craft-geom`, `craft-pathops` (via `vc-reperform::vector_bezier`)
+//! - Crate `craft-ease` (`features = ["serde"]`), `craft-geom`, `craft-pathops` (via `vx-reperform::vector_bezier`)
 //! - Crates `craft-wordmodel` + `craft-docx` (feature `docx`): `Document`, `CoreProps`, `set_application_name`, `write`, `read`
 //! - Crate `craft-midi` (`default-features = false`): `Note`, `PPQ`, `Sequence`, `Smf`, `SmfTrack`, `read_smf`, `write_smf`
 //!
@@ -179,7 +179,7 @@ pub const CRAFT_LIBS_PINS: &[CraftLibsPinInfo] = &[
         git: CRAFT_LIBS_REPO,
         pin_kind: CRAFT_LIBS_PIN_KIND,
         pin_value: CRAFT_LIBS_PIN,
-        features: "serde (via vc-reperform)",
+        features: "serde (via vx-reperform)",
         symbols_used: &["craft_ease::{CustomEase, EasePoint, Handle, MAX_EASE_Y}"],
     },
     CraftLibsPinInfo {
@@ -187,7 +187,7 @@ pub const CRAFT_LIBS_PINS: &[CraftLibsPinInfo] = &[
         git: CRAFT_LIBS_REPO,
         pin_kind: CRAFT_LIBS_PIN_KIND,
         pin_value: CRAFT_LIBS_PIN,
-        features: "default (via vc-reperform)",
+        features: "default (via vx-reperform)",
         symbols_used: &["craft_geom::{Anchor, AnchorKind, CubicBez, Point, Vec2}"],
     },
     CraftLibsPinInfo {
@@ -195,7 +195,7 @@ pub const CRAFT_LIBS_PINS: &[CraftLibsPinInfo] = &[
         git: CRAFT_LIBS_REPO,
         pin_kind: CRAFT_LIBS_PIN_KIND,
         pin_value: CRAFT_LIBS_PIN,
-        features: "default (via vc-reperform)",
+        features: "default (via vx-reperform)",
         symbols_used: &["craft_pathops::fit_cubics_through"],
     },
 ];
@@ -276,7 +276,7 @@ pub const ARTCRAFT_SHARED_INTEGRATION_POINTS: &[ArtCraftSharedCratePoint] = &[
     ArtCraftSharedCratePoint {
         crate_name: "craft-ease / craft-geom / craft-pathops",
         target_domain: "Editable cubic Bezier curves & contour fitting",
-        status_in_vectracraft: "Active (pinned Git dependency via vc-reperform::vector_bezier)",
+        status_in_vectracraft: "Active (pinned Git dependency via vx-reperform::vector_bezier)",
         guidance: "Represents and fits Base-Spine + Micro-Residual note pitch/harmonic/bloom curves without hand-rolled fitting math.",
     },
 ];
@@ -550,7 +550,7 @@ pub fn check_craft_libs_status(online: bool) -> serde_json::Value {
         "manual_bump_steps": [
             "1. Inspect tags/commits: git ls-remote --tags --heads https://github.com/storytold/craft-libs.git",
             "2. Diff consumed symbols in vectracraft-mono/src/report_export.rs and settings_store.rs against upstream changelog.",
-            "3. Update explicit rev/tag pins for headless craft-* crates (craft-atomic, craft-audio-dsp, craft-docpath, craft-docx, craft-ease, craft-geom, craft-midi, craft-naming, craft-pathops, craft-pdf, craft-settings, craft-wordmodel, craft-zip) across Cargo.toml, src-tauri/Cargo.toml, apps/vectracraft-native/Cargo.toml, and CRAFT_LIBS_PIN in report_export.rs (keeping vectracraft-mono headless without craft-ui or egui).",
+            "3. Update explicit rev/tag pins for headless craft-* crates (craft-atomic, craft-audio-dsp, craft-docpath, craft-docx, craft-ease, craft-geom, craft-midi, craft-naming, craft-pathops, craft-pdf, craft-settings, craft-wordmodel, craft-zip) across Cargo.toml, apps/vectracraft-native/Cargo.toml, and CRAFT_LIBS_PIN in report_export.rs (keeping vectracraft-mono headless without craft-ui or egui).",
             "4. Run: cargo update -p craft-pdf -p craft-atomic -p craft-wordmodel -p craft-docx -p craft-midi -p craft-settings",
             "5. Rebuild release binaries and regenerate SOURCE-SHA256.json: cargo build --release --locked && ./target/release/vectracraft-qa source-inventory vectracraft-mono > vectracraft-mono/SOURCE-SHA256.json",
             "6. Run mandatory verification gate: cargo test --locked --release -p vectracraft-mono --test technical_report_sweep && cargo test --locked -p vectracraft-mono --lib && npx --yes tsx --test src/lib/*.test.ts"

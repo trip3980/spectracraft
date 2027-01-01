@@ -4,7 +4,7 @@
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
   "block_reports": [
     {
-      "file": "crates/vc-reperform/src/equal_depth_canvas_tests.rs",
+      "file": "crates/vx-reperform/src/equal_depth_canvas_tests.rs",
       "file_sha256": "7c7ceb9f7a4fa422fe9398a7411e79a5ecceae7bc5c30bb4a1edca269a3a80e8",
       "block_index": 0,
       "verified_anchors": [
@@ -16,7 +16,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-reperform/src/equal_depth_canvas.rs",
+      "file": "crates/vx-reperform/src/equal_depth_canvas.rs",
       "file_sha256": "45d5f327261cac9649cdd5c8a445f31b0b22c85b449323ee475b0e607d5baff8",
       "block_index": 0,
       "verified_anchors": [
@@ -28,7 +28,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-reperform/src/equal_depth_canvas.rs",
+      "file": "crates/vx-reperform/src/equal_depth_canvas.rs",
       "file_sha256": "45d5f327261cac9649cdd5c8a445f31b0b22c85b449323ee475b0e607d5baff8",
       "block_index": 1,
       "verified_anchors": [
@@ -40,7 +40,7 @@
       "findings": []
     },
     {
-      "file": "crates/vc-reperform/src/equal_depth_canvas.rs",
+      "file": "crates/vx-reperform/src/equal_depth_canvas.rs",
       "file_sha256": "45d5f327261cac9649cdd5c8a445f31b0b22c85b449323ee475b0e607d5baff8",
       "block_index": 2,
       "verified_anchors": [
