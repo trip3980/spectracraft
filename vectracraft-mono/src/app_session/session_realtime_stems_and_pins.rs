@@ -188,7 +188,7 @@ impl AppSession {
         }
 
         let rate = cur_basis.sample_rate;
-        let fs_clamped = f64::from(rate.clamp(8_000, 192_000));
+        let fs_clamped = f64::from(rate.clamp(8_000, 384_000));
         let n = cur_basis.frames;
         if n < 4 {
             return Err("Pin span maps to zero audio frames".to_owned());
@@ -211,53 +211,73 @@ impl AppSession {
                     o1.min(pin_1) > o0.max(pin_0)
                 });
 
-        let mut restored = cur_basis.samples.to_vec();
-        if !other_pin_overlaps_time {
-            restored[i0..i1].copy_from_slice(&anchor.samples[i0..i1]);
-        } else {
-            let seg_len = i1 - i0;
-            let xfade = ((0.012 * f64::from(rate)).round() as usize).min(seg_len / 3);
-            let raw_delta: Vec<f32> = (i0..i1)
-                .map(|k| (f64::from(anchor.samples[k]) - f64::from(cur_basis.samples[k])) as f32)
-                .collect();
-            let eff_delta = match (pin.min_hz, pin.max_hz) {
-                (Some(flo), Some(fhi)) if flo.is_finite() && fhi.is_finite() && fhi > flo => {
-                    apply_zero_phase_rbj_bandpass(&raw_delta, rate, flo, fhi)
-                }
-                _ => raw_delta,
-            };
+        let restore_channel = |cur_ch: &[f32], anc_ch: &[f32]| -> Vec<f32> {
+            let mut restored_ch = cur_ch.to_vec();
+            if !other_pin_overlaps_time {
+                restored_ch[i0..i1].copy_from_slice(&anc_ch[i0..i1]);
+            } else {
+                let seg_len = i1 - i0;
+                let xfade = ((0.012 * fs_clamped).round() as usize).min(seg_len / 3);
+                let raw_delta: Vec<f32> = (i0..i1)
+                    .map(|k| (f64::from(anc_ch[k]) - f64::from(cur_ch[k])) as f32)
+                    .collect();
+                let eff_delta = match (pin.min_hz, pin.max_hz) {
+                    (Some(flo), Some(fhi)) if flo.is_finite() && fhi.is_finite() && fhi > flo => {
+                        apply_zero_phase_rbj_bandpass(&raw_delta, rate, flo, fhi)
+                    }
+                    _ => raw_delta,
+                };
 
-            for (local_idx, &d) in eff_delta.iter().enumerate() {
-                let mut w = 1.0_f64;
-                if xfade > 0 && i0 > 0 && local_idx < xfade {
-                    let phase = std::f64::consts::PI * (local_idx as f64) / (xfade as f64);
-                    w *= 0.5 * (1.0 - phase.cos());
+                for (local_idx, &d) in eff_delta.iter().enumerate() {
+                    let mut w = 1.0_f64;
+                    if xfade > 0 && i0 > 0 && local_idx < xfade {
+                        let phase = std::f64::consts::PI * (local_idx as f64) / (xfade as f64);
+                        w *= 0.5 * (1.0 - phase.cos());
+                    }
+                    if xfade > 0 && i1 < n && local_idx >= seg_len - xfade {
+                        let rem = (seg_len - 1).saturating_sub(local_idx);
+                        let phase = std::f64::consts::PI * (rem as f64) / (xfade as f64);
+                        w *= 0.5 * (1.0 - phase.cos());
+                    }
+                    restored_ch[i0 + local_idx] =
+                        (f64::from(cur_ch[i0 + local_idx]) + w * f64::from(d)) as f32;
                 }
-                if xfade > 0 && i1 < n && local_idx >= seg_len - xfade {
-                    let rem = (seg_len - 1).saturating_sub(local_idx);
-                    let phase = std::f64::consts::PI * (rem as f64) / (xfade as f64);
-                    w *= 0.5 * (1.0 - phase.cos());
-                }
-                restored[i0 + local_idx] =
-                    (f64::from(cur_basis.samples[i0 + local_idx]) + w * f64::from(d)) as f32;
             }
-        }
+            restored_ch
+        };
 
+        let restored = restore_channel(&cur_basis.samples, &anchor.samples);
         let cfg_digest =
             digest::sha256(format!("delete-pin:{pin_id}:{}", cur_basis.sha256).as_bytes());
         let id = self.allocate_artifact_id();
-        let artifact = AudioArtifact::new_mono(
-            id,
-            if self.vector_region_pins.len() <= 1 {
-                AudioOrigin::Stage1Dry
-            } else {
-                AudioOrigin::Stage2SurgicalDry
-            },
-            rate,
-            restored,
-            parent_id,
-            cfg_digest,
-        )?;
+        let origin = if self.vector_region_pins.len() <= 1 {
+            AudioOrigin::Stage1Dry
+        } else {
+            AudioOrigin::Stage2SurgicalDry
+        };
+        let artifact = if let Some(cur_right) = cur_basis
+            .right_samples
+            .as_deref()
+            .filter(|r| cur_basis.is_true_stereo() && r.len() == n)
+        {
+            let anc_right = anchor
+                .right_samples
+                .as_deref()
+                .filter(|r| r.len() == n)
+                .unwrap_or(&anchor.samples);
+            let restored_right = restore_channel(cur_right, anc_right);
+            AudioArtifact::new_stereo(
+                id,
+                origin,
+                rate,
+                restored,
+                restored_right,
+                parent_id,
+                cfg_digest,
+            )?
+        } else {
+            AudioArtifact::new_mono(id, origin, rate, restored, parent_id, cfg_digest)?
+        };
         let arc = Arc::new(artifact);
 
         self.history.push(self.snapshot());

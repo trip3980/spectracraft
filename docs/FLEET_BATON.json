@@ -1,8 +1,8 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "updated_at": "2027-01-01T03:59:14.954Z",
-  "last_ticket_seq": 694,
+  "updated_at": "2027-01-01T11:45:57.912Z",
+  "last_ticket_seq": 700,
   "post_v4_initial_patrol_complete": true,
   "clean_baseline_green_gate_verified": true,
   "active_ticket": null,
@@ -2715,6 +2715,180 @@
       "summary": "apply_channel_targeted_splice computes lim = s1.min(next_l.len()).min(next_r.len()).min(cand_left.len()).min(cand_r.len()) in the MidSideOrthonormal branch and then evaluates lim - s0 and next_l[s0..lim]; when cand_left, cand_r, or orig_right has length <= s0, lim < s0 causes arithmetic underflow or out-of-bounds slice panic. [Breaking input: apply_channel_targeted_splice(&orig_l_64, Some(&orig_r_64), &[], None, ChannelDomain::MidSideOrthonormal, ChannelEditTarget::LeftOrMidOnly, 16, 32, 4)]",
       "owner": "GEMINI HELIUM",
       "resolution_note": "Guarded the MidSideOrthonormal branch in apply_channel_targeted_splice (vectracraft-mono/src/app_session/stereo_surgical_splice.rs) with an early return of untouched Arc clones whenever lim <= s0, and added unit regression test mid_side_splice_with_short_candidate_returns_untouched_arcs_without_panic verified via cargo test --locked -p vectracraft-mono --no-default-features --lib stereo_surgical_splice."
+    },
+    {
+      "id": "V4-T1_PEON-HDR_AND_BEZIER-L903",
+      "status": "fixed",
+      "files": [
+        "vectracraft-mono/src/app_session/hdr_and_bezier.rs"
+      ],
+      "line": 903,
+      "breaking_input": "AppSession preset with vector_region_pins=[VectorRegionPin { pin_id: \"pin-18446744073709551615\", .. }] followed by session.next_touchup_pass_step()",
+      "summary": "In resolved_region_edit_for_request, next_num derives from max existing pin-N suffixes via saturating_add(1), so a valid preset containing pin_id \"pin-18446744073709551615\" (u64::MAX, accepted by validate_preset_sliders_and_pins) clamps next_num at u64::MAX and traps the collision while-loop in an infinite UI-thread hang; scan upward from 1u64 or check overflow before repeating. [Breaking input: AppSession preset with vector_region_pins=[VectorRegionPin { pin_id: \"pin-18446744073709551615\", .. }] followed by session.next_touchup_pass_step()]",
+      "owner": "GEMINI NEON",
+      "resolution_note": "Replaced saturating_add(1) pin-number derivation in resolved_region_edit_for_request (vectracraft-mono/src/app_session/hdr_and_bezier.rs) with checked_add(1).unwrap_or(1) and bounded collision probing so a preset containing pin-18446744073709551615 (u64::MAX) never hangs in an infinite loop, verified by u64_max_pin_id_resolves_next_touchup_pin_without_infinite_loop."
+    },
+    {
+      "id": "V4-T1_PEON-LIVE_VECTOR_GRADE-L634",
+      "status": "fixed",
+      "files": [
+        "vectracraft-mono/src/app_session/live_vector_grade.rs"
+      ],
+      "line": 634,
+      "breaking_input": "render_live_graded_stereo_buffers on a 0.95-amplitude 440 Hz sine wave under VerticalIntentProfile::MusicMastering (-1.0 dBTP ceiling = 0.89125)",
+      "summary": "In render_live_graded_stereo_buffers, limit_sample returns scaled for |scaled| <= ceiling_lin (reaching 1.00 * ceiling_lin) and switches to ceiling_lin * (1.0 - (-excess).exp() * 0.04) for |scaled| > ceiling_lin, creating a non-monotonic 4% (-0.35 dB) step discontinuity downward to 0.96 * ceiling_lin right above the ceiling and injecting broadband click distortion at every peak crossing; use a continuous monotonic C1 soft-knee limiter approaching ceiling_lin smoothly and flush |x| < 1.0e-15 subnormals in recursive IIR loops. [Breaking input: render_live_graded_stereo_buffers on a 0.95-amplitude 440 Hz sine wave under VerticalIntentProfile::MusicMastering (-1.0 dBTP ceiling = 0.89125)]",
+      "owner": "GEMINI NEON",
+      "resolution_note": "Replaced the non-monotonic 4% step-cliff peak limiter in render_live_graded_stereo_buffers (vectracraft-mono/src/app_session/live_vector_grade.rs) with a continuous monotonic C1 soft-knee limiter approaching ceiling_lin smoothly and added flush_subnormal_f64 (|v| < 1.0e-15 -> 0.0) across recursive IIR loops, verified by c1_soft_knee_limiter_eliminates_step_cliff_and_flushes_iir_subnormals."
+    },
+    {
+      "id": "V4-T1_PEON-LAYER_EXPORT_RECEIPT-L113",
+      "status": "fixed",
+      "files": [
+        "vectracraft-mono/src/app_session/layer_export_receipt.rs"
+      ],
+      "line": 113,
+      "breaking_input": "write_before_after_export_proof_bundle(Path::new(\"/tmp/R&B_<script>alert(1)</script>.wav\"), ...)",
+      "summary": "In write_before_after_export_proof_bundle, stem and receipt.master_wav_file are interpolated verbatim into the generated <title> and <p class=\"sub\"> HTML markup without escaping &, <, >, \", or ' , allowing valid filenames containing ampersands or angle brackets to corrupt receipt HTML or inject raw script elements into .before_after_proof.html; HTML-escape all filename strings before template formatting. [Breaking input: write_before_after_export_proof_bundle(Path::new(\"/tmp/R&B_<script>alert(1)</script>.wav\"), ...)]",
+      "owner": "GEMINI NEON",
+      "resolution_note": "Added escape_html_text and escaped_sha_preview in write_before_after_export_proof_bundle (vectracraft-mono/src/app_session/layer_export_receipt.rs) to HTML-escape &, <, >, \", and ' in stem, master_wav_file, and SHA-256 preview strings before HTML template formatting, verified by receipt_bundle_escapes_html_special_chars_in_filename_and_stem."
+    },
+    {
+      "id": "V4-T1_PEON-SESSION_REALTIME_STEMS_AND_PINS-L191",
+      "status": "fixed",
+      "files": [
+        "vectracraft-mono/src/app_session/session_realtime_stems_and_pins.rs"
+      ],
+      "line": 191,
+      "breaking_input": "AppSession with 384_000 Hz AudioArtifact and pin spanning [0.20, 0.40] s followed by session.delete_vector_region_pin(\"pin-1\")",
+      "summary": "In delete_vector_region_pin, fs_clamped caps sample_rate at 192_000 Hz while AudioArtifact::new_mono/new_stereo accepts up to 384_000 Hz, so deleting a pin on a 384 kHz DXD take restores half-time sample indices [0.10, 0.20] s instead of [0.20, 0.40] s and leaves the actual pin region altered; line 249 also reconstructs via AudioArtifact::new_mono, collapsing true-stereo dry artifacts to mono on pin deletion. Clamp fs_clamped to 8_000..=384_000 and restore right_samples when cur_basis is true stereo. [Breaking input: AppSession with 384_000 Hz AudioArtifact and pin spanning [0.20, 0.40] s followed by session.delete_vector_region_pin(\"pin-1\")]",
+      "owner": "GEMINI NEON",
+      "resolution_note": "Widened fs_clamped in delete_vector_region_pin (vectracraft-mono/src/app_session/session_realtime_stems_and_pins.rs) to 8_000..=384_000 Hz and restored planar right_samples via AudioArtifact::new_stereo whenever cur_basis is true stereo, verified by delete_vector_region_pin_restores_384khz_true_stereo_span_accurately."
+    },
+    {
+      "id": "V4-T1_PEON-CAPTURE-L554",
+      "status": "open",
+      "files": [
+        "vectracraft-mono/src/capture.rs"
+      ],
+      "line": 554,
+      "breaking_input": "render_studio_rig_with_timing_order_and_status(&[0.25_f32; 64], u32::MAX, &StudioRig::default(), &sources, &mics, &surfaces, Timing::Physical, true, 0.0, true, 4)",
+      "summary": "In render_studio_rig_with_timing_order_and_status (line 554) and render_studio_rig_stereo_with_timing_and_status (line 752), rate is passed unclamped into fs = f64::from(rate.max(1)) and apply_stage3_mic_response whereas render_capture_6band_with_tail and LateRoomFdn::from_room_physics clamp sample_rate to 8_000..=384_000 Hz; when rate exceeds 384_000 Hz (such as u32::MAX), tail_win expands to 107_374_183 samples (scanning the dry impulse at sample 0 and falsely reporting tail_complete = false), min_physical_len disables trim_silent_tail, and Stage 3 mic filters run at a mismatched sample rate. Clamp rate to 8_000..=384_000 at entry in both functions. [Breaking input: render_studio_rig_with_timing_order_and_status(&[0.25_f32; 64], u32::MAX, &StudioRig::default(), &sources, &mics, &surfaces, Timing::Physical, true, 0.0, true, 4)]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-FIGURES-L27",
+      "status": "open",
+      "files": [
+        "vectracraft-mono/src/figures.rs"
+      ],
+      "line": 27,
+      "breaking_input": "rms_plot(&[(\"sig\", &[0.2_f32; 512])], 48_000, &[(f64::MIN, 1.0)], 0.5)",
+      "summary": "In heatmap (lines 20, 27), rms_plot (line 102), line_panels (line 221), and waveform_panels (line 290), finite range bounds are checked for hi <= lo without verifying (hi - lo).is_finite(); wide finite bounds such as (f64::MIN, 1.0) overflow hi - lo and t - lo to +INFINITY, evaluating INFINITY / INFINITY and lo + INFINITY * 0.0 to NaN and emitting malformed <path d=\"MNaN,...\"/> coordinates and <text>NaN</text> axis labels into the SVG output. Reject non-finite (hi - lo) spans in all four SVG range guards. [Breaking input: rms_plot(&[(\"sig\", &[0.2_f32; 512])], 48_000, &[(f64::MIN, 1.0)], 0.5)]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-LIB-L525",
+      "status": "open",
+      "files": [
+        "vectracraft-mono/src/lib.rs"
+      ],
+      "line": 525,
+      "breaking_input": "write_wav_normalized(48_000, &[2.0_f32, 1.5e-38_f32], Path::new(\"/tmp/subnormal_norm.wav\"), 0.5)",
+      "summary": "In write_wav_atomic_no_overwrite (called by write_wav_normalized), each sample is emitted via out.write_sample(x * gain) without flushing post-gain IEEE-754 f32 subnormals or checking (x * gain).is_finite(); scaling normal samples near f32::MIN_POSITIVE (such as 1.5e-38_f32 with gain = 0.25) writes subnormal float32 values (3.75e-39_f32) directly into the exported WAV file. Flush non-finite or |v| < f32::MIN_POSITIVE post-gain samples to 0.0 before writing, and check symlink_metadata alongside exists() in the fallback overwrite guard. [Breaking input: write_wav_normalized(48_000, &[2.0_f32, 1.5e-38_f32], Path::new(\"/tmp/subnormal_norm.wav\"), 0.5)]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-MEASURED_HARMONICS-L399",
+      "status": "open",
+      "files": [
+        "vectracraft-mono/src/measured_harmonics.rs",
+        "vectracraft-mono/src/measured_harmonics/noise_and_events.rs"
+      ],
+      "line": 399,
+      "breaking_input": "measure_note_harmonics(&[0.25_f32; 4096], 48_000, 1.0e18, 2.0e18, 440.0, false)",
+      "summary": "In measure_note_harmonics (measured_harmonics.rs:397-401), estimate_inharmonicity_b (measured_harmonics.rs:812-814), and analyze_dynamic_performance_cues (noise_and_events.rs:400-405), large finite timestamps such as start_s = 1.0e18 and end_s = 2.0e18 saturate i_start to usize::MAX while clamping i_end to input.len(); the span checks i_end <= i_start + 64, i1 <= i0 + 1024, and i_end <= i_start + 16 panic with integer overflow in debug/test builds and wrap around in release builds to panic with reversed slice bounds (&input[usize::MAX..4096]). Clamp i_start to input.len() and use saturating_add in all three span guards. [Breaking input: measure_note_harmonics(&[0.25_f32; 4096], 48_000, 1.0e18, 2.0e18, 440.0, false)]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-PIPELINE-L172",
+      "status": "open",
+      "files": [
+        "vectracraft-mono/src/pipeline.rs"
+      ],
+      "line": 172,
+      "breaking_input": "write_wav_f32_atomic_with_hash(Path::new(\"/tmp/sub.wav\"), 48_000, &[1.0e-40_f32])",
+      "summary": "In pipeline.rs, sanitize_active_dry_input (line 172) checks dry_samples.iter().all(|s| s.is_finite()) on the fast Cow::Borrowed branch and only applies the |s| >= 1.0e-15 subnormal flush when a non-finite sample is also present, while write_wav_f32_atomic_with_hash (line 259) and write_wav_stereo_f32_atomic_with_hash (lines 291-292) write raw IEEE-754 f32 subnormal values (such as 1.0e-40_f32 < f32::MIN_POSITIVE) directly into exported 32-bit float WAV files. Require |s| == 0.0 || s.abs() >= 1.0e-15 in sanitize_active_dry_input and flush f32 subnormals to 0.0 in both atomic float32 WAV writers. [Breaking input: write_wav_f32_atomic_with_hash(Path::new(\"/tmp/sub.wav\"), 48_000, &[1.0e-40_f32])]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-QA_REUSE_CUES-L778",
+      "status": "open",
+      "files": [
+        "vectracraft-mono/src/qa.rs",
+        "vectracraft-mono/src/reperform/dry_synthesis.rs"
+      ],
+      "line": 778,
+      "breaking_input": "prepare_or_reuse_source_performance(Path::new(\"take_48k_96000.wav\"), 0, Path::new(\"/tmp/out.json\"), Some(Path::new(\"stale_44k_1000.json\")), false)",
+      "summary": "In prepare_or_reuse_source_performance (qa.rs:772-799), reuse_cues returns early before read_audio(input) without checking perf.rate() == spec.sample_rate && perf.samples() == samples.len() (unlike export_guitar_variants at qa_guitar_harness.rs:147), allowing guitar runs to bind stale mismatched-rate or mismatched-length cue files; meanwhile Performance::reusable_analysis_capability (reperform/dry_synthesis.rs:227) hardcodes Some(SourceAnalysisCapability::GuitarPitched) for every 4 ms / 5 ms pitched hop, causing all non-guitar pitched capabilities (such as WoodwindFlutePitched or LowRegisterBassPitched) to fail perf.reusable_analysis_capability() == Some(cap) and re-analyze unconditionally. Persist the analyzed SourceAnalysisCapability on Performance and validate input sample_rate and sample count before reusing cached cues. [Breaking input: prepare_or_reuse_source_performance(Path::new(\"take_48k_96000.wav\"), 0, Path::new(\"/tmp/out.json\"), Some(Path::new(\"stale_44k_1000.json\")), false)]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-PATCHES_NOTE_EDITS-L418",
+      "status": "open",
+      "files": [
+        "vectracraft-mono/src/reperform/patches_note_edits.rs",
+        "vectracraft-mono/src/reperform/patches_note_summaries.rs"
+      ],
+      "line": 418,
+      "breaking_input": "vocal_perf_48k.apply_note_patches(&[NoteEditPatch { index: 0, vector_curves: Some(NoteVectorCurvePatch { tail_heal_extension_s: Some(0.5), ..Default::default() }), ..Default::default() }])",
+      "summary": "In Performance::apply_note_patches (patches_note_edits.rs:300-307, 418-421), applying tail_heal_extension_s past the end of a vocal Performance updates self.samples = min_required_samples without extending or padding VoiceTrack::original_frames (or staging edits on a transactional clone), causing self.validate_source_free_packet() at patches_and_interpretation.rs:700 to return Err(\"VoiceTrack original_frames (...) does not match Performance samples (...)\") while leaving &mut self mutated in an invalid state; additionally, line 312 computes repick dur from pre-extension note_end whereas summarize_notes_with_context (patches_note_summaries.rs:256) uses post-extension eff_end and omits damping_scale envelope tilt from peak_level. Stage apply_note_patches on a clone before committing, synchronize VoiceTrack::original_frames (or cap vocal tail extension to original_frames), and align repick duration and damping_scale peak summaries. [Breaking input: vocal_perf_48k.apply_note_patches(&[NoteEditPatch { index: 0, vector_curves: Some(NoteVectorCurvePatch { tail_heal_extension_s: Some(0.5), ..Default::default() }), ..Default::default() }])]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-SOURCE_ANALYZERS-L794",
+      "status": "open",
+      "files": [
+        "vectracraft-mono/src/reperform/source_analyzers.rs"
+      ],
+      "line": 794,
+      "breaking_input": "analyze_low_register_bass(&(0..48_000).map(|i| 3.5_f32 * (2.0 * std::f32::consts::PI * 55.0 * i as f32 / 48_000.0).sin()).collect::<Vec<_>>(), 48_000)",
+      "summary": "Unlike analyze_guitar_for_source_cancellable (guitar_analyzer.rs:826-834) and analyze_pitched_with_config (pitched_analyzer.rs:854-862), both analyze_yin_pitched_band (source_analyzers.rs:794-801, serving LowRegisterBassPitched and BowedLowWidePitched) and analyze_unpitched_percussion_cancellable (source_analyzers.rs:913-920) accept legal hot float inputs up to |v| <= 4.0 and calibrate level_steps up to 3.5..3.85 without running the post-calibration peak > 0.84 dry headroom normalization pass, producing synthesized dry peaks above 1.0 (+10 dBFS clipping) on hot 32-bit float bass, cello, and percussion takes. Apply the same 0.84 dry-synthesis peak ceiling normalization before returning Performance. [Breaking input: analyze_low_register_bass(&(0..48_000).map(|i| 3.5_f32 * (2.0 * std::f32::consts::PI * 55.0 * i as f32 / 48_000.0).sin()).collect::<Vec<_>>(), 48_000)]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-PDF_EXPORT-L99",
+      "status": "open",
+      "files": [
+        "vectracraft-mono/src/report_export/pdf_export.rs",
+        "vectracraft-mono/src/report_export.rs"
+      ],
+      "line": 99,
+      "breaking_input": "export_report_pdf_craft(&TechnicalReport { before: BlindSignalReport { duration_s: f64::NAN, ..valid.before }, plots: ReportPlots { spectrogram_db_range: [-f32::MAX, f32::MAX], ..valid.plots }, ..valid }, Path::new(\"/tmp/nan.pdf\"))",
+      "summary": "In export_report_pdf_craft (pdf_export.rs:224), report.before.duration_s is formatted directly into the Page 1 PDF stream without safe_f64(..., 0.0).max(0.0) (unlike export_report_docx_craft at docx_and_markdown.rs:116), emitting literal NaN s / inf s tokens into the PDF content stream when duration_s is non-finite; additionally, spectrogram_to_rgb_bytes (pdf_export.rs:99) computes (hi - lo).max(1.0) in f32 without checking finiteness or clamping ordered_db_range (report_export.rs:571) to realistic dBFS bounds, overflowing hi - lo to +INFINITY on [-f32::MAX, f32::MAX] and collapsing (db - lo) / span to NaN across every pixel. Clamp ordered_db_range to [-240.0, 240.0] and sanitize report.before.duration_s in export_report_pdf_craft. [Breaking input: export_report_pdf_craft(&TechnicalReport { before: BlindSignalReport { duration_s: f64::NAN, ..valid.before }, plots: ReportPlots { spectrogram_db_range: [-f32::MAX, f32::MAX], ..valid.plots }, ..valid }, Path::new(\"/tmp/nan.pdf\"))]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-SESSION_LEDGER-L538",
+      "status": "open",
+      "files": [
+        "vectracraft-mono/src/session_ledger.rs"
+      ],
+      "line": 538,
+      "breaking_input": "ledger.record_cues_run(\" r1 \".into(), dry_wav, cues_json); ledger.resolve_cues_run(ledger.active_dry_run_id())",
+      "summary": "RevisionLedger::record_cues_run_with_meta (session_ledger.rs:538) and record_pipeline_run (session_ledger.rs:561) store raw untrimmed run_id strings without normalizing through normalize_run_id or rejecting reserved \"baseline\" / empty IDs, so recording \" r1 \" or \"baseline\" sets active_dry_run_id to a key that resolve_cues_run(ledger.active_dry_run_id()) and check_expected_active_dry(ledger.active_dry_run_id()) immediately reject with ARTIFACT_NOT_FOUND or REVISION_SUPERSEDED; additionally, load_from_manifest (session_ledger.rs:995, 1024) fails to deduplicate cues_order and pipeline_order, allowing duplicate manifest entries to trigger premature LRU eviction below max_runs. Trim and canonicalize run IDs on insertion and deduplicate order queues on manifest load. [Breaking input: ledger.record_cues_run(\" r1 \".into(), dry_wav, cues_json); ledger.resolve_cues_run(ledger.active_dry_run_id())]",
+      "owner": "GEMINI NEON"
+    },
+    {
+      "id": "V4-T1_PEON-BLIND_MEASUREMENT-L305",
+      "status": "open",
+      "files": [
+        "vectracraft-mono/src/technical_report/blind_measurement.rs",
+        "vectracraft-mono/src/technical_report.rs"
+      ],
+      "line": 305,
+      "breaking_input": "analyze_before_blind(&(0..8_000).map(|i| 0.5_f32 * (2.0 * std::f32::consts::PI * 3996.0 * i as f32 / 8_000.0).sin()).collect::<Vec<_>>(), 8_000)",
+      "summary": "In measure_single_signal_blind (blind_measurement.rs:305-309), 1/3-octave centers above Nyquist (such as 5–12.5 kHz on an 8 kHz capture) produce hits == 0 and clamp nearest to n_bins - 1, copying Nyquist-bin energy into physically impossible above-Nyquist 1/3-octave bands while air_band_dbfs (blind_measurement.rs:274) collapses to -120 dBFS whenever fs * 0.49 <= 6000 Hz and causes analyze_before_blind (technical_report.rs:589) to falsely infer dynamic/ribbon mic high-frequency rolloff; additionally, BeforeReport.estimated_rt60_s (technical_report.rs:752) reads m.estimated_rt60_s whereas AfterReport.room_tail_rt60_s (technical_report.rs:948) prefers m.signatures.room.estimated_rt60_s, creating asymmetric RT60 numbers on identical audio. Floor above-Nyquist 1/3-octave bands at -120 dBFS, gate the 6 kHz air-band rolloff heuristic on fs > 16_000 Hz, and unify the Before/After RT60 field source. [Breaking input: analyze_before_blind(&(0..8_000).map(|i| 0.5_f32 * (2.0 * std::f32::consts::PI * 3996.0 * i as f32 / 8_000.0).sin()).collect::<Vec<_>>(), 8_000)]",
+      "owner": "GEMINI NEON"
     }
   ],
   "tier2_structural_queue": [
@@ -6196,8 +6370,8 @@
     },
     "crates/vx-instruments/src/studio_catalog/rig_and_room.rs": {
       "role": "production_module",
-      "lines": 901,
-      "sha256": "29f45be293c9c6c77e7386d76f1d1973fe790ede6af92fed0a7efec16f31969c",
+      "lines": 903,
+      "sha256": "27fdecd30bf78ed26a38a62f91019a477a993b7b4fae5c35a69e5de11a3e2bd2",
       "blocks": [
         {
           "block_index": 0,
@@ -6229,13 +6403,14 @@
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 901,
+          "end_line": 903,
           "patrolled": true,
           "anchors": [
-            "pub fn from_aim(aim: &MicAim) -> Self",
-            "pub fn apply_to_slot(self, slot: &mut MicSlot)"
+            "MicAimPreset",
+            "from_aim",
+            "apply_to_slot"
           ],
-          "note": "Audited rig_and_room.rs lines 801..901 covering MicAimPreset canonical labels, from_aim heading and tilt classification, and apply_to_slot capsule aiming updates."
+          "note": "Audited lines 801..903 of rig_and_room.rs covering MicAimPreset variants, label and short_label mappings, from_aim angular threshold classification, and apply_to_slot deterministic orientation updates following test-only #[cfg(test)] gating of reset_source_center_5ft and set_dimension_m."
         }
       ]
     },
@@ -11166,8 +11341,8 @@
     },
     "vectracraft-mono/src/app_session/hdr_and_bezier.rs": {
       "role": "production_module",
-      "lines": 961,
-      "sha256": "64ed372f14a435b0c70a1b63fa9363a82351bfbc47f570c4df78a9cc65beb888",
+      "lines": 972,
+      "sha256": "3864c5d67734571498b795256f7b4a353b5d4db9952e4b7caf1441647491376f",
       "blocks": [
         {
           "block_index": 0,
@@ -11196,7 +11371,7 @@
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 961,
+          "end_line": 972,
           "patrolled": true,
           "anchors": [
             "dry_config_digest_parts",
@@ -11252,26 +11427,27 @@
     },
     "vectracraft-mono/src/app_session/layer_export_receipt.rs": {
       "role": "production_module",
-      "lines": 253,
-      "sha256": "ad962484c8f642d410db1b42500838624b15479f62422cfa5bbb274e127aae52",
+      "lines": 326,
+      "sha256": "8e3045bd9cb34d80f593c7d00022168a5a039db8ae92bb315bf54ec57fb04e6f",
       "blocks": [
         {
           "block_index": 0,
           "start_line": 1,
-          "end_line": 253,
+          "end_line": 326,
           "patrolled": true,
           "anchors": [
-            "pub struct BeforeAfterExportProofReceipt",
-            "pub fn write_before_after_export_proof_bundle"
+            "BeforeAfterExportProofReceipt",
+            "escape_html_text",
+            "write_before_after_export_proof_bundle"
           ],
-          "note": "Verified C2PA-aligned BeforeAfterExportProofReceipt JSON and dual-envelope HTML SVG proof writer via write_bytes_atomic plus 60 Hz hum notch and clip-heal unit test."
+          "note": "Re-verified lines 1..326 of layer_export_receipt.rs after edition-2021 rustfmt import alignment, confirming HTML entity escaping across stem, master_wav_file, before_sha256, and after_sha256."
         }
       ]
     },
     "vectracraft-mono/src/app_session/live_vector_grade.rs": {
       "role": "production_module",
-      "lines": 698,
-      "sha256": "9098c1d47d281adcf50ddae3cc72d44a390b2fb559279139e9b7858e6506901b",
+      "lines": 799,
+      "sha256": "dc8fa090ed3017f90d54538195c620dd0616311ac6b43e711414071ef91ad6cb",
       "blocks": [
         {
           "block_index": 0,
@@ -11279,21 +11455,23 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub enum VerticalIntentProfile",
-            "pub fn measure_layer_metrics"
+            "VerticalIntentProfile",
+            "flush_subnormal_f64",
+            "measure_layer_metrics"
           ],
-          "note": "Verified 7 VerticalIntentProfile LUFS/dBTP targets, 3-node GradeNodeChain, sanitized ExpressiveVectorDials, subnormal-flushing clean_s, and BS.1770/4x-Hermite measure_layer_metrics."
+          "note": "Re-verified lines 1..400 of live_vector_grade.rs after edition-2021 rustfmt alignment, confirming sanitized dial bounds and recursive IIR subnormal flush invariants."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 698,
+          "end_line": 799,
           "patrolled": true,
           "anchors": [
-            "fn heal_clipped_runs_hermite_c1",
-            "pub fn render_live_graded_stereo_buffers"
+            "suppress_mains_hum_rails",
+            "apply_transducer_voicing",
+            "render_live_graded_stereo_buffers"
           ],
-          "note": "Verified Goertzel 50/60 Hz hum probe, C1 Hermite clipped-run reconstruction, 3-harmonic mains hum biquad notch, 5-speaker transducer voicing, and orthonormal M/S render_live_graded_stereo_buffers."
+          "note": "Re-verified lines 401..799 of live_vector_grade.rs after edition-2021 rustfmt alignment, confirming biquad hum rail subnormal flushes, transducer voicing, and the monotonic C1 soft-knee ceiling curve."
         }
       ]
     },
@@ -11402,8 +11580,8 @@
     },
     "vectracraft-mono/src/app_session/session_hardening_tests.rs": {
       "role": "production_module",
-      "lines": 768,
-      "sha256": "ee7ba5c1d816585590c54fcf525f677f0dddac0338080093d5f675c67a74a392",
+      "lines": 855,
+      "sha256": "82bc04e4af0074154e988f84ca94728f0903c4d496cdd016b5d6a6cf96b86f1f",
       "blocks": [
         {
           "block_index": 0,
@@ -11411,28 +11589,42 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "fn scproj_roundtrip_preserves_unmixed_pinned_spine_and_undo_redo_across_slider_mix",
-            "fn dst_seeded_interleaved_sliders_pins_bezier_undo_redo_and_scproj_roundtrip"
+            "scproj_roundtrip_preserves_unmixed_pinned_spine_and_undo_redo_across_slider_mix",
+            "apply_zero_phase_rbj_bandpass_stays_finite_on_non_finite_and_tiny_rates",
+            "dst_seeded_interleaved_sliders_pins_bezier_undo_redo_and_scproj_roundtrip"
           ],
-          "note": "Verified session_hardening_tests.rs lines 1..400: deterministic DST seeded interleaved slider mixing, Bezier spine mutations, undo/redo stacks, and .scproj roundtrip invariants hold cleanly."
+          "note": "Re-verified lines 1..400 of session_hardening_tests.rs after edition-2021 rustfmt macro formatting alignment."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 768,
+          "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "StaleCompletionError::ParentMismatch",
-            "fn wave2_session_controls_candidate_preview_history_budget_and_orphan_capture_guards"
+            "StaleCompletionError",
+            "wave2_session_controls_candidate_preview_history_budget_and_orphan_capture_guards",
+            "u64_max_pin_id_resolves_next_touchup_pin_without_infinite_loop"
           ],
-          "note": "Verified session_hardening_tests.rs lines 401..768: stale worker parent mismatch rejection, candidate preview toggle safety, history byte-budget eviction, and orphan capture cleanup assertions pass."
+          "note": "Re-verified lines 401..800 of session_hardening_tests.rs after edition-2021 rustfmt alignment, confirming DST pin roundtrips, stale worker rejection, and u64::MAX pin-id collision safety."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 855,
+          "patrolled": true,
+          "anchors": [
+            "anchor-384k-stereo",
+            "Stage2SurgicalDry",
+            "delete_vector_region_pin"
+          ],
+          "note": "Re-verified lines 801..855 of session_hardening_tests.rs confirming 384 kHz true-stereo DXD pin deletion restoring [76_800..153_600] across left and right planar channels."
         }
       ]
     },
     "vectracraft-mono/src/app_session/session_realtime_stems_and_pins.rs": {
       "role": "production_module",
-      "lines": 441,
-      "sha256": "1baacd60fb21d6581cb65936a0110d6e1be35941b36269a74f57514edb3d8f1f",
+      "lines": 461,
+      "sha256": "f0c096a84514ff1af0c951a50e893affaa6f22fdc4f08783af6410939cd049db",
       "blocks": [
         {
           "block_index": 0,
@@ -11440,21 +11632,23 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "use super::*;",
-            "use crate::digest;"
+            "publish_prewarmed_vector_stems",
+            "delete_vector_region_pin",
+            "scrub_realtime_sliders_live"
           ],
-          "note": "Verified 400-line source room `vectracraft-mono/src/app_session/session_realtime_stems_and_pins.rs` block 0 (lines 1..=400, sha256 1baacd60fb21)."
+          "note": "Audited lines 1..400 of session_realtime_stems_and_pins.rs verifying prewarmed stem publication, 8_000..=384_000 Hz fs_clamped range, dual-channel true-stereo restoration in delete_vector_region_pin, and coalesced slider gesture history."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 441,
+          "end_line": 461,
           "patrolled": true,
           "anchors": [
-            "pub fn set_dry_checklist(&mut self, checklist: DryReviewChecklist) {",
-            "self.resolved_book_prior(),"
+            "prepare_realtime_vector_stems_mono",
+            "mix_dry_from_warm_stems",
+            "set_dry_checklist"
           ],
-          "note": "Verified 400-line source room `vectracraft-mono/src/app_session/session_realtime_stems_and_pins.rs` block 1 (lines 401..=441, sha256 1baacd60fb21)."
+          "note": "Audited lines 401..461 of session_realtime_stems_and_pins.rs verifying synchronous fallback stem preparation, atomic realtime slider bus updates, and dry review checklist hash binding."
         }
       ]
     },

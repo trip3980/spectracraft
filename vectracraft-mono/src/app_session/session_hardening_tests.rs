@@ -766,3 +766,90 @@ fn wave2_session_controls_candidate_preview_history_budget_and_orphan_capture_gu
     assert!(LoadedNativeProject::read_from_dir(&tmp_dir).is_err());
     let _ = std::fs::remove_dir_all(&tmp_dir);
 }
+
+#[test]
+fn u64_max_pin_id_resolves_next_touchup_pin_without_infinite_loop() {
+    let mut session = AppSession::new(903);
+    session.vector_region_pins.push(VectorRegionPin {
+        pin_id: "pin-18446744073709551615".to_owned(),
+        start_s: 0.05,
+        end_s: 0.15,
+        min_hz: None,
+        max_hz: None,
+        action: RegionFixAction::TightenTail,
+        pass_step: 1,
+        strength: 0.5,
+    });
+    session.set_selection(Some([0.30, 0.45]));
+    session.region_edit_draft.action = RegionFixAction::TightenTail;
+    assert_eq!(session.next_touchup_pass_step(), 1);
+    let (resolved, matched_idx) = session.resolved_region_edit_for_request();
+    assert!(matched_idx.is_none());
+    assert_eq!(resolved.id, "pin-1");
+    assert_ne!(resolved.id, "pin-18446744073709551615");
+}
+
+#[test]
+fn delete_vector_region_pin_restores_384khz_true_stereo_span_accurately() {
+    let mut session = AppSession::new(191);
+    let rate = 384_000_u32;
+    // 0.50 s at 384 kHz = 192,000 frames; pin spans [0.20, 0.40] s = [76,800..153,600].
+    let frames = 192_000_usize;
+    let anchor_l = vec![0.25_f32; frames];
+    let anchor_r = vec![-0.35_f32; frames];
+    let anchor_id = session.allocate_artifact_id();
+    let anchor = Arc::new(
+        AudioArtifact::new_stereo(
+            anchor_id,
+            AudioOrigin::Stage1Dry,
+            rate,
+            anchor_l.clone(),
+            anchor_r.clone(),
+            None,
+            "anchor-384k-stereo".to_owned(),
+        )
+        .expect("384 kHz stereo anchor"),
+    );
+
+    let mut edited_l = anchor_l.clone();
+    let mut edited_r = anchor_r.clone();
+    for k in 76_800..153_600 {
+        edited_l[k] = 0.80;
+        edited_r[k] = -0.80;
+    }
+    let edited_id = session.allocate_artifact_id();
+    let edited = Arc::new(
+        AudioArtifact::new_stereo(
+            edited_id,
+            AudioOrigin::Stage2SurgicalDry,
+            rate,
+            edited_l,
+            edited_r,
+            Some(anchor_id),
+            "edited-384k-stereo".to_owned(),
+        )
+        .expect("384 kHz stereo edited"),
+    );
+
+    session.locked_vector_anchor_dry = Some(anchor);
+    session.unmixed_vector_basis_dry = Some(edited.clone());
+    session.dry = Some(edited);
+    session.vector_region_pins.push(VectorRegionPin {
+        pin_id: "pin-1".to_owned(),
+        start_s: 0.20,
+        end_s: 0.40,
+        min_hz: None,
+        max_hz: None,
+        action: RegionFixAction::TightenTail,
+        pass_step: 1,
+        strength: 0.6,
+    });
+
+    let restored = session
+        .delete_vector_region_pin("pin-1")
+        .expect("delete 384 kHz stereo pin");
+    assert_eq!(restored.sample_rate, 384_000);
+    assert!(restored.is_true_stereo());
+    assert_eq!(restored.samples.as_ref(), anchor_l.as_slice());
+    assert_eq!(restored.right_samples.as_deref(), Some(anchor_r.as_slice()));
+}

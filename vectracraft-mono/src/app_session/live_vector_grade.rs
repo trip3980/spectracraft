@@ -319,6 +319,15 @@ pub(crate) fn clean_s(x: f32) -> f64 {
     }
 }
 
+#[inline]
+fn flush_subnormal_f64(v: f64) -> f64 {
+    if v.is_finite() && v.abs() >= 1.0e-15 {
+        v
+    } else {
+        0.0
+    }
+}
+
 /// Measure ITU-R BS.1770 K-weighted integrated loudness (`LUFS`), `4x` cubic-Hermite inter-sample
 /// True Peak (`dBTP`), crest factor, flat-top clip count, mains hum rail level, and Pearson `r`.
 pub fn measure_layer_metrics(
@@ -369,12 +378,13 @@ pub fn measure_layer_metrics(
             max_tp = max_tp.max(mid_l.abs()).max(mid_r.abs());
         }
 
-        hp_l = hp_a * (hp_l + l - prev_l);
-        hp_r = hp_a * (hp_r + r - prev_r);
+        hp_l = flush_subnormal_f64(hp_a * (hp_l + l - prev_l));
+        hp_r = flush_subnormal_f64(hp_r + r - prev_r) * hp_a;
+        hp_r = flush_subnormal_f64(hp_r);
         prev_l = l;
         prev_r = r;
-        lp_hs_l = (1.0 - hs_a) * hp_l + hs_a * lp_hs_l;
-        lp_hs_r = (1.0 - hs_a) * hp_r + hs_a * lp_hs_r;
+        lp_hs_l = flush_subnormal_f64((1.0 - hs_a) * hp_l + hs_a * lp_hs_l);
+        lp_hs_r = flush_subnormal_f64((1.0 - hs_a) * hp_r + hs_a * lp_hs_r);
         let kw_l = lp_hs_l + 1.584_893 * (hp_l - lp_hs_l);
         let kw_r = lp_hs_r + 1.584_893 * (hp_r - lp_hs_r);
         k_energy_sum += kw_l * kw_l + kw_r * kw_r;
@@ -408,7 +418,7 @@ pub fn measure_layer_metrics(
         let c = 2.0 * (std::f64::consts::TAU * k / (eval_n as f64)).cos();
         let (mut s1, mut s2) = (0.0_f64, 0.0_f64);
         for &raw in &left[..eval_n] {
-            let s0 = clean_s(raw) + c * s1 - s2;
+            let s0 = flush_subnormal_f64(clean_s(raw) + c * s1 - s2);
             s2 = s1;
             s1 = s0;
         }
@@ -497,12 +507,13 @@ fn suppress_mains_hum_rails(buf: &mut [f32], sample_rate: u32, grid_hz: f64, str
         let (mut x1, mut x2, mut y1, mut y2) = (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
         for s in buf.iter_mut() {
             let x0 = clean_s(*s);
-            let y0 = b0 * x0 + b1 * x1 + b0 * x2 - b1 * y1 - a2 * y2;
+            let y0 = flush_subnormal_f64(b0 * x0 + b1 * x1 + b0 * x2 - b1 * y1 - a2 * y2);
             x2 = x1;
             x1 = x0;
             y2 = y1;
-            y1 = if y0.is_finite() { y0 } else { 0.0 };
-            *s = ((1.0 - strength) * x0 + strength * y1) as f32;
+            y1 = y0;
+            let blended = flush_subnormal_f64((1.0 - strength) * x0 + strength * y1);
+            *s = blended as f32;
         }
     }
 }
@@ -522,11 +533,12 @@ fn apply_transducer_voicing(buf: &mut [f32], sample_rate: u32, target: Transduce
     let (mut hp_y, mut prev_x, mut lp_y, mut sub_y) = (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
     for s in buf.iter_mut() {
         let x = clean_s(*s);
-        hp_y = hp_a * (hp_y + x - prev_x);
+        hp_y = flush_subnormal_f64(hp_a * (hp_y + x - prev_x));
         prev_x = x;
-        lp_y = (1.0 - lp_a) * hp_y + lp_a * lp_y;
-        sub_y = (1.0 - sub_a) * lp_y + sub_a * sub_y;
-        *s = ((lp_y + low_boost * sub_y) * 0.88).clamp(-0.98, 0.98) as f32;
+        lp_y = flush_subnormal_f64((1.0 - lp_a) * hp_y + lp_a * lp_y);
+        sub_y = flush_subnormal_f64((1.0 - sub_a) * lp_y + sub_a * sub_y);
+        let voiced = flush_subnormal_f64((lp_y + low_boost * sub_y) * 0.88).clamp(-0.98, 0.98);
+        *s = voiced as f32;
     }
 }
 
@@ -595,10 +607,10 @@ pub fn render_live_graded_stereo_buffers(
         for i in 0..n {
             let xl = clean_s(clean_l[i]);
             let xr = clean_s(clean_r[i]);
-            bl_l = (1.0 - body_lp_a) * xl + body_lp_a * bl_l;
-            bl_r = (1.0 - body_lp_a) * xr + body_lp_a * bl_r;
-            al_l = (1.0 - air_lp_a) * xl + air_lp_a * al_l;
-            al_r = (1.0 - air_lp_a) * xr + air_lp_a * al_r;
+            bl_l = flush_subnormal_f64((1.0 - body_lp_a) * xl + body_lp_a * bl_l);
+            bl_r = flush_subnormal_f64((1.0 - body_lp_a) * xr + body_lp_a * bl_r);
+            al_l = flush_subnormal_f64((1.0 - air_lp_a) * xl + air_lp_a * al_l);
+            al_r = flush_subnormal_f64((1.0 - air_lp_a) * xr + air_lp_a * al_r);
 
             let hi_l = (xl - al_l) * (0.35 + 0.65 * grit_keep);
             let hi_r = (xr - al_r) * (0.35 + 0.65 * grit_keep);
@@ -607,8 +619,8 @@ pub fn render_live_graded_stereo_buffers(
 
             let mid = (tl + tr) * ORTHONORMAL_MS_SCALE;
             let side = (tl - tr) * ORTHONORMAL_MS_SCALE * width;
-            clean_l[i] = ((mid + side) * ORTHONORMAL_MS_SCALE) as f32;
-            clean_r[i] = ((mid - side) * ORTHONORMAL_MS_SCALE) as f32;
+            clean_l[i] = flush_subnormal_f64((mid + side) * ORTHONORMAL_MS_SCALE) as f32;
+            clean_r[i] = flush_subnormal_f64((mid - side) * ORTHONORMAL_MS_SCALE) as f32;
         }
     }
 
@@ -631,13 +643,19 @@ pub fn render_live_graded_stereo_buffers(
     };
     let export_gain_lin = 10.0_f64.powf(export_gain_db / 20.0);
 
+    let knee_lin = ceiling_lin * 0.92;
+    let knee_headroom = (ceiling_lin - knee_lin).max(1.0e-9);
     let limit_sample = |v: f64| -> f32 {
-        let scaled = v * export_gain_lin;
-        if scaled.abs() <= ceiling_lin {
+        let scaled = flush_subnormal_f64(v * export_gain_lin);
+        let mag = scaled.abs();
+        if mag < 1.0e-15 {
+            0.0
+        } else if mag <= knee_lin {
             scaled as f32
         } else {
-            let excess = (scaled.abs() - ceiling_lin) / ceiling_lin.max(0.1);
-            (ceiling_lin * (1.0 - (-excess).exp() * 0.04).min(1.0)).copysign(scaled) as f32
+            let delta = (mag - knee_lin) / knee_headroom;
+            let compressed = knee_lin + knee_headroom * (delta / (1.0 + delta));
+            compressed.min(ceiling_lin).copysign(scaled) as f32
         }
     };
     let master_l: Vec<f32> = clean_l.iter().map(|&s| limit_sample(clean_s(s))).collect();
@@ -695,4 +713,87 @@ pub fn render_live_graded_stereo_buffers(
     apply_transducer_voicing(&mut out_l, sr, speaker);
     apply_transducer_voicing(&mut out_r, sr, speaker);
     (out_l, out_r, comparison)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::app_session::stereo_planes::scan_artifact_fault_ghosts;
+    use crate::app_session::AudioOrigin;
+
+    #[test]
+    fn c1_soft_knee_limiter_eliminates_step_cliff_and_flushes_iir_subnormals() {
+        let sr = 48_000_u32;
+        let n = 4_800_usize;
+        let sine: Vec<f32> = (0..n)
+            .map(|i| {
+                let t = (i as f64) / f64::from(sr);
+                (0.95 * (std::f64::consts::TAU * 440.0 * t).sin()) as f32
+            })
+            .collect();
+        let art = AudioArtifact::new_mono(
+            1,
+            AudioOrigin::OriginalSource,
+            sr,
+            sine,
+            None,
+            "sine-95".to_owned(),
+        )
+        .expect("valid sine artifact");
+        let scan = scan_artifact_fault_ghosts(&art);
+        let mut dials = ExpressiveVectorDials::for_intent(VerticalIntentProfile::MusicMastering);
+        dials.fault_cleanse = 0.0;
+        let nodes = GradeNodeChain {
+            node1_cleanse: false,
+            node2_bezier: false,
+            node3_body_ms: false,
+        };
+        let (graded_l, _, cmp) = render_live_graded_stereo_buffers(
+            &art,
+            &art,
+            &scan,
+            dials,
+            nodes,
+            LiveGradeMonitorMode::MasterDeliveryRecipe,
+            TransducerPreviewTarget::StudioNeutral,
+        );
+        let ceiling_lin = 10.0_f64.powf(dials.intent.true_peak_ceiling_dbtp() / 20.0) as f32;
+        // Quarter-cycle ascent of 440 Hz at 48 kHz spans samples 0..=27 and must remain monotonic with zero downward step cliff.
+        for i in 1..=27 {
+            assert!(
+                graded_l[i] >= graded_l[i - 1],
+                "non-monotonic limiter step at sample {i}: {} < {}",
+                graded_l[i],
+                graded_l[i - 1]
+            );
+            assert!(graded_l[i] <= ceiling_lin + 1.0e-6);
+        }
+        assert!(cmp.after.true_peak_dbtp <= dials.intent.true_peak_ceiling_dbtp() + 0.35);
+
+        // Impulse followed by silence across active recursive IIR nodes and speaker voicing must emit zero subnormal floats.
+        let mut impulse = vec![0.0_f32; 24_000];
+        impulse[0] = 0.85;
+        let imp_art = AudioArtifact::new_mono(
+            2,
+            AudioOrigin::OriginalSource,
+            sr,
+            impulse,
+            None,
+            "impulse".to_owned(),
+        )
+        .expect("valid impulse artifact");
+        let mut hum_scan = scan_artifact_fault_ghosts(&imp_art);
+        hum_scan.detected_mains_hz = Some(60.0);
+        let (tail_l, tail_r, _) = render_live_graded_stereo_buffers(
+            &imp_art,
+            &imp_art,
+            &hum_scan,
+            ExpressiveVectorDials::default(),
+            GradeNodeChain::default(),
+            LiveGradeMonitorMode::MasterDeliveryRecipe,
+            TransducerPreviewTarget::CarCabin,
+        );
+        assert!(tail_l.iter().all(|s| s.is_finite() && !s.is_subnormal()));
+        assert!(tail_r.iter().all(|s| s.is_finite() && !s.is_subnormal()));
+    }
 }

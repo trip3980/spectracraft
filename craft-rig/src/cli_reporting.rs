@@ -314,7 +314,7 @@ pub(crate) fn print_marathon_banner_and_menu(
                 remaining_secs % 60
             );
             println!(
-                "AGENT DIRECTIVE  : DO NOT STOP EARLY! Keep chaining `craft-rig next-bite` under `CARGO_BUILD_JOBS=1` (< 4 GiB RAM) until ~47m elapsed or remaining_debt == 0!"
+                "AGENT DIRECTIVE  : DO NOT STOP EARLY (even after dev-server/build fix-its or single-phase wins)! Advance immediately into `RECOMMENDED NEXT` via `craft-rig next-bite` under `CARGO_BUILD_JOBS=1` (< 4 GiB RAM) until ~47m elapsed or all backlog + Clipboard Walk rooms reach 0; if any hard ceiling forces an earlier stop, explain the exact elapsed time and physical reason!"
             );
         }
         MarathonDirective::YieldCleanCheckpointTargetReached {

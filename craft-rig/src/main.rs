@@ -609,26 +609,28 @@ fn main() -> ExitCode {
         container_ram_mib: mem_tel.total_mib,
     });
 
+    let active_clipboard_rooms_remaining = if clipboard_state.active {
+        clipboard_state
+            .total_rooms_snapshot
+            .saturating_sub(clipboard_state.cursor_index)
+    } else {
+        0
+    };
+    let honest_rooms_remaining = master_rep.honest_gates.as_ref().map_or(0, |g| {
+        g.uninspected_rooms
+            .saturating_add(g.dirty_edited_needs_rescan_rooms)
+    });
+    let continuous_work_remaining = master_rep
+        .remaining_action_items_total
+        .saturating_add(active_clipboard_rooms_remaining.max(honest_rooms_remaining));
+
     let marathon_dir = evaluate_marathon_pacing_v09(
         elapsed_secs,
         target_secs,
         mem_tel.effective_avail_mib,
         &priority_stage,
-        master_rep.remaining_action_items_total,
+        continuous_work_remaining,
     );
-
-    if cmd == "next-bite" {
-        println!("========================================================================");
-        println!("CRAFT-RIG v0.9 CONTINUOUS 1-HOUR (< 4 GiB RAM) NEXT-BITE DISPATCHER");
-        print_master_completion_thermometer(&master_rep);
-        println!("  PACING DIRECTIVE : {marathon_dir:?}");
-        println!(
-            "  MEM HEADROOM     : EffectiveAvail={:.0}/{:.0} MiB (Shmem={:.0} MiB)",
-            mem_tel.effective_avail_mib, mem_tel.total_mib, mem_tel.shmem_mib
-        );
-        println!("========================================================================");
-        return ExitCode::SUCCESS;
-    }
 
     let live_recommended = recommend_next_stage_v08(
         &priority_stage,
@@ -637,6 +639,24 @@ fn main() -> ExitCode {
         &clipboard_state,
         Some(&shopkeeper_plan),
     );
+
+    if cmd == "next-bite" {
+        println!("========================================================================");
+        println!("CRAFT-RIG v0.9 CONTINUOUS 1-HOUR (< 4 GiB RAM) NEXT-BITE DISPATCHER");
+        print_master_completion_thermometer(&master_rep);
+        println!("  PACING DIRECTIVE : {marathon_dir:?}");
+        println!(
+            "  RECOMMENDED NEXT : [Slot {}] ({}) {}",
+            live_recommended.slot, live_recommended.badge, live_recommended.headline
+        );
+        println!("  WHY THIS NEXT    : {}", live_recommended.rationale);
+        println!(
+            "  MEM HEADROOM     : EffectiveAvail={:.0}/{:.0} MiB (Shmem={:.0} MiB)",
+            mem_tel.effective_avail_mib, mem_tel.total_mib, mem_tel.shmem_mib
+        );
+        println!("========================================================================");
+        return ExitCode::SUCCESS;
+    }
 
     let scoreboard_snap = build_live_scoreboard_snapshot(
         &cfg,

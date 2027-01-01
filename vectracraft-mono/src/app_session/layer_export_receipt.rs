@@ -47,6 +47,26 @@ fn downsample_envelope_bins(samples: &[f32], bins: usize) -> Vec<f32> {
     out
 }
 
+fn escape_html_text(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len() + 16);
+    for ch in raw.chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&#39;"),
+            _ => out.push(ch),
+        }
+    }
+    out
+}
+
+fn escaped_sha_preview(raw: &str) -> String {
+    let prefix: String = raw.chars().take(12).collect();
+    escape_html_text(&prefix)
+}
+
 /// Write `<stem>.before_after_proof.json` and visual two-layer `<stem>.before_after_proof.html` atomically.
 #[allow(clippy::too_many_arguments)]
 pub fn write_before_after_export_proof_bundle(
@@ -108,9 +128,13 @@ pub fn write_before_after_export_proof_bundle(
 
     let b = &comparison.before;
     let a = &comparison.after;
+    let escaped_stem = escape_html_text(stem);
+    let escaped_master_wav = escape_html_text(&receipt.master_wav_file);
+    let escaped_before_sha = escaped_sha_preview(&receipt.before_sha256);
+    let escaped_after_sha = escaped_sha_preview(&receipt.after_sha256);
     let html = format!(
         "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">\
-<title>VectraCraft VX Two-Layer Master Export Receipt — {stem}</title>\
+<title>VectraCraft VX Two-Layer Master Export Receipt — {escaped_stem}</title>\
 <style>body{{background:#0b0e14;color:#e5e9f0;font-family:system-ui,-apple-system,sans-serif;margin:28px;}}\
 .card{{max-width:860px;background:#121722;border:1px solid #263042;border-radius:10px;padding:22px;}}\
 h1{{font-size:18px;margin:0 0 6px;color:#7dd3fc;}}p.sub{{font-size:12px;color:#94a3b8;margin:0 0 16px;font-family:monospace;}}\
@@ -119,7 +143,7 @@ th,td{{padding:8px 10px;border-bottom:1px solid #1e2736;text-align:right;}}\
 th:first-child,td:first-child{{text-align:left;color:#cbd5e1;}}\
 th{{color:#7dd3fc;font-size:11px;text-transform:uppercase;letter-spacing:.05em;}}</style></head>\
 <body><div class=\"card\"><h1>VectraCraft VX · Two-Layer Live Vector Grade Receipt</h1>\
-<p class=\"sub\">File: {} · {} Hz · {} ch · Intent: {} ({}-bit) · Active Serial Nodes: {}/3 · L1 SHA-256: {:.12}… → L2 SHA-256: {:.12}…</p>\
+<p class=\"sub\">File: {} · {} Hz · {} ch · Intent: {} ({}-bit) · Active Serial Nodes: {}/3 · L1 SHA-256: {}… → L2 SHA-256: {}…</p>\
 <svg viewBox=\"0 0 820 120\" width=\"100%\" height=\"120\" style=\"background:#090c12;border:1px solid #243044;border-radius:6px;\">\
 <text x=\"16\" y=\"20\" fill=\"#fbbf24\" font-size=\"11\" font-family=\"monospace\">■ LAYER 1 RAW BEFORE (AMBER SILHOUETTE)</text>\
 <text x=\"424\" y=\"20\" fill=\"#38bdf8\" font-size=\"11\" font-family=\"monospace\">■ LAYER 2 LIVE GRADED MASTER (ELECTRIC BLUE)</text>\
@@ -133,14 +157,14 @@ th{{color:#7dd3fc;font-size:11px;text-transform:uppercase;letter-spacing:.05em;}
 <tr><td>Dynamic Crest Factor</td><td>{:.2} dB</td><td>{:.2} dB</td><td>{:+.2} dB</td></tr>\
 <tr><td>Stereo Phase Correlation (Pearson r)</td><td>{:+.3}</td><td>{:+.3}</td><td>{:+.3}</td></tr>\
 </tbody></table></div></body></html>\n",
-        receipt.master_wav_file,
+        escaped_master_wav,
         receipt.sample_rate,
         receipt.channels,
         dials.intent.short_label(),
         comparison.export_bit_depth,
         grade_nodes.active_count(),
-        receipt.before_sha256,
-        receipt.after_sha256,
+        escaped_before_sha,
+        escaped_after_sha,
         b.integrated_lufs,
         a.integrated_lufs,
         a.integrated_lufs - b.integrated_lufs,
@@ -248,6 +272,55 @@ mod tests {
         .expect("receipt bundle writes cleanly");
         assert!(html_p.is_file());
         assert!(json_p.is_file());
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn receipt_bundle_escapes_html_special_chars_in_filename_and_stem() {
+        let sr = 48_000_u32;
+        let samples = vec![0.25_f32; 4_800];
+        let before = AudioArtifact::new_mono(
+            1,
+            AudioOrigin::OriginalSource,
+            sr,
+            samples.clone(),
+            None,
+            "escape-test".to_owned(),
+        )
+        .expect("valid mono artifact");
+        let scan = scan_artifact_fault_ghosts(&before);
+        let dials = ExpressiveVectorDials::default();
+        let nodes = GradeNodeChain::default();
+        let (exp_l, _, cmp) = render_live_graded_stereo_buffers(
+            &before,
+            &before,
+            &scan,
+            dials,
+            nodes,
+            LiveGradeMonitorMode::MasterDeliveryRecipe,
+            TransducerPreviewTarget::StudioNeutral,
+        );
+        let tmp =
+            std::env::temp_dir().join(format!("vx_layer_receipt_escape_{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&tmp);
+        let wav_p = tmp.join("R&B_<img src=x onerror='alert(\"1\")'>.wav");
+        let (html_p, _) = write_before_after_export_proof_bundle(
+            &wav_p,
+            &before,
+            &exp_l,
+            None,
+            "sha<1>&\"'",
+            dials,
+            nodes,
+            &cmp,
+        )
+        .expect("escaped receipt writes cleanly");
+        let html_body = std::fs::read_to_string(&html_p).expect("read receipt html");
+        assert!(!html_body.contains("<img src=x"));
+        assert!(
+            html_body.contains("R&amp;B_&lt;img src=x onerror=&#39;alert(&quot;1&quot;)&#39;&gt;")
+        );
+        assert!(html_body.contains("sha&lt;1&gt;&amp;&quot;&#39;"));
         let _ = std::fs::remove_dir_all(&tmp);
     }
 }

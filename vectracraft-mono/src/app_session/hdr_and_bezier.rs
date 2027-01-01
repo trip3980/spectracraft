@@ -905,11 +905,22 @@ impl AppSession {
                 .iter()
                 .filter_map(|p| p.pin_id.strip_prefix("pin-")?.parse::<u64>().ok())
                 .max()
-                .unwrap_or(0)
-                .saturating_add(1);
+                .and_then(|m| m.checked_add(1))
+                .unwrap_or(1);
             let mut next_id = format!("pin-{next_num}");
+            let max_probes = self.vector_region_pins.len().saturating_add(2);
+            let mut probes = 0_usize;
             while self.vector_region_pins.iter().any(|p| p.pin_id == next_id) {
-                next_num = next_num.saturating_add(1);
+                probes += 1;
+                if probes >= max_probes {
+                    next_id = format!("pin-slot-{probes}");
+                    while self.vector_region_pins.iter().any(|p| p.pin_id == next_id) {
+                        probes = probes.saturating_add(1);
+                        next_id = format!("pin-slot-{probes}");
+                    }
+                    break;
+                }
+                next_num = next_num.checked_add(1).unwrap_or(1);
                 next_id = format!("pin-{next_num}");
             }
             edit.id = next_id;

@@ -4,7 +4,7 @@
     "apps/vectracraft-native": "8cc360d682c69e87f4e33995f06d7e955ed56e0c067e3028de293ec01f3dc46b",
     "crates/vx-codec": "8ec036962103de2660e9a98d2636efcc51a8cdadf3822565874e388a39983101",
     "crates/vx-core": "8ee32dd3162e8a2847c1cdbab8bb6170cae7683c2fadd38d667bf1e48a4c1dac",
-    "crates/vx-instruments": "e790558639077ec400a8f6edcae3118058177802a538077a308f4abaabcf2ba2",
+    "crates/vx-instruments": "d457ab2970cbd1e9845f93a891c1d90db3c193bdf29c48af255ca390ceb6f7ed",
     "crates/vx-qa": "5ab15e7e0f6c06ce7e2a322e74fd7fdb1ec78edba26c350987939369be2c3e49",
     "crates/vx-recorder": "4b9e453938c410a79f6973ff9aed53a26c14adce495de4e7cc4b360563182609",
     "crates/vx-reperform": "86c724dff2f87cee4b591d07636ff427f424845079b029de13637ae361be49fa",
@@ -16,6 +16,6 @@
     "crates/vx-voice-oem": "b4b89fb67c8f0e95174469825f0817d84edba6116b63cb2f9d0619c27cfe023e",
     "crates/vx-workstation-spine": "cf9dd610a6791bd4415f3579f170fc14ec62fe164ae9e05782ba6ef757138a33",
     "research/vectracraft-causal-lab": "df791b6bfc413014e6c74695827dac5c751cd65dc6d3d2f80cda456aba62cf91",
-    "vectracraft-mono": "2547764863111086ddf4b9917c1eabf9a6fe4bd028c494ad58156953ede9158c"
+    "vectracraft-mono": "c5a4c4657950dd3725623c3856a7f7673fc84ca57309950df80ecb8dfe9c3465"
   }
 }

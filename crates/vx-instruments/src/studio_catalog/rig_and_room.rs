@@ -383,7 +383,8 @@ impl StudioRig {
         self.clamp_all();
     }
     /// Reset source to centered footprint + 5 ft height without changing mic model, world position, or materials.
-    pub fn reset_source_center_5ft(&mut self) {
+    #[cfg(test)]
+    pub(crate) fn reset_source_center_5ft(&mut self) {
         let [w, d, h] = self.dimensions_m.map(|v| {
             if v.is_finite() {
                 v.clamp(1.5, 40.0)
@@ -418,7 +419,8 @@ impl StudioRig {
         self.clamp_all();
     }
     /// Edit one physical dimension in metres, propagating proportionally to any other linked axes.
-    pub fn set_dimension_m(&mut self, axis: usize, new_val_m: f32) {
+    #[cfg(test)]
+    pub(crate) fn set_dimension_m(&mut self, axis: usize, new_val_m: f32) {
         if axis >= 3 || !new_val_m.is_finite() {
             return;
         }

@@ -90,7 +90,7 @@
     ],
     "source_manifest_path": "vectracraft-mono/SOURCE-SHA256.json",
     "source_manifest_entries": 134,
-    "source_manifest_sha256": "49afbd931a8daf728d5848410156fdc7b8bf31484bd4f0c4803e7421672e79b0",
+    "source_manifest_sha256": "b4464ee05c710e26af93186459f4fdb4626872d934edf4ca2ee0155541dbfdd7",
     "whitepaper_sha256": "90566973b86f5577c39833710636d61ae6fd2fb7735ee1e9fb6a48a4860636be",
     "cargo_lock_sha256": "9a593e68131647445f7300dbfa2487660b9d5dc9c9c661b410056d9c8d8e18b2",
     "remaining_vectracraft_mono_reperform_rs_lines": 972,
