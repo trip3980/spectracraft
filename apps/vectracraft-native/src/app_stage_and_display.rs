@@ -18,7 +18,7 @@ use vectracraft_mono::reperform::{
     CharacterTarget, NoteEditPatch, NoteSummaryReport, RepickPatch, StraightenMode,
 };
 use vectracraft_mono::settings_store;
-use vectracraft_mono::studio_catalog::{MicAim, MicSlot, Pattern, RoomPreset, SourceCategory};
+use vectracraft_mono::studio_catalog::{MicAim, MicSlot, RoomPreset, SourceCategory};
 use vectracraft_mono::visualization::FrequencyScale;
 
 impl VectraCraftGpuiApp {
@@ -293,15 +293,17 @@ impl VectraCraftGpuiApp {
 
     pub fn step_mic_index(&mut self, delta: isize) {
         let len = self.session.mics.len().max(1);
+        let slot_idx = self.session.rig.selected_mic;
         let cur = self
             .session
             .rig
             .mics
-            .get(self.session.rig.selected_mic)
+            .get(slot_idx)
             .map(|m| m.catalog_index)
             .unwrap_or(0);
         let next = safe_wrap_index(cur, delta, len);
         self.session.set_mic_catalog_index(next);
+        self.session.rig.swap_mic_model(slot_idx, next);
         self.request_repaint();
     }
 
@@ -419,16 +421,18 @@ impl VectraCraftGpuiApp {
     pub fn cycle_active_mic_pattern(&mut self) {
         let mut rig = self.session.rig.clone();
         let idx = rig.selected_mic.min(rig.mics.len().saturating_sub(1));
-        if let Some(slot) = rig.mics.get_mut(idx) {
-            slot.pattern_override = match slot.pattern_override {
-                None => Some(Pattern::Cardioid),
-                Some(Pattern::Cardioid) => Some(Pattern::Omni),
-                Some(Pattern::Omni) => Some(Pattern::WideCardioid),
-                Some(Pattern::WideCardioid) => Some(Pattern::Supercardioid),
-                Some(Pattern::Supercardioid) => Some(Pattern::Hypercardioid),
-                Some(Pattern::Hypercardioid) => Some(Pattern::Figure8),
-                Some(Pattern::Figure8) => None,
-            };
+        if let Some(slot) = rig.mics.get(idx) {
+            let cur_pat = slot.effective_pattern(&self.session.mics);
+            if let Some(entry) = self.session.mics.get(slot.catalog_index) {
+                let supported = entry.supported_patterns();
+                if supported.len() > 1 {
+                    let pos = supported.iter().position(|&p| p == cur_pat).unwrap_or(0);
+                    let next_pat = supported[(pos + 1) % supported.len()];
+                    let _ = rig.set_constrained_mic_pattern(idx, next_pat, &self.session.mics);
+                } else {
+                    rig.active_mic_mut().pattern_override = None;
+                }
+            }
         }
         if let Err(err) = self.session.set_rig(rig) {
             self.error_banner = Some(err);

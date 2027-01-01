@@ -599,7 +599,7 @@ mod tests {
     fn kittest_zero_scroll_spectral_workstation_dual_themes_tool_palette_and_four_bay_console() {
         use crate::app::{
             FloatingStudioModule, InspectorDrawerTab, LayerComparisonViewMode, ProductionWorkspace,
-            RightDrawerMode, SpectralCanvasTool, WorkspaceMenu,
+            RightDrawerMode, SpectralCanvasTool, StudioDoorwayMode, WorkspaceMenu,
         };
         use crate::spectral_console_bars::format_hms_millis;
         use vectracraft_mono::visualization::SpectrogramColorMap;
@@ -640,6 +640,15 @@ mod tests {
             );
         harness.step();
         harness.step();
+
+        assert_eq!(
+            harness.state().doorway_mode,
+            StudioDoorwayMode::GuidedStudio
+        );
+        harness.get_by_label("Pro Surgical").click();
+        harness.step();
+        harness.step();
+        assert_eq!(harness.state().doorway_mode, StudioDoorwayMode::ProSurgical);
 
         let total_area_1360 = 1360.0_f32 * 860.0_f32;
         let rail_canvas = harness
@@ -840,6 +849,7 @@ mod tests {
         );
 
         let mut app_small = new_seeded_test_app();
+        app_small.doorway_mode = StudioDoorwayMode::ProSurgical;
         app_small.load_builtin_reference();
         let mut small_harness = Harness::builder()
             .with_size(egui::vec2(960.0, 620.0))

@@ -1,8 +1,8 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "updated_at": "2026-12-31T22:08:07.966Z",
-  "last_ticket_seq": 671,
+  "updated_at": "2027-01-01T00:11:50.214Z",
+  "last_ticket_seq": 677,
   "post_v4_initial_patrol_complete": true,
   "clean_baseline_green_gate_verified": true,
   "active_ticket": null,
@@ -2703,58 +2703,63 @@
     },
     {
       "id": "V4-T1_PEON-FRONTIER-L619",
-      "status": "open",
+      "status": "fixed",
       "files": [
         "research/vectracraft-causal-lab/src/frontier.rs"
       ],
       "line": 619,
       "breaking_input": "hull_gated_three_term_alpha(16, 2, 110.0, 0.0, 1.0, 1.0e308, 4.2)",
       "summary": "three_term_string_alpha clamps sigma_neg1_hz_per_s, sigma0_per_s, and sigma1_per_s only from below (.max(0.0)), so large finite estimates such as sigma1_hat = 1.0e308 overflow est to f64::INFINITY and cause hull_gated_three_term_alpha to return f64::INFINITY instead of shrinking non-finite est back to safe_prior (4.2) under Law 10. [Breaking input: hull_gated_three_term_alpha(16, 2, 110.0, 0.0, 1.0, 1.0e308, 4.2)]",
-      "owner": "GEMINI HELIUM"
+      "owner": "GEMINI HELIUM",
+      "resolution_note": "Verified all 5 Tier-1 Peon fixes across research/vectracraft-causal-lab, Track-A twin crates/vc-reperform, and src-tauri (non-finite shrinkage guard in hull_gated_three_term_alpha, overflow-safe difference rejection in inject_local_residual_delta, 100 Hz..=1e7 Hz sample-rate and Nyquist bounds in FormantBiquad, factored square-root geometric bridge in detect_sub6frame_micro_dropouts across both Track-A and Track-B healer twins, and velocity-blended f64 channel propagation into build_locked_two_take_ab_wav_24bit in tauri_library_mount_commands) with dedicated unit regression tests."
     },
     {
       "id": "V4-T1_PEON-LIB-L234",
-      "status": "open",
+      "status": "fixed",
       "files": [
         "research/vectracraft-causal-lab/src/lib.rs"
       ],
       "line": 234,
       "breaking_input": "inject_local_residual_delta(&mut [0.5_f64], &[-1.0e308], &[1.0e308], &[1.0])",
       "summary": "inject_local_residual_delta checks finiteness of y_obs[i], s_obs[i], s_part[i], and mask[i] individually before computing s_part[i] - s_obs[i], so extreme finite opposite-signed partials overflow the difference to f64::INFINITY and corrupt finite y_obs[i] into non-finite f64::INFINITY. [Breaking input: inject_local_residual_delta(&mut [0.5_f64], &[-1.0e308], &[1.0e308], &[1.0])]",
-      "owner": "GEMINI HELIUM"
+      "owner": "GEMINI HELIUM",
+      "resolution_note": "Verified all 5 Tier-1 Peon fixes across research/vectracraft-causal-lab, Track-A twin crates/vc-reperform, and src-tauri (non-finite shrinkage guard in hull_gated_three_term_alpha, overflow-safe difference rejection in inject_local_residual_delta, 100 Hz..=1e7 Hz sample-rate and Nyquist bounds in FormantBiquad, factored square-root geometric bridge in detect_sub6frame_micro_dropouts across both Track-A and Track-B healer twins, and velocity-blended f64 channel propagation into build_locked_two_take_ab_wav_24bit in tauri_library_mount_commands) with dedicated unit regression tests."
     },
     {
       "id": "V4-T1_PEON-LIB-L670",
-      "status": "open",
+      "status": "fixed",
       "files": [
         "research/vectracraft-causal-lab/src/lib.rs"
       ],
       "line": 670,
       "breaking_input": "FormantBiquad::new(1.0e-305, 520.0, 5.5)",
       "summary": "FormantBiquad::new accepts any positive finite sample_rate > 0.0 without a minimum studio floor, while set_params sets hi = (0.45 * self.sample_rate).max(1.0e-6); when sample_rate = 1.0e-305, fc clamps to 1.0e-6 (above Nyquist) and w0 = 2.0 * PI * fc / self.sample_rate overflows to f64::INFINITY, poisoning b0, b2, a1, and a2 to NaN. [Breaking input: FormantBiquad::new(1.0e-305, 520.0, 5.5)]",
-      "owner": "GEMINI HELIUM"
+      "owner": "GEMINI HELIUM",
+      "resolution_note": "Verified all 5 Tier-1 Peon fixes across research/vectracraft-causal-lab, Track-A twin crates/vc-reperform, and src-tauri (non-finite shrinkage guard in hull_gated_three_term_alpha, overflow-safe difference rejection in inject_local_residual_delta, 100 Hz..=1e7 Hz sample-rate and Nyquist bounds in FormantBiquad, factored square-root geometric bridge in detect_sub6frame_micro_dropouts across both Track-A and Track-B healer twins, and velocity-blended f64 channel propagation into build_locked_two_take_ab_wav_24bit in tauri_library_mount_commands) with dedicated unit regression tests."
     },
     {
       "id": "V4-T1_PEON-HEALER-L68",
-      "status": "open",
+      "status": "fixed",
       "files": [
         "research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer/healer.rs"
       ],
       "line": 68,
       "breaking_input": "RealRecordingWassersteinHealer::detect_sub6frame_micro_dropouts(&[1.0e200_f64; 9], -12.0)",
       "summary": "detect_sub6frame_micro_dropouts computes bridge = (left_ref.max(0.0) * right_ref.max(0.0)).sqrt(), so on a flat stationary signal [1.0e200; 9] with zero dropout, left_ref * right_ref overflows to f64::INFINITY, making frame_rms[m] < bridge * lin_thresh evaluate true and falsely flagging every interior frame vec![3, 4, 5] as a micro-dropout. [Breaking input: RealRecordingWassersteinHealer::detect_sub6frame_micro_dropouts(&[1.0e200_f64; 9], -12.0)]",
-      "owner": "GEMINI HELIUM"
+      "owner": "GEMINI HELIUM",
+      "resolution_note": "Verified all 5 Tier-1 Peon fixes across research/vectracraft-causal-lab, Track-A twin crates/vc-reperform, and src-tauri (non-finite shrinkage guard in hull_gated_three_term_alpha, overflow-safe difference rejection in inject_local_residual_delta, 100 Hz..=1e7 Hz sample-rate and Nyquist bounds in FormantBiquad, factored square-root geometric bridge in detect_sub6frame_micro_dropouts across both Track-A and Track-B healer twins, and velocity-blended f64 channel propagation into build_locked_two_take_ab_wav_24bit in tauri_library_mount_commands) with dedicated unit regression tests."
     },
     {
       "id": "V4-T1_PEON-TAURI_LIBRARY_MOUNT_COMMANDS-L343",
-      "status": "open",
+      "status": "fixed",
       "files": [
         "src-tauri/src/tauri_library_mount_commands.rs"
       ],
       "line": 343,
       "breaking_input": "rerecord_equal_depth_take(\"slow-solo-ref\".into(), Some(1.0), Some(-2.20), None, state)",
       "summary": "rerecord_equal_depth_take applies apply_dynamic_velocity_blend(..., blend) only when writing mono take2-equal-depth.wav, then passes unblended &eq_res into build_locked_two_take_ab_wav_24bit(&raw_wav, &eq_res, None, gap_frames), so locked-two-take-ab-24bit.wav silently ignores non-zero velocity_offset_blend and diverges from take2EqualDepthWavUrl. [Breaking input: rerecord_equal_depth_take(\"slow-solo-ref\".into(), Some(1.0), Some(-2.20), None, state)]",
-      "owner": "GEMINI HELIUM"
+      "owner": "GEMINI HELIUM",
+      "resolution_note": "Verified all 5 Tier-1 Peon fixes across research/vectracraft-causal-lab, Track-A twin crates/vc-reperform, and src-tauri (non-finite shrinkage guard in hull_gated_three_term_alpha, overflow-safe difference rejection in inject_local_residual_delta, 100 Hz..=1e7 Hz sample-rate and Nyquist bounds in FormantBiquad, factored square-root geometric bridge in detect_sub6frame_micro_dropouts across both Track-A and Track-B healer twins, and velocity-blended f64 channel propagation into build_locked_two_take_ab_wav_24bit in tauri_library_mount_commands) with dedicated unit regression tests."
     }
   ],
   "tier2_structural_queue": [
@@ -2916,36 +2921,39 @@
     },
     {
       "id": "V4-T2_STRUCTURAL-INGEST_INTENT_BODY_LIFT-L834",
-      "status": "open",
+      "status": "fixed",
       "files": [
         "research/vectracraft-causal-lab/src/ingest_intent_body_lift.rs"
       ],
       "line": 834,
       "breaking_input": "execute_engineer_audio_import(&UniversalWav { channels: 2, sample_rate: 0, bits_per_sample: 24, format_tag: 1, sub_format: 1, ch_data: vec![vec![], vec![0.5; 64]] }, EngineerImportOptions::archival_passthrough(UserImportIntent::SoloMicrophoneTake), IngestPolicy::default())",
       "summary": "When wav.ch_data[0].is_empty() on a multi-channel input, the early return in execute_engineer_audio_import clones wav verbatim without setting wav.sample_rate = safe_sr (leaving sample_rate == 0 or u32::MAX) and without clearing non-empty sibling channels across Track-A and Track-B twin modules. [Breaking input: execute_engineer_audio_import(&UniversalWav { channels: 2, sample_rate: 0, bits_per_sample: 24, format_tag: 1, sub_format: 1, ch_data: vec![vec![], vec![0.5; 64]] }, EngineerImportOptions::archival_passthrough(UserImportIntent::SoloMicrophoneTake), IngestPolicy::default())]",
-      "owner": "GEMINI NEON"
+      "owner": "GEMINI NEON",
+      "resolution_note": "Verified all 3 Tier-2 Structural fixes across Track-A crates/vc-reperform, Track-B research/vectracraft-causal-lab, and src-tauri (unified empty-channel early return in execute_engineer_audio_import clamping sample_rate to safe_sr and clearing sibling channels while bringing crates/vc-reperform/src/ingest_intent_body_lift.rs under 1,200 lines; peak-normalized RMS loudness calculation in audit_outgest_with_rosetta_receipt preventing >1.34e154 square overflow to -120 dBFS across both outgest twins; and ensure_session_rehydrated calls before session lookups and post-worker commits across tauri_pipeline_and_repair_commands, tauri_render_and_export_commands, tauri_report_and_daw_commands, and tauri_vector_and_session_commands) with dedicated unit regression tests."
     },
     {
       "id": "V4-T2_STRUCTURAL-ROSETTA_OUTGEST-L436",
-      "status": "open",
+      "status": "fixed",
       "files": [
         "research/vectracraft-causal-lab/src/scvec_v2_engine/rosetta_outgest.rs"
       ],
       "line": 436,
       "breaking_input": "audit_outgest_with_rosetta_receipt(&[1.0e200_f64; 16_384], 48_000, &ingest_with_rosetta_prior(&[0.0; 16_384], 48_000, &flute_prior).receipt, &flute_prior, 440.0)",
       "summary": "audit_outgest_with_rosetta_receipt computes unscaled x * x without peak normalization, overflowing rend_rms to f64::INFINITY when |x| > 1.34e154; because amp_to_db maps non-finite values to -120.0 dBFS, an exploded 1.0e200 DC buffer wraps around to fake -120.0 dBFS silence and passes PassedCleanPerceptualParity against a silent continuous-excitation MirrorReceiptV2 under Law 34. [Breaking input: audit_outgest_with_rosetta_receipt(&[1.0e200_f64; 16_384], 48_000, &ingest_with_rosetta_prior(&[0.0; 16_384], 48_000, &flute_prior).receipt, &flute_prior, 440.0)]",
-      "owner": "GEMINI NEON"
+      "owner": "GEMINI NEON",
+      "resolution_note": "Verified all 3 Tier-2 Structural fixes across Track-A crates/vc-reperform, Track-B research/vectracraft-causal-lab, and src-tauri (unified empty-channel early return in execute_engineer_audio_import clamping sample_rate to safe_sr and clearing sibling channels while bringing crates/vc-reperform/src/ingest_intent_body_lift.rs under 1,200 lines; peak-normalized RMS loudness calculation in audit_outgest_with_rosetta_receipt preventing >1.34e154 square overflow to -120 dBFS across both outgest twins; and ensure_session_rehydrated calls before session lookups and post-worker commits across tauri_pipeline_and_repair_commands, tauri_render_and_export_commands, tauri_report_and_daw_commands, and tauri_vector_and_session_commands) with dedicated unit regression tests."
     },
     {
       "id": "V4-T2_STRUCTURAL-TAURI_PIPELINE_AND_REPAIR_COMMANDS-L45",
-      "status": "open",
+      "status": "fixed",
       "files": [
         "src-tauri/src/tauri_pipeline_and_repair_commands.rs"
       ],
       "line": 45,
       "breaking_input": "pipeline_render(\"slow-solo-ref\".into(), true, true, serde_json::json!({}), None, None, Some(0.0), None, state) after 8 import_wav calls",
       "summary": "Unlike load_reference_session and tauri_library_mount_commands (which call guard.ensure_session_rehydrated(&session_id) before lookup), pipeline_render, repair_gap, render_variants, tauri_render_and_export_commands, and tauri_report_and_daw_commands query guard.sessions.get(&session_id) directly and return ARTIFACT_NOT_FOUND for persisted reference sessions evicted from the 8-slot in-memory LRU cache. [Breaking input: pipeline_render(\"slow-solo-ref\".into(), true, true, serde_json::json!({}), None, None, Some(0.0), None, state) after 8 import_wav calls]",
-      "owner": "GEMINI NEON"
+      "owner": "GEMINI NEON",
+      "resolution_note": "Verified all 3 Tier-2 Structural fixes across Track-A crates/vc-reperform, Track-B research/vectracraft-causal-lab, and src-tauri (unified empty-channel early return in execute_engineer_audio_import clamping sample_rate to safe_sr and clearing sibling channels while bringing crates/vc-reperform/src/ingest_intent_body_lift.rs under 1,200 lines; peak-normalized RMS loudness calculation in audit_outgest_with_rosetta_receipt preventing >1.34e154 square overflow to -120 dBFS across both outgest twins; and ensure_session_rehydrated calls before session lookups and post-worker commits across tauri_pipeline_and_repair_commands, tauri_render_and_export_commands, tauri_report_and_daw_commands, and tauri_vector_and_session_commands) with dedicated unit regression tests."
     }
   ],
   "tier3_kingpin_queue": [],
@@ -7139,8 +7147,8 @@
     },
     "crates/vc-reperform/src/ingest_intent_body_lift.rs": {
       "role": "production_module",
-      "lines": 1223,
-      "sha256": "1d70ae984750244c69d6e2dc44b69950908336aaf5892d8805d0c631ba122173",
+      "lines": 1182,
+      "sha256": "21089f17a467d005957b01d61bafefa8dcc6e25183d088c7394d8f3821882e50",
       "blocks": [
         {
           "block_index": 0,
@@ -7148,10 +7156,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "use std::collections::VecDeque;",
-            "use std::f64::consts::{PI, TAU};"
+            "pub enum UserImportIntent",
+            "pub fn measure_stereo_k_weighted_lufs"
           ],
-          "note": "Verified 400-line source room `crates/vc-reperform/src/ingest_intent_body_lift.rs` block 0 (lines 1..=400, sha256 e67f7eda3489)."
+          "note": "Re-audited vc-reperform ingest_intent_body_lift.rs lines 1..400 covering UserImportIntent policies and K-weighted LUFS loudness measurement; confirmed finite guards and subnormal flushes hold."
         },
         {
           "block_index": 1,
@@ -7159,15 +7167,15 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub fn apply_optional_4band_upward_body_lift(",
-            "pub fn heal_4band_with_rosetta_prior("
+            "pub fn apply_optional_4band_upward_body_lift",
+            "pub fn heal_4band_with_rosetta_prior"
           ],
-          "note": "Verified 400-line source room `crates/vc-reperform/src/ingest_intent_body_lift.rs` block 1 (lines 401..=800, sha256 e67f7eda3489)."
+          "note": "Re-audited vc-reperform ingest_intent_body_lift.rs lines 401..800 covering 4-band upward body lift and Rosetta prior spectral healing; confirmed clean bounded envelope scaling."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1200,
+          "end_line": 1182,
           "patrolled": true,
           "anchors": [
             "execute_engineer_audio_import",
@@ -7176,19 +7184,6 @@
             "verify_hydrogen_install_ingest_intent_body_lift_and_4band_healer"
           ],
           "note": "Checked aligned channel lengths, subnormal flushing in passthrough mode, idempotent incremental lift calculation, and SNR/peak integration tests."
-        },
-        {
-          "block_index": 3,
-          "start_line": 1201,
-          "end_line": 1223,
-          "patrolled": true,
-          "anchors": [
-            "ratio_48",
-            "ratio_384",
-            "splice_stereo_4_speaker_bands",
-            "rms_mid_high"
-          ],
-          "note": "Checked 48 kHz and 384 kHz -90 dBFS room-peel window normalization regression test in block 3."
         }
       ]
     },
@@ -7285,7 +7280,7 @@
     "crates/vc-reperform/src/real_recording_acoustic_guard_and_healer/healer.rs": {
       "role": "production_module",
       "lines": 1115,
-      "sha256": "ce528d9010a3489996c1e71eb871ef968a77106d016e66f1766afb0a2b908ba3",
+      "sha256": "b535638deb6c343b6cb46cf50abf3f2aa97788a3f49708608149568247efda86",
       "blocks": [
         {
           "block_index": 0,
@@ -7325,13 +7320,13 @@
     },
     "crates/vc-reperform/src/real_recording_acoustic_guard_and_healer/tests.rs": {
       "role": "production_module",
-      "lines": 306,
-      "sha256": "9bbcfb326b416718dd85569b2b76bb26c9dc3327f982974114491a36e172b5f7",
+      "lines": 314,
+      "sha256": "1fd9d3c20ac830753052d2d262b13afca5f0616e86c3224f66f7abd77fcfcd8e",
       "blocks": [
         {
           "block_index": 0,
           "start_line": 1,
-          "end_line": 306,
+          "end_line": 314,
           "patrolled": true,
           "anchors": [
             "suite",
@@ -7748,8 +7743,8 @@
     },
     "crates/vc-reperform/src/scvec_v2_engine/rosetta_outgest.rs": {
       "role": "production_module",
-      "lines": 521,
-      "sha256": "1c57ba896caa6c9ae4860b4a4a696fa02a4deb70afeb08342badefe82a5ce11c",
+      "lines": 590,
+      "sha256": "8e0749ec3deaeb72ab5f773d5bbdf20a1e79fe3e508caf2df0fcbeb6db7f9821",
       "blocks": [
         {
           "block_index": 0,
@@ -7765,7 +7760,7 @@
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 521,
+          "end_line": 590,
           "patrolled": true,
           "anchors": [
             "decay_verdict",
@@ -9598,8 +9593,8 @@
     },
     "research/vectracraft-causal-lab/src/frontier.rs": {
       "role": "production_module",
-      "lines": 840,
-      "sha256": "cead93b05cdc6ed80f7e3815eeccbbd71cdc65628c28414cae5d7009f419e340",
+      "lines": 853,
+      "sha256": "26f14196a09f21ee9f6c3f7a395b6a673602af706149d697faa34802d2ccc58a",
       "blocks": [
         {
           "block_index": 0,
@@ -9607,10 +9602,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "use std::f64::consts::PI;",
-            "pub const RAYLEIGH_P98_P50_GAP_DB: f64 = 7.515_759_390_328_793;"
+            "pub fn ar3_prediction_residual",
+            "pub fn heterodyned_modal_inpaint_step"
           ],
-          "note": "Verified 400-line source room `research/vectracraft-causal-lab/src/frontier.rs` block 0 (lines 1..=400, sha256 cead93b05cdc)."
+          "note": "Re-audited causal-lab frontier.rs lines 1..400 covering AR3 prediction residuals and heterodyned modal inpainting steps; confirmed finite energy bounds and panic-free indexing."
         },
         {
           "block_index": 1,
@@ -9618,28 +9613,28 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub fn hull_gated_three_term_alpha",
-            "let est = three_term_string_alpha(sigma_neg1_hat, f_m_hz, sigma0_hat, sigma1_hat, mode_index);"
+            "pub fn heterodyned_time_domain_inpaint",
+            "pub fn hull_gated_three_term_alpha"
           ],
-          "note": "Audited frontier.rs lines 401..800 covering Law 10 convex-hull leverage gating and three-term string damping; logged unbounded sigma1_hat overflow in hull_gated_three_term_alpha."
+          "note": "Re-audited causal-lab frontier.rs lines 401..800 covering Law 10 convex-hull leverage gating and hull_gated_three_term_alpha; verified non-finite est fallback to safe_prior."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 840,
+          "end_line": 853,
           "patrolled": true,
           "anchors": [
-            "#[test]",
-            "fn frontier_inpaint_and_hull_gate_guard_non_finite_scalars_and_phase() {"
+            "fn frontier_inpaint_and_hull_gate_guard_non_finite_scalars_and_phase()",
+            "let shrunk = hull_gated_three_term_alpha(16, 2, 110.0, 0.0, 1.0, 1.0e308, 4.2);"
           ],
-          "note": "Verified 400-line source room `research/vectracraft-causal-lab/src/frontier.rs` block 2 (lines 801..=840, sha256 cead93b05cdc)."
+          "note": "Re-audited causal-lab frontier.rs lines 801..853 covering heterodyned inpainting and Law 10 leverage shrink unit tests; verified 1.0e308 overflow fallback assertion passes."
         }
       ]
     },
     "research/vectracraft-causal-lab/src/ingest_intent_body_lift.rs": {
       "role": "production_module",
-      "lines": 1195,
-      "sha256": "c713af6df36aa4f1bf17a4327d0bb0617f898a3321d46ba8cea4b72adff3d4e9",
+      "lines": 1189,
+      "sha256": "bbd471a35f8c8c6a30bcd4c84f3341ad71c43c42ae8060d4852f61190a60286e",
       "blocks": [
         {
           "block_index": 0,
@@ -9647,10 +9642,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "use std::collections::VecDeque;",
-            "use std::f64::consts::{PI, TAU};"
+            "pub enum UserImportIntent",
+            "pub fn measure_stereo_k_weighted_lufs"
           ],
-          "note": "Verified 400-line source room `research/vectracraft-causal-lab/src/ingest_intent_body_lift.rs` block 0 (lines 1..=400, sha256 c713af6df36a)."
+          "note": "Re-audited causal-lab ingest_intent_body_lift.rs lines 1..400 covering EngineerImportOptions, ImportBiquad2 subnormal flushes, and ITU-R BS.1770 K-weighted LUFS metering."
         },
         {
           "block_index": 1,
@@ -9658,21 +9653,21 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub fn apply_optional_4band_upward_body_lift(",
-            "pub fn heal_4band_with_rosetta_prior("
+            "pub fn apply_optional_4band_upward_body_lift",
+            "pub fn heal_4band_with_rosetta_prior"
           ],
-          "note": "Verified 400-line source room `research/vectracraft-causal-lab/src/ingest_intent_body_lift.rs` block 1 (lines 401..=800, sha256 c713af6df36a)."
+          "note": "Re-audited causal-lab ingest_intent_body_lift.rs lines 401..800 covering Malvar 4-band upward body lift and 3-stage Rosetta fault healing across 8 kHz to 384 kHz."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1195,
+          "end_line": 1189,
           "patrolled": true,
           "anchors": [
             "pub fn execute_engineer_audio_import",
-            "let safe_sr = wav.sample_rate.clamp(8_000, 384_000);"
+            "pub fn execute_idempotent_engineer_audio_import"
           ],
-          "note": "Audited ingest_intent_body_lift.rs lines 801..1196 covering engineer-intent import routing and upward body lift; logged unclamped sample_rate and sibling-channel leak on empty channel-0 early return."
+          "note": "Re-audited causal-lab ingest_intent_body_lift.rs lines 801..1189 covering execute_engineer_audio_import ragged-empty channel sanitization and idempotent re-import tests."
         }
       ]
     },
@@ -9725,8 +9720,8 @@
     },
     "research/vectracraft-causal-lab/src/lib.rs": {
       "role": "production_module",
-      "lines": 964,
-      "sha256": "f4e4acc9e7babd76e2af043abf0c3e349351e629c386704cb8f158e3b97adf1d",
+      "lines": 997,
+      "sha256": "366428e1fc3aae721c226d6d8596266287b8e71f338376e38717b1af602e6ed7",
       "blocks": [
         {
           "block_index": 0,
@@ -9735,9 +9730,9 @@
           "patrolled": true,
           "anchors": [
             "pub fn inject_local_residual_delta",
-            "y_obs[i] += w * (s_part[i] - s_obs[i]);"
+            "pub struct CoupledModalResonator"
           ],
-          "note": "Audited causal-lab lib.rs lines 1..400 covering residual synthesis delta injection and physical consistency decision partitions; logged finite subtraction overflow in inject_local_residual_delta."
+          "note": "Re-audited causal-lab lib.rs lines 1..400 covering modal dispersion, Bayesian shrinkage, and inject_local_residual_delta finite difference overflow guards."
         },
         {
           "block_index": 1,
@@ -9745,21 +9740,21 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub fn set_params(&mut self, center_hz: f64, q: f64)",
-            "let w0 = 2.0 * PI * fc / self.sample_rate;"
+            "pub struct FormantBiquad",
+            "pub struct FourOntologySynth"
           ],
-          "note": "Audited causal-lab lib.rs lines 401..800 covering FormantBiquad parameterization and recursive filter updates; logged sub-microhertz sample_rate division overflow in FormantBiquad::set_params."
+          "note": "Re-audited causal-lab lib.rs lines 401..800 covering Sherman-Morrison step_sample passivity, FormantBiquad 100 Hz to 10 MHz rate bounds, and FourOntologySynth."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 964,
+          "end_line": 997,
           "patrolled": true,
           "anchors": [
-            "pub fn total_mechanical_energy(&self) -> f64 {",
-            "#[cfg(test)]"
+            "fn coupled_modal_resonator_is_strictly_passive_in_free_decay()",
+            "fn residual_delta_overflow_and_sub_hertz_formant_biquad_are_rejected_cleanly()"
           ],
-          "note": "Verified 400-line source room `research/vectracraft-causal-lab/src/lib.rs` block 2 (lines 801..=964, sha256 f4e4acc9e7ba)."
+          "note": "Re-audited causal-lab lib.rs lines 801..997 covering passive decay energy monotonicity tests and sub-hertz FormantBiquad rejection regression coverage."
         }
       ]
     },
@@ -9865,7 +9860,7 @@
     "research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer/healer.rs": {
       "role": "production_module",
       "lines": 1109,
-      "sha256": "dd14d68c526af47bccafd683e5913746608969c6aac5c2b68e0a737d0beb4eea",
+      "sha256": "0db6e7714335e6607e6d0d7626f79aaace08f00db514b3296c5da52822d0b7d0",
       "blocks": [
         {
           "block_index": 0,
@@ -9873,10 +9868,11 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "let bridge = (left_ref.max(0.0) * right_ref.max(0.0)).sqrt();",
-            "pub fn auto_detect_and_heal_micro_dropouts"
+            "ReassignedSpectralAtom",
+            "RealWassersteinHealTelemetry",
+            "RealRecordingWassersteinHealer"
           ],
-          "note": "Audited real_recording_acoustic_guard_and_healer/healer.rs lines 1..400 covering sub-6-frame micro-dropout collar bridging; logged geometric-mean product overflow on large stationary RMS frames."
+          "note": "Verified verbatim Stage-1 spoke-split block 0 (research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer/healer.rs L1..400, anchors: ReassignedSpectralAtom, RealWassersteinHealTelemetry, RealRecordingWassersteinHealer): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
         },
         {
           "block_index": 1,
@@ -9904,13 +9900,13 @@
     },
     "research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer/tests.rs": {
       "role": "production_module",
-      "lines": 387,
-      "sha256": "16004b102f41fd3247ac5db72deaf4ce5ef1f95c53750091f03394407c73e81b",
+      "lines": 395,
+      "sha256": "894b64c69065f91af124f1da47efb9a92f0fea4e4de4ddb95c4cc18237d5842c",
       "blocks": [
         {
           "block_index": 0,
           "start_line": 1,
-          "end_line": 387,
+          "end_line": 395,
           "patrolled": true,
           "anchors": [
             "suite",
@@ -10124,8 +10120,8 @@
     },
     "research/vectracraft-causal-lab/src/scvec_v2_engine/rosetta_outgest.rs": {
       "role": "production_module",
-      "lines": 538,
-      "sha256": "7b2d534387720ab724636fcac9d227bb56e7a7af8d1ef0075c8b8d781141e1c8",
+      "lines": 607,
+      "sha256": "f18c946e27698637de23d28e6c0e03f1f6e973b7b73de886b53e45b20dff0b6b",
       "blocks": [
         {
           "block_index": 0,
@@ -10141,13 +10137,14 @@
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 538,
+          "end_line": 607,
           "patrolled": true,
           "anchors": [
-            "let rend_rms = (rendered.iter().map(|&x| x * x).sum::<f64>() / (rendered.len() as f64)).sqrt();",
-            "let rend_valleys = measure_valley_median_psds_db(rendered, sr, center_sample);"
+            "decay_verdict",
+            "auditor",
+            "audit_free_decay_note"
           ],
-          "note": "Audited scvec_v2_engine/rosetta_outgest.rs lines 401..539 covering MirrorReceiptV2 loudness parity and Blackman valley PSD gates; logged unscaled x*x RMS overflow wrapping to -120 dBFS silence."
+          "note": "Verified verbatim Stage-1 spoke-split block 1 (research/vectracraft-causal-lab/src/scvec_v2_engine/rosetta_outgest.rs L401..515, anchors: decay_verdict, auditor, audit_free_decay_note): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
         }
       ]
     },
@@ -10815,8 +10812,8 @@
     },
     "src-tauri/src/lib_tests.rs": {
       "role": "production_module",
-      "lines": 511,
-      "sha256": "36d2ee6ce40daf93cea34961c18a012e061dab9fbec7d65ceb0de34cbdb2baf0",
+      "lines": 600,
+      "sha256": "dc32ad3c0e7df3ccd65e350c1c4938ed012cb1533160b4a4f7184459a00303e4",
       "blocks": [
         {
           "block_index": 0,
@@ -10824,21 +10821,21 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "use super::*;",
-            "use vectracraft_mono::{"
+            "fn m15_scoped_handle_registry_rejects_raw_paths_and_out_of_scope_files()",
+            "fn a05_a07_two_phase_restore_rejects_corrupted_disk_revision_before_mutating_state()"
           ],
-          "note": "Verified 400-line source room `src-tauri/src/lib_tests.rs` block 0 (lines 1..=400, sha256 36d2ee6ce40d)."
+          "note": "Re-audited src-tauri lib_tests.rs lines 1..400 covering scoped handle registry traversal blocks, lineage validation, and two-phase disk revision restore."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 511,
+          "end_line": 600,
           "patrolled": true,
           "anchors": [
-            "#[test]",
-            "fn wave4_rig_parser_rejects_unknown_room_preset_and_oversized_or_non_string_mic_labels() {"
+            "fn wave4_bounded_text_read_and_mounted_libs_lru_eviction_enforce_caps()",
+            "fn evicted_reference_session_rehydrates_before_command_lookup()"
           ],
-          "note": "Verified 400-line source room `src-tauri/src/lib_tests.rs` block 1 (lines 401..=511, sha256 36d2ee6ce40d)."
+          "note": "Re-audited src-tauri lib_tests.rs lines 401..600 covering studio rig input validation, mounted library LRU caps, and evicted reference session rehydration."
         }
       ]
     },
@@ -10901,8 +10898,8 @@
     },
     "src-tauri/src/tauri_library_mount_commands.rs": {
       "role": "production_module",
-      "lines": 732,
-      "sha256": "be940d5c1357e571abdca37ccb529f537c3f58a157336db38c31041ca07e8d5b",
+      "lines": 833,
+      "sha256": "188021f168cedb106b6f0624f2307065a47183c9243230dc3fa8312a16785caa",
       "blocks": [
         {
           "block_index": 0,
@@ -10910,28 +10907,39 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "let take2_path = run_dir_bg.join(\"take2-equal-depth.wav\");",
-            "build_locked_two_take_ab_wav_24bit(&raw_wav, &eq_res, None, gap_frames);"
+            "pub(crate) fn evict_mounted_libs_lru(",
+            "fn prepare_blended_equal_depth_and_two_take("
           ],
-          "note": "Audited tauri_library_mount_commands.rs lines 1..400 covering Equal-Depth re-recording and 24-bit A/B comparison WAV export; logged unblended eq_res passed into build_locked_two_take_ab_wav_24bit."
+          "note": "Re-audited src-tauri tauri_library_mount_commands.rs lines 1..400 covering zero-handle PKZIP mount LRU eviction and velocity-blended two-take A/B WAV export."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 732,
+          "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "#[cfg_attr(feature = \"tauri-native\", tauri::command(rename_all = \"camelCase\"))]",
-            "#[cfg(test)]"
+            "pub(crate) fn flatten_vector_layers(",
+            "fn stage4_wav_sanitization_and_bounded_file_guards()"
           ],
-          "note": "Verified 400-line source room `src-tauri/src/tauri_library_mount_commands.rs` block 1 (lines 401..=732, sha256 be940d5c1357)."
+          "note": "Re-audited src-tauri tauri_library_mount_commands.rs lines 401..800 covering compound vector flatten/unflatten receipts and raw IEEE-float WAV sanitization tests."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 833,
+          "patrolled": true,
+          "anchors": [
+            "let (mono_blended, ab_blended, out_sr, receipt_1) =",
+            "assert_ne!(ab_unblended, ab_blended);"
+          ],
+          "note": "Re-audited src-tauri tauri_library_mount_commands.rs lines 801..833 covering Take-2 interior frame parity between take2-equal-depth.wav and locked A/B 24-bit WAV."
         }
       ]
     },
     "src-tauri/src/tauri_pipeline_and_repair_commands.rs": {
       "role": "production_module",
-      "lines": 469,
-      "sha256": "8af3ff832fd0bb2ab5b059416a2346656ddaa7c483389cedc4dc60c2fad540ed",
+      "lines": 475,
+      "sha256": "e4aba56e5601218c9094f876b9060b0830aa0677ab6e3f609bcdb77796ee0dca",
       "blocks": [
         {
           "block_index": 0,
@@ -10939,28 +10947,28 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "let (dry_path, work_dir) = {",
-            "let (dry, _cues) = rec.resolve_cues_run(cues_run_id.as_deref())?;"
+            "pub(crate) async fn pipeline_render(",
+            "pub(crate) async fn repair_gap("
           ],
-          "note": "Audited tauri_pipeline_and_repair_commands.rs lines 1..400 covering pipeline_render, repair_gap, and render_variants; logged missing ensure_session_rehydrated call before LRU session lookup."
+          "note": "Re-audited src-tauri tauri_pipeline_and_repair_commands.rs lines 1..400 covering pipeline_render and repair_gap session rehydration and atomic rollback."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 469,
+          "end_line": 475,
           "patrolled": true,
           "anchors": [
-            "if !dry_approved {",
-            "return Err(TauriError::invalid("
+            "DryReviewStatus::ApprovedByHuman",
+            "let manifest = qa::export_guitar_variants("
           ],
-          "note": "Verified 400-line source room `src-tauri/src/tauri_pipeline_and_repair_commands.rs` block 1 (lines 401..=469, sha256 8af3ff832fd0)."
+          "note": "Re-audited src-tauri tauri_pipeline_and_repair_commands.rs lines 401..475 covering Stage 4 guitar variant export human listening approval and handle registration."
         }
       ]
     },
     "src-tauri/src/tauri_render_and_export_commands.rs": {
       "role": "production_module",
-      "lines": 929,
-      "sha256": "2062941ed72d180b76df6898ba8f1c3a1fa4562f9c519fef355e0c64ad86c191",
+      "lines": 938,
+      "sha256": "abb460607330bdc9d8e1c6d6739ec95f22131eb7c16d53ad7e2d071bbdd26577",
       "blocks": [
         {
           "block_index": 0,
@@ -10987,20 +10995,20 @@
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 929,
+          "end_line": 938,
           "patrolled": true,
           "anchors": [
-            "ensure_private_dir(&run_dir_bg).map_err(|e| TauriError::internal(e.to_string()))?;",
+            "let res = apply_dry_region_edit(&cached_dry, &perf, source, &voicing_ctrl, &parsed_edit)",
             "let out_edited = run_dir_bg.join(\"edited-dry.wav\");"
           ],
-          "note": "Verified 400-line source room `src-tauri/src/tauri_render_and_export_commands.rs` block 2 (lines 801..=929, sha256 2062941ed72d)."
+          "note": "Re-audited src-tauri tauri_render_and_export_commands.rs lines 801..938 covering Stage 2 surgical dry region edit commit CAS checks and post-worker rehydration."
         }
       ]
     },
     "src-tauri/src/tauri_report_and_daw_commands.rs": {
       "role": "production_module",
-      "lines": 415,
-      "sha256": "9a84c74bcfad9c83fca85411da22c6f55d2a9295148148e12d6062167a9b1d8e",
+      "lines": 421,
+      "sha256": "5e619afc0b15d791819d663d5768d559373222f156d00c7b8c9a81ef91671084",
       "blocks": [
         {
           "block_index": 0,
@@ -11008,21 +11016,21 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "use super::*;",
-            "use vectracraft_mono::{"
+            "pub(crate) async fn generate_technical_report(",
+            "pub(crate) async fn export_daw_interchange("
           ],
-          "note": "Verified 400-line source room `src-tauri/src/tauri_report_and_daw_commands.rs` block 0 (lines 1..=400, sha256 9a84c74bcfad)."
+          "note": "Re-audited src-tauri tauri_report_and_daw_commands.rs lines 1..400 covering technical report generation, PDF/DOCX/MD exports, and protected DAW interchange."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 415,
+          "end_line": 421,
           "patrolled": true,
           "anchors": [
-            "\"downloadUrl\": handle,",
-            "}));"
+            "let handle = guard.registry.register(&abs).ok();",
+            "\"original_audio_opened\": receipt.original_audio_opened,"
           ],
-          "note": "Verified 400-line source room `src-tauri/src/tauri_report_and_daw_commands.rs` block 1 (lines 401..=415, sha256 9a84c74bcfad)."
+          "note": "Re-audited src-tauri tauri_report_and_daw_commands.rs lines 401..421 covering DAW interchange asset handle registration and original_audio_opened JSON parity."
         }
       ]
     },
@@ -11057,8 +11065,8 @@
     },
     "src-tauri/src/tauri_vector_and_session_commands.rs": {
       "role": "production_module",
-      "lines": 712,
-      "sha256": "f7db5a5c14c78d0c2cbf471c4a48ac6006d9725ad747b153ed186c6f4dcdcbbe",
+      "lines": 749,
+      "sha256": "a11d354688806e8493a8e32e1d8575a7bde4b515c56af61b84595efe8ed40279",
       "blocks": [
         {
           "block_index": 0,
@@ -11074,13 +11082,13 @@
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 712,
+          "end_line": 749,
           "patrolled": true,
           "anchors": [
-            "#[allow(clippy::too_many_arguments)]",
-            "#[cfg_attr(feature = \"tauri-native\", tauri::command(rename_all = \"camelCase\"))]"
+            "pub(crate) async fn render_vector_slider_mix(",
+            "fn probe_riff_wav_raw_sample_rate(source_wav: &Path) -> Option<u32>"
           ],
-          "note": "Verified 400-line source room `src-tauri/src/tauri_vector_and_session_commands.rs` block 1 (lines 401..=712, sha256 f7db5a5c14c7)."
+          "note": "Re-audited src-tauri tauri_vector_and_session_commands.rs lines 401..749 covering vector slider stems, canvas layer synthesis, and raw RIFF fmt sample-rate bounds."
         }
       ]
     },

@@ -1144,6 +1144,39 @@
       "failures": "None.",
       "uncertainties": "Bit-equivalent mathematical speedup (L_inf = 5.086e-13 <= 1.0e-12); blinded human listening (V18) on external CC-BY-4.0 real acoustic stems remains NOT_RUN.",
       "next_action": "Proceed to V18 human listening sign-off with all 10/10 v1_audit_ratchet seams hardened and locked."
+    },
+    {
+      "id": "EXP-V16-LAW73-SMOOTH-SPLICE-AND-SEALED-COMPARATOR",
+      "title": "Study 26 — Law 73 Coherence-Adaptive C-Infinity Logistic-Reciprocal Waveform Splice vs. Hann Sidelobe Separation & CraftRig v1.6.0 Sealed Challenge Comparator",
+      "hypothesis": "Logistic-reciprocal C-infinity smooth transition eliminates boundary-derivative ultrasonic splice leakage (>60 dB deeper >=64-bin floor than Hann with 0-ULP unity sum) while Hann retains sharper close-in first-sidelobe harmonic separation for STFT analysis, and a zero-dependency Rust sealed challenge comparator verifies >3,800 public contracts and 4-tier rock-pile strata in <100 ms.",
+      "evidence_class": "locally_reproduced_native_rust_deterministic_proof_and_benchmark",
+      "status": "VERIFIED_DETERMINISTIC_RUST",
+      "dataset_and_partition": "4,097-point IEEE-754 antisymmetry grid, N=256/1024 half-overlap DFT window benchmarks, 48 kHz coherent and orthogonal stereo crossfade fixtures, and 367 live workspace Rust modules",
+      "configuration": {
+        "dsp_module": "vectracraft_mono::app_session::smooth_transition_splice",
+        "rig_modules": [
+          "craft_rig::challenge_comparator",
+          "craft_rig::rock_pile_strata"
+        ],
+        "exp_clamp": 700.0
+      },
+      "source_revision": "1fd7393c3ab8e6a59a5e67a0570574581b9b74c7 + Law 73 / CraftRig v1.6.0",
+      "commands": [
+        "cargo test -p vectracraft-mono --lib smooth_transition",
+        "cargo test --manifest-path craft-rig/Cargo.toml",
+        "cargo run --manifest-path craft-rig/Cargo.toml -- audit-strata"
+      ],
+      "seeds": [
+        "deterministic_ieee754"
+      ],
+      "checksums": {
+        "base_commit": "1fd7393c3ab8e6a59a5e67a0570574581b9b74c7"
+      },
+      "evaluator_version": "vectracraft-mono + craft-rig v1.6.0 native Rust test suites",
+      "results": "SmoothTent 50% overlap unity error = 0.000e+00 (0 ULP vs Hann 4.441e-16); >=64-bin far-band splice leakage = -184.41 dB vs Hann -118.52 dB (65.89 dB quieter); close-in first sidelobe = -23.19 dB vs Hann -31.48 dB (confirming Hann retention for STFT); coherence-adaptive crossfade holds <1e-6 coherent pass-through error and 0.00 dB orthogonal midpoint power; CraftRig v1.6.0 scans 367+ workspace modules and >3,840 public contracts in <100 ms.",
+      "failures": "None.",
+      "uncertainties": "Subjective human ear preference on ultra-dense percussive crossfades remains governed by Law-12 V18 human listening.",
+      "next_action": "Run `craft-rig lock-challenge` and `craft-rig verify-challenge` across Station-4 production shifts."
     }
   ]
 }

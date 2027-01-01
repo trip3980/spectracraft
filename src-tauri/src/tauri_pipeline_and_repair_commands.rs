@@ -38,10 +38,11 @@ pub(crate) async fn pipeline_render(
     };
 
     let (dry_path, work_dir) = {
-        let guard = state
+        let mut guard = state
             .0
             .lock()
             .map_err(|_| TauriError::internal("State lock poisoned"))?;
+        let _ = guard.ensure_session_rehydrated(&session_id);
         let rec = guard
             .sessions
             .get(&session_id)
@@ -129,6 +130,7 @@ pub(crate) async fn pipeline_render(
         .0
         .lock()
         .map_err(|_| TauriError::internal("State lock poisoned"))?;
+    let _ = guard.ensure_session_rehydrated(&session_id);
     {
         let Some(rec) = guard.sessions.get_mut(&session_id) else {
             let _ = std::fs::remove_dir_all(&run_dir);
@@ -237,10 +239,11 @@ pub(crate) async fn repair_gap(
         ));
     }
     let (source_wav, work_dir) = {
-        let guard = state
+        let mut guard = state
             .0
             .lock()
             .map_err(|_| TauriError::internal("State lock poisoned"))?;
+        let _ = guard.ensure_session_rehydrated(&session_id);
         let rec = guard
             .sessions
             .get(&session_id)
@@ -339,6 +342,7 @@ pub(crate) async fn repair_gap(
                 .0
                 .lock()
                 .map_err(|_| TauriError::internal("State lock poisoned"))?;
+            let _ = guard.ensure_session_rehydrated(&session_id);
             if !guard.sessions.contains_key(&session_id) {
                 let _ = std::fs::remove_dir_all(&run_dir);
                 return Err(TauriError::not_found("Session not found"));
@@ -404,10 +408,11 @@ pub(crate) async fn render_variants(
         ));
     }
     let (source_wav, cues_path, work_dir) = {
-        let guard = state
+        let mut guard = state
             .0
             .lock()
             .map_err(|_| TauriError::internal("State lock poisoned"))?;
+        let _ = guard.ensure_session_rehydrated(&session_id);
         let rec = guard
             .sessions
             .get(&session_id)
@@ -449,6 +454,7 @@ pub(crate) async fn render_variants(
         .0
         .lock()
         .map_err(|_| TauriError::internal("State lock poisoned"))?;
+    let _ = guard.ensure_session_rehydrated(&session_id);
     if !guard.sessions.contains_key(&session_id) {
         let _ = std::fs::remove_dir_all(&out_dir);
         return Err(TauriError::not_found("Session not found"));

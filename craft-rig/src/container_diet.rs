@@ -494,7 +494,34 @@ pub fn build_clippy_invocations_for_manifest(
             "--all-targets".to_string(),
         ]);
         args.extend(lint_tail.iter().map(|s| (*s).to_string()));
-        return vec![(format!("clippy-all-targets ({manifest_rel})"), args)];
+        let mut invocations = vec![(format!("clippy-all-targets ({manifest_rel})"), args)];
+        let no_default_pkgs =
+            crate::friction_history_ring::discover_workspace_no_default_feature_packages(
+                repo_root,
+                manifest_rel,
+            );
+        if !no_default_pkgs.is_empty() {
+            let mut nd_args = vec!["clippy".to_string()];
+            if has_lockfile {
+                nd_args.push("--locked".to_string());
+            }
+            nd_args.extend(["--manifest-path".to_string(), manifest_rel.to_string()]);
+            for pkg in &no_default_pkgs {
+                nd_args.extend(["-p".to_string(), pkg.clone()]);
+            }
+            nd_args.extend([
+                "--lib".to_string(),
+                "--bins".to_string(),
+                "--no-default-features".to_string(),
+                "--no-deps".to_string(),
+            ]);
+            nd_args.extend(lint_tail.iter().map(|s| (*s).to_string()));
+            invocations.push((
+                format!("clippy-no-default-features ({manifest_rel})"),
+                nd_args,
+            ));
+        }
+        return invocations;
     }
 
     let pkg_has_own_lock = repo_root
@@ -539,14 +566,14 @@ pub fn build_clippy_invocations_for_manifest(
     invocations
 }
 
-/// Builds the live headless `egui_kittest` / unit-test execution command for admitted `egui` GUI shells.
+/// Builds the live headless `egui_kittest` or Tauri-shell unit-test execution command for admitted GUI shells.
 pub fn build_native_gui_test_invocation_for_manifest(
     repo_root: &Path,
     manifest_rel: &str,
 ) -> Option<(String, Vec<String>)> {
-    if !is_egui_native_ui_manifest(repo_root, manifest_rel)
-        || !manifest_has_any_test_targets(repo_root, manifest_rel)
-    {
+    let is_egui = is_egui_native_ui_manifest(repo_root, manifest_rel);
+    let is_tauri = is_tauri_shell_manifest(manifest_rel);
+    if (!is_egui && !is_tauri) || !manifest_has_any_test_targets(repo_root, manifest_rel) {
         return None;
     }
     let pkg_has_own_lock = repo_root
@@ -558,15 +585,22 @@ pub fn build_native_gui_test_invocation_for_manifest(
         args.push("--locked".to_string());
     }
     args.extend(["--manifest-path".to_string(), manifest_rel.to_string()]);
-    if manifest_has_optional_os_audio_clutch(repo_root, manifest_rel) && !host_has_native_alsa_dev()
-    {
+    let disable_defaults = (is_egui
+        && manifest_has_optional_os_audio_clutch(repo_root, manifest_rel)
+        && !host_has_native_alsa_dev())
+        || (is_tauri
+            && manifest_has_optional_tauri_clutch(repo_root, manifest_rel)
+            && !host_has_native_webkit2gtk_dev());
+    if disable_defaults {
         args.push("--no-default-features".to_string());
     }
     args.extend(["--".to_string(), "--test-threads=1".to_string()]);
-    Some((
-        format!("egui-kittest-and-unit-tests ({manifest_rel})"),
-        args,
-    ))
+    let label_prefix = if is_tauri {
+        "tauri-shell-unit-tests"
+    } else {
+        "egui-kittest-and-unit-tests"
+    };
+    Some((format!("{label_prefix} ({manifest_rel})"), args))
 }
 
 pub fn build_headless_clippy_invocations_for_manifest(

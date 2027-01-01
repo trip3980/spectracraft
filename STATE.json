@@ -90,8 +90,8 @@
     ],
     "source_manifest_path": "vectracraft-mono/SOURCE-SHA256.json",
     "source_manifest_entries": 134,
-    "source_manifest_sha256": "fd35cb7b5222bda37aa5f61817a28337b099bc05d636fd43bed061eafcc6104d",
-    "whitepaper_sha256": "14b88eb45621fb601068e7a03eff45cd0bc791d56f5997e5e70f0c7d3631baea",
+    "source_manifest_sha256": "081a2457af09ff85b0a1b57d221f7be6074b762bbdf71cb18c61c7756e0b5688",
+    "whitepaper_sha256": "031ac287618fa644940fba7852825d11b35325191f70626d364fc3a6db633c31",
     "cargo_lock_sha256": "aa0cbc721790b2c65161320e3a1af0a0005172e16da91c300dd4934fcb1c12e1",
     "src_tauri_cargo_lock_sha256": "505eadff2977b0bb24997f0c2b03558b6ff287ab34790314ff83aa2fa8650760",
     "remaining_vectracraft_mono_reperform_rs_lines": 972,
@@ -157,7 +157,7 @@
         "vectracraft-mono/src/session_ledger.rs"
       ],
       "verified_sha256_map": {
-        "vectracraft-mono/src/app_session.rs": "3a9b6f8b34a322f84e524d88657d1f293cc95fe109d773ce994358b7568272f5",
+        "vectracraft-mono/src/app_session.rs": "a976adbea2e882bafb4c10152d136e3fb951b321638143776aa4a2eda0ecec71",
         "vectracraft-mono/src/session_ledger.rs": "a31223a114d9e81f3d69cf2f4ebfd40c3f887d570db9a6018193aab8366eca5f"
       },
       "proof_test_symbols": [
@@ -192,7 +192,7 @@
         "vectracraft-mono/src/translation_layer.rs"
       ],
       "verified_sha256_map": {
-        "vectracraft-mono/src/report_export.rs": "4e8003da427d760d850a53278a2b0a8c74b93505f9fa93875d2eceb21d5d6468",
+        "vectracraft-mono/src/report_export.rs": "77b3074664a611f56a87bfbeeb168d05623bfac4e3d9bcbd0e53f02f558c7bfb",
         "vectracraft-mono/src/technical_report.rs": "e428140c8962cff81304caf5d32f2372fab56afd057df374cf172a06bc68598b",
         "vectracraft-mono/src/translation_layer.rs": "87395c0e721efb321c717cf1bd936c5afeefc8edb25c2ff2f114ecac56039f47"
       },
@@ -251,7 +251,7 @@
       "verified_sha256_map": {
         "crates/vc-instruments/src/book_priors/studio_pipeline.rs": "a28bd82ea0cb9a53233522dd1aa6d10024d8a901fd1f0d5fffc567bb44f7b742",
         "crates/vc-instruments/src/acoustics_physics.rs": "2955031db54f1befe362e7d1d558457db1fa49ec603a73e9c8ece5514de0d68a",
-        "crates/vc-instruments/src/studio_catalog.rs": "b6df3e7d31200bb2638d8488115cb2a7775a759ebfd10478fc33b25728e7129e"
+        "crates/vc-instruments/src/studio_catalog.rs": "43a022e8b54bf415869d0810007b66f03e70d3f1ad5412eb322c30f1d961eb7c"
       },
       "proof_test_symbols": [
         "book_priors::studio_pipeline::tests::seam08_three_stage_studio_handles_8k_to_384k_micro_buffers_roundtrip_and_subnormal_decay",
@@ -305,7 +305,7 @@
         "crates/vc-reperform/src/rosetta_v2_contract.rs": "7e7bdcd8b21652ca18077ac8361bdbd964eb314fe5c3c5898252b7305ff6981c",
         "crates/vc-reperform/src/real_recording_acoustic_guard_and_healer.rs": "95028845911cef597c543d94feb2ad23d0d279342297fef7d7896caecfe46844",
         "crates/vc-reperform/src/scvec_v2_engine.rs": "64f1ec30d18e6c1eebc2c4c4f747e4554955122252c5b3869c782892d247a871",
-        "research/vectracraft-causal-lab/src/lib.rs": "f4e4acc9e7babd76e2af043abf0c3e349351e629c386704cb8f158e3b97adf1d",
+        "research/vectracraft-causal-lab/src/lib.rs": "d2f464d82b9742ac6398ef62c92d23b0085b8235d34c216d14d6ab6d833b0bb4",
         "research/vectracraft-causal-lab/src/rosetta_v2_contract.rs": "7e7bdcd8b21652ca18077ac8361bdbd964eb314fe5c3c5898252b7305ff6981c",
         "research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs": "95028845911cef597c543d94feb2ad23d0d279342297fef7d7896caecfe46844",
         "research/vectracraft-causal-lab/src/scvec_v2_engine.rs": "64f1ec30d18e6c1eebc2c4c4f747e4554955122252c5b3869c782892d247a871",
@@ -469,7 +469,7 @@
         "crates/vc-reperform/src/equal_depth_archival_splicer.rs": "9afdda007edd745efeb4129bf5aa1b9b26ec978d246ade5675cb1d1b74b1158b",
         "crates/vc-reperform/src/soft_track_rerecorder.rs": "c01cb183573a1d6bd09ef8e766adc63b8fc6eb99a55bc972fe0fb55ca2dd0d14",
         "crates/vc-reperform/src/ingest_router.rs": "a77741a526ef8e098063885b1772108026d97af03c8df98d8edb29678ebaa26b",
-        "crates/vc-reperform/src/ingest_intent_body_lift.rs": "1d70ae984750244c69d6e2dc44b69950908336aaf5892d8805d0c631ba122173",
+        "crates/vc-reperform/src/ingest_intent_body_lift.rs": "e43bbb2afff9160ac90ddd504576fec8b6c4916cf55e2b8cdeac31184c7e11bd",
         "crates/vc-reperform/src/reperform/voicing.rs": "2e1e59ade483bf3242f7ce5103744227d35ec91b3a3f3bd9912dd2ee2f759def",
         "crates/vc-reperform/src/reperform/pitch_audit.rs": "774abf7658ca0a844061eda2d692963dd6e901f8d73a60a65dc1e1be40c7abd7",
         "crates/vc-reperform/src/reperform/cues.rs": "5f37070fa01e2150311ae94a0abaf3232962f075bc9737f85770bfaa15caa923"
@@ -517,7 +517,7 @@
         "crates/vc-instruments/src/reference_profiles.rs": "1e86a9012e4a1ed06e4478c7341cc7ad3a624518217e3ce29450a8eb3e431c75",
         "crates/vc-instruments/src/shape_profile.rs": "13a77e31927e6a99d0fd659be1e850c6a0411f034ff028e08234b943f7d25f18",
         "crates/vc-instruments/src/rosetta_204_signature_bank.rs": "5b2fe8c538eced01c230e3d0479ea969316d82d4b473c448b7bb39c01facca1c",
-        "crates/vc-instruments/src/studio_catalog.rs": "b6df3e7d31200bb2638d8488115cb2a7775a759ebfd10478fc33b25728e7129e",
+        "crates/vc-instruments/src/studio_catalog.rs": "43a022e8b54bf415869d0810007b66f03e70d3f1ad5412eb322c30f1d961eb7c",
         "crates/vc-instruments/src/studio_catalog/tests.rs": "07193720de9c18011905272e0e866dd766aedcd551110fcc092751bf0ec3da9a",
         "crates/vc-instruments/src/book_priors/mod.rs": "75e515a10fe8506038e2b6f5c69bd8cd46997e428d1ecfb51f15500542022a25",
         "crates/vc-instruments/src/book_priors/rosetta_v2_contract.rs": "d51da26cabe70a2e43cc1dcaaea015eb4ae6878cb7fa2bdf5c51bf332b38eb35",

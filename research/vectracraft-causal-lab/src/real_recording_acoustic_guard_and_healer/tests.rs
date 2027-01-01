@@ -383,5 +383,13 @@ mod suite {
         assert!(healed_ext[768..832].iter().all(|x| x.is_finite()));
         assert!(tel_ext.wasserstein_w2_hz.is_finite());
         assert!(tel_ext.residual_texture_rms_ratio.is_finite());
+
+        assert!(
+            RealRecordingWassersteinHealer::detect_sub6frame_micro_dropouts(
+                &[1.0e200_f64; 9],
+                -12.0,
+            )
+            .is_empty()
+        );
     }
 }

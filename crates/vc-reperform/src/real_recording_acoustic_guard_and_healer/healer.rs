@@ -65,8 +65,8 @@ impl RealRecordingWassersteinHealer {
                 .copied()
                 .filter(|v| v.is_finite())
                 .fold(0.0_f64, f64::max);
-            let bridge = (left_ref.max(0.0) * right_ref.max(0.0)).sqrt();
-            if bridge > 1.0e-5 && frame_rms[m] < bridge * lin_thresh {
+            let bridge = left_ref.max(0.0).sqrt() * right_ref.max(0.0).sqrt();
+            if bridge.is_finite() && bridge > 1.0e-5 && frame_rms[m] < bridge * lin_thresh {
                 hits.push(m);
             }
         }

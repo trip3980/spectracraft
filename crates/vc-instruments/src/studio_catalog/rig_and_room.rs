@@ -383,8 +383,7 @@ impl StudioRig {
         self.clamp_all();
     }
     /// Reset source to centered footprint + 5 ft height without changing mic model, world position, or materials.
-    #[cfg(test)]
-    pub(crate) fn reset_source_center_5ft(&mut self) {
+    pub fn reset_source_center_5ft(&mut self) {
         let [w, d, h] = self.dimensions_m.map(|v| {
             if v.is_finite() {
                 v.clamp(1.5, 40.0)
@@ -402,8 +401,7 @@ impl StudioRig {
         self.source_lock_height_5ft = lock_z;
     }
     /// World coordinates `[x, y, z]` in metres of microphone slot `idx`.
-    #[cfg(test)]
-    pub(crate) fn mic_world_pos_m(&self, idx: usize) -> [f32; 3] {
+    pub fn mic_world_pos_m(&self, idx: usize) -> [f32; 3] {
         let src = self.source_pos_m();
         let off = self
             .mics
@@ -420,8 +418,7 @@ impl StudioRig {
         self.clamp_all();
     }
     /// Edit one physical dimension in metres, propagating proportionally to any other linked axes.
-    #[cfg(test)]
-    pub(crate) fn set_dimension_m(&mut self, axis: usize, new_val_m: f32) {
+    pub fn set_dimension_m(&mut self, axis: usize, new_val_m: f32) {
         if axis >= 3 || !new_val_m.is_finite() {
             return;
         }
@@ -562,8 +559,7 @@ impl StudioRig {
         static FALLBACK_MIC: std::sync::OnceLock<MicSlot> = std::sync::OnceLock::new();
         FALLBACK_MIC.get_or_init(MicSlot::sm7_baseline)
     }
-    #[cfg(test)]
-    pub(crate) fn active_mic_mut(&mut self) -> &mut MicSlot {
+    pub fn active_mic_mut(&mut self) -> &mut MicSlot {
         if self.mics.is_empty() {
             self.mics.push(MicSlot::sm7_baseline());
         }
@@ -590,14 +586,73 @@ impl StudioRig {
         self.selected_mic = self.mics.len() - 1;
         self.clamp_all();
     }
-    /// Swap a microphone slot's catalog model WITHOUT moving slot position or resetting aim.
-    #[cfg(test)]
-    pub(crate) fn swap_mic_model(&mut self, slot_idx: usize, catalog_index: usize) {
-        let mics_len = mic_catalog().len();
+    /// Swap a microphone slot's catalog model WITHOUT moving slot position or resetting aim,
+    /// automatically clearing any polar pattern override unsupported by the newly selected capsule.
+    pub fn swap_mic_model(&mut self, slot_idx: usize, catalog_index: usize) {
+        let catalog = mic_catalog();
+        let mics_len = catalog.len();
         if mics_len == 0 || slot_idx >= self.mics.len() {
             return;
         }
-        self.mics[slot_idx].catalog_index = catalog_index.min(mics_len - 1);
+        let bounded = catalog_index.min(mics_len - 1);
+        self.mics[slot_idx].catalog_index = bounded;
+        if let (Some(ovr), Some(entry)) =
+            (self.mics[slot_idx].pattern_override, catalog.get(bounded))
+        {
+            if !entry.supports_pattern(ovr) {
+                self.mics[slot_idx].pattern_override = None;
+            }
+        }
+    }
+
+    /// Move the active microphone to an absolute world coordinate `[x, y, z]` in metres inside
+    /// the room, clamping safely within wall margins and preserving auto-follow or manual aim.
+    pub fn set_active_mic_world_pos_m(&mut self, world_target_m: [f32; 3]) {
+        if self.mics.is_empty() {
+            self.mics.push(MicSlot::sm7_baseline());
+        }
+        let src = self.source_pos_m();
+        let cur_world = self.mic_world_pos_m(self.selected_mic);
+        let safe_axis = |i: usize| -> f32 {
+            if world_target_m[i].is_finite() {
+                world_target_m[i]
+            } else {
+                cur_world[i]
+            }
+        };
+        let next_off = [
+            safe_axis(0) - src[0],
+            safe_axis(1) - src[1],
+            safe_axis(2) - src[2],
+        ];
+        let idx = self.selected_mic.min(self.mics.len() - 1);
+        self.mics[idx].offset_m = next_off;
+        self.clamp_all();
+    }
+
+    /// Select a polar pickup pattern on `slot_idx` strictly from the active microphone's
+    /// physical `supported_patterns()`, returning `true` when accepted.
+    pub fn set_constrained_mic_pattern(
+        &mut self,
+        slot_idx: usize,
+        requested: Pattern,
+        mics: &[MicEntry],
+    ) -> bool {
+        let Some(slot) = self.mics.get_mut(slot_idx) else {
+            return false;
+        };
+        let Some(entry) = mics.get(slot.catalog_index) else {
+            return false;
+        };
+        if !entry.supports_pattern(requested) {
+            return false;
+        }
+        slot.pattern_override = if requested == entry.pattern {
+            None
+        } else {
+            Some(requested)
+        };
+        true
     }
     pub fn clamp_all(&mut self) {
         if self.mics.is_empty() {
@@ -733,3 +788,114 @@ pub(crate) type AcousticFingerprint = (
     usize,
     Vec<MicSlotFingerprint>,
 );
+
+/// Six intuitive 3-D capsule orientation presets driving `MicAim` and the read-only isometric
+/// orientation cube without cluttering the room stage with rotational handles.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum MicAimPreset {
+    #[default]
+    FacePerformerAuto,
+    StraightOnZero,
+    FaceBackWall180,
+    SidewaysLeft90,
+    SidewaysRight90,
+    AngledUp45,
+    AngledDown45,
+}
+
+impl MicAimPreset {
+    pub const ALL: [Self; 7] = [
+        Self::FacePerformerAuto,
+        Self::StraightOnZero,
+        Self::FaceBackWall180,
+        Self::SidewaysLeft90,
+        Self::SidewaysRight90,
+        Self::AngledUp45,
+        Self::AngledDown45,
+    ];
+
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::FacePerformerAuto => "Face Performer (Auto)",
+            Self::StraightOnZero => "Straight On (0 deg)",
+            Self::FaceBackWall180 => "Face Back Wall (180 deg)",
+            Self::SidewaysLeft90 => "Sideways Left (-90 deg)",
+            Self::SidewaysRight90 => "Sideways Right (+90 deg)",
+            Self::AngledUp45 => "Angled Up (+45 deg)",
+            Self::AngledDown45 => "Angled Down (-45 deg)",
+        }
+    }
+
+    pub const fn short_label(self) -> &'static str {
+        match self {
+            Self::FacePerformerAuto => "Face Performer",
+            Self::StraightOnZero => "Straight (0°)",
+            Self::FaceBackWall180 => "Back Wall (180°)",
+            Self::SidewaysLeft90 => "Left (-90°)",
+            Self::SidewaysRight90 => "Right (+90°)",
+            Self::AngledUp45 => "Tilt Up (+45°)",
+            Self::AngledDown45 => "Tilt Down (-45°)",
+        }
+    }
+
+    pub fn from_aim(aim: &MicAim) -> Self {
+        if aim.follow_source {
+            return Self::FacePerformerAuto;
+        }
+        if aim.tilt_x_deg >= 25.0 {
+            return Self::AngledUp45;
+        }
+        if aim.tilt_x_deg <= -25.0 {
+            return Self::AngledDown45;
+        }
+        let h = aim.heading_z_deg;
+        if (-35.0..=35.0).contains(&h) {
+            Self::StraightOnZero
+        } else if h > 35.0 && h < 135.0 {
+            Self::SidewaysRight90
+        } else if h < -35.0 && h > -135.0 {
+            Self::SidewaysLeft90
+        } else {
+            Self::FaceBackWall180
+        }
+    }
+
+    pub fn apply_to_slot(self, slot: &mut MicSlot) {
+        match self {
+            Self::FacePerformerAuto => {
+                slot.aim.follow_source = true;
+                slot.aim.point_at_source(slot.offset_m);
+            }
+            Self::StraightOnZero => {
+                slot.aim.follow_source = false;
+                slot.aim.heading_z_deg = 0.0;
+                slot.aim.tilt_x_deg = 0.0;
+            }
+            Self::FaceBackWall180 => {
+                slot.aim.follow_source = false;
+                slot.aim.heading_z_deg = 180.0;
+                slot.aim.tilt_x_deg = 0.0;
+            }
+            Self::SidewaysLeft90 => {
+                slot.aim.follow_source = false;
+                slot.aim.heading_z_deg = -90.0;
+                slot.aim.tilt_x_deg = 0.0;
+            }
+            Self::SidewaysRight90 => {
+                slot.aim.follow_source = false;
+                slot.aim.heading_z_deg = 90.0;
+                slot.aim.tilt_x_deg = 0.0;
+            }
+            Self::AngledUp45 => {
+                slot.aim.follow_source = false;
+                slot.aim.point_at_source(slot.offset_m);
+                slot.aim.tilt_x_deg = 45.0;
+            }
+            Self::AngledDown45 => {
+                slot.aim.follow_source = false;
+                slot.aim.point_at_source(slot.offset_m);
+                slot.aim.tilt_x_deg = -45.0;
+            }
+        }
+    }
+}

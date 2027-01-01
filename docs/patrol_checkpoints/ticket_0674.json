@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "2bdfe09002785a36",
+  "block_reports": [
+    {
+      "file": "research/vectracraft-causal-lab/src/lib.rs",
+      "file_sha256": "366428e1fc3aae721c226d6d8596266287b8e71f338376e38717b1af602e6ed7",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn inject_local_residual_delta",
+        "pub struct CoupledModalResonator"
+      ],
+      "audit_note": "Re-audited causal-lab lib.rs lines 1..400 covering modal dispersion, Bayesian shrinkage, and inject_local_residual_delta finite difference overflow guards.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/lib.rs",
+      "file_sha256": "366428e1fc3aae721c226d6d8596266287b8e71f338376e38717b1af602e6ed7",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub struct FormantBiquad",
+        "pub struct FourOntologySynth"
+      ],
+      "audit_note": "Re-audited causal-lab lib.rs lines 401..800 covering Sherman-Morrison step_sample passivity, FormantBiquad 100 Hz to 10 MHz rate bounds, and FourOntologySynth.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/lib.rs",
+      "file_sha256": "366428e1fc3aae721c226d6d8596266287b8e71f338376e38717b1af602e6ed7",
+      "block_index": 2,
+      "verified_anchors": [
+        "fn coupled_modal_resonator_is_strictly_passive_in_free_decay()",
+        "fn residual_delta_overflow_and_sub_hertz_formant_biquad_are_rejected_cleanly()"
+      ],
+      "audit_note": "Re-audited causal-lab lib.rs lines 801..997 covering passive decay energy monotonicity tests and sub-hertz FormantBiquad rejection regression coverage.",
+      "findings": []
+    },
+    {
+      "file": "src-tauri/src/lib_tests.rs",
+      "file_sha256": "dc32ad3c0e7df3ccd65e350c1c4938ed012cb1533160b4a4f7184459a00303e4",
+      "block_index": 0,
+      "verified_anchors": [
+        "fn m15_scoped_handle_registry_rejects_raw_paths_and_out_of_scope_files()",
+        "fn a05_a07_two_phase_restore_rejects_corrupted_disk_revision_before_mutating_state()"
+      ],
+      "audit_note": "Re-audited src-tauri lib_tests.rs lines 1..400 covering scoped handle registry traversal blocks, lineage validation, and two-phase disk revision restore.",
+      "findings": []
+    }
+  ]
+}

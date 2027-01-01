@@ -19,7 +19,7 @@ vc-reperform.workspace = true
 vc-instruments = { workspace = true, default-features = false }
 vc-qa.workspace = true
 craft-atomic.workspace = true
-craft-audio-dsp = { workspace = true, optional = true }
+craft-audio-dsp.workspace = true
 craft-docpath.workspace = true
 craft-docx = { workspace = true, optional = true }
 craft-midi = { workspace = true, default-features = false }
@@ -39,10 +39,10 @@ rfd = { version = "=0.15.4", optional = true }
 rodio = { version = "=0.20.1", default-features = false, optional = true }
 
 [features]
-default = ["docx", "multi-codec"]
+default = ["docx", "multi-codec", "loudness"]
 multi-codec = ["vc-instruments/multi-codec"]
 docx = ["dep:craft-wordmodel", "dep:craft-docx"]
-loudness = ["dep:craft-audio-dsp", "vc-qa/loudness"]
+loudness = ["vc-qa/loudness"]
 bench = ["dep:zip", "dep:craft-zip", "dep:quick-xml", "dep:claxon", "loudness"]
 playback = ["dep:rodio"]
 dialogs = ["dep:rfd"]

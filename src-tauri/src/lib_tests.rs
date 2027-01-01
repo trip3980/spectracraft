@@ -509,3 +509,92 @@ fn wave4_bounded_text_read_and_mounted_libs_lru_eviction_enforce_caps() {
 
     let _ = std::fs::remove_dir_all(&root);
 }
+
+#[test]
+fn evicted_reference_session_rehydrates_before_command_lookup() {
+    let root = std::env::temp_dir().join(format!("sc_tauri_evict_ref_{}", next_uid("r")));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).unwrap();
+
+    let mut state = TauriAppState::with_dirs(root.clone(), None);
+    let ref_id = "ref-evicted-00".to_string();
+    let ref_dir = root.join(&ref_id);
+    let ref_verify = ref_dir.join("verify");
+    std::fs::create_dir_all(&ref_verify).unwrap();
+    let ref_src = ref_dir.join("source.wav");
+    let ref_dry = ref_verify.join("dry-candidate.wav");
+    let ref_cues = ref_verify.join("cues.json");
+    vectracraft_mono::pipeline::write_wav_f32_atomic_with_hash(&ref_src, 48_000, &[0.1, -0.1])
+        .unwrap();
+    vectracraft_mono::pipeline::write_wav_f32_atomic_with_hash(&ref_dry, 48_000, &[0.1, -0.1])
+        .unwrap();
+    std::fs::write(&ref_cues, br#"{"notes":[]}"#).unwrap();
+    let mut ref_rec = new_tauri_session_record(
+        ref_id.clone(),
+        "Reference Evicted".into(),
+        true,
+        ref_src,
+        ref_verify,
+        ref_dir,
+        ref_dry.clone(),
+        ref_cues.clone(),
+    );
+    ref_rec.record_cues_run_with_meta(
+        "cues-init".into(),
+        ref_dry,
+        ref_cues,
+        vectracraft_mono::session_ledger::DryRevisionMeta {
+            parent_run_id: None,
+            stage1_base_run_id: Some("cues-init".into()),
+            is_stage2_edit: false,
+            source_index: Some(0),
+            label: Some("Initial Reference Dry".into()),
+        },
+    );
+    state.insert_session(ref_rec).unwrap();
+
+    for idx in 0..(MAX_SESSIONS + 2) {
+        let sid = format!("user-{idx:02}");
+        let wdir = root.join(&sid);
+        let vdir = wdir.join("verify");
+        std::fs::create_dir_all(&vdir).unwrap();
+        let src = wdir.join("source.wav");
+        let dry = vdir.join("dry-candidate.wav");
+        let cues = vdir.join("cues.json");
+        std::fs::write(&src, b"RIFF").unwrap();
+        std::fs::write(&dry, b"RIFF").unwrap();
+        std::fs::write(&cues, br#"{"notes":[]}"#).unwrap();
+        let rec = new_tauri_session_record(
+            sid,
+            format!("User {idx}"),
+            false,
+            src,
+            vdir,
+            wdir,
+            dry,
+            cues,
+        );
+        state.insert_session(rec).unwrap();
+    }
+    assert!(
+        !state.sessions.contains_key(&ref_id),
+        "Reference session should be evicted from RAM after inserting MAX_SESSIONS+2 user sessions"
+    );
+
+    let managed = ManagedAppState(Mutex::new(state));
+    let state_handle = State { inner: &managed };
+    let activated = tauri_vector_and_session_commands::activate_dry_revision(
+        ref_id.clone(),
+        Some("cues-init".into()),
+        None,
+        None,
+        None,
+        state_handle,
+    )
+    .expect("activate_dry_revision must rehydrate evicted reference session from disk manifest");
+    assert_eq!(activated["ok"], serde_json::json!(true));
+    assert_eq!(activated["activeDryRunId"], serde_json::json!("cues-init"));
+    assert!(managed.0.lock().unwrap().sessions.contains_key(&ref_id));
+
+    let _ = std::fs::remove_dir_all(&root);
+}

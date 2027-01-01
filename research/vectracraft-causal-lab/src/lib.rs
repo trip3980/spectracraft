@@ -230,8 +230,18 @@ pub fn inject_local_residual_delta(y_obs: &mut [f64], s_obs: &[f64], s_part: &[f
         .min(mask.len());
     for i in 0..n {
         let w = mask[i];
-        if w.is_finite() && w != 0.0 && s_part[i].is_finite() && s_obs[i].is_finite() {
-            y_obs[i] += w * (s_part[i] - s_obs[i]);
+        if y_obs[i].is_finite()
+            && w.is_finite()
+            && w != 0.0
+            && s_part[i].is_finite()
+            && s_obs[i].is_finite()
+        {
+            let diff = s_part[i] - s_obs[i];
+            let delta = w * diff;
+            let next = y_obs[i] + delta;
+            if diff.is_finite() && delta.is_finite() && next.is_finite() {
+                y_obs[i] = next;
+            }
         }
     }
 }
@@ -639,8 +649,8 @@ pub struct FormantBiquad {
 
 impl FormantBiquad {
     pub fn new(sample_rate: f64, center_hz: f64, q: f64) -> Result<Self, &'static str> {
-        if !sample_rate.is_finite() || sample_rate <= 0.0 {
-            return Err("sample_rate must be finite and positive");
+        if !sample_rate.is_finite() || !(100.0..=1.0e9).contains(&sample_rate) {
+            return Err("sample_rate must be finite within 100.0..=1.0e9 Hz");
         }
         let mut f = Self {
             sample_rate,
@@ -657,17 +667,30 @@ impl FormantBiquad {
     }
 
     pub fn set_params(&mut self, center_hz: f64, q: f64) {
+        let sr = if self.sample_rate.is_finite() && (100.0..=1.0e9).contains(&self.sample_rate) {
+            self.sample_rate
+        } else {
+            48_000.0
+        };
         let safe_hz = if center_hz.is_finite() {
             center_hz
         } else {
             520.0
         };
         let safe_q = if q.is_finite() { q } else { 5.5 };
-        let hi = (0.45 * self.sample_rate).max(1.0e-6);
+        let hi = (0.45 * sr).max(1.0).min(0.49 * sr);
         let lo = 40.0_f64.min(hi);
         let fc = safe_hz.clamp(lo, hi);
         let q_clamped = safe_q.clamp(0.5, 24.0);
-        let w0 = 2.0 * PI * fc / self.sample_rate;
+        let w0 = 2.0 * PI * (fc / sr);
+        if !w0.is_finite() || !(0.0..PI).contains(&w0) {
+            self.b0 = 0.0;
+            self.b1 = 0.0;
+            self.b2 = 0.0;
+            self.a1 = 0.0;
+            self.a2 = 0.0;
+            return;
+        }
         let alpha = w0.sin() / (2.0 * q_clamped);
         let a0 = 1.0 + alpha;
         self.b0 = alpha / a0;
@@ -960,5 +983,15 @@ mod tests {
         assert_eq!(dispersion_string(2, f64::NAN), 1.0);
         assert_eq!(dispersion_bore(1, f64::NAN, 0.0), 1.0);
         assert_eq!(dispersion_bore(2, 0.0, f64::INFINITY), 1.0);
+    }
+
+    #[test]
+    fn residual_delta_overflow_and_sub_hertz_formant_biquad_are_rejected_cleanly() {
+        let mut y_obs = [0.5_f64];
+        inject_local_residual_delta(&mut y_obs, &[-1.0e308], &[1.0e308], &[1.0]);
+        assert_eq!(y_obs, [0.5_f64]);
+
+        assert!(FormantBiquad::new(1.0e-305, 520.0, 5.5).is_err());
+        assert!(FormantBiquad::new(99.0, 520.0, 5.5).is_err());
     }
 }

@@ -23,10 +23,11 @@ pub(crate) async fn generate_technical_report(
     state: State<'_, ManagedAppState>,
 ) -> Result<serde_json::Value, TauriError> {
     let (source_wav, after_wav, work_dir) = {
-        let guard = state
+        let mut guard = state
             .0
             .lock()
             .map_err(|_| TauriError::internal("State lock poisoned"))?;
+        let _ = guard.ensure_session_rehydrated(&session_id);
         let rec = guard
             .sessions
             .get(&session_id)
@@ -106,6 +107,7 @@ pub(crate) async fn generate_technical_report(
         .0
         .lock()
         .map_err(|_| TauriError::internal("State lock poisoned"))?;
+    let _ = guard.ensure_session_rehydrated(&session_id);
     let Some(rec) = guard.sessions.get_mut(&session_id) else {
         let _ = std::fs::remove_dir_all(&report_dir);
         return Err(TauriError::not_found("Session not found"));
@@ -146,10 +148,11 @@ pub(crate) async fn export_technical_report(
 
     let cache_key = format!("{report_id}:{ext}");
     let report_json = {
-        let guard = state
+        let mut guard = state
             .0
             .lock()
             .map_err(|_| TauriError::internal("State lock poisoned"))?;
+        let _ = guard.ensure_session_rehydrated(&session_id);
         let rec = guard
             .sessions
             .get(&session_id)
@@ -202,6 +205,7 @@ pub(crate) async fn export_technical_report(
         .0
         .lock()
         .map_err(|_| TauriError::internal("State lock poisoned"))?;
+    let _ = guard.ensure_session_rehydrated(&session_id);
     if !guard.sessions.contains_key(&session_id) {
         let _ = std::fs::remove_file(&out_path);
         return Err(TauriError::not_found("Session not found"));
@@ -254,10 +258,11 @@ pub(crate) async fn export_daw_interchange(
     };
 
     let (source_wav, dry_wav, final_wav, cues_path, title, out_dir) = {
-        let guard = state
+        let mut guard = state
             .0
             .lock()
             .map_err(|_| TauriError::internal("State lock poisoned"))?;
+        let _ = guard.ensure_session_rehydrated(&session_id);
         let rec = guard
             .sessions
             .get(&session_id)
@@ -385,6 +390,7 @@ pub(crate) async fn export_daw_interchange(
         .0
         .lock()
         .map_err(|_| TauriError::internal("State lock poisoned"))?;
+    let _ = guard.ensure_session_rehydrated(&session_id);
     if !guard.sessions.contains_key(&session_id) {
         let _ = std::fs::remove_dir_all(&out_dir);
         return Err(TauriError::not_found("Session not found"));

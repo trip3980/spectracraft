@@ -12,11 +12,12 @@
 
 use super::{
     ALL_SPEAKER_BUCKETS, ActiveWorkstationModal, AudioCanvasData, HelpAboutTab, RightDrawerMode,
-    StudioWorkspacePage, TileViewportRequest, VectraCraftGpuiApp, paint_audio_canvas,
-    render_active_workstation_modal, render_floating_ab_transducer_popover,
-    render_floating_processor_window, render_help_about_modal,
-    render_left_zero_handle_library_card, render_right_icon_rail, render_single_focus_right_drawer,
-    render_spectral_console_footer, speaker_bucket_label, view_range_to_frame_bounds,
+    StudioDoorwayMode, StudioWorkspacePage, TileViewportRequest, VectraCraftGpuiApp,
+    paint_audio_canvas, render_active_workstation_modal, render_floating_ab_transducer_popover,
+    render_floating_processor_window, render_guided_studio_three_card_deck,
+    render_help_about_modal, render_left_zero_handle_library_card, render_right_icon_rail,
+    render_single_focus_right_drawer, render_spectral_console_footer, speaker_bucket_label,
+    view_range_to_frame_bounds,
 };
 use crate::app::StudioPalette;
 use crate::theme;
@@ -310,37 +311,42 @@ impl VectraCraftGpuiApp {
                 });
         }
 
-        // Right Dock: Progressive-Disclosure 38 px Icon Rail, 308 px Zero-Scroll Drawer, or 0 px Full Canvas
-        match self.right_drawer_mode {
-            RightDrawerMode::IconRail => {
-                egui::Panel::right("artcraft-right-icon-rail")
-                    .exact_size(theme::RIGHT_ICON_RAIL_WIDTH_PX)
-                    .resizable(false)
-                    .frame(
-                        egui::Frame::new()
-                            .fill(palette.chrome)
-                            .stroke(Stroke::new(1.0, palette.line))
-                            .inner_margin(egui::Margin::symmetric(4, 6)),
-                    )
-                    .show(root_ui, |ui| {
-                        render_right_icon_rail(ui, self, &palette);
-                    });
+        let guided_deck_visible = self.active_workspace == StudioWorkspacePage::VectorStudio
+            && self.doorway_mode == StudioDoorwayMode::GuidedStudio;
+
+        // Right Dock: Active in Pro Surgical (hidden in Guided Studio so the 3-card studio deck stays calm)
+        if !guided_deck_visible {
+            match self.right_drawer_mode {
+                RightDrawerMode::IconRail => {
+                    egui::Panel::right("artcraft-right-icon-rail")
+                        .exact_size(theme::RIGHT_ICON_RAIL_WIDTH_PX)
+                        .resizable(false)
+                        .frame(
+                            egui::Frame::new()
+                                .fill(palette.chrome)
+                                .stroke(Stroke::new(1.0, palette.line))
+                                .inner_margin(egui::Margin::symmetric(4, 6)),
+                        )
+                        .show(root_ui, |ui| {
+                            render_right_icon_rail(ui, self, &palette);
+                        });
+                }
+                RightDrawerMode::Expanded => {
+                    egui::Panel::right("artcraft-right-inspector")
+                        .exact_size(theme::RIGHT_DRAWER_COMPACT_WIDTH_PX)
+                        .resizable(false)
+                        .frame(
+                            egui::Frame::new()
+                                .fill(palette.bg)
+                                .stroke(Stroke::new(1.0, palette.line))
+                                .inner_margin(egui::Margin::symmetric(8, 6)),
+                        )
+                        .show(root_ui, |ui| {
+                            render_single_focus_right_drawer(ui, self, &palette);
+                        });
+                }
+                RightDrawerMode::Hidden => {}
             }
-            RightDrawerMode::Expanded => {
-                egui::Panel::right("artcraft-right-inspector")
-                    .exact_size(theme::RIGHT_DRAWER_COMPACT_WIDTH_PX)
-                    .resizable(false)
-                    .frame(
-                        egui::Frame::new()
-                            .fill(palette.bg)
-                            .stroke(Stroke::new(1.0, palette.line))
-                            .inner_margin(egui::Margin::symmetric(8, 6)),
-                    )
-                    .show(root_ui, |ui| {
-                        render_single_focus_right_drawer(ui, self, &palette);
-                    });
-            }
-            RightDrawerMode::Hidden => {}
         }
 
         // Center Stage: Zero-Subheader Full-Bleed Stereo Audio Canvas
@@ -406,7 +412,12 @@ impl VectraCraftGpuiApp {
                     stereo_layers,
                 };
 
-                let desired_h = ui.available_height().max(200.0);
+                let avail_h = ui.available_height();
+                let desired_h = if guided_deck_visible {
+                    (avail_h * 0.40).clamp(155.0, 320.0)
+                } else {
+                    avail_h.max(200.0)
+                };
                 let (canvas_rect, resp) = paint_audio_canvas(ui, &canvas_data, &palette, desired_h);
                 self.last_canvas_rect = Some(canvas_rect);
 
@@ -425,6 +436,12 @@ impl VectraCraftGpuiApp {
                 }
                 if resp.drag_stopped() {
                     self.handle_canvas_pointer_up();
+                }
+
+                if guided_deck_visible {
+                    ui.add_space(5.0);
+                    let deck_h = ui.available_height().max(210.0);
+                    render_guided_studio_three_card_deck(ui, self, &palette, deck_h);
                 }
             });
 

@@ -616,13 +616,22 @@ pub fn hull_gated_three_term_alpha(
     alpha_prior: f64,
 ) -> f64 {
     let g = convex_hull_gate(mode_index, m_max_anchor);
-    let est = three_term_string_alpha(sigma_neg1_hat, f_m_hz, sigma0_hat, sigma1_hat, mode_index);
-    let safe_prior = if alpha_prior.is_finite() {
-        alpha_prior.max(0.0)
+    let raw_est =
+        three_term_string_alpha(sigma_neg1_hat, f_m_hz, sigma0_hat, sigma1_hat, mode_index);
+    let has_prior = alpha_prior.is_finite();
+    let prior_clamped = if has_prior { alpha_prior.max(0.0) } else { 0.0 };
+    let safe_est = if raw_est.is_finite() {
+        raw_est.max(0.0)
     } else {
-        est
+        prior_clamped
     };
-    g * est + (1.0 - g) * safe_prior
+    let safe_prior = if has_prior { prior_clamped } else { safe_est };
+    let blended = g * safe_est + (1.0 - g) * safe_prior;
+    if blended.is_finite() {
+        blended
+    } else {
+        safe_prior
+    }
 }
 
 /// Law 10: Blend estimated viscoelastic damping rate with nominal prior using `gamma_hull`.
@@ -836,5 +845,10 @@ mod tests {
             audit_complex_phasor(&huge_carrier, &[0.0; 12], 0.0, 0.0),
             PhasorAuditVerdict::CleanOrPhysical
         );
+
+        let shrunk = hull_gated_three_term_alpha(16, 2, 110.0, 0.0, 1.0, 1.0e308, 4.2);
+        assert!(shrunk.is_finite() && (shrunk - 4.2).abs() < 1.0e-12);
+        let double_bad = hull_gated_three_term_alpha(16, 2, 110.0, 0.0, 1.0, 1.0e308, f64::NAN);
+        assert_eq!(double_bad, 0.0);
     }
 }

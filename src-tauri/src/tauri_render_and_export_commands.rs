@@ -123,10 +123,11 @@ pub(crate) fn get_reference_shape(
     state: State<'_, ManagedAppState>,
 ) -> Result<serde_json::Value, TauriError> {
     let (source_wav, cues_path) = {
-        let guard = state
+        let mut guard = state
             .0
             .lock()
             .map_err(|_| TauriError::internal("State lock poisoned"))?;
+        let _ = guard.ensure_session_rehydrated(&session_id);
         let rec = guard
             .sessions
             .get(&session_id)
@@ -178,10 +179,11 @@ pub(crate) async fn analyze_layers(
     }
     let run_id = next_uid("lay");
     let (source_wav, layer_dir) = {
-        let guard = state
+        let mut guard = state
             .0
             .lock()
             .map_err(|_| TauriError::internal("State lock poisoned"))?;
+        let _ = guard.ensure_session_rehydrated(&session_id);
         let rec = guard
             .sessions
             .get(&session_id)
@@ -316,6 +318,7 @@ pub(crate) async fn analyze_layers(
         .0
         .lock()
         .map_err(|_| TauriError::internal("State lock poisoned"))?;
+    let _ = guard.ensure_session_rehydrated(&session_id);
     if !guard.sessions.contains_key(&session_id) {
         let _ = std::fs::remove_dir_all(&layer_dir);
         return Err(TauriError::not_found("Session not found"));
@@ -360,10 +363,11 @@ pub(crate) async fn render_cues(
     state: State<'_, ManagedAppState>,
 ) -> Result<serde_json::Value, TauriError> {
     let (base_cues_path, work_dir) = {
-        let guard = state
+        let mut guard = state
             .0
             .lock()
             .map_err(|_| TauriError::internal("State lock poisoned"))?;
+        let _ = guard.ensure_session_rehydrated(&session_id);
         let rec = guard
             .sessions
             .get(&session_id)
@@ -494,6 +498,7 @@ pub(crate) async fn render_cues(
         .0
         .lock()
         .map_err(|_| TauriError::internal("State lock poisoned"))?;
+    let _ = guard.ensure_session_rehydrated(&session_id);
     let head_gen = {
         let Some(rec) = guard.sessions.get_mut(&session_id) else {
             let _ = std::fs::remove_dir_all(&run_dir);
@@ -559,10 +564,11 @@ pub(crate) async fn regenerate_source(
     state: State<'_, ManagedAppState>,
 ) -> Result<serde_json::Value, TauriError> {
     let (cues_path, source_wav, work_dir) = {
-        let guard = state
+        let mut guard = state
             .0
             .lock()
             .map_err(|_| TauriError::internal("State lock poisoned"))?;
+        let _ = guard.ensure_session_rehydrated(&session_id);
         let rec = guard
             .sessions
             .get(&session_id)
@@ -672,6 +678,7 @@ pub(crate) async fn regenerate_source(
         .0
         .lock()
         .map_err(|_| TauriError::internal("State lock poisoned"))?;
+    let _ = guard.ensure_session_rehydrated(&session_id);
     let head_gen = {
         let Some(rec) = guard.sessions.get_mut(&session_id) else {
             let _ = std::fs::remove_dir_all(&run_dir);
@@ -747,10 +754,11 @@ pub(crate) async fn dry_region_edit(
     state: State<'_, ManagedAppState>,
 ) -> Result<serde_json::Value, TauriError> {
     let (dry_path, cues_path, work_dir) = {
-        let guard = state
+        let mut guard = state
             .0
             .lock()
             .map_err(|_| TauriError::internal("State lock poisoned"))?;
+        let _ = guard.ensure_session_rehydrated(&session_id);
         let rec = guard
             .sessions
             .get(&session_id)
@@ -852,6 +860,7 @@ pub(crate) async fn dry_region_edit(
         .0
         .lock()
         .map_err(|_| TauriError::internal("State lock poisoned"))?;
+    let _ = guard.ensure_session_rehydrated(&session_id);
     let head_gen = if commit {
         let Some(rec) = guard.sessions.get_mut(&session_id) else {
             let _ = std::fs::remove_dir_all(&run_dir);

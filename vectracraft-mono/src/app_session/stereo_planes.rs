@@ -441,8 +441,8 @@ pub fn build_coherent_stage1_analysis_mono(
     };
 
     let mut coherent = Vec::with_capacity(n);
-    for i in 0..n {
-        let l = clean_f64(left[i]) - scan.dc_offset_left;
+    for (i, &l_sample) in left.iter().enumerate().take(n) {
+        let l = clean_f64(l_sample) - scan.dc_offset_left;
         let r_idx = ((i as isize) + lag).clamp(0, (n.saturating_sub(1)) as isize) as usize;
         let r_aligned = (clean_f64(right[r_idx]) - scan.dc_offset_right) * sign;
         coherent.push((0.5 * (l + r_aligned)) as f32);

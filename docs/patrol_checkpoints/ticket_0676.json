@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "aa91d07b81e467bf",
+  "block_reports": [
+    {
+      "file": "src-tauri/src/tauri_pipeline_and_repair_commands.rs",
+      "file_sha256": "e4aba56e5601218c9094f876b9060b0830aa0677ab6e3f609bcdb77796ee0dca",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub(crate) async fn pipeline_render(",
+        "pub(crate) async fn repair_gap("
+      ],
+      "audit_note": "Re-audited src-tauri tauri_pipeline_and_repair_commands.rs lines 1..400 covering pipeline_render and repair_gap session rehydration and atomic rollback.",
+      "findings": []
+    },
+    {
+      "file": "src-tauri/src/tauri_pipeline_and_repair_commands.rs",
+      "file_sha256": "e4aba56e5601218c9094f876b9060b0830aa0677ab6e3f609bcdb77796ee0dca",
+      "block_index": 1,
+      "verified_anchors": [
+        "DryReviewStatus::ApprovedByHuman",
+        "let manifest = qa::export_guitar_variants("
+      ],
+      "audit_note": "Re-audited src-tauri tauri_pipeline_and_repair_commands.rs lines 401..475 covering Stage 4 guitar variant export human listening approval and handle registration.",
+      "findings": []
+    },
+    {
+      "file": "src-tauri/src/tauri_render_and_export_commands.rs",
+      "file_sha256": "abb460607330bdc9d8e1c6d6739ec95f22131eb7c16d53ad7e2d071bbdd26577",
+      "block_index": 2,
+      "verified_anchors": [
+        "let res = apply_dry_region_edit(&cached_dry, &perf, source, &voicing_ctrl, &parsed_edit)",
+        "let out_edited = run_dir_bg.join(\"edited-dry.wav\");"
+      ],
+      "audit_note": "Re-audited src-tauri tauri_render_and_export_commands.rs lines 801..938 covering Stage 2 surgical dry region edit commit CAS checks and post-worker rehydration.",
+      "findings": []
+    },
+    {
+      "file": "src-tauri/src/tauri_report_and_daw_commands.rs",
+      "file_sha256": "5e619afc0b15d791819d663d5768d559373222f156d00c7b8c9a81ef91671084",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub(crate) async fn generate_technical_report(",
+        "pub(crate) async fn export_daw_interchange("
+      ],
+      "audit_note": "Re-audited src-tauri tauri_report_and_daw_commands.rs lines 1..400 covering technical report generation, PDF/DOCX/MD exports, and protected DAW interchange.",
+      "findings": []
+    }
+  ]
+}

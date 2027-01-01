@@ -13,10 +13,16 @@
 )]
 
 mod app;
+mod artcraft_studio_icons;
+mod artcraft_studio_widgets;
 mod audio_canvas;
 mod audio_canvas_layer_geometry;
 mod audio_canvas_stereo_layers;
 mod bridge;
+mod guided_orientation_cube;
+mod guided_studio_cascades;
+mod guided_studio_deck;
+mod guided_studio_stage_canvas;
 mod help_about;
 mod inspector;
 mod live_grade_inspector;

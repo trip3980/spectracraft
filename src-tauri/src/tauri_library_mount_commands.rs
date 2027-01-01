@@ -259,6 +259,43 @@ pub(crate) async fn mount_external_library(
     }
 }
 
+fn prepare_blended_equal_depth_and_two_take(
+    raw_wav: &vectracraft_mono::equal_depth_canvas::UniversalWav,
+    cfg: EqualDepthConfig,
+    blend: f64,
+) -> Result<
+    (
+        Vec<f32>,
+        Vec<u8>,
+        u32,
+        vectracraft_mono::equal_depth_canvas::EqualDepthZoneReceipt,
+    ),
+    TauriError,
+> {
+    let mut eq_res = rerecord_to_equal_depth_studio_canvas(raw_wav, cfg);
+    let blended = apply_dynamic_velocity_blend(
+        &eq_res.out_channels,
+        eq_res.receipt.original_capture_gain_offset_db,
+        blend,
+    );
+    let mono_take2 = blended
+        .first()
+        .cloned()
+        .ok_or_else(|| TauriError::internal("Equal-Depth output contained zero channels."))?;
+    eq_res.out_channels = blended
+        .iter()
+        .map(|ch| ch.iter().map(|&v| f64::from(v)).collect())
+        .collect();
+    let gap_frames = (eq_res.sample_rate as usize) / 4;
+    let two_take_bytes = build_locked_two_take_ab_wav_24bit(raw_wav, &eq_res, None, gap_frames);
+    Ok((
+        mono_take2,
+        two_take_bytes,
+        eq_res.sample_rate,
+        eq_res.receipt,
+    ))
+}
+
 #[cfg_attr(feature = "tauri-native", tauri::command(rename_all = "camelCase"))]
 pub(crate) async fn rerecord_equal_depth_take(
     session_id: String,
@@ -317,30 +354,18 @@ pub(crate) async fn rerecord_equal_depth_take(
             label,
             ..EqualDepthConfig::default()
         };
-        let eq_res = rerecord_to_equal_depth_studio_canvas(&raw_wav, cfg);
+        let (mono_take2, two_take_bytes, eq_sample_rate, eq_receipt) =
+            prepare_blended_equal_depth_and_two_take(&raw_wav, cfg, blend)?;
         let soft_res = rerecord_soft_track_to_24bit_headroom(&raw_wav, peak_dbfs, None);
         let archival_splice = stream_full_mix_archival_spliced_master(&raw_wav, false);
-        let blended = apply_dynamic_velocity_blend(
-            &eq_res.out_channels,
-            eq_res.receipt.original_capture_gain_offset_db,
-            blend,
-        );
-        let mono_take2 = blended
-            .first()
-            .cloned()
-            .ok_or_else(|| TauriError::internal("Equal-Depth output contained zero channels."))?;
         if is_job_cancelled(&cancel) {
             return Err(TauriError::cancelled("Equal-Depth re-record cancelled."));
         }
         ensure_private_dir(&run_dir_bg).map_err(|e| TauriError::internal(e.to_string()))?;
         let take2_path = run_dir_bg.join("take2-equal-depth.wav");
-        let take2_sha =
-            write_wav_f32_atomic_with_hash(&take2_path, eq_res.sample_rate, &mono_take2)
-                .map_err(|e| TauriError::internal(e.to_string()))?
-                .sha256;
-        let gap_frames = (eq_res.sample_rate as usize) / 4;
-        let two_take_bytes =
-            build_locked_two_take_ab_wav_24bit(&raw_wav, &eq_res, None, gap_frames);
+        let take2_sha = write_wav_f32_atomic_with_hash(&take2_path, eq_sample_rate, &mono_take2)
+            .map_err(|e| TauriError::internal(e.to_string()))?
+            .sha256;
         let two_take_path = run_dir_bg.join("locked-two-take-ab-24bit.wav");
         report_export::atomic_write_bytes(&two_take_path, &two_take_bytes)
             .map_err(|e| TauriError::internal(e.to_string()))?;
@@ -351,7 +376,7 @@ pub(crate) async fn rerecord_equal_depth_take(
             take2_sha,
             two_take_sha,
             route.mode.badge_label().to_owned(),
-            eq_res.receipt,
+            eq_receipt,
             soft_res.diagnostics,
             archival_splice,
         ))
@@ -379,6 +404,7 @@ pub(crate) async fn rerecord_equal_depth_take(
         .0
         .lock()
         .map_err(|_| TauriError::internal("State lock poisoned"))?;
+    let _ = guard.ensure_session_rehydrated(&session_id);
     if !guard.sessions.contains_key(&session_id) {
         let _ = std::fs::remove_dir_all(&run_dir);
         return Err(TauriError::not_found("Session not found"));
@@ -693,8 +719,28 @@ mod stage4_edge_case_tests {
             -1.0e30,
             0.25,
         ];
+        let write_raw_ieee_wav = |dst: &Path, sr: u32, samples: &[f32]| {
+            let data_bytes = (samples.len() * 4) as u32;
+            let mut raw = Vec::with_capacity(44 + data_bytes as usize);
+            raw.extend_from_slice(b"RIFF");
+            raw.extend_from_slice(&(36_u32 + data_bytes).to_le_bytes());
+            raw.extend_from_slice(b"WAVEfmt ");
+            raw.extend_from_slice(&16_u32.to_le_bytes());
+            raw.extend_from_slice(&3_u16.to_le_bytes());
+            raw.extend_from_slice(&1_u16.to_le_bytes());
+            raw.extend_from_slice(&sr.to_le_bytes());
+            raw.extend_from_slice(&(sr.saturating_mul(4)).to_le_bytes());
+            raw.extend_from_slice(&4_u16.to_le_bytes());
+            raw.extend_from_slice(&32_u16.to_le_bytes());
+            raw.extend_from_slice(b"data");
+            raw.extend_from_slice(&data_bytes.to_le_bytes());
+            for s in samples {
+                raw.extend_from_slice(&s.to_le_bytes());
+            }
+            std::fs::write(dst, &raw).unwrap();
+        };
         let wav_path = root.join("edge_384k.wav");
-        write_wav_f32_atomic_with_hash(&wav_path, 384_000, &bad_samples).unwrap();
+        write_raw_ieee_wav(&wav_path, 384_000, &bad_samples);
         let loaded = read_source_wav_into_universal(&wav_path).unwrap();
         assert_eq!(loaded.sample_rate, 384_000);
         assert_eq!(loaded.channels, 2);
@@ -709,15 +755,15 @@ mod stage4_edge_case_tests {
         assert!((loaded.ch_data[0][7] - 0.25).abs() < 1.0e-6);
 
         let low_rate = root.join("bad_4k.wav");
-        write_wav_f32_atomic_with_hash(&low_rate, 4_000, &[0.1, 0.2]).unwrap();
+        write_raw_ieee_wav(&low_rate, 4_000, &[0.1, 0.2]);
         assert!(read_source_wav_into_universal(&low_rate).is_err());
 
         let high_rate = root.join("bad_500k.wav");
-        write_wav_f32_atomic_with_hash(&high_rate, 500_000, &[0.1, 0.2]).unwrap();
+        write_raw_ieee_wav(&high_rate, 500_000, &[0.1, 0.2]);
         assert!(read_source_wav_into_universal(&high_rate).is_err());
 
         let empty_wav = root.join("empty.wav");
-        write_wav_f32_atomic_with_hash(&empty_wav, 48_000, &[]).unwrap();
+        write_raw_ieee_wav(&empty_wav, 48_000, &[]);
         assert!(read_source_wav_into_universal(&empty_wav).is_err());
 
         assert!(sha256_file(&root).is_err());
@@ -728,5 +774,175 @@ mod stage4_edge_case_tests {
         assert!(load_sibling_render_instructions(&cues_stub).is_none());
 
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn equal_depth_two_take_ab_wav_honors_nonzero_velocity_offset_blend() {
+        let sr = 48_000_u32;
+        let frames = 12_000_usize;
+        let quiet_ch: Vec<f64> = (0..frames)
+            .map(|i| {
+                let t = (i as f64) / f64::from(sr);
+                0.04 * (2.0 * std::f64::consts::PI * 220.0 * t).sin()
+            })
+            .collect();
+        let raw_wav = vectracraft_mono::equal_depth_canvas::UniversalWav {
+            channels: 1,
+            sample_rate: sr,
+            bits_per_sample: 24,
+            format_tag: 1,
+            sub_format: 1,
+            ch_data: vec![quiet_ch],
+        };
+
+        let (_mono_unblended, ab_unblended, _, receipt_0) =
+            prepare_blended_equal_depth_and_two_take(&raw_wav, EqualDepthConfig::default(), 0.0)
+                .unwrap();
+        let (mono_blended, ab_blended, out_sr, receipt_1) =
+            prepare_blended_equal_depth_and_two_take(&raw_wav, EqualDepthConfig::default(), 1.0)
+                .unwrap();
+        assert_eq!(out_sr, sr);
+        assert!(receipt_0.original_capture_gain_offset_db.abs() > 0.5);
+        assert_eq!(
+            receipt_0.original_capture_gain_offset_db,
+            receipt_1.original_capture_gain_offset_db
+        );
+        assert_ne!(ab_unblended, ab_blended);
+
+        let decoded_ab =
+            vectracraft_mono::equal_depth_canvas::decode_universal_wav_bytes(&ab_blended, None)
+                .unwrap();
+        let n0 = receipt_1.playable_onset_frame;
+        let take_frames = frames.saturating_sub(n0);
+        let gap_frames = (sr as usize) / 4;
+        let t2_start = take_frames + gap_frames;
+        let interior_len = take_frames.saturating_sub(2_000);
+        assert!(interior_len > 2_000);
+        let take2_interior = &decoded_ab.ch_data[0][t2_start..t2_start + interior_len];
+        let mono_interior = &mono_blended[n0..n0 + interior_len];
+        let max_diff = take2_interior
+            .iter()
+            .zip(mono_interior.iter())
+            .map(|(&a, &b)| (a - f64::from(b)).abs())
+            .fold(0.0_f64, f64::max);
+        assert!(
+            max_diff < 1.0e-4,
+            "Take-2 segment inside locked A/B WAV diverged from velocity-blended Take-2: {max_diff}"
+        );
+    }
+
+    #[cfg(not(feature = "tauri-native"))]
+    fn block_on_headless_test<F: std::future::Future>(fut: F) -> F::Output {
+        let mut cx = std::task::Context::from_waker(std::task::Waker::noop());
+        let mut pinned = std::pin::pin!(fut);
+        loop {
+            if let std::task::Poll::Ready(val) = pinned.as_mut().poll(&mut cx) {
+                return val;
+            }
+            std::thread::yield_now();
+        }
+    }
+
+    #[cfg(not(feature = "tauri-native"))]
+    #[test]
+    fn stage4_rerecord_equal_depth_applies_velocity_blend_to_locked_two_take_ab_and_lru_rehydrates()
+    {
+        let managed = ManagedAppState(Mutex::new(TauriAppState::new()));
+        let workspace_root = {
+            let guard = managed.0.lock().unwrap();
+            guard.registry.workspace_root().to_path_buf()
+        };
+
+        let sr = 48_000_u32;
+        let frames = 24_000_usize;
+        let quiet_take: Vec<f32> = (0..frames)
+            .map(|i| {
+                let t = (i as f32) / (sr as f32);
+                0.035 * (std::f32::consts::TAU * 220.0 * t).sin()
+            })
+            .collect();
+        let seed_wav_path = workspace_root.join("seed_quiet.wav");
+        std::fs::create_dir_all(&workspace_root).unwrap();
+        write_wav_f32_atomic_with_hash(&seed_wav_path, sr, &quiet_take).unwrap();
+        let seed_bytes = std::fs::read(&seed_wav_path).unwrap();
+
+        let ref_loaded =
+            block_on_headless_test(load_reference_session(None, State { inner: &managed }))
+                .expect("load slow-solo-ref");
+        let target_sid = ref_loaded["id"].as_str().unwrap().to_string();
+        assert_eq!(target_sid, "slow-solo-ref");
+        let mut quiet_sid = String::new();
+        for k in 0..8 {
+            let filler = block_on_headless_test(import_wav(
+                format!("filler_{k}.wav"),
+                seed_bytes.clone(),
+                None,
+                State { inner: &managed },
+            ))
+            .expect("import filler");
+            quiet_sid = filler["id"].as_str().unwrap().to_string();
+        }
+        {
+            let guard = managed.0.lock().unwrap();
+            assert!(
+                !guard.sessions.contains_key(&target_sid),
+                "persisted reference session must be evicted from 8-slot LRU before rehydration check"
+            );
+        }
+
+        let rig_json = serde_json::json!({
+            "mics": [{ "label": "M1", "catalog_index": 0, "enabled": true }]
+        });
+        let pipe_out = block_on_headless_test(pipeline_render(
+            target_sid.clone(),
+            false,
+            false,
+            rig_json,
+            None,
+            None,
+            Some(0.0),
+            None,
+            State { inner: &managed },
+        ))
+        .expect("pipeline_render must rehydrate evicted session");
+        assert!(pipe_out["runId"].as_str().is_some());
+
+        let meas_out = block_on_headless_test(get_take_measurement(
+            target_sid.clone(),
+            "original".to_string(),
+            None,
+            None,
+            None,
+            State { inner: &managed },
+        ))
+        .expect("get_take_measurement must rehydrate evicted session");
+        assert!(meas_out.is_object());
+
+        let eq_unblended = block_on_headless_test(rerecord_equal_depth_take(
+            quiet_sid.clone(),
+            Some(0.0),
+            Some(-2.20),
+            None,
+            State { inner: &managed },
+        ))
+        .expect("rerecord blend 0.0");
+        let eq_blended = block_on_headless_test(rerecord_equal_depth_take(
+            quiet_sid,
+            Some(1.0),
+            Some(-2.20),
+            None,
+            State { inner: &managed },
+        ))
+        .expect("rerecord blend 1.0");
+        assert_ne!(
+            eq_unblended["take2Sha256"], eq_blended["take2Sha256"],
+            "quiet take must shift under velocityOffsetBlend = 1.0"
+        );
+        assert_ne!(
+            eq_unblended["lockedTwoTakeAbSha256"], eq_blended["lockedTwoTakeAbSha256"],
+            "locked-two-take-ab-24bit.wav must reflect velocityOffsetBlend = 1.0"
+        );
+
+        let _ = std::fs::remove_dir_all(&workspace_root);
     }
 }

@@ -574,7 +574,7 @@ pub use self::capture_6band::{
 };
 #[cfg(test)]
 use self::rig_and_room::GridDirection;
-pub use self::rig_and_room::{MicAim, MicSlot, RoomPreset, StudioRig, FACE_LABELS};
+pub use self::rig_and_room::{MicAim, MicAimPreset, MicSlot, RoomPreset, StudioRig, FACE_LABELS};
 
 #[cfg(test)]
 mod tests;

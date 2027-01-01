@@ -65,8 +65,8 @@ impl RealRecordingWassersteinHealer {
                 .copied()
                 .filter(|v| v.is_finite())
                 .fold(0.0_f64, f64::max);
-            let bridge = (left_ref.max(0.0) * right_ref.max(0.0)).sqrt();
-            if bridge > 1.0e-5 && frame_rms[m] < bridge * lin_thresh {
+            let bridge = left_ref.max(0.0).sqrt() * right_ref.max(0.0).sqrt();
+            if bridge.is_finite() && bridge > 1.0e-5 && frame_rms[m] < bridge * lin_thresh {
                 hits.push(m);
             }
         }
@@ -642,7 +642,13 @@ impl RealRecordingWassersteinHealer {
             {
                 let gap_len = gap_end - gap_start;
                 out[gap_start..gap_end].copy_from_slice(&warped_gap);
-                let fin = |v: f64| if v.is_finite() { v } else { 0.0 };
+                let fin = |v: f64| {
+                    if v.is_finite() {
+                        v.clamp(-1.0e6, 1.0e6)
+                    } else {
+                        0.0
+                    }
+                };
                 let left_val = fin(signal[gap_start - 1]);
                 let left_slope = left_val - fin(signal[gap_start - 2]);
                 let right_val = fin(signal[gap_end]);

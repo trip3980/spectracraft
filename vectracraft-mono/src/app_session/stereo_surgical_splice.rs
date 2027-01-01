@@ -2,6 +2,7 @@
 //! Zero-copy (`0 ULP`) single-channel copy-on-write surgical splicing, Stage-1 stereo stage
 //! projection, and non-linear 2-D **Regional Undo (`Restore Box`)**.
 
+use super::smooth_transition_splice::smooth_transition_taper;
 use super::stereo_planes::{clean_f64, ChannelDomain, ChannelEditTarget, StereoFaultScanReport};
 use super::{ArtifactId, AudioArtifact};
 use crate::visualization_stereo::{orthonormal_ms_to_lr, ORTHONORMAL_MS_SCALE};
@@ -75,16 +76,16 @@ pub fn apply_channel_targeted_splice(
     let s1 = end_frame.min(n);
     let feather = feather_frames.min((s1 - s0) / 2);
 
-    let hann_blend_slice = |orig: &[f32], edited: &[f32]| -> Vec<f32> {
+    let smooth_blend_slice = |orig: &[f32], edited: &[f32]| -> Vec<f32> {
         let mut out = orig.to_vec();
         let lim = s1.min(edited.len()).min(out.len());
         for idx in s0..lim {
             let dist_in = idx - s0;
             let dist_out = (lim - 1) - idx;
             let w = if feather > 0 && dist_in < feather {
-                0.5 * (1.0 - (std::f64::consts::PI * (dist_in as f64) / (feather as f64)).cos())
+                smooth_transition_taper((dist_in as f64) / (feather as f64))
             } else if feather > 0 && dist_out < feather {
-                0.5 * (1.0 - (std::f64::consts::PI * (dist_out as f64) / (feather as f64)).cos())
+                smooth_transition_taper((dist_out as f64) / (feather as f64))
             } else {
                 1.0
             };
@@ -94,18 +95,18 @@ pub fn apply_channel_targeted_splice(
     };
 
     let Some(orig_r_arc) = orig_right else {
-        return (Arc::from(hann_blend_slice(orig_left, cand_left)), None);
+        return (Arc::from(smooth_blend_slice(orig_left, cand_left)), None);
     };
     let cand_r = cand_right.unwrap_or(cand_left);
 
     match (domain, target) {
         (ChannelDomain::LeftRight, ChannelEditTarget::LeftOrMidOnly) => (
-            Arc::from(hann_blend_slice(orig_left, cand_left)),
+            Arc::from(smooth_blend_slice(orig_left, cand_left)),
             Some(Arc::clone(orig_r_arc)),
         ),
         (ChannelDomain::LeftRight, ChannelEditTarget::RightOrSideOnly) => (
             Arc::clone(orig_left),
-            Some(Arc::from(hann_blend_slice(orig_r_arc, cand_r))),
+            Some(Arc::from(smooth_blend_slice(orig_r_arc, cand_r))),
         ),
         (ChannelDomain::MidSideOrthonormal, ChannelEditTarget::LeftOrMidOnly)
         | (ChannelDomain::MidSideOrthonormal, ChannelEditTarget::RightOrSideOnly) => {
@@ -131,10 +132,9 @@ pub fn apply_channel_targeted_splice(
                 let dist_in = idx - s0;
                 let dist_out = (lim - 1) - idx;
                 let w = if feather > 0 && dist_in < feather {
-                    0.5 * (1.0 - (std::f64::consts::PI * (dist_in as f64) / (feather as f64)).cos())
+                    smooth_transition_taper((dist_in as f64) / (feather as f64))
                 } else if feather > 0 && dist_out < feather {
-                    0.5 * (1.0
-                        - (std::f64::consts::PI * (dist_out as f64) / (feather as f64)).cos())
+                    smooth_transition_taper((dist_out as f64) / (feather as f64))
                 } else {
                     1.0
                 };
@@ -152,8 +152,8 @@ pub fn apply_channel_targeted_splice(
             (Arc::from(next_l), Some(Arc::from(next_r)))
         }
         _ => (
-            Arc::from(hann_blend_slice(orig_left, cand_left)),
-            Some(Arc::from(hann_blend_slice(orig_r_arc, cand_r))),
+            Arc::from(smooth_blend_slice(orig_left, cand_left)),
+            Some(Arc::from(smooth_blend_slice(orig_r_arc, cand_r))),
         ),
     }
 }
@@ -278,6 +278,9 @@ impl super::AppSession {
     /// Materialize and publish `self.live_graded_overlay` so the central stereo spectrogram and Layer 2
     /// waveform update live in real time whenever dials, serial grading nodes, or speaker contours change.
     pub fn rebuild_live_graded_artifact(&mut self) -> Option<Arc<AudioArtifact>> {
+        if self.guided_studio.guided_pipeline_active {
+            return self.rebuild_guided_studio_artifact(false, false);
+        }
         let before = self.source.clone()?;
         let basis = self
             .capture

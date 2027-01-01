@@ -3,7 +3,7 @@
 //! Paints dual-channel thermal spectrograms, Layer 1 Raw / Layer 2 Live Graded waveforms,
 //! per-channel right-side `Hz` rulers (`100..20k Hz`), continuous vertical `dB` thermal magnitude
 //! color-scale bar (`10..115 dB`), bottom `h:m:s` timeline ruler, full-height left `L/R` channel
-//! selector bars, Heritage stitched-gold accents, and Front-and-Center Cubic Bezier Pitch Curves.
+//! selector bars, solid champagne-gold hairlines, and Front-and-Center Cubic Bezier Pitch Curves.
 
 #![forbid(unsafe_code)]
 

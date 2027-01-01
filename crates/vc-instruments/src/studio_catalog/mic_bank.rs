@@ -15,6 +15,14 @@ pub enum Transducer {
 }
 
 impl Transducer {
+    pub const ALL: [Self; 5] = [
+        Self::Dynamic,
+        Self::SmallCondenser,
+        Self::LargeCondenser,
+        Self::Ribbon,
+        Self::BoundaryOmni,
+    ];
+
     pub fn label(self) -> &'static str {
         match self {
             Self::Dynamic => "Dynamic",
@@ -22,6 +30,16 @@ impl Transducer {
             Self::LargeCondenser => "Large-Diaphragm Condenser",
             Self::Ribbon => "Ribbon",
             Self::BoundaryOmni => "Measurement / Boundary Omni",
+        }
+    }
+
+    pub const fn short_label(self) -> &'static str {
+        match self {
+            Self::Dynamic => "Dynamic",
+            Self::SmallCondenser => "Small Condenser",
+            Self::LargeCondenser => "Large Condenser",
+            Self::Ribbon => "Ribbon",
+            Self::BoundaryOmni => "Boundary Omni",
         }
     }
 }
@@ -121,6 +139,75 @@ pub struct MicEntry {
 impl MicEntry {
     pub fn display_name(&self) -> String {
         format!("{} {} ({})", self.brand, self.model, self.pattern.label())
+    }
+
+    /// Parse `published_patterns` into the exact physical pickup patterns offered by this
+    /// microphone setup, preserving canonical order and always including `self.pattern`.
+    pub fn supported_patterns(&self) -> Vec<Pattern> {
+        let mut mask = [false; 6];
+        let mark = |m: &mut [bool; 6], pat: Pattern| {
+            let idx = match pat {
+                Pattern::Omni => 0,
+                Pattern::WideCardioid => 1,
+                Pattern::Cardioid => 2,
+                Pattern::Supercardioid => 3,
+                Pattern::Hypercardioid => 4,
+                Pattern::Figure8 => 5,
+            };
+            m[idx] = true;
+        };
+        mark(&mut mask, self.pattern);
+        if let Some(raw) = &self.published_patterns {
+            for token in raw.split(['/', ',', ';']) {
+                let norm = token.trim().to_ascii_lowercase();
+                if norm.is_empty() {
+                    continue;
+                }
+                if norm.contains("wide cardioid")
+                    || norm.contains("wide_cardioid")
+                    || norm.contains("subcardioid")
+                {
+                    mark(&mut mask, Pattern::WideCardioid);
+                } else if norm.contains("supercardioid")
+                    || norm.contains("super-cardioid")
+                    || norm.contains("lobar")
+                {
+                    mark(&mut mask, Pattern::Supercardioid);
+                } else if norm.contains("hypercardioid") || norm.contains("hyper-cardioid") {
+                    mark(&mut mask, Pattern::Hypercardioid);
+                } else if norm.contains("figure-8")
+                    || norm.contains("figure 8")
+                    || norm.contains("figure8")
+                    || norm.contains("bidirectional")
+                {
+                    mark(&mut mask, Pattern::Figure8);
+                } else if norm.contains("half-cardioid") || norm.contains("half cardioid") {
+                    if self.transducer == Transducer::BoundaryOmni {
+                        mark(&mut mask, self.pattern);
+                    } else {
+                        mark(&mut mask, Pattern::Cardioid);
+                    }
+                } else if norm.contains("cardioid") {
+                    mark(&mut mask, Pattern::Cardioid);
+                } else if norm.contains("omni") {
+                    mark(&mut mask, Pattern::Omni);
+                }
+            }
+        }
+        let mut out = Vec::with_capacity(6);
+        for (idx, &present) in mask.iter().enumerate() {
+            if present {
+                out.push(Pattern::ALL[idx]);
+            }
+        }
+        if out.is_empty() {
+            out.push(self.pattern);
+        }
+        out
+    }
+
+    pub fn supports_pattern(&self, candidate: Pattern) -> bool {
+        self.supported_patterns().contains(&candidate)
     }
     pub fn shared_model_explanation(&self) -> String {
         format!(

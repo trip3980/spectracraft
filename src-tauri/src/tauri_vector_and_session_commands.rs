@@ -180,6 +180,7 @@ pub(crate) fn activate_dry_revision(
         .0
         .lock()
         .map_err(|_| TauriError::internal("State lock poisoned"))?;
+    let _ = guard.ensure_session_rehydrated(&session_id);
     let rec = guard
         .sessions
         .get_mut(&session_id)
@@ -240,6 +241,7 @@ pub(crate) async fn restore_session(
         .0
         .lock()
         .map_err(|_| TauriError::internal("State lock poisoned"))?;
+    let _ = guard.ensure_session_rehydrated(&session_id);
     let state_ref = &mut *guard;
     let restored = {
         let rec_mut = state_ref
@@ -320,10 +322,11 @@ pub(crate) async fn get_take_measurement(
     state: State<'_, ManagedAppState>,
 ) -> Result<serde_json::Value, TauriError> {
     let target_wav = {
-        let guard = state
+        let mut guard = state
             .0
             .lock()
             .map_err(|_| TauriError::internal("State lock poisoned"))?;
+        let _ = guard.ensure_session_rehydrated(&session_id);
         let rec = guard
             .sessions
             .get(&session_id)
@@ -461,10 +464,11 @@ pub(crate) async fn render_vector_slider_mix(
     };
 
     let (dry_wav, work_dir) = {
-        let guard = state
+        let mut guard = state
             .0
             .lock()
             .map_err(|_| TauriError::internal("State lock poisoned"))?;
+        let _ = guard.ensure_session_rehydrated(&session_id);
         let rec = guard
             .sessions
             .get(&session_id)
@@ -541,6 +545,7 @@ pub(crate) async fn render_vector_slider_mix(
         .0
         .lock()
         .map_err(|_| TauriError::internal("State lock poisoned"))?;
+    let _ = guard.ensure_session_rehydrated(&session_id);
     if !guard.sessions.contains_key(&session_id) {
         let _ = std::fs::remove_dir_all(&run_dir);
         return Err(TauriError::not_found("Session not found"));
@@ -668,9 +673,56 @@ pub(crate) fn build_default_tauri_canvas_layers(
     )
 }
 
+fn probe_raw_riff_wav_sample_rate(source_wav: &Path) -> Result<u32, TauriError> {
+    use std::io::Read as _;
+    let meta = std::fs::symlink_metadata(source_wav)
+        .map_err(|e| TauriError::invalid(format!("Failed reading WAV metadata: {e}")))?;
+    if meta.file_type().is_symlink() || !meta.is_file() {
+        return Err(TauriError::invalid("Source WAV must be a regular file."));
+    }
+    let mut hdr = Vec::with_capacity(4096);
+    std::fs::File::open(source_wav)
+        .map_err(|e| TauriError::invalid(format!("Failed opening WAV: {e}")))?
+        .take(65_536)
+        .read_to_end(&mut hdr)
+        .map_err(|e| TauriError::invalid(format!("Failed reading WAV header: {e}")))?;
+    if hdr.len() < 28 || &hdr[0..4] != b"RIFF" || &hdr[8..12] != b"WAVE" {
+        return Err(TauriError::invalid(
+            "Source file is not a valid RIFF/WAVE stream.",
+        ));
+    }
+    let mut pos = 12_usize;
+    while pos + 8 <= hdr.len() {
+        let cid = &hdr[pos..pos + 4];
+        let csz =
+            u32::from_le_bytes([hdr[pos + 4], hdr[pos + 5], hdr[pos + 6], hdr[pos + 7]]) as usize;
+        let body_start = pos + 8;
+        if cid == b"fmt " {
+            if body_start + 16 > hdr.len() || csz < 16 {
+                return Err(TauriError::invalid("Truncated WAVE fmt chunk."));
+            }
+            return Ok(u32::from_le_bytes([
+                hdr[body_start + 4],
+                hdr[body_start + 5],
+                hdr[body_start + 6],
+                hdr[body_start + 7],
+            ]));
+        }
+        let padded = csz.saturating_add(csz & 1);
+        pos = body_start.saturating_add(padded);
+    }
+    Err(TauriError::invalid("WAVE fmt chunk not found in header."))
+}
+
 pub(crate) fn read_source_wav_into_universal(
     source_wav: &Path,
 ) -> Result<UniversalWav, TauriError> {
+    let raw_sr = probe_raw_riff_wav_sample_rate(source_wav)?;
+    if !(8_000..=384_000).contains(&raw_sr) {
+        return Err(TauriError::invalid(
+            "Source WAV sample rate must be within 8,000..=384,000 Hz.",
+        ));
+    }
     let mut wav = read_universal_wav(source_wav, None).map_err(TauriError::invalid)?;
     if !(8_000..=384_000).contains(&wav.sample_rate) {
         return Err(TauriError::invalid(

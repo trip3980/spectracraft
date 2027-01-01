@@ -11,6 +11,13 @@
 
 #![forbid(unsafe_code)]
 
+pub use crate::artcraft_studio_icons::{
+    StudioVectorIcon, paint_polar_lobe_rotated, paint_vector_icon,
+};
+pub use crate::artcraft_studio_widgets::{
+    CascadeMenuRowSpec, artcraft_popover_frame, cascade_menu_row, cascade_pill_button,
+    hud_caps_label, segmented_two_pill, studio_card_frame,
+};
 pub use crate::audio_canvas::{
     AudioCanvasData, TileTextureCache, artifact_visible_subrect, canvas_point_to_time_and_spec_y,
     compute_canvas_lane_rects, hit_test_bezier_pitch_handle, hit_test_bezier_pitch_knot,
@@ -30,6 +37,15 @@ pub(crate) use crate::audio_canvas_layer_geometry::{
 };
 pub use crate::audio_canvas_stereo_layers::paint_stereo_spectral_layers;
 pub use crate::bridge::{BridgeShutdownHandle, GpuiJobBridge, TileViewportRequest, UtilityOutcome};
+pub use crate::guided_orientation_cube::paint_isolated_3d_orientation_cube;
+#[cfg(test)]
+pub use crate::guided_orientation_cube::project_isometric_cube_point;
+pub(crate) use crate::guided_orientation_cube::paint_vertical_y_axis_slider;
+pub(crate) use crate::guided_studio_cascades::render_guided_cascade_popover_overlay;
+pub use crate::guided_studio_deck::{
+    GuidedCascadePopup, StudioDoorwayMode, render_guided_studio_three_card_deck,
+};
+pub use crate::guided_studio_stage_canvas::render_room_and_polar_stage_card;
 pub use crate::help_about::{HelpAboutTab, render_help_about_modal};
 pub use crate::inspector::artcraft_slider_row;
 pub(crate) use crate::inspector::{
@@ -57,7 +73,9 @@ pub use crate::spectral_console_bars::{
     render_spectral_console_footer,
 };
 use crate::theme;
-pub use crate::theme::{RADIUS, StudioPalette, StudioThemeMode, apply_studio_theme};
+pub use crate::theme::{
+    RADIUS, StudioPalette, StudioThemeMode, apply_studio_theme, shadow as studio_popover_shadow,
+};
 pub use crate::transport::{LiveStemStreamBundle, TransportController};
 pub use crate::vx_voice_foundation::*;
 pub use crate::workstation_panels::{
@@ -378,7 +396,7 @@ pub struct VectraCraftNativeApp {
     pub active_slider_scrub: Option<&'static str>,
     dragging_bezier_knot: Option<(usize, usize)>,
     dragging_bezier_handle: Option<(usize, usize, bool)>,
-    peaks_cache: Option<(u64, Arc<Peaks>)>,
+    pub(crate) peaks_cache: Option<(u64, Arc<Peaks>)>,
     compare_peaks_cache: Option<(u64, Arc<Peaks>)>,
     pub superimposed_spectral_canvas: bool,
     pub layer_view_mode: LayerComparisonViewMode,
@@ -397,6 +415,14 @@ pub struct VectraCraftNativeApp {
     pub ab_transducer_popover_open: bool,
     pub auto_collapse_left_rail_on_load: bool,
     pub last_right_drawer_content_height_px: f32,
+    pub doorway_mode: StudioDoorwayMode,
+    pub open_guided_cascade: Option<GuidedCascadePopup>,
+    pub guided_cascade_anchor: egui::Pos2,
+    pub guided_selected_source_family: String,
+    pub guided_selected_surface_cat: String,
+    pub guided_selected_transducer: vectracraft_mono::studio_catalog::Transducer,
+    pub guided_mic_filter_query: String,
+    pub guided_stage_dragging: bool,
     preset_request_seq: u64,
     shutdown_sink: Option<Arc<Mutex<Vec<BridgeShutdownHandle>>>>,
 }
@@ -542,6 +568,14 @@ impl VectraCraftNativeApp {
             ab_transducer_popover_open: false,
             auto_collapse_left_rail_on_load: true,
             last_right_drawer_content_height_px: 0.0,
+            doorway_mode: StudioDoorwayMode::GuidedStudio,
+            open_guided_cascade: None,
+            guided_cascade_anchor: egui::pos2(80.0, 120.0),
+            guided_selected_source_family: "Strings — Plucked & Fretted".to_owned(),
+            guided_selected_surface_cat: String::new(),
+            guided_selected_transducer: vectracraft_mono::studio_catalog::Transducer::Dynamic,
+            guided_mic_filter_query: String::new(),
+            guided_stage_dragging: false,
             preset_request_seq: 0,
             shutdown_sink: None,
         };
@@ -807,3 +841,7 @@ mod app_stereo_layer_actions;
 #[cfg(test)]
 #[path = "app_tests.rs"]
 mod app_tests;
+
+#[cfg(test)]
+#[path = "guided_studio_tests.rs"]
+mod guided_studio_tests;

@@ -58,3 +58,17 @@ Across complete `(Patrol -> Fix)` epochs $e = 1, 2, \dots$ under `No-Crime, No-E
 $$\mathcal{V}\bigl(S^{(e)}\bigr) = F_{\mathrm{lat}}\bigl(S^{(e)}\bigr) - \bigl|E_{\mathrm{esc}}\bigl(S^{(e)}\bigr)\bigr| \in \mathbb{N}, \qquad \mathcal{V}\bigl(S^{(e+1)}\bigr) < \mathcal{V}\bigl(S^{(e)}\bigr)$$
 
 Convergence is certified strictly when the deterministic binary mints $\mathcal{C}_{\mathrm{green}} = \operatorname{SHA256}\bigl(H_{\mathrm{tree}} \,\|\, H_{\mathrm{oracle}} \,\|\, \mathcal{D}_{\mathrm{user}}(W)=\mathrm{true} \,\|\, \mathbf{r}_{\mathrm{cli}} = \mathbf{0}\bigr)$.
+
+## 7. Sealed Challenge-Contract Monotonicity, Escape-Hatch Ratchet & 4-Stratum Rock-Pile Partition (`v1.6.0`)
+
+Let $W_0$ denote the SHA-256-sealed workspace baseline (`craft-rig/CHALLENGE_COMPARATOR_LOCK.json`) and $W_t$ denote the live workspace after a Station-4 (`Carbon`) production edit. On comment- and string-literal-stripped production tokens, define for each module $m \in \mathcal{M}(W)$ the public signature set $\mathcal{S}_{\mathrm{pub}}(m, W)$, the inline `#[cfg(test)]` assertion count and digest $\bigl(a(m, W), H_{\mathrm{assert}}(m, W)\bigr)$, and the four-component escape-hatch ("axiom") vector $\mathbf{e}(m, W) = \bigl(e_{\mathrm{unsafe}}, e_{\mathrm{todo}}, e_{\mathrm{unwrap}}, e_{\mathrm{dead}}\bigr) \in \mathbb{N}^4$. Unattended edits are admissible if and only if:
+
+$$
+\forall m \in \mathcal{M}(W_0):\; \mathcal{S}_{\mathrm{pub}}(m, W_0) \subseteq \mathcal{S}_{\mathrm{pub}}(m, W_t) \;\land\; a(m, W_t) \ge a(m, W_0) \;\land\; \mathbf{e}(m, W_t) \le \mathbf{e}(m, W_0), \qquad \forall m_{\mathrm{new}} \in \mathcal{M}(W_t) \setminus \mathcal{M}(W_0):\; \mathbf{e}(m_{\mathrm{new}}, W_t) = \mathbf{0}
+$$
+
+with $H_{\mathrm{assert}}(m, W_t) \equiv H_{\mathrm{assert}}(m, W_0)$ whenever $a(m, W_t) = a(m, W_0) > 0$. Simultaneously, inbound production module fan-in $d_{\mathrm{in}}^{\mathrm{prod}}(m) = \bigl|\{u \in V_{\mathrm{prod}} \setminus \{m\} : (u, m) \in E_{\mathrm{prod}}\}\bigr|$ partitions $\mathcal{M}(W_t)$ deterministically into four topological rock-pile strata:
+
+$$
+V_{\mathrm{Top}} = \{d_{\mathrm{in}}^{\mathrm{prod}} = 0 \lor \text{test}\}\;(b^* \le 7), \quad V_{\mathrm{L2}} = \{1 \le d_{\mathrm{in}}^{\mathrm{prod}} \le 2\}\;(b^* \le 2), \quad V_{\mathrm{L1}} = \{3 \le d_{\mathrm{in}}^{\mathrm{prod}} \le 6\}\;(b^* = 1), \quad V_{\mathrm{L0}} = \{d_{\mathrm{in}}^{\mathrm{prod}} \ge 7\}\;(b^* = 1)
+$$

@@ -44,13 +44,17 @@ const MAX_HISTORY_UNIQUE_DRY_BUFFERS: usize = 8;
 const MAX_HISTORY_AUDIO_BYTES: usize = 128 * 1024 * 1024;
 
 mod artifact_import;
+pub mod guided_studio_dsp;
 pub mod layer_export_receipt;
 pub mod live_vector_grade;
+pub mod smooth_transition_splice;
 pub mod stereo_planes;
 pub mod stereo_surgical_splice;
 pub use self::artifact_import::*;
+pub use self::guided_studio_dsp::*;
 pub use self::layer_export_receipt::*;
 pub use self::live_vector_grade::*;
+pub use self::smooth_transition_splice::*;
 pub use self::stereo_planes::*;
 pub use self::stereo_surgical_splice::*;
 
@@ -615,6 +619,7 @@ pub struct SessionSnapshot {
     pub capture_summary: Option<PipelineStageSummary>,
     pub capture_stale: bool,
     pub dry_review: DryReviewRecord,
+    pub guided_studio: GuidedStudioConfig,
 }
 
 impl PartialEq for SessionSnapshot {
@@ -668,6 +673,7 @@ impl PartialEq for SessionSnapshot {
             && cap_same
             && self.capture_stale == other.capture_stale
             && self.dry_review == other.dry_review
+            && self.guided_studio == other.guided_studio
     }
 }
 
@@ -903,6 +909,7 @@ pub struct AppSession {
     pub speaker_target: TransducerPreviewTarget,
     pub last_layer_comparison: Option<BeforeAfterMetricsComparison>,
     pub live_graded_overlay: Option<Arc<AudioArtifact>>,
+    pub guided_studio: GuidedStudioConfig,
 }
 
 impl AppSession {
@@ -1007,6 +1014,7 @@ impl AppSession {
             speaker_target: TransducerPreviewTarget::StudioNeutral,
             last_layer_comparison: None,
             live_graded_overlay: None,
+            guided_studio: GuidedStudioConfig::default(),
         }
     }
 

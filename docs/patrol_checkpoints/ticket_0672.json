@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "39e30fc541cf79f7",
+  "block_reports": [
+    {
+      "file": "crates/vc-reperform/src/ingest_intent_body_lift.rs",
+      "file_sha256": "21089f17a467d005957b01d61bafefa8dcc6e25183d088c7394d8f3821882e50",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub enum UserImportIntent",
+        "pub fn measure_stereo_k_weighted_lufs"
+      ],
+      "audit_note": "Re-audited vc-reperform ingest_intent_body_lift.rs lines 1..400 covering UserImportIntent policies and K-weighted LUFS loudness measurement; confirmed finite guards and subnormal flushes hold.",
+      "findings": []
+    },
+    {
+      "file": "crates/vc-reperform/src/ingest_intent_body_lift.rs",
+      "file_sha256": "21089f17a467d005957b01d61bafefa8dcc6e25183d088c7394d8f3821882e50",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn apply_optional_4band_upward_body_lift",
+        "pub fn heal_4band_with_rosetta_prior"
+      ],
+      "audit_note": "Re-audited vc-reperform ingest_intent_body_lift.rs lines 401..800 covering 4-band upward body lift and Rosetta prior spectral healing; confirmed clean bounded envelope scaling.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/frontier.rs",
+      "file_sha256": "26f14196a09f21ee9f6c3f7a395b6a673602af706149d697faa34802d2ccc58a",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn ar3_prediction_residual",
+        "pub fn heterodyned_modal_inpaint_step"
+      ],
+      "audit_note": "Re-audited causal-lab frontier.rs lines 1..400 covering AR3 prediction residuals and heterodyned modal inpainting steps; confirmed finite energy bounds and panic-free indexing.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/frontier.rs",
+      "file_sha256": "26f14196a09f21ee9f6c3f7a395b6a673602af706149d697faa34802d2ccc58a",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn heterodyned_time_domain_inpaint",
+        "pub fn hull_gated_three_term_alpha"
+      ],
+      "audit_note": "Re-audited causal-lab frontier.rs lines 401..800 covering Law 10 convex-hull leverage gating and hull_gated_three_term_alpha; verified non-finite est fallback to safe_prior.",
+      "findings": []
+    }
+  ]
+}

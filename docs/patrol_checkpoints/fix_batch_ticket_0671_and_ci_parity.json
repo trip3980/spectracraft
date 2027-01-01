@@ -1,0 +1,17 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "batch": "ticket_0671_and_craftrig_ci_parity",
+  "fixed_by": "GEMINI CARBON",
+  "status": "fixed",
+  "card_ids": [
+    "V4-T1_PEON-FRONTIER-L619",
+    "V4-T1_PEON-LIB-L234",
+    "V4-T1_PEON-LIB-L670",
+    "V4-T1_PEON-HEALER-L68",
+    "V4-T1_PEON-TAURI_LIBRARY_MOUNT_COMMANDS-L343",
+    "V4-T2_STRUCTURAL-INGEST_INTENT_BODY_LIFT-L834",
+    "V4-T2_STRUCTURAL-ROSETTA_OUTGEST-L436",
+    "V4-T2_STRUCTURAL-TAURI_PIPELINE_AND_REPAIR_COMMANDS-L45"
+  ],
+  "resolution_note": "Closed all 8 ticket_0671 defects across Track-A vc-reperform, Track-B vectracraft-causal-lab, vc-core, and src-tauri; peeled near-cliff ingest_intent_body_lift_tests.rs leaves; fixed both live GitHub Actions CI failures; added durable 64-entry FRICTION_HISTORY_RING.jsonl and local-vs-CI gate parity to CraftRig."
+}

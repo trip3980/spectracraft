@@ -490,12 +490,14 @@ pub fn write_atomic_friction_receipt(
         .filter(|p| p.extension().and_then(|s| s.to_str()) == Some("json"))
         .collect();
     existing.sort();
-    let next_seq = existing
+    let ephemeral_max_seq = existing
         .last()
         .and_then(|p| p.file_stem().and_then(|s| s.to_str()))
         .and_then(|stem| stem.split('-').next())
         .and_then(|n| n.parse::<usize>().ok())
-        .map_or(1, |n| n + 1);
+        .unwrap_or(0);
+    let durable_max_seq = crate::friction_history_ring::max_durable_ring_seq(repo_root);
+    let next_seq = ephemeral_max_seq.max(durable_max_seq) + 1;
     rec.seq = next_seq;
     while existing.len() >= MAX_RECEIPT_RING_FILES {
         let oldest = existing.remove(0);
@@ -534,13 +536,15 @@ pub fn write_atomic_friction_receipt(
         escape_json(&rec.recommended_defense),
     );
     write_atomic_file(&dest, json.as_bytes())?;
+    let _ = crate::friction_history_ring::append_friction_receipt_to_durable_ring(repo_root, &rec);
     Ok(dest)
 }
 
 pub fn load_all_friction_receipts(repo_root: &Path) -> Vec<FrictionReceipt> {
+    let durable = crate::friction_history_ring::load_durable_friction_history_ring(repo_root);
     let dir = repo_root.join(TELEMETRY_DIR_REL).join(RECEIPTS_SUBDIR);
     let Ok(entries) = fs::read_dir(&dir) else {
-        return Vec::new();
+        return durable;
     };
     let mut paths: Vec<PathBuf> = entries
         .filter_map(|e| e.ok().map(|x| x.path()))
@@ -585,5 +589,5 @@ pub fn load_all_friction_receipts(repo_root: &Path) -> Vec<FrictionReceipt> {
                 .unwrap_or_default(),
         });
     }
-    out
+    crate::friction_history_ring::merge_ephemeral_and_durable_receipts(out, durable)
 }

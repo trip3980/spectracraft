@@ -416,10 +416,8 @@ pub(crate) fn paint_heritage_dashed_seam(
     x1: f32,
     gold: Color32,
 ) {
-    let mut x = x0 + 4.0;
-    while x + 6.0 < x1 {
-        painter.line_segment([pos2(x, y), pos2(x + 4.5, y)], Stroke::new(1.0, gold));
-        x += 9.5;
+    if x1 > x0 {
+        painter.line_segment([pos2(x0, y), pos2(x1, y)], Stroke::new(1.0, gold));
     }
 }
 

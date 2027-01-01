@@ -302,5 +302,13 @@ mod suite {
             nan_verdict,
             RepairSeamVerdict::RejectedInvalidBuffer
         ));
+
+        assert!(
+            RealRecordingWassersteinHealer::detect_sub6frame_micro_dropouts(
+                &[1.0e200_f64; 9],
+                -12.0,
+            )
+            .is_empty()
+        );
     }
 }

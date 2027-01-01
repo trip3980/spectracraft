@@ -29,7 +29,9 @@
 //! never floating branches. See `CRAFT_LIBS_MAINTENANCE.md` for the deliberate update check,
 //! bump procedure, and mandatory 20 Hz–20 kHz sweep verification gate.
 
-use crate::technical_report::{CraftLibsIntegration, EvidenceTag, ExportReceipt, TechnicalReport};
+#[cfg(feature = "docx")]
+use crate::technical_report::EvidenceTag;
+use crate::technical_report::{CraftLibsIntegration, ExportReceipt, TechnicalReport};
 use crate::{digest, Result};
 use serde::Serialize;
 use std::fmt::Write as _;

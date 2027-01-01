@@ -1,0 +1,3772 @@
+{
+  "schema_version": 1,
+  "total_modules": 418,
+  "l0_core_count": 6,
+  "l1_spine_count": 41,
+  "l2_bridge_count": 217,
+  "top_outer_rim_count": 154,
+  "entries": [
+    {
+      "rel_path": "apps/vectracraft-native/src/app.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "L0_LOAD_BEARING_CORE",
+      "is_test_only": false,
+      "inbound_prod_importers": 32,
+      "outbound_module_refs": 7,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/theme.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "L0_LOAD_BEARING_CORE",
+      "is_test_only": false,
+      "inbound_prod_importers": 14,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "vectracraft-mono/src/reperform.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L0_LOAD_BEARING_CORE",
+      "is_test_only": false,
+      "inbound_prod_importers": 13,
+      "outbound_module_refs": 11,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "vectracraft-mono/src/app_jobs.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L0_LOAD_BEARING_CORE",
+      "is_test_only": false,
+      "inbound_prod_importers": 10,
+      "outbound_module_refs": 5,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "vectracraft-mono/src/pipeline.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L0_LOAD_BEARING_CORE",
+      "is_test_only": false,
+      "inbound_prod_importers": 10,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "vectracraft-mono/src/report_export.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L0_LOAD_BEARING_CORE",
+      "is_test_only": false,
+      "inbound_prod_importers": 7,
+      "outbound_module_refs": 3,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "crates/vc-codec/src/containers.rs",
+      "crate_group": "crates/vc-codec",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 6,
+      "outbound_module_refs": 3,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "crates/vc-codec/src/stream_decoder.rs",
+      "crate_group": "crates/vc-codec",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 6,
+      "outbound_module_refs": 3,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "vectracraft-mono/src/voice_model.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 6,
+      "outbound_module_refs": 5,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/acoustics_physics.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 5,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/book_priors/mod.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 5,
+      "outbound_module_refs": 5,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "crates/vc-qa/src/source_qualification/types.rs",
+      "crate_group": "crates/vc-qa",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 5,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "vectracraft-mono/src/app_session/live_vector_grade.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 5,
+      "outbound_module_refs": 3,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "vectracraft-mono/src/harmonic.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 5,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "vectracraft-mono/src/platform.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 5,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "vectracraft-mono/src/technical_report.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 5,
+      "outbound_module_refs": 5,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "crates/vc-codec/src/sampler_bridge.rs",
+      "crate_group": "crates/vc-codec",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 4,
+      "outbound_module_refs": 3,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/rosetta_204_signature_bank.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 4,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/studio_catalog.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 4,
+      "outbound_module_refs": 6,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/studio_catalog/embedded_blobs.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 4,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "crates/vc-reperform/src/equal_depth_canvas.rs",
+      "crate_group": "crates/vc-reperform",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 4,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "crates/vx-recorder/src/clock_and_ring.rs",
+      "crate_group": "crates/vx-recorder",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 4,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "crates/vx-voice-oem/src/oem_core.rs",
+      "crate_group": "crates/vx-voice-oem",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 4,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/equal_depth_canvas.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 4,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 4,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "vectracraft-mono/src/app_session.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 4,
+      "outbound_module_refs": 22,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "vectracraft-mono/src/app_session/stereo_planes.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 4,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "vectracraft-mono/src/capture.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 4,
+      "outbound_module_refs": 3,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "vectracraft-mono/src/figures.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 4,
+      "outbound_module_refs": 3,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "vectracraft-mono/src/settings_store.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 4,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "vectracraft-mono/src/visualization_stereo.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 4,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "vectracraft-mono/src/workspace.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 4,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "crates/vc-codec/src/full_song_band_splicer.rs",
+      "crate_group": "crates/vc-codec",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 3,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "crates/vc-codec/src/tick_spline.rs",
+      "crate_group": "crates/vc-codec",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 3,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "crates/vc-codec/src/wave_image_frame.rs",
+      "crate_group": "crates/vc-codec",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 3,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/reference_profiles.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 3,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "crates/vc-qa/src/source_qualification/mod.rs",
+      "crate_group": "crates/vc-qa",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 3,
+      "outbound_module_refs": 5,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "crates/vc-reperform/src/real_recording_acoustic_guard_and_healer.rs",
+      "crate_group": "crates/vc-reperform",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 3,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "crates/vc-reperform/src/rosetta_swatches.rs",
+      "crate_group": "crates/vc-reperform",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 3,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "crates/vc-reperform/src/vector_bezier.rs",
+      "crate_group": "crates/vc-reperform",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 3,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/frontier.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 3,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/rosetta_swatches.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 3,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/study8.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 3,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "vectracraft-mono/src/app_session/smooth_transition_splice.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 3,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "vectracraft-mono/src/edge.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 3,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "vectracraft-mono/src/metrics.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 3,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "vectracraft-mono/src/visualization.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L1_SUBSYSTEM_SPINE",
+      "is_test_only": false,
+      "inbound_prod_importers": 3,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 1
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/artcraft_studio_icons.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/artcraft_studio_widgets.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/audio_canvas.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/audio_canvas_layer_geometry.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/audio_canvas_stereo_layers.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/bridge.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/guided_orientation_cube.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-codec/src/appearance_flatten.rs",
+      "crate_group": "crates/vc-codec",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-codec/src/sampler_4band_layers.rs",
+      "crate_group": "crates/vc-codec",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 5,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-codec/src/wave_image_mount.rs",
+      "crate_group": "crates/vc-codec",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 4,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/book_priors/hdr_solid_pipeline.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/codec_and_library_autodiscovery.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/rosetta_204_dispersion_router.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/shape_profile.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/studio_catalog/source_bank.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-qa/src/source_qualification/capability.rs",
+      "crate_group": "crates/vc-qa",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-qa/src/source_qualification/controls.rs",
+      "crate_group": "crates/vc-qa",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-qa/src/source_qualification/scorer.rs",
+      "crate_group": "crates/vc-qa",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 5,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-reperform/src/rosetta_v2_contract.rs",
+      "crate_group": "crates/vc-reperform",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vx-recorder/src/transport_and_fs.rs",
+      "crate_group": "crates/vx-recorder",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vx-recorder/src/vxd1_and_hermite.rs",
+      "crate_group": "crates/vx-recorder",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vx-universal-capture/src/math_and_types.rs",
+      "crate_group": "crates/vx-universal-capture",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vx-universal-driver/src/math_and_types.rs",
+      "crate_group": "crates/vx-universal-driver",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vx-voice-oem/src/foundation_lab.rs",
+      "crate_group": "crates/vx-voice-oem",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vx-voice-oem/src/kit_zip.rs",
+      "crate_group": "crates/vx-voice-oem",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vx-voice-oem/src/media_stager.rs",
+      "crate_group": "crates/vx-voice-oem",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vx-voice-oem/src/oem_math_and_types.rs",
+      "crate_group": "crates/vx-voice-oem",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/evolve_gate.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/inpainting.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/passivity.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/rosetta_v2_contract.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/scvec_v2_engine.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 4,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/study7.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/vector_engine.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 3,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/app_session/artifact_import.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 3,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/app_session/layer_export_receipt.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 3,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/cue_passes.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/daw_bridge.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 3,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/gap.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/masked.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/qa.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 17,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/reperform/pitched_analyzer.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 3,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/source_qualification.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 2,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/audio_canvas_lane_painter.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/guided_studio_cascades.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/guided_studio_deck.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/guided_studio_stage_canvas.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/help_about.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/inspector.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 3,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/inspector_pro_spokes.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/live_grade_inspector.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/shell_help_cards_catalog.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/shell_menu_and_help_catalog.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/shell_toasts.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/spectral_console_bars.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/transport.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/volume_v_intent_spokes.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/volume_v_spokes.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/vx_system_spine_hub.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/vx_voice_foundation.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/workstation_cards.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/workstation_modals_core.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/workstation_modals_vx_labs.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/workstation_panels.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 6,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/workstation_panels_actions_core.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/workstation_panels_actions_mount.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/zero_scroll_drawer.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-codec/src/auto_label_ucs.rs",
+      "crate_group": "crates/vc-codec",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-codec/src/dual_real_arena.rs",
+      "crate_group": "crates/vc-codec",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-codec/src/multi_signal_codec.rs",
+      "crate_group": "crates/vc-codec",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 6,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-codec/src/sampler_bridge_clean_room.rs",
+      "crate_group": "crates/vc-codec",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-codec/src/sampler_bridge_dspreset.rs",
+      "crate_group": "crates/vc-codec",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-codec/src/vx_license_and_provenance.rs",
+      "crate_group": "crates/vc-codec",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-codec/src/vx_stem_attribution_foundation.rs",
+      "crate_group": "crates/vc-codec",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-codec/src/wave_image_pkzip_mount.rs",
+      "crate_group": "crates/vc-codec",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-codec/src/wave_image_range_slicer.rs",
+      "crate_group": "crates/vc-codec",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-core/src/dsp.rs",
+      "crate_group": "crates/vc-core",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/acoustic_math.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/batch_mirror_lookup_and_hybrid_spoke.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/book_priors/catalog_204.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/book_priors/catalog_banks/acoustic_plucked_strings.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/book_priors/catalog_banks/bowed_strings.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/book_priors/catalog_banks/brass.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/book_priors/catalog_banks/electric_strings.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/book_priors/catalog_banks/electromechanical_keys.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/book_priors/catalog_banks/mod.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 10,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/book_priors/catalog_banks/percussion.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/book_priors/catalog_banks/pianos.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/book_priors/catalog_banks/vocals.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/book_priors/catalog_banks/woodwinds.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/book_priors/hdr_solid_pipeline/pipeline_impl.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/book_priors/rosetta_v2_contract.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/book_priors/solvers.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/book_priors/studio_pipeline.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 5,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/library_autodiscovery_spokes.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/non_destructive_batch_mirror.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 3,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/studio_catalog/capture_6band.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/studio_catalog/mic_bank.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 3,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/studio_catalog/rig_and_room.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/studio_catalog/surface_bank.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 3,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/universal_audio_decoder_spoke.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-qa/src/baseline_repeatability.rs",
+      "crate_group": "crates/vc-qa",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-qa/src/baseline_repeatability_probes.rs",
+      "crate_group": "crates/vc-qa",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-qa/src/baseline_repeatability_runner.rs",
+      "crate_group": "crates/vc-qa",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-qa/src/metrics.rs",
+      "crate_group": "crates/vc-qa",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-qa/src/metrics_artifact_measure.rs",
+      "crate_group": "crates/vc-qa",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-qa/src/qa.rs",
+      "crate_group": "crates/vc-qa",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 3,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-qa/src/research_diagnostics.rs",
+      "crate_group": "crates/vc-qa",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-qa/src/source_qualification/campaign.rs",
+      "crate_group": "crates/vc-qa",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 7,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-qa/src/source_qualification/campaign_evidence_and_matrix.rs",
+      "crate_group": "crates/vc-qa",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-qa/src/source_qualification/scorer_contour.rs",
+      "crate_group": "crates/vc-qa",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-qa/src/source_qualification/scorer_resonance.rs",
+      "crate_group": "crates/vc-qa",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-qa/src/source_qualification/scorer_unpitched.rs",
+      "crate_group": "crates/vc-qa",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-qa/src/vector_audit.rs",
+      "crate_group": "crates/vc-qa",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-qa/src/vector_audit_hdr_solid.rs",
+      "crate_group": "crates/vc-qa",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-qa/src/vector_audit_metrics.rs",
+      "crate_group": "crates/vc-qa",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-reperform/src/equal_depth_archival_splicer.rs",
+      "crate_group": "crates/vc-reperform",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-reperform/src/equal_depth_wav_io.rs",
+      "crate_group": "crates/vc-reperform",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-reperform/src/four_layer_triangulation.rs",
+      "crate_group": "crates/vc-reperform",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-reperform/src/ingest_router.rs",
+      "crate_group": "crates/vc-reperform",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 3,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-reperform/src/real_recording_acoustic_guard_and_healer/healer.rs",
+      "crate_group": "crates/vc-reperform",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-reperform/src/region_edit.rs",
+      "crate_group": "crates/vc-reperform",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-reperform/src/reperform/capabilities.rs",
+      "crate_group": "crates/vc-reperform",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-reperform/src/reperform/cues.rs",
+      "crate_group": "crates/vc-reperform",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 3,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-reperform/src/reperform/mod.rs",
+      "crate_group": "crates/vc-reperform",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 5,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-reperform/src/reperform/pitch_audit.rs",
+      "crate_group": "crates/vc-reperform",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-reperform/src/reperform/voicing.rs",
+      "crate_group": "crates/vc-reperform",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-reperform/src/rosetta_swatches_bank_and_tiers.rs",
+      "crate_group": "crates/vc-reperform",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-reperform/src/rosetta_swatches_signature.rs",
+      "crate_group": "crates/vc-reperform",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-reperform/src/scvec_v2_engine.rs",
+      "crate_group": "crates/vc-reperform",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 4,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-reperform/src/scvec_v2_engine/codec_and_dsp.rs",
+      "crate_group": "crates/vc-reperform",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-reperform/src/scvec_v2_engine/rosetta_outgest.rs",
+      "crate_group": "crates/vc-reperform",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-reperform/src/soft_track_rerecorder.rs",
+      "crate_group": "crates/vc-reperform",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vc-reperform/src/string_state.rs",
+      "crate_group": "crates/vc-reperform",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vx-recorder/src/session_and_wav.rs",
+      "crate_group": "crates/vx-recorder",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 3,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vx-stage-player/src/emblem_and_theme.rs",
+      "crate_group": "crates/vx-stage-player",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vx-stage-player/src/menus_and_modals.rs",
+      "crate_group": "crates/vx-stage-player",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vx-stage-player/src/multiformat_io.rs",
+      "crate_group": "crates/vx-stage-player",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vx-stage-player/src/native_ui.rs",
+      "crate_group": "crates/vx-stage-player",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vx-stage-player/src/realtime_declip.rs",
+      "crate_group": "crates/vx-stage-player",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vx-stage-player/src/sync_and_ltc.rs",
+      "crate_group": "crates/vx-stage-player",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vx-stage-player/src/turnkey_and_bwf.rs",
+      "crate_group": "crates/vx-stage-player",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vx-stage-player/src/vxs_engine.rs",
+      "crate_group": "crates/vx-stage-player",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vx-stage-sync/src/vfr_and_self_verify.rs",
+      "crate_group": "crates/vx-stage-sync",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vx-system-spine/src/living_kits.rs",
+      "crate_group": "crates/vx-system-spine",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vx-universal-capture/src/hum_and_whine.rs",
+      "crate_group": "crates/vx-universal-capture",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vx-universal-driver/src/pa_hum_and_touring.rs",
+      "crate_group": "crates/vx-universal-driver",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vx-voice-oem/src/engine_primitives.rs",
+      "crate_group": "crates/vx-voice-oem",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "crates/vx-voice-oem/src/vocal_rescue.rs",
+      "crate_group": "crates/vx-voice-oem",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/acoustic_evolve_adapter.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/auditor.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/community_benchmark.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 3,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/disentangle.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/equal_depth_archival_splicer.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/equal_depth_wav_io.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/four_layer_triangulation.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/ingest_router.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 3,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/pipeline.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 4,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer/healer.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/rosetta_swatches_bank_and_tiers.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/rosetta_swatches_signature.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/scvec_v2_engine/codec_and_dsp.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/scvec_v2_engine/rosetta_outgest.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/soft_track_rerecorder.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/study9.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/vector_engine_gates.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/vector_engine_tail.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/app_session/export_and_persistence.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 6,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/app_session/guided_studio_dsp.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 4,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/app_session/hdr_and_bezier.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/app_session/jobs_and_refinements.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/app_session/presets_and_project_io.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/app_session/session_controls_and_pins.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 3,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/app_session/session_realtime_stems_and_pins.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 3,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/app_session/stereo_surgical_splice.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 8,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/baseline_repeatability.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/bench.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 6,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/bin/vectracraft-qa/audit_and_harmonics_cmds.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/bin/vectracraft-qa/blind_replay.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/bin/vectracraft-qa/export_cmds.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/bin/vectracraft-qa/studio_cmds.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/capture/guitar_variants.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 3,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/capture/image_source_setup.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/daw_bridge/adapters.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/layers.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/measured_harmonics.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/measured_harmonics/noise_and_events.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/migration.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/platform_stereo.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 3,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/plugin_host.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 6,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/preflight.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/reperform/dry_synthesis.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 5,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/reperform/guitar_analyzer.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/reperform/guitar_polyphony.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/reperform/legacy_and_boundaries.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/reperform/patches_and_interpretation.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/reperform/patches_note_edits.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/reperform/patches_note_summaries.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/reperform/pitched_frame_classification.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/reperform/pitched_note_segmentation.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/reperform/pitched_secondary_voices.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/reperform/source_analyzers.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 3,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/reperform/source_level_calibration.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 3,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/report_export/docx_and_markdown.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/report_export/pdf_export.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/room_bench.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/session_ledger.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 4,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/session_ledger_io.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/technical_report/blind_measurement.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/technical_report/blind_signatures.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/technical_report/comparison_and_verify.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/technical_report/plots_and_whitepaper.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/translation_layer.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/update_manager.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 5,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/update_manager/toml_parsing.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/voice_model/analysis.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/src/voice_model/synthesis_and_directives.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "L2_ADAPTER_BRIDGE",
+      "is_test_only": false,
+      "inbound_prod_importers": 1,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 2
+    },
+    {
+      "rel_path": "vectracraft-mono/tests/reperform.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 13,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/app_io_and_outcomes.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/app_menus_and_strips.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/app_reconstruct_and_canvas.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/app_render_shell.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/app_report_and_daw_export.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/app_stage_and_display.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/app_stereo_layer_actions.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/app_tests.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/guided_studio_tests.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "apps/vectracraft-native/src/main.rs",
+      "crate_group": "apps/vectracraft-native",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 25,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vc-codec/src/containers_id3_mp3.rs",
+      "crate_group": "crates/vc-codec",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vc-codec/src/containers_strip_and_reuse.rs",
+      "crate_group": "crates/vc-codec",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vc-codec/src/containers_tests.rs",
+      "crate_group": "crates/vc-codec",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vc-codec/src/full_song_band_splicer_tests.rs",
+      "crate_group": "crates/vc-codec",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vc-codec/src/lib.rs",
+      "crate_group": "crates/vc-codec",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 14,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vc-codec/src/multi_signal_codec_ops.rs",
+      "crate_group": "crates/vc-codec",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vc-codec/src/multi_signal_codec_tests.rs",
+      "crate_group": "crates/vc-codec",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vc-codec/src/sampler_bridge_tests.rs",
+      "crate_group": "crates/vc-codec",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vc-codec/src/stream_decoder_gabor.rs",
+      "crate_group": "crates/vc-codec",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vc-codec/src/stream_decoder_tests.rs",
+      "crate_group": "crates/vc-codec",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vc-core/src/lib.rs",
+      "crate_group": "crates/vc-core",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 5,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vc-core/tests/integration/main.rs",
+      "crate_group": "crates/vc-core",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/acoustics_offaxis_and_fdn.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/acoustics_physics/tests.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/acoustics_preamp_and_loudness.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/book_priors/hdr_solid_pipeline/tests.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/lib.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 10,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/non_destructive_batch_mirror_tests.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vc-instruments/src/studio_catalog/tests.rs",
+      "crate_group": "crates/vc-instruments",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vc-qa/src/baseline_repeatability_tests.rs",
+      "crate_group": "crates/vc-qa",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vc-qa/src/lib.rs",
+      "crate_group": "crates/vc-qa",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 6,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vc-qa/src/metrics_tests.rs",
+      "crate_group": "crates/vc-qa",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vc-qa/src/source_qualification/campaign_historical_attribution.rs",
+      "crate_group": "crates/vc-qa",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vc-qa/src/source_qualification/campaign_tests.rs",
+      "crate_group": "crates/vc-qa",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vc-qa/src/source_qualification/scorer_tests.rs",
+      "crate_group": "crates/vc-qa",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vc-qa/src/vector_audit_tests.rs",
+      "crate_group": "crates/vc-qa",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vc-reperform/src/equal_depth_canvas_tests.rs",
+      "crate_group": "crates/vc-reperform",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vc-reperform/src/four_layer_triangulation_tests.rs",
+      "crate_group": "crates/vc-reperform",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vc-reperform/src/four_layer_triangulation_theorems.rs",
+      "crate_group": "crates/vc-reperform",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vc-reperform/src/ingest_intent_body_lift.rs",
+      "crate_group": "crates/vc-reperform",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vc-reperform/src/ingest_intent_body_lift_tests.rs",
+      "crate_group": "crates/vc-reperform",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vc-reperform/src/lib.rs",
+      "crate_group": "crates/vc-reperform",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 12,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vc-reperform/src/real_recording_acoustic_guard_and_healer/tests.rs",
+      "crate_group": "crates/vc-reperform",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vc-reperform/src/region_edit_tests.rs",
+      "crate_group": "crates/vc-reperform",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vc-reperform/src/scvec_v2_engine/tests.rs",
+      "crate_group": "crates/vc-reperform",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vx-recorder/src/lib.rs",
+      "crate_group": "crates/vx-recorder",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 4,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vx-recorder/src/tests.rs",
+      "crate_group": "crates/vx-recorder",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vx-stage-player/src/lib.rs",
+      "crate_group": "crates/vx-stage-player",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 8,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vx-stage-player/src/native_ui_render.rs",
+      "crate_group": "crates/vx-stage-player",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vx-stage-player/src/vxs_engine_io.rs",
+      "crate_group": "crates/vx-stage-player",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vx-stage-player/tests/player_verification.rs",
+      "crate_group": "crates/vx-stage-player",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vx-stage-sync/src/lib.rs",
+      "crate_group": "crates/vx-stage-sync",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vx-stage-sync/src/tests.rs",
+      "crate_group": "crates/vx-stage-sync",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vx-system-spine/src/lib.rs",
+      "crate_group": "crates/vx-system-spine",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vx-system-spine/src/tests.rs",
+      "crate_group": "crates/vx-system-spine",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vx-universal-capture/src/capture_core.rs",
+      "crate_group": "crates/vx-universal-capture",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vx-universal-capture/src/lib.rs",
+      "crate_group": "crates/vx-universal-capture",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vx-universal-capture/src/tests.rs",
+      "crate_group": "crates/vx-universal-capture",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vx-universal-driver/src/dsp_stages.rs",
+      "crate_group": "crates/vx-universal-driver",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vx-universal-driver/src/lib.rs",
+      "crate_group": "crates/vx-universal-driver",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vx-universal-driver/src/tests.rs",
+      "crate_group": "crates/vx-universal-driver",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vx-voice-oem/src/bin/stage_vx_voice_kit_media.rs",
+      "crate_group": "crates/vx-voice-oem",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vx-voice-oem/src/lib.rs",
+      "crate_group": "crates/vx-voice-oem",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 7,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vx-voice-oem/src/oem_core_block.rs",
+      "crate_group": "crates/vx-voice-oem",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vx-voice-oem/src/oem_core_tests.rs",
+      "crate_group": "crates/vx-voice-oem",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vx-workstation-spine/src/lib.rs",
+      "crate_group": "crates/vx-workstation-spine",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "crates/vx-workstation-spine/src/tests.rs",
+      "crate_group": "crates/vx-workstation-spine",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/examples/reproduce_six_discoveries.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/bin/causal-lab-cli.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/equal_depth_canvas_tests.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/evolve_gate/tests.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/four_layer_triangulation_tests.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/four_layer_triangulation_theorems.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/ingest_intent_body_lift.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/ingest_intent_body_lift_tests.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/lib.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 21,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer/tests.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/src/scvec_v2_engine/tests.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/tests/adversarial_evolve_and_dsp_fuzz.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/tests/adversarial_scvec_rosetta_fuzz.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/tests/adversarial_studies_and_pipeline_fuzz.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/tests/causal_lab_integration.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/tests/craftrig_stress_vectracraft_causal_lab.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/tests/healer_coupler_passivity_soak.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/tests/healer_coupler_tier5_soak/m2_m3_adversarial_soak.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/tests/healer_coupler_tier5_soak/mod.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/tests/rosetta_204_families_late/family3_bowed.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/tests/rosetta_204_families_late/family5_priors.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/tests/rosetta_204_families_late/family8_percussion.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/tests/rosetta_204_families_late/family9_vocals_and_soak.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/tests/rosetta_204_families_late/mod.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/tests/rosetta_204_family4_plucked/mod.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/tests/rosetta_204_multirate_stress.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "research/vectracraft-causal-lab/tests/stage4_causal_lab_hardening.rs",
+      "crate_group": "research/vectracraft-causal-lab",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "src-tauri/build.rs",
+      "crate_group": "src-tauri",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "src-tauri/src/lib.rs",
+      "crate_group": "src-tauri",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "src-tauri/src/lib_tests.rs",
+      "crate_group": "src-tauri",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "src-tauri/src/main.rs",
+      "crate_group": "src-tauri",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "src-tauri/src/tauri_library_mount_commands.rs",
+      "crate_group": "src-tauri",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "src-tauri/src/tauri_pipeline_and_repair_commands.rs",
+      "crate_group": "src-tauri",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "src-tauri/src/tauri_render_and_export_commands.rs",
+      "crate_group": "src-tauri",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "src-tauri/src/tauri_report_and_daw_commands.rs",
+      "crate_group": "src-tauri",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "src-tauri/src/tauri_rig_and_payload_helpers.rs",
+      "crate_group": "src-tauri",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "src-tauri/src/tauri_vector_and_session_commands.rs",
+      "crate_group": "src-tauri",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/src/app_jobs_tests.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/src/app_session/guided_studio_dsp_tests.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/src/app_session/project_transaction_tests.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/src/app_session/session_hardening_tests.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/src/bin/vectracraft-cli.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/src/bin/vectracraft-qa/main.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 4,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/src/capture/tests.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 3,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/src/daw_bridge/tests.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 4,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/src/lib.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 35,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/src/lib_tests.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/src/main.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/src/measured_harmonics/tests.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/src/pipeline/plugin_slot_dsp.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/src/pipeline/post_dry_runner.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/src/pipeline/tests.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/src/plugin_host/ffi.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/src/plugin_host/param_registry.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/src/plugin_host/rt_stage5.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 3,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/src/plugin_host/tests.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/src/qa_guitar_harness.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 5,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/src/qa_verify_source.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 7,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/src/reperform/source_regen_tests.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/src/reperform/source_regen_tests_ext.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 2,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/src/reperform/source_regen_tests_ext2.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 4,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/src/report_export/tests.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/src/session_ledger_tests.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/src/technical_report/tests.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/src/update_manager/apply_now.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 3,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/src/update_manager/tests.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/src/visualization_tests.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/src/voice_model/tests.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": false,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 1,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/tests/acoustic_fundamental_regressions.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/tests/acoustic_fundamental_regressions_part2.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/tests/acoustic_fundamental_stage9_11_regressions.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/tests/app_session_jobs.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/tests/attack_rates.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/tests/audio_engineering_suite.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/tests/audio_engineering_suite_part2.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/tests/audit_recovery_regressions.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/tests/boundaries.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/tests/capture_tail.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/tests/cli.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/tests/faint_ridges.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/tests/gap_cli.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/tests/guitar_controls.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/tests/native_audio_integration.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/tests/sample_rates.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/tests/solo_instrument_verification.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    },
+    {
+      "rel_path": "vectracraft-mono/tests/technical_report_sweep.rs",
+      "crate_group": "vectracraft-mono",
+      "stratum": "TOP_ZERO_AVALANCHE_OUTER_RIM",
+      "is_test_only": true,
+      "inbound_prod_importers": 0,
+      "outbound_module_refs": 0,
+      "recommended_batch_cap": 7
+    }
+  ]
+}

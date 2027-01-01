@@ -555,6 +555,22 @@ pub fn execute_full_compile_and_ci_gates(
                         return Err(err);
                     }
                 }
+                if let Some((test_label, test_args)) =
+                    craft_rig::friction_history_ring::build_headless_unit_test_invocation_for_manifest(
+                        repo_root,
+                        manifest_rel,
+                    )
+                    && let Err(err) = run_streaming_subprocess_gate(
+                        repo_root,
+                        &test_label,
+                        "cargo",
+                        &test_args,
+                        Some(&gate_target),
+                    )
+                {
+                    let _ = prune_disposable_caches(repo_root, &gate_target, false, false);
+                    return Err(err);
+                }
                 maybe_prune_mid_suite_if_low_ram(repo_root, &gate_target);
                 if !rec.headless_clutch_manifests.contains(manifest_rel) {
                     rec.headless_clutch_manifests.push(manifest_rel.clone());

@@ -4,9 +4,9 @@
 //!    tokens (`storytold/artcraft` `artcraft-native/src/theme.rs` & `shell.rs`: near-black `#121316`
 //!    background, `#101014` panel, `#0a0a0c` chrome, `#1e1f22` controls, `#2d81ff` electric blue,
 //!    `3 px` pressable corners, `1 px` `white/15` hairlines).
-//! 2. `StudioThemeMode::VxLuxuryHeritage`: bespoke trunk-craft warm espresso, stitched saddle leather,
-//!    and champagne gold tokens derived directly from `vx_stage_player::WarmClusterSolidTheme::canonical()`
-//!    (`#140F0D` canvas, `#1A1412` shell, `#211916` leather panel, `#453630` cluster core,
+//! 2. `StudioThemeMode::VxLuxuryHeritage`: sleek architectural warm espresso, smooth deep walnut,
+//!    and solid `1 px` champagne-gold hairlines derived from `vx_stage_player::WarmClusterSolidTheme::canonical()`
+//!    (`#140F0D` canvas, `#1A1412` shell, `#211916` walnut panel, `#453630` cluster core,
 //!    `#C8A464` champagne gold, `#DFC088` luminous gold, `#FAF6F0` vellum ink).
 //! 3. Embedded `192 x 192` transparent `VX` monogram emblem texture loader via
 //!    `vx_stage_player::decode_embedded_emblem_rgba`.

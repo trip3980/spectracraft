@@ -437,7 +437,7 @@ pub fn detect_sub6frame_micro_dropouts(frame_rms: &[f64], drop_thresh_db: f64) -
         let center = frame_rms[m].max(0.0);
         let left_ref = clean(frame_rms[m - 4]).max(clean(frame_rms[m - 3]));
         let right_ref = clean(frame_rms[m + 3]).max(clean(frame_rms[m + 4]));
-        let bridge = (left_ref * right_ref).sqrt();
+        let bridge = left_ref.sqrt() * right_ref.sqrt();
         if bridge.is_finite() && bridge > 1.0e-5 && center < bridge * lin_thresh {
             hits.push(m);
         }

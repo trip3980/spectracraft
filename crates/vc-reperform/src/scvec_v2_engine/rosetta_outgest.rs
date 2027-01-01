@@ -409,8 +409,27 @@ pub fn audit_outgest_with_rosetta_receipt(
     }
 
     // 2. Integrated loudness parity check against embedded MirrorReceiptV2.
-    let rend_rms = (rendered.iter().map(|&x| x * x).sum::<f64>() / (rendered.len() as f64)).sqrt();
-    let rend_dbfs = amp_to_db(rend_rms);
+    let rend_peak = rendered.iter().fold(0.0_f64, |acc, &x| acc.max(x.abs()));
+    let rend_rms = if rend_peak <= 0.0 {
+        0.0
+    } else {
+        let inv_peak = 1.0 / rend_peak;
+        rend_peak
+            * (rendered
+                .iter()
+                .map(|&x| {
+                    let s = x * inv_peak;
+                    s * s
+                })
+                .sum::<f64>()
+                / (rendered.len() as f64))
+                .sqrt()
+    };
+    let rend_dbfs = if rend_rms.is_infinite() && rend_rms.is_sign_positive() {
+        6_200.0
+    } else {
+        amp_to_db(rend_rms)
+    };
     let rms_err_db = rend_dbfs - f64::from(receipt.integrated_rms_dbfs);
     if rms_err_db.abs() > 1.8 {
         return RosettaMirrorVerdict::RejectedIntegratedLoudnessDrift {
@@ -517,5 +536,55 @@ pub fn audit_outgest_with_rosetta_receipt(
             0.0
         },
         release_hf_share: rend_hf,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::rosetta_v2_contract::{PhysicalDispersionKind, RosettaFamily};
+
+    #[test]
+    fn rosetta_outgest_audit_rejects_extreme_finite_amplitude_loudness_drift() {
+        static RATIOS: [f64; 4] = [1.0, 2.0, 3.0, 4.0];
+        let tonewheel_prior = RosettaPriorView {
+            id: "hammond_b3_tonewheel",
+            family: RosettaFamily::ElectromechanicalAndPipeKeys,
+            dispersion: PhysicalDispersionKind::ConicalOrOpenHarmonic,
+            f0_range_hz: (55.0, 1760.0),
+            overtone_ratios: &RATIOS,
+            characteristic_cutoff_or_peak_hz: 4_800.0,
+            loaded_q_or_brassiness: 1.0,
+            decay_fast_slow_db_per_s: (0.0, 0.0),
+        };
+        let silent_receipt = MirrorReceiptV2 {
+            source_sample_rate: 48_000,
+            duration_ticks: MASTER_TICKS_PER_SEC / 2,
+            integrated_rms_dbfs: -120.0,
+            vibrato_std_cents: 0.0,
+            h3_mod_3_9hz_db: 0.0,
+            harm_h2_h4_db: -120.0,
+            valley_median_psd_db: [-120.0; 5],
+            release_tail_hf_ratio: 0.0,
+            note_spans_ticks: [(0, MASTER_TICKS_PER_SEC / 3), (0, 0)],
+        };
+        let extreme_buf = vec![1.0e200_f64; 16_384];
+        let verdict = audit_outgest_with_rosetta_receipt(
+            &extreme_buf,
+            48_000,
+            &silent_receipt,
+            &tonewheel_prior,
+            440.0,
+        );
+        match verdict {
+            RosettaMirrorVerdict::RejectedIntegratedLoudnessDrift {
+                rendered_dbfs,
+                receipt_dbfs,
+            } => {
+                assert!(rendered_dbfs > 3_900.0);
+                assert_eq!(receipt_dbfs, -120.0);
+            }
+            other => panic!("Expected RejectedIntegratedLoudnessDrift, received {other:?}"),
+        }
     }
 }

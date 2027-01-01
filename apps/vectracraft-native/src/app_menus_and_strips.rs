@@ -7,9 +7,9 @@
 
 use super::{
     ActiveWorkstationModal, HAMBURGER_QUICK_SETTINGS_SPECS, HelpAboutTab, ShellCommandId,
-    StudioAction, StudioWorkspacePage, VectraCraftGpuiApp, WorkspaceMenu,
-    format_platform_chord_badge, macos_leading_traffic_light_inset_px, menu_entries_for_index,
-    render_zero_copy_toolbar_pill,
+    StudioAction, StudioDoorwayMode, StudioVectorIcon, StudioWorkspacePage, VectraCraftGpuiApp,
+    WorkspaceMenu, format_platform_chord_badge, macos_leading_traffic_light_inset_px,
+    menu_entries_for_index, render_zero_copy_toolbar_pill, segmented_two_pill,
 };
 use crate::app::{RightDrawerMode, StudioPalette};
 use crate::theme;
@@ -421,6 +421,29 @@ impl VectraCraftGpuiApp {
                 {
                     self.request_close_session_guarded();
                 }
+            }
+
+            ui.separator();
+
+            // Top-Center Two-Mode Doorway: [ ★ Guided Studio | Pro Surgical ] (Zero state reset!)
+            if let Some(pick_surgical) = segmented_two_pill(
+                ui,
+                palette,
+                Some(StudioVectorIcon::Sparkles),
+                "Guided Studio",
+                None,
+                "Pro Surgical",
+                self.doorway_mode == StudioDoorwayMode::ProSurgical,
+                24.0,
+                "Guided Studio: De-Bake, 3-D Room & Live Polar Stage, and Constrained 972-Mic Locker",
+                "Pro Surgical: Full-Bleed Spectral Canvas, 6-Tool Palette, Bezier Handles & Module Rack",
+            ) {
+                let next_mode = if pick_surgical {
+                    StudioDoorwayMode::ProSurgical
+                } else {
+                    StudioDoorwayMode::GuidedStudio
+                };
+                self.set_studio_doorway_mode(next_mode);
             }
 
             ui.separator();

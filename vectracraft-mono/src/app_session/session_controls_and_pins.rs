@@ -243,6 +243,7 @@ impl AppSession {
             capture_summary: self.capture_summary.clone(),
             capture_stale: self.capture_stale,
             dry_review: self.dry_review.clone(),
+            guided_studio: self.guided_studio,
         }
     }
 
@@ -300,6 +301,7 @@ impl AppSession {
         self.capture_summary = snap.capture_summary;
         self.capture_stale = snap.capture_stale;
         self.dry_review = snap.dry_review;
+        self.guided_studio = snap.guided_studio;
         if self.display.take == DisplayTake::CandidatePreview {
             self.display.take = if self.dry.is_some() {
                 DisplayTake::Dry

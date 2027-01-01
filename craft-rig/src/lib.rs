@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 #![forbid(unsafe_code)]
-//! CraftRig (`craft-rig` `v1.5.0`): 100% Project-Agnostic Four-Station Model Factory, Pre-Ingest
+//! CraftRig (`craft-rig` `v1.6.0`): 100% Project-Agnostic Four-Station Model Factory, Pre-Ingest
 //! `<= 24 KiB` Cartridge & Attention-Page Governor, Staged Anti-Panic R&D Intake Cartridges,
 //! Live Patrol Baton & Hardening Reconciler, Proactive Upstream GitHub Scout, Doorway-Locked Shell
-//! QoL Gate, Stateless Oversized-Prompt Cassette Interceptor, & Stage-1 Read-Only Friction Telemetry.
+//! QoL Gate, Stateless Oversized-Prompt Cassette Interceptor, & Durable Friction Telemetry.
 
 pub mod asset_bank_sharder;
 pub mod autopilot_gearbox;
@@ -11,6 +11,7 @@ pub mod autopilot_runner;
 pub mod autopilot_shift_exec;
 pub mod baton_reconciler;
 pub mod brand_migrator;
+pub mod challenge_comparator;
 pub mod cli_v10_stations;
 pub mod cli_v11_cartridges;
 pub mod cli_v12_intake_and_qol;
@@ -22,6 +23,7 @@ pub mod cruncher_and_scheduler;
 pub mod cruncher_menu_v09;
 pub mod cruncher_stage_recommender;
 pub mod discipline_compiler;
+pub mod friction_history_ring;
 pub mod friction_observer_and_drag;
 pub mod friction_report_renderer;
 pub mod friction_telemetry;
@@ -32,6 +34,7 @@ pub mod phone_booth_gate;
 pub mod pre_ingest_cartridge;
 pub mod prompt_cassette_interceptor;
 pub mod rnd_intake_cartridge;
+pub mod rock_pile_strata;
 pub mod sandbox_scoreboard;
 pub mod sha256;
 pub mod shopkeeper_and_clipboard;
@@ -57,3 +60,5 @@ mod tests_v12;
 mod tests_v13;
 #[cfg(test)]
 mod tests_v15;
+#[cfg(test)]
+mod tests_v16;
