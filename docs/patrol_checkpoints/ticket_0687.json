@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "31d60f04b92673b3",
+  "block_reports": [
+    {
+      "file": "research/vectracraft-causal-lab/src/lib.rs",
+      "file_sha256": "d2f464d82b9742ac6398ef62c92d23b0085b8235d34c216d14d6ab6d833b0bb4",
+      "block_index": 1,
+      "verified_anchors": [
+        "fn recompute_sherman_morrison(&mut self, k_c: f64, d_c: f64) -> Result<(), &'static str>",
+        "pub fn felt_hammer_force("
+      ],
+      "audit_note": "Audited research/vectracraft-causal-lab/src/lib.rs lines 401..800 covering Sherman-Morrison passive step integration with 1e-15 subnormal flushing, total energy calculation, Hertzian felt-hammer force law, FormantBiquad, and FourOntologySynth initialization.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/lib.rs",
+      "file_sha256": "d2f464d82b9742ac6398ef62c92d23b0085b8235d34c216d14d6ab6d833b0bb4",
+      "block_index": 2,
+      "verified_anchors": [
+        "pub fn step_sample(&mut self, g_a: f64, g_b: f64, formant_mix: f64) -> (f64, f64)",
+        "fn residual_delta_overflow_and_sub_hertz_formant_biquad_are_rejected_cleanly()"
+      ],
+      "audit_note": "Audited research/vectracraft-causal-lab/src/lib.rs lines 801..997 covering FourOntologySynth::step_sample force clamping plus passivity, determinism, non-finite input, and overflow unit tests.",
+      "findings": []
+    },
+    {
+      "file": "src-tauri/src/tauri_library_mount_commands.rs",
+      "file_sha256": "bbc2e82a57dbf3bbe940a34a2cc8a9ea6f541c2ed88440dc743e72b66474a1c4",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub(crate) fn evict_mounted_libs_lru(",
+        "pub(crate) async fn rerecord_equal_depth_take("
+      ],
+      "audit_note": "Audited src-tauri/src/tauri_library_mount_commands.rs lines 1..400 verifying symlink-safe LRU eviction, DRM .dsproduct refusal, bounded library staging, velocity blend and peak_dbfs validation, and cancel cleanup.",
+      "findings": []
+    },
+    {
+      "file": "src-tauri/src/tauri_library_mount_commands.rs",
+      "file_sha256": "bbc2e82a57dbf3bbe940a34a2cc8a9ea6f541c2ed88440dc743e72b66474a1c4",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub(crate) fn flatten_vector_layers(",
+        "fn stage4_wav_sanitization_and_bounded_file_guards()"
+      ],
+      "audit_note": "Audited src-tauri/src/tauri_library_mount_commands.rs lines 401..800 covering compound vector flatten/unflatten IPC handlers and Stage 4 filename, studio rig, sample-rate, and WAV sanitization tests.",
+      "findings": []
+    }
+  ]
+}

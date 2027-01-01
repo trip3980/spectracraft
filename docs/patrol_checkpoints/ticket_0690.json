@@ -1,0 +1,57 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "4c88a5cec3130107",
+  "block_reports": [
+    {
+      "file": "vectracraft-mono/src/app_session/stereo_planes.rs",
+      "file_sha256": "9d7c63b36575bcc3f8eda2f96950e3822eabe2bc301c7343aa60283f2cd7ba5a",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn estimate_interchannel_lag_and_polarity(",
+        "pub fn scan_artifact_fault_ghosts(artifact: &AudioArtifact) -> StereoFaultScanReport"
+      ],
+      "audit_note": "Audited vectracraft-mono/src/app_session/stereo_planes.rs lines 1..400 covering stereo coordinate domains, Goertzel 50/60 Hz hum measurement, inter-channel lag/polarity correlation, clip and click window scanning, and noise-floor percentile indexing.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/app_session/stereo_planes.rs",
+      "file_sha256": "9d7c63b36575bcc3f8eda2f96950e3822eabe2bc301c7343aa60283f2cd7ba5a",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn build_coherent_stage1_analysis_mono(",
+        "fn fault_ghost_scanner_detects_clips_60hz_hum_and_ortf_interchannel_delay()"
+      ],
+      "audit_note": "Audited vectracraft-mono/src/app_session/stereo_planes.rs lines 401..502 covering StereoFaultScanReport assembly, delay-aligned polarity-coherent Stage 1 mono construction, and stereo fault-ghost unit test.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/app_session/stereo_surgical_splice.rs",
+      "file_sha256": "c3e3e94deb91612db60a62151e5f0eccd2c36a6eea9cf16f361ccfacfad9e915",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn apply_channel_targeted_splice(",
+        "pub fn restore_box_from_reference_artifact("
+      ],
+      "audit_note": "Audited vectracraft-mono/src/app_session/stereo_surgical_splice.rs lines 1..400 covering Stage 1 stereo projection, channel-targeted surgical splicing, Regional Undo Restore Box, and live-graded overlay rebuild; logged MidSideOrthonormal lim < s0 underflow/slice panic at line 120.",
+      "findings": [
+        {
+          "tier": "TIER_1_PEON",
+          "line": 120,
+          "breaking_input": "apply_channel_targeted_splice(&orig_l_64, Some(&orig_r_64), &[], None, ChannelDomain::MidSideOrthonormal, ChannelEditTarget::LeftOrMidOnly, 16, 32, 4)",
+          "summary": "apply_channel_targeted_splice computes lim = s1.min(next_l.len()).min(next_r.len()).min(cand_left.len()).min(cand_r.len()) in the MidSideOrthonormal branch and then evaluates lim - s0 and next_l[s0..lim]; when cand_left, cand_r, or orig_right has length <= s0, lim < s0 causes arithmetic underflow or out-of-bounds slice panic."
+        }
+      ]
+    },
+    {
+      "file": "vectracraft-mono/src/app_session/stereo_surgical_splice.rs",
+      "file_sha256": "c3e3e94deb91612db60a62151e5f0eccd2c36a6eea9cf16f361ccfacfad9e915",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn heal_single_fault_ghost_by_id(",
+        "pub fn restore_selected_box_from_reference(&mut self) -> Result<Arc<AudioArtifact>, String>"
+      ],
+      "audit_note": "Audited vectracraft-mono/src/app_session/stereo_surgical_splice.rs lines 401..542 covering single Fault Ghost healing with history snapshot push, selected-box regional undo dispatch, and zero-ULP Arc pointer preservation test.",
+      "findings": []
+    }
+  ]
+}

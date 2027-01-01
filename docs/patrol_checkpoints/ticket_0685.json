@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "fd430553a8fed5a0",
+  "block_reports": [
+    {
+      "file": "research/vectracraft-causal-lab/src/frontier.rs",
+      "file_sha256": "25b7067fd0b9c30092e8d8290733819fe642c427df98ff21255cc668161a0cd9",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn ar3_prediction_residual(z: &[Complex]) -> f64",
+        "pub fn heterodyned_modal_inpaint_step("
+      ],
+      "audit_note": "Audited research/vectracraft-causal-lab/src/frontier.rs lines 1..400 covering Complex arithmetic, wrap_angle_rad, solve_3x3_complex, AR(3) prediction residual, phase acceleration, Rayleigh spread classification, and heterodyned modal inpainting; all denominators and non-finite inputs remain bounded without panics.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/frontier.rs",
+      "file_sha256": "25b7067fd0b9c30092e8d8290733819fe642c427df98ff21255cc668161a0cd9",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn heterodyned_time_domain_inpaint(",
+        "pub fn hull_gated_three_term_alpha("
+      ],
+      "audit_note": "Audited research/vectracraft-causal-lab/src/frontier.rs lines 401..800 covering heterodyned time-domain inpainting, convex-hull leverage gating, three-term string damping with overflow shrinkage to prior_clamped, and Law 8-10 unit tests.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/frontier.rs",
+      "file_sha256": "25b7067fd0b9c30092e8d8290733819fe642c427df98ff21255cc668161a0cd9",
+      "block_index": 2,
+      "verified_anchors": [
+        "fn frontier_inpaint_and_hull_gate_guard_non_finite_scalars_and_phase(",
+        "hull_gated_three_term_alpha(16, 2, 110.0, 0.0, 1.0, 1.0e308, 4.2)"
+      ],
+      "audit_note": "Audited research/vectracraft-causal-lab/src/frontier.rs lines 801..854 verifying Law 9-10 tests and non-finite scalar plus 1.0e308 overflow guard coverage.",
+      "findings": []
+    },
+    {
+      "file": "research/vectracraft-causal-lab/src/ingest_intent_body_lift_tests.rs",
+      "file_sha256": "bccaae5fdb5161bd345b70f91f77fa981f3699ef54358b60dc905b745df5e1b3",
+      "block_index": 0,
+      "verified_anchors": [
+        "fn verify_hydrogen_install_ingest_intent_body_lift_and_4band_healer(",
+        "fn ticket_0671_empty_channel_import_healer_bridge_and_rosetta_outgest_overflow_guards("
+      ],
+      "audit_note": "Audited research/vectracraft-causal-lab/src/ingest_intent_body_lift_tests.rs lines 1..291 confirming parity with Track A ingest intent body lift tests and ticket_0671 overflow plus empty-channel regression guards.",
+      "findings": []
+    }
+  ]
+}

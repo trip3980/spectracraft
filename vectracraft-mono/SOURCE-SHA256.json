@@ -25,7 +25,7 @@
   "src/app_session/session_realtime_stems_and_pins.rs": "1baacd60fb21d6581cb65936a0110d6e1be35941b36269a74f57514edb3d8f1f",
   "src/app_session/smooth_transition_splice.rs": "786375937a80582df61c3724bc5ea4fc764b16fe0f855b85c4e67ef8454e591d",
   "src/app_session/stereo_planes.rs": "9d7c63b36575bcc3f8eda2f96950e3822eabe2bc301c7343aa60283f2cd7ba5a",
-  "src/app_session/stereo_surgical_splice.rs": "c3e3e94deb91612db60a62151e5f0eccd2c36a6eea9cf16f361ccfacfad9e915",
+  "src/app_session/stereo_surgical_splice.rs": "984378ec6df30d028a4a63b329195db63873cf36b960ba0462a20978476a67fb",
   "src/baseline_repeatability.rs": "ad2ff174987fca29cfe68f2b9711c10b73a64af4afa4b638eb4c54d67b328b34",
   "src/bench.rs": "bd75664ef3121ccd92c921da2af4945701441a4937d62bf2b3d5efa292f107b4",
   "src/bin/vectracraft-cli.rs": "cca136727bd6972fe47c77d1506d157401750704a4ca43f67e6d7edc2b60fc50",

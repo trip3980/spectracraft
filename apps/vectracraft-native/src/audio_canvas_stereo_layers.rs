@@ -134,7 +134,8 @@ fn paint_superimposed_channel_sublane(
                     );
                 }
                 LayerComparisonViewMode::SplitWipe => {
-                    let use_before = wipe_x_opt.is_some_and(|cx| x < cx) && before_peaks.is_some();
+                    let use_before = wipe_x_opt.is_some_and(|cx| x < cx)
+                        && before_peaks.is_some_and(|b| !b.is_empty());
                     let src = if use_before {
                         before_peaks.unwrap_or(peaks)
                     } else {

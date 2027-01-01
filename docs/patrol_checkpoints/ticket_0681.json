@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "7a6e78aedd3e7405",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-native/src/audio_canvas_stereo_layers.rs",
+      "file_sha256": "3c9a5c6a056160c5bb6ba19983e4309b4041eb031a9089ead9e6e7880953c2f5",
+      "block_index": 1,
+      "verified_anchors": [
+        "let (raw_r, node_rects) = compute_serial_grade_node_pill_rects(inner_x, pri_y);",
+        "if let Some([ml, mr]) = overlay.capture_meters_lr_norm"
+      ],
+      "audit_note": "Audited audio_canvas_stereo_layers.rs lines 401..715 covering fault ghost span rendering, serial grade node pills, L/R channel selector bars, capture meters, phase correlation badge, wipe handle, and HUD line.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/guided_orientation_cube.rs",
+      "file_sha256": "b72845c2f9b8c21e4ae4f5a6b997dabfc61eb81cf346e9016156f214af6c9325",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn paint_isolated_3d_orientation_cube(",
+        "pub(crate) fn paint_vertical_y_axis_slider("
+      ],
+      "audit_note": "Audited guided_orientation_cube.rs lines 1..269 covering isometric projection math, handle-free negative-space 3-D orientation cube rendering, and clamped vertical Y-Axis slider drag/release handling.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/guided_studio_cascades.rs",
+      "file_sha256": "67b522282472a86910b2717b2486aeb528490a5b4f575b7dd717769df1bbba41",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub(crate) fn render_guided_cascade_popover_overlay(",
+        "GuidedCascadePopup::MicFamily =>"
+      ],
+      "audit_note": "Audited guided_studio_cascades.rs lines 1..371 covering foreground popovers for SourceFamily, RoomSize, WallMaterial, 972-mic Transducer archive filtering, and 3-D MicAim presets with safe anchor clamping.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/guided_studio_deck.rs",
+      "file_sha256": "9d51bac1bc78e5d767d7b19800403377638d57bdbb56b198c3471e53f37083df",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn select_constrained_polar_pattern(&mut self, pat: Pattern) -> bool",
+        "pub fn render_guided_studio_three_card_deck("
+      ],
+      "audit_note": "Audited guided_studio_deck.rs lines 1..400 covering doorway mode switching, live Guided Studio audio refresh, constrained polar pattern chips backed by supported_patterns, and Cards 1..3 layout.",
+      "findings": []
+    }
+  ]
+}

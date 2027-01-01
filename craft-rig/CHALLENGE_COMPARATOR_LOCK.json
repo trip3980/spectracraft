@@ -2,9 +2,9 @@
   "schema_version": 1,
   "total_modules": 418,
   "total_pub_signatures": 3610,
-  "total_inline_assertions": 4579,
+  "total_inline_assertions": 4585,
   "total_escape_hatches": 377,
-  "challenge_seal_sha256": "89b6523a7494342f8a7edff064b1d4e108d1328ac3e90f5b9ea9981e25702e85",
+  "challenge_seal_sha256": "34f5d27a3f02c8054d8a6636f96ece0d28073a839d708a24f877559d0ccce864",
   "modules": [
     {
       "rel_path": "apps/vectracraft-native/src/app.rs",
@@ -138,8 +138,8 @@
     },
     {
       "rel_path": "apps/vectracraft-native/src/audio_canvas_layer_geometry.rs",
-      "inline_test_assertion_count": 0,
-      "inline_test_assertions_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "inline_test_assertion_count": 4,
+      "inline_test_assertions_sha256": "aedda013c2851a471ca11b6ed9e6a6d75b676f113718a7874d52e1a8f5ed3eea",
       "unsafe_blocks": 0,
       "todo_or_unimplemented": 0,
       "prod_unwrap_or_expect": 0,
@@ -3078,8 +3078,8 @@
     },
     {
       "rel_path": "vectracraft-mono/src/app_session/stereo_surgical_splice.rs",
-      "inline_test_assertion_count": 4,
-      "inline_test_assertions_sha256": "a9bd51278ea6e87e7fff13e03b8a001f3f439441295125e216ae471a255b8d9a",
+      "inline_test_assertion_count": 6,
+      "inline_test_assertions_sha256": "1010940d09ee24ec938ac7bc9266bd3f4c581213c683384c2de1ac6a982fac7f",
       "unsafe_blocks": 0,
       "todo_or_unimplemented": 0,
       "prod_unwrap_or_expect": 0,

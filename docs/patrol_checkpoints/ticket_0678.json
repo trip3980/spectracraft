@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "149aa6ab8fb30d0e",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-native/src/app_menus_and_strips.rs",
+      "file_sha256": "e75aaf341ca88f92b030122133b542d6a4ce7b3cae594dc16588f52d76db8443",
+      "block_index": 0,
+      "verified_anchors": [
+        "fn render_grouped_menu_panel(",
+        "pub(crate) fn execute_shell_command(&mut self, cmd: ShellCommandId, ctx: &egui::Context)"
+      ],
+      "audit_note": "Audited app_menus_and_strips.rs lines 1..400 covering ShellCommandId toggle inspection, hamburger quick settings, grouped menu rendering, and top bar chrome with zero unsafe code or panics.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/app_menus_and_strips.rs",
+      "file_sha256": "e75aaf341ca88f92b030122133b542d6a4ce7b3cae594dc16588f52d76db8443",
+      "block_index": 1,
+      "verified_anchors": [
+        "self.set_studio_doorway_mode(next_mode);",
+        "egui::Area::new(Id::new(\"artcraft-top-workspace-dropdown-overlay\"))"
+      ],
+      "audit_note": "Audited app_menus_and_strips.rs lines 401..596 covering Guided Studio versus Pro Surgical segmented doorway switching, UTF-8 safe tab truncation, workspace switcher dropdown, and cascading menu overlay.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/app_render_shell.rs",
+      "file_sha256": "4e6f07b5c978c7713d1a1211bea859c7f632f448b0d30cff5c84726a48e4950e",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub(crate) fn render_studio_shell(&mut self, root_ui: &mut Ui)",
+        "let guided_deck_visible = self.active_workspace == StudioWorkspacePage::VectorStudio"
+      ],
+      "audit_note": "Audited app_render_shell.rs lines 1..400 covering off-thread tile/overview cache requests, ArtCraft panel docking, Guided Studio right-dock suppression, and AudioCanvasData population with zero panics.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/app_render_shell.rs",
+      "file_sha256": "4e6f07b5c978c7713d1a1211bea859c7f632f448b0d30cff5c84726a48e4950e",
+      "block_index": 1,
+      "verified_anchors": [
+        "render_guided_studio_three_card_deck(ui, self, &palette, deck_h);",
+        "fn render_focused_workspace_deck(&mut self, ui: &mut Ui, palette: &StudioPalette)"
+      ],
+      "audit_note": "Audited app_render_shell.rs lines 401..748 covering Guided Studio split canvas/deck height clamping, pointer forwarding, overlay modals, and all five workspace decks with bounded indexing.",
+      "findings": []
+    }
+  ]
+}

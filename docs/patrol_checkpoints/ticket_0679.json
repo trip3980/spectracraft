@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "62466f9aabd716de",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-native/src/app_tests.rs",
+      "file_sha256": "661480dcd5b2f1dffb9152105b549803c9651870b79c7eebba9a33f2f090afdc",
+      "block_index": 2,
+      "verified_anchors": [
+        "harness.state_mut().toggle_serial_grade_node(1);",
+        "expected >= 80% canvas share at 960x620 minimum window"
+      ],
+      "audit_note": "Audited app_tests.rs lines 801..875 verifying layer view cycling, serial grade node live rebuilds, single-instance floating processor replacement, and 1360x860 plus 960x620 full-bleed canvas share assertions.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/app.rs",
+      "file_sha256": "dc1d1bcbe7b2a60d464c2f100f91d7e29fe2e5b53cdda582e1a7fb2aab533794",
+      "block_index": 2,
+      "verified_anchors": [
+        "impl eframe::App for VectraCraftNativeApp",
+        "mod guided_studio_tests;"
+      ],
+      "audit_note": "Audited app.rs lines 801..847 covering eframe::App integration, deterministic transport stop plus bridge shutdown on Drop, and out-of-line spoke plus test module declarations.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/artcraft_studio_icons.rs",
+      "file_sha256": "4f51df0688148f22d96eb7cfcce9520827978382b61cb93ecc67e0c9f3bbb8bf",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn paint_polar_lobe_rotated(",
+        "pub fn paint_vector_icon(painter: &Painter, rect: Rect, icon: StudioVectorIcon, color: Color32)"
+      ],
+      "audit_note": "Audited artcraft_studio_icons.rs lines 1..400 covering 24-unit monoline Grid scaling, bounds-checked source family matching, first-order polar lobe math, and icon rendering with zero panics.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/artcraft_studio_icons.rs",
+      "file_sha256": "4f51df0688148f22d96eb7cfcce9520827978382b61cb93ecc67e0c9f3bbb8bf",
+      "block_index": 1,
+      "verified_anchors": [
+        "StudioVectorIcon::ChevronDown",
+        "StudioVectorIcon::Sparkles"
+      ],
+      "audit_note": "Audited artcraft_studio_icons.rs lines 401..425 completing Cube3d, Check, ChevronDown, ChevronRight, and Sparkles monoline vector icon geometry.",
+      "findings": []
+    }
+  ]
+}

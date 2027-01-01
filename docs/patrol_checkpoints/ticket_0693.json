@@ -1,0 +1,28 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "fffb5685ae2030f6",
+  "block_reports": [
+    {
+      "file": "vectracraft-mono/src/app_session/stereo_surgical_splice.rs",
+      "file_sha256": "984378ec6df30d028a4a63b329195db63873cf36b960ba0462a20978476a67fb",
+      "block_index": 0,
+      "verified_anchors": [
+        "if lim <= s0 {",
+        "return (Arc::clone(orig_left), Some(Arc::clone(orig_r_arc)));"
+      ],
+      "audit_note": "Post-fix verification read of vectracraft-mono/src/app_session/stereo_surgical_splice.rs lines 1..400 confirming MidSideOrthonormal surgical splice returns untouched Arc clones when lim <= s0 without underflow or slice panic.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/app_session/stereo_surgical_splice.rs",
+      "file_sha256": "984378ec6df30d028a4a63b329195db63873cf36b960ba0462a20978476a67fb",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub fn restore_selected_box_from_reference(&mut self) -> Result<Arc<AudioArtifact>, String>",
+        "fn mid_side_splice_with_short_candidate_returns_untouched_arcs_without_panic()"
+      ],
+      "audit_note": "Post-fix verification read of vectracraft-mono/src/app_session/stereo_surgical_splice.rs lines 401..565 confirming Fault Ghost healing, Restore Box dispatch, and passing MidSideOrthonormal short-candidate regression unit test.",
+      "findings": []
+    }
+  ]
+}

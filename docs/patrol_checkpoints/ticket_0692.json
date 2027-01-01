@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "2301725985e52bf9",
+  "block_reports": [
+    {
+      "file": "apps/vectracraft-native/src/audio_canvas_layer_geometry.rs",
+      "file_sha256": "505a8f2cf75d7cc708bbdccc9ef95e519cd22a389cb1dc53b3d1085d66d25b03",
+      "block_index": 0,
+      "verified_anchors": [
+        "pub fn classify_smart_pointer_hover(",
+        "if peaks.is_empty() || cols == 0 || !f0.is_finite() || !f1.is_finite() {"
+      ],
+      "audit_note": "Post-fix verification read of apps/vectracraft-native/src/audio_canvas_layer_geometry.rs lines 1..400 confirming sample_peak_span guards empty peaks, zero cols, and non-finite ranges with clamped [0.0, 1.0] normalized bounds.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/audio_canvas_layer_geometry.rs",
+      "file_sha256": "505a8f2cf75d7cc708bbdccc9ef95e519cd22a389cb1dc53b3d1085d66d25b03",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub(crate) fn paint_bottom_hms_timeline_ruler(",
+        "fn sample_peak_span_handles_empty_peaks_zero_cols_and_non_finite_ranges()"
+      ],
+      "audit_note": "Post-fix verification read of apps/vectracraft-native/src/audio_canvas_layer_geometry.rs lines 401..620 confirming Hz/dB/timeline rulers and sample_peak_span regression unit test.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/audio_canvas_stereo_layers.rs",
+      "file_sha256": "c432eae031060bac7fb0e9deb9112c86efd98934d384106c936620bea8423057",
+      "block_index": 0,
+      "verified_anchors": [
+        "&& before_peaks.is_some_and(|b| !b.is_empty());",
+        "pub fn paint_stereo_spectral_layers("
+      ],
+      "audit_note": "Post-fix verification read of apps/vectracraft-native/src/audio_canvas_stereo_layers.rs lines 1..400 confirming SplitWipe requires non-empty before_peaks before delegating to sample_peak_span.",
+      "findings": []
+    },
+    {
+      "file": "apps/vectracraft-native/src/audio_canvas_stereo_layers.rs",
+      "file_sha256": "c432eae031060bac7fb0e9deb9112c86efd98934d384106c936620bea8423057",
+      "block_index": 1,
+      "verified_anchors": [
+        "let (raw_r, node_rects) = compute_serial_grade_node_pill_rects(inner_x, pri_y);",
+        "if let Some([ml, mr]) = overlay.capture_meters_lr_norm"
+      ],
+      "audit_note": "Post-fix verification read of apps/vectracraft-native/src/audio_canvas_stereo_layers.rs lines 401..716 confirming fault ghost overlay, serial grade pills, capture meters, and wipe HUD remain intact.",
+      "findings": []
+    }
+  ]
+}

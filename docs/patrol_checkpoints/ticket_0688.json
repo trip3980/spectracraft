@@ -1,0 +1,50 @@
+{
+  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
+  "nonce": "a0d02ca88ccef049",
+  "block_reports": [
+    {
+      "file": "src-tauri/src/tauri_library_mount_commands.rs",
+      "file_sha256": "bbc2e82a57dbf3bbe940a34a2cc8a9ea6f541c2ed88440dc743e72b66474a1c4",
+      "block_index": 2,
+      "verified_anchors": [
+        "fn block_on_headless_test<F: std::future::Future>(fut: F) -> F::Output {",
+        "fn stage4_rerecord_equal_depth_applies_velocity_blend_to_locked_two_take_ab_and_lru_rehydrates()"
+      ],
+      "audit_note": "Audited src-tauri/src/tauri_library_mount_commands.rs lines 801..948 covering headless async test executor, Equal-Depth velocity-offset blend verification, and 8-slot LRU eviction plus session rehydration coverage.",
+      "findings": []
+    },
+    {
+      "file": "src-tauri/src/tauri_vector_and_session_commands.rs",
+      "file_sha256": "78c01cc18ba6837d74ea9f2d7ddcf1280cc8d0a99a33d1cbd322d9632769acd9",
+      "block_index": 1,
+      "verified_anchors": [
+        "pub(crate) async fn render_vector_slider_mix(",
+        "pub(crate) fn read_source_wav_into_universal("
+      ],
+      "audit_note": "Audited src-tauri/src/tauri_vector_and_session_commands.rs lines 401..764 verifying finite slider bounds, CATALOG_204 lookup, Nyquist-safe default canvas layer generation, bounded RIFF header probing, and non-finite plus subnormal WAV sanitization.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/app_session.rs",
+      "file_sha256": "a976adbea2e882bafb4c10152d136e3fb951b321638143776aa4a2eda0ecec71",
+      "block_index": 1,
+      "verified_anchors": [
+        "fn region_pin_overlaps_60pct(",
+        "pub struct SessionHistory {"
+      ],
+      "audit_note": "Audited vectracraft-mono/src/app_session.rs lines 401..800 covering biquad subnormal flushing, finite region pin overlap math, immutable Stage 2/3-5 job specs, DisplayState isolation, and bounded SessionHistory budget eviction.",
+      "findings": []
+    },
+    {
+      "file": "vectracraft-mono/src/app_session.rs",
+      "file_sha256": "a976adbea2e882bafb4c10152d136e3fb951b321638143776aa4a2eda0ecec71",
+      "block_index": 2,
+      "verified_anchors": [
+        "pub fn recompute_vector_diagnostics(&mut self) {",
+        "pub fn paths_refer_to_same_file(a: &Path, b: &Path) -> bool {"
+      ],
+      "audit_note": "Audited vectracraft-mono/src/app_session.rs lines 801..1191 covering AppSession initialization, vector mix toggles, bounded source catalog indexing, Windows verbatim prefix stripping, and canonical/inode overwrite detection.",
+      "findings": []
+    }
+  ]
+}

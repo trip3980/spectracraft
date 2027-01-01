@@ -1,10 +1,10 @@
 {
   "schema_version": 4,
   "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "updated_at": "2027-01-01T00:11:50.214Z",
-  "last_ticket_seq": 677,
+  "updated_at": "2027-01-01T02:37:10.364Z",
+  "last_ticket_seq": 693,
   "post_v4_initial_patrol_complete": true,
-  "clean_baseline_green_gate_verified": true,
+  "clean_baseline_green_gate_verified": false,
   "active_ticket": null,
   "tier1_peon_queue": [
     {
@@ -2760,6 +2760,30 @@
       "summary": "rerecord_equal_depth_take applies apply_dynamic_velocity_blend(..., blend) only when writing mono take2-equal-depth.wav, then passes unblended &eq_res into build_locked_two_take_ab_wav_24bit(&raw_wav, &eq_res, None, gap_frames), so locked-two-take-ab-24bit.wav silently ignores non-zero velocity_offset_blend and diverges from take2EqualDepthWavUrl. [Breaking input: rerecord_equal_depth_take(\"slow-solo-ref\".into(), Some(1.0), Some(-2.20), None, state)]",
       "owner": "GEMINI HELIUM",
       "resolution_note": "Verified all 5 Tier-1 Peon fixes across research/vectracraft-causal-lab, Track-A twin crates/vc-reperform, and src-tauri (non-finite shrinkage guard in hull_gated_three_term_alpha, overflow-safe difference rejection in inject_local_residual_delta, 100 Hz..=1e7 Hz sample-rate and Nyquist bounds in FormantBiquad, factored square-root geometric bridge in detect_sub6frame_micro_dropouts across both Track-A and Track-B healer twins, and velocity-blended f64 channel propagation into build_locked_two_take_ab_wav_24bit in tauri_library_mount_commands) with dedicated unit regression tests."
+    },
+    {
+      "id": "V4-T1_PEON-AUDIO_CANVAS_LAYER_GEOMETRY-L395",
+      "status": "fixed",
+      "files": [
+        "apps/vectracraft-native/src/audio_canvas_layer_geometry.rs"
+      ],
+      "line": 395,
+      "breaking_input": "sample_peak_span(&Vec::new(), 0.0, 1.0, 0, 64)",
+      "summary": "sample_peak_span sets stotal = peaks.len().max(1) and clamps i1 to (i0 + 1)..=stotal, then slices &peaks[i0..i1]; when peaks is empty (such as an empty SplitWipe before_peaks buffer) or cols == 0, slicing &peaks[0..1] panics out of bounds. [Breaking input: sample_peak_span(&Vec::new(), 0.0, 1.0, 0, 64)]",
+      "owner": "GEMINI HELIUM",
+      "resolution_note": "Guarded sample_peak_span in apps/vectracraft-native/src/audio_canvas_layer_geometry.rs to return (0.0, 0.0) when peaks is empty, cols == 0, or f0/f1 is non-finite, clamped u0/u1 into [0.0, 1.0], hardened SplitWipe in audio_canvas_stereo_layers.rs with before_peaks.is_some_and(|b| !b.is_empty()), and added regression test sample_peak_span_handles_empty_peaks_zero_cols_and_non_finite_ranges."
+    },
+    {
+      "id": "V4-T1_PEON-STEREO_SURGICAL_SPLICE-L120",
+      "status": "fixed",
+      "files": [
+        "vectracraft-mono/src/app_session/stereo_surgical_splice.rs"
+      ],
+      "line": 120,
+      "breaking_input": "apply_channel_targeted_splice(&orig_l_64, Some(&orig_r_64), &[], None, ChannelDomain::MidSideOrthonormal, ChannelEditTarget::LeftOrMidOnly, 16, 32, 4)",
+      "summary": "apply_channel_targeted_splice computes lim = s1.min(next_l.len()).min(next_r.len()).min(cand_left.len()).min(cand_r.len()) in the MidSideOrthonormal branch and then evaluates lim - s0 and next_l[s0..lim]; when cand_left, cand_r, or orig_right has length <= s0, lim < s0 causes arithmetic underflow or out-of-bounds slice panic. [Breaking input: apply_channel_targeted_splice(&orig_l_64, Some(&orig_r_64), &[], None, ChannelDomain::MidSideOrthonormal, ChannelEditTarget::LeftOrMidOnly, 16, 32, 4)]",
+      "owner": "GEMINI HELIUM",
+      "resolution_note": "Guarded the MidSideOrthonormal branch in apply_channel_targeted_splice (vectracraft-mono/src/app_session/stereo_surgical_splice.rs) with an early return of untouched Arc clones whenever lim <= s0, and added unit regression test mid_side_splice_with_short_candidate_returns_untouched_arcs_without_panic verified via cargo test --locked -p vectracraft-mono --no-default-features --lib stereo_surgical_splice."
     }
   ],
   "tier2_structural_queue": [
@@ -3008,8 +3032,8 @@
     },
     "apps/vectracraft-native/src/app_menus_and_strips.rs": {
       "role": "production_module",
-      "lines": 573,
-      "sha256": "0038991bcae510cc2fface279d2f77d3ad4915ccb676950e40a19ebcff5394e8",
+      "lines": 596,
+      "sha256": "e75aaf341ca88f92b030122133b542d6a4ce7b3cae594dc16588f52d76db8443",
       "blocks": [
         {
           "block_index": 0,
@@ -3017,21 +3041,21 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "fn render_hamburger_quick_settings_button",
-            "pub(crate) fn execute_shell_command"
+            "fn render_grouped_menu_panel(",
+            "pub(crate) fn execute_shell_command(&mut self, cmd: ShellCommandId, ctx: &egui::Context)"
           ],
-          "note": "Verified menu_to_catalog_index, is_shell_command_toggle_active, render_hamburger_quick_settings_button, render_grouped_menu_panel, and execute_shell_command across all 56 ShellCommandId routes with #![forbid(unsafe_code)] and zero unwrap calls."
+          "note": "Audited app_menus_and_strips.rs lines 1..400 covering ShellCommandId toggle inspection, hamburger quick settings, grouped menu rendering, and top bar chrome with zero unsafe code or panics."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 573,
+          "end_line": 596,
           "patrolled": true,
           "anchors": [
-            "artcraft-top-workspace-dropdown-overlay",
-            "artcraft-top-cascading-menu-overlay"
+            "self.set_studio_doorway_mode(next_mode);",
+            "egui::Area::new(Id::new(\"artcraft-top-workspace-dropdown-overlay\"))"
           ],
-          "note": "Verified 3-mode ProductionWorkspace header switcher, Order::Foreground workspace and cascading menu overlays without canvas displacement, theme toggle wiring, and RightDrawerMode cycling."
+          "note": "Audited app_menus_and_strips.rs lines 401..596 covering Guided Studio versus Pro Surgical segmented doorway switching, UTF-8 safe tab truncation, workspace switcher dropdown, and cascading menu overlay."
         }
       ]
     },
@@ -3082,8 +3106,8 @@
     },
     "apps/vectracraft-native/src/app_render_shell.rs": {
       "role": "production_module",
-      "lines": 731,
-      "sha256": "f9af91dc4b8c3c6045ab7f57e836439a341e254a4552c16d342d59787ef4b8c7",
+      "lines": 748,
+      "sha256": "4e6f07b5c978c7713d1a1211bea859c7f632f448b0d30cff5c84726a48e4950e",
       "blocks": [
         {
           "block_index": 0,
@@ -3091,21 +3115,21 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub(crate) fn render_studio_shell",
-            "render_spectral_console_footer"
+            "pub(crate) fn render_studio_shell(&mut self, root_ui: &mut Ui)",
+            "let guided_deck_visible = self.active_workspace == StudioWorkspacePage::VectorStudio"
           ],
-          "note": "Verified render_studio_shell overview peak and channel-aware spectrogram tile caching, view_range_to_frame_bounds clamping, 34 px top bar, 56 px Four-Bay Spectral Console footer, left library rail, and 3-state right inspector dock."
+          "note": "Audited app_render_shell.rs lines 1..400 covering off-thread tile/overview cache requests, ArtCraft panel docking, Guided Studio right-dock suppression, and AudioCanvasData population with zero panics."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 731,
+          "end_line": 748,
           "patrolled": true,
           "anchors": [
-            "fn render_focused_workspace_deck",
-            "render_floating_ab_transducer_popover"
+            "render_guided_studio_three_card_deck(ui, self, &palette, deck_h);",
+            "fn render_focused_workspace_deck(&mut self, ui: &mut Ui, palette: &StudioPalette)"
           ],
-          "note": "Verified full-bleed central stereo canvas pointer routing, single-instance floating processor window, transducer A/B popover, and focused workspace decks for VXD1 Recorder, Law 72 Concert PA, Docked VX Player, and Voice OEM Kits."
+          "note": "Audited app_render_shell.rs lines 401..748 covering Guided Studio split canvas/deck height clamping, pointer forwarding, overlay modals, and all five workspace decks with bounded indexing."
         }
       ]
     },
@@ -3141,8 +3165,8 @@
     },
     "apps/vectracraft-native/src/app_stage_and_display.rs": {
       "role": "production_module",
-      "lines": 1136,
-      "sha256": "a04ac53078adeb62d1682a5d2ff7618d504b95ddf3b0805c615511be2d85d1a7",
+      "lines": 1140,
+      "sha256": "77adee3ce83af291f2b68992d7c4d98de24ab620a21f2d7b1d07defe886e26c4",
       "blocks": [
         {
           "block_index": 0,
@@ -3174,7 +3198,7 @@
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1136,
+          "end_line": 1140,
           "patrolled": true,
           "anchors": [
             "cycle_display_max_hz",
@@ -3218,8 +3242,8 @@
     },
     "apps/vectracraft-native/src/app_tests.rs": {
       "role": "production_module",
-      "lines": 865,
-      "sha256": "bdeaefb115184d1fdea7d02a1c8c2f42c0310710b0e579cba410661e92a6f1ed",
+      "lines": 875,
+      "sha256": "661480dcd5b2f1dffb9152105b549803c9651870b79c7eebba9a33f2f090afdc",
       "blocks": [
         {
           "block_index": 0,
@@ -3249,20 +3273,20 @@
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 865,
+          "end_line": 875,
           "patrolled": true,
           "anchors": [
-            "toggle_floating_studio_module",
-            "RightDrawerMode::Hidden"
+            "harness.state_mut().toggle_serial_grade_node(1);",
+            "expected >= 80% canvas share at 960x620 minimum window"
           ],
-          "note": "Verified single-instance floating studio processor replacement, Escape dismissal, >= 88% full-bleed canvas area at 1360x860, and >= 80% canvas area at 960x620 minimum window."
+          "note": "Audited app_tests.rs lines 801..875 verifying layer view cycling, serial grade node live rebuilds, single-instance floating processor replacement, and 1360x860 plus 960x620 full-bleed canvas share assertions."
         }
       ]
     },
     "apps/vectracraft-native/src/app.rs": {
       "role": "production_module",
-      "lines": 809,
-      "sha256": "dc2ec306be9fb36aecacf470a70d34316f5aeb8cf6ede1acf7e92333bdb3c880",
+      "lines": 847,
+      "sha256": "dc1d1bcbe7b2a60d464c2f100f91d7e29fe2e5b53cdda582e1a7fb2aab533794",
       "blocks": [
         {
           "block_index": 0,
@@ -3293,13 +3317,60 @@
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 809,
+          "end_line": 847,
           "patrolled": true,
           "anchors": [
-            "mod app_report_and_daw_export;",
-            "mod app_stereo_layer_actions;"
+            "impl eframe::App for VectraCraftNativeApp",
+            "mod guided_studio_tests;"
           ],
-          "note": "Verified out-of-line spoke module declarations app_report_and_daw_export, app_stereo_layer_actions, and cfg(test) app_tests on the VectraCraftNativeApp hub."
+          "note": "Audited app.rs lines 801..847 covering eframe::App integration, deterministic transport stop plus bridge shutdown on Drop, and out-of-line spoke plus test module declarations."
+        }
+      ]
+    },
+    "apps/vectracraft-native/src/artcraft_studio_icons.rs": {
+      "role": "production_module",
+      "lines": 425,
+      "sha256": "4f51df0688148f22d96eb7cfcce9520827978382b61cb93ecc67e0c9f3bbb8bf",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub fn paint_polar_lobe_rotated(",
+            "pub fn paint_vector_icon(painter: &Painter, rect: Rect, icon: StudioVectorIcon, color: Color32)"
+          ],
+          "note": "Audited artcraft_studio_icons.rs lines 1..400 covering 24-unit monoline Grid scaling, bounds-checked source family matching, first-order polar lobe math, and icon rendering with zero panics."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 425,
+          "patrolled": true,
+          "anchors": [
+            "StudioVectorIcon::ChevronDown",
+            "StudioVectorIcon::Sparkles"
+          ],
+          "note": "Audited artcraft_studio_icons.rs lines 401..425 completing Cube3d, Check, ChevronDown, ChevronRight, and Sparkles monoline vector icon geometry."
+        }
+      ]
+    },
+    "apps/vectracraft-native/src/artcraft_studio_widgets.rs": {
+      "role": "production_module",
+      "lines": 300,
+      "sha256": "9700ce8e94b1c41f0d78b9693041e902ab4bdbbe89cfaa7ee4dec4da9fe75a2d",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 300,
+          "patrolled": true,
+          "anchors": [
+            "pub fn cascade_pill_button(",
+            "pub fn segmented_two_pill("
+          ],
+          "note": "Audited artcraft_studio_widgets.rs lines 1..300 covering caps_galley, blend_colors, studio_card_frame, artcraft_popover_frame, cascade_pill_button, segmented_two_pill, and cascade_menu_row with Law 10 hub imports and zero panics."
         }
       ]
     },
@@ -3337,8 +3408,8 @@
     },
     "apps/vectracraft-native/src/audio_canvas_layer_geometry.rs": {
       "role": "production_module",
-      "lines": 600,
-      "sha256": "7120a3ecb4937800f16978985d26e7e3a380ac765399ef00c80e4f15d079d72b",
+      "lines": 620,
+      "sha256": "505a8f2cf75d7cc708bbdccc9ef95e519cd22a389cb1dc53b3d1085d66d25b03",
       "blocks": [
         {
           "block_index": 0,
@@ -3346,28 +3417,28 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub enum LayerComparisonViewMode",
-            "pub fn classify_smart_pointer_hover"
+            "pub fn classify_smart_pointer_hover(",
+            "if peaks.is_empty() || cols == 0 || !f0.is_finite() || !f1.is_finite() {"
           ],
-          "note": "Verified LayerComparisonViewMode, SpectralCanvasTool, SmartVectorHoverZone, StereoLayerCanvasOverlay, stereo channel sublane partitioning, serial node pill rects, and smart pointer hit-testing."
+          "note": "Post-fix verification read of apps/vectracraft-native/src/audio_canvas_layer_geometry.rs lines 1..400 confirming sample_peak_span guards empty peaks, zero cols, and non-finite ranges with clamped [0.0, 1.0] normalized bounds."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 600,
+          "end_line": 620,
           "patrolled": true,
           "anchors": [
-            "pub(crate) fn paint_per_channel_hz_ruler",
-            "pub(crate) fn paint_vertical_db_thermal_colorbar"
+            "pub(crate) fn paint_bottom_hms_timeline_ruler(",
+            "fn sample_peak_span_handles_empty_peaks_zero_cols_and_non_finite_ranges()"
           ],
-          "note": "Verified sample_peak_span finite clamping, Heritage dashed gold seam painter, per-channel Hz ruler ticks, vertical dB thermal color-scale bar, and bottom h:m:s timeline ruler."
+          "note": "Post-fix verification read of apps/vectracraft-native/src/audio_canvas_layer_geometry.rs lines 401..620 confirming Hz/dB/timeline rulers and sample_peak_span regression unit test."
         }
       ]
     },
     "apps/vectracraft-native/src/audio_canvas_stereo_layers.rs": {
       "role": "production_module",
-      "lines": 715,
-      "sha256": "8607ac5da46c0ebd7fe03508cc6dcd3a6013f8082d59e9e2962785a6517ad32d",
+      "lines": 716,
+      "sha256": "c432eae031060bac7fb0e9deb9112c86efd98934d384106c936620bea8423057",
       "blocks": [
         {
           "block_index": 0,
@@ -3375,21 +3446,21 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "fn paint_superimposed_channel_sublane",
-            "pub fn paint_stereo_spectral_layers"
+            "&& before_peaks.is_some_and(|b| !b.is_empty());",
+            "pub fn paint_stereo_spectral_layers("
           ],
-          "note": "Verified superimposed spectrogram and Two-Layer waveform sublane rendering, SplitWipe divider clipping, Front-and-Center cubic Bezier pitch curves, and dual L/R or Mid/Side sublane layout."
+          "note": "Post-fix verification read of apps/vectracraft-native/src/audio_canvas_stereo_layers.rs lines 1..400 confirming SplitWipe requires non-empty before_peaks before delegating to sample_peak_span."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 715,
+          "end_line": 716,
           "patrolled": true,
           "anchors": [
-            "FaultGhostKind::FlatTopClip",
-            "compute_left_channel_pill_rects"
+            "let (raw_r, node_rects) = compute_serial_grade_node_pill_rects(inner_x, pri_y);",
+            "if let Some([ml, mr]) = overlay.capture_meters_lr_norm"
           ],
-          "note": "Verified FaultGhost overlay spans, clickable L1 Raw and Serial Node 1-3 signal chain pills, full-height L/R channel selector bars, capture meters, phase correlation badge, and SplitWipe handle."
+          "note": "Post-fix verification read of apps/vectracraft-native/src/audio_canvas_stereo_layers.rs lines 401..716 confirming fault ghost overlay, serial grade pills, capture meters, and wipe HUD remain intact."
         }
       ]
     },
@@ -3470,6 +3541,117 @@
             "fn seam09_bridge_handles_8k_to_384k_micro_buffers_nan_max_hz_and_tile_cancel_recovery"
           ],
           "note": "Verified bridge shutdown admission blocking, off-thread measurement LRU caching, bounded utility queue overflow rejection, waker deduplication, and 8k..384kHz micro-buffer tile generation."
+        }
+      ]
+    },
+    "apps/vectracraft-native/src/guided_orientation_cube.rs": {
+      "role": "production_module",
+      "lines": 269,
+      "sha256": "b72845c2f9b8c21e4ae4f5a6b997dabfc61eb81cf346e9016156f214af6c9325",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 269,
+          "patrolled": true,
+          "anchors": [
+            "pub fn paint_isolated_3d_orientation_cube(",
+            "pub(crate) fn paint_vertical_y_axis_slider("
+          ],
+          "note": "Audited guided_orientation_cube.rs lines 1..269 covering isometric projection math, handle-free negative-space 3-D orientation cube rendering, and clamped vertical Y-Axis slider drag/release handling."
+        }
+      ]
+    },
+    "apps/vectracraft-native/src/guided_studio_cascades.rs": {
+      "role": "production_module",
+      "lines": 371,
+      "sha256": "67b522282472a86910b2717b2486aeb528490a5b4f575b7dd717769df1bbba41",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 371,
+          "patrolled": true,
+          "anchors": [
+            "pub(crate) fn render_guided_cascade_popover_overlay(",
+            "GuidedCascadePopup::MicFamily =>"
+          ],
+          "note": "Audited guided_studio_cascades.rs lines 1..371 covering foreground popovers for SourceFamily, RoomSize, WallMaterial, 972-mic Transducer archive filtering, and 3-D MicAim presets with safe anchor clamping."
+        }
+      ]
+    },
+    "apps/vectracraft-native/src/guided_studio_deck.rs": {
+      "role": "production_module",
+      "lines": 445,
+      "sha256": "9d51bac1bc78e5d767d7b19800403377638d57bdbb56b198c3471e53f37083df",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub fn select_constrained_polar_pattern(&mut self, pat: Pattern) -> bool",
+            "pub fn render_guided_studio_three_card_deck("
+          ],
+          "note": "Audited guided_studio_deck.rs lines 1..400 covering doorway mode switching, live Guided Studio audio refresh, constrained polar pattern chips backed by supported_patterns, and Cards 1..3 layout."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 445,
+          "patrolled": true,
+          "anchors": [
+            "app.session.guided_studio.hear_studio_result = pick_studio;",
+            "paint_isolated_3d_orientation_cube(ui, palette, &aim_snap, 74.0);"
+          ],
+          "note": "Audited guided_studio_deck.rs lines 401..445 covering distance loudness compensation clamping, Raw Original versus Studio Result Fair A/B switch, isolated 3-D orientation cube placement, and cascade overlay invocation."
+        }
+      ]
+    },
+    "apps/vectracraft-native/src/guided_studio_stage_canvas.rs": {
+      "role": "production_module",
+      "lines": 410,
+      "sha256": "e8e3abf889af30875c6ba7ceaa2dc917e1b82b64db0067203620536f9b167e14",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub fn render_room_and_polar_stage_card(",
+            "StageMoveTarget::Microphone => {"
+          ],
+          "note": "Audited guided_studio_stage_canvas.rs lines 1..400 covering Move target segmented switch, Room and Wall cascading pills, X/Y/Z axis edge sliders, floorplan pointer drag clamping, compact source marker, and rotated polar lobe."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 410,
+          "patrolled": true,
+          "anchors": [
+            "app.on_guided_stage_pose_edited(any_dragging && !any_released);"
+          ],
+          "note": "Audited guided_studio_stage_canvas.rs lines 401..410 covering SoundSource Z update, pose-edit live audio refresh trigger, and drag-release crossfade state transition."
+        }
+      ]
+    },
+    "apps/vectracraft-native/src/guided_studio_tests.rs": {
+      "role": "production_module",
+      "lines": 214,
+      "sha256": "28f9f140c38910627476d7cec9254621b54eeaedab25215bd686407e1473c8ba",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 214,
+          "patrolled": true,
+          "anchors": [
+            "fn kittest_guided_studio_doorway_waveform_move_xyz_constrained_polar_and_zero_reset_surgical_switch(",
+            "project_isometric_cube_point([1.0, 0.0, 0.0], c, 20.0)"
+          ],
+          "note": "Audited guided_studio_tests.rs lines 1..214 verifying headless egui_kittest checks for Guided Studio defaults, VX Luxury Gold toggle, Move target switch, constrained polar overrides, zero-reset Pro Surgical switch, and isometric projection symmetry."
         }
       ]
     },
@@ -3569,19 +3751,19 @@
     },
     "apps/vectracraft-native/src/main.rs": {
       "role": "production_module",
-      "lines": 157,
-      "sha256": "8c5d9be601158b696f2521c5002d999e89953c978ce733ee75d5ecdc6bb1d04e",
+      "lines": 163,
+      "sha256": "3cb3b9484ec972ddf489ad9fbc83810c7aea539e6b46f5380896cd042b3f1733",
       "blocks": [
         {
           "block_index": 0,
           "start_line": 1,
-          "end_line": 157,
+          "end_line": 163,
           "patrolled": true,
           "anchors": [
-            "fn parse_launch_args",
-            "fn build_vx_window_icon"
+            "fn parse_launch_args<I>(args: I) -> LaunchMode",
+            "fn build_vx_window_icon() -> Option<Arc<egui::IconData>>"
           ],
-          "note": "Verified eframe 0.36 native entry point, CLI launch argument parser (--platform-info, --luxury, --theme, --open), embedded 192x192 VX emblem window icon, and worker thread join on window close."
+          "note": "Audited main.rs lines 1..163 covering CLI flag parsing, embedded VX window icon decoding, eframe startup with theme initialization, and deterministic worker shutdown joining."
         }
       ]
     },
@@ -3696,7 +3878,7 @@
     "apps/vectracraft-native/src/theme.rs": {
       "role": "production_module",
       "lines": 333,
-      "sha256": "2ca617b2fdc489933f277036646aa7209bac76c08ed76ccdce05624f435f93eb",
+      "sha256": "b8d2558ba9019da6fb4e516d6740dd7b54849f02bf69ea48705a675f2df7ecd9",
       "blocks": [
         {
           "block_index": 0,
@@ -4958,7 +5140,7 @@
     "crates/vc-core/src/dsp.rs": {
       "role": "production_module",
       "lines": 767,
-      "sha256": "baa395f0162ad776a8c495b0736dd7ef864198ccc1b635cd70f34540d3c3681e",
+      "sha256": "001fd1fac44b3323a0bb483598982ddfb70ac738983fff700094354ac4f03779",
       "blocks": [
         {
           "block_index": 0,
@@ -5997,7 +6179,7 @@
     "crates/vc-instruments/src/studio_catalog.rs": {
       "role": "production_module",
       "lines": 580,
-      "sha256": "b6df3e7d31200bb2638d8488115cb2a7775a759ebfd10478fc33b25728e7129e",
+      "sha256": "43a022e8b54bf415869d0810007b66f03e70d3f1ad5412eb322c30f1d961eb7c",
       "blocks": [
         {
           "block_index": 0,
@@ -6017,12 +6199,10 @@
           "end_line": 580,
           "patrolled": true,
           "anchors": [
-            "WoodwindFlute",
-            "VoiceEnsemble",
-            "model_type_hint",
-            "render_capture_6band_with_tail"
+            "pub const fn model_type_hint(self) -> &'static str",
+            "pub use self::rig_and_room::{MicAim, MicAimPreset, MicSlot, RoomPreset, StudioRig, FACE_LABELS};"
           ],
-          "note": "Verified instrument family routing across WoodwindFlute through VoiceEnsemble, model_type_hint lookup, and 6-band capture tail rendering invariants."
+          "note": "Audited studio_catalog.rs lines 401..580 covering SourcePhysicsConstraint voicing tables for bowed, wind, brass, voice, keyboard, percussion, and amp families plus MicAimPreset re-exports."
         }
       ]
     },
@@ -6078,28 +6258,26 @@
     },
     "crates/vc-instruments/src/studio_catalog/mic_bank.rs": {
       "role": "production_module",
-      "lines": 263,
-      "sha256": "0f099eed6f014fda3133bfc78a2a132e504628cef914a2cb8ad09ba821d44211",
+      "lines": 350,
+      "sha256": "0a8c52e0ac0ab5689e26d27daa172a84bada05c0033253b781510c328eaab1fb",
       "blocks": [
         {
           "block_index": 0,
           "start_line": 1,
-          "end_line": 263,
+          "end_line": 350,
           "patrolled": true,
           "anchors": [
-            "MicRendererProfile",
-            "PublishedOffaxisTable",
-            "MIC_CATALOG_CACHE",
-            "mic_catalog"
+            "pub fn supported_patterns(&self) -> Vec<Pattern>",
+            "pub fn mic_catalog() -> Vec<MicEntry>"
           ],
-          "note": "Verified MicRendererProfile off-axis polar interpolation, lazy OnceLock MIC_CATALOG_CACHE initialization, and fallback embedded archive loading."
+          "note": "Audited mic_bank.rs lines 1..350 covering Transducer metadata, MicEntry::supported_patterns physical pattern parsing, and offline sharded 972-microphone catalog loading with OnceLock caching."
         }
       ]
     },
     "crates/vc-instruments/src/studio_catalog/rig_and_room.rs": {
       "role": "production_module",
-      "lines": 735,
-      "sha256": "356f01e0476f712b36c1865ef89c4959b2534052177b2216d977379bc3dbcfad",
+      "lines": 901,
+      "sha256": "29f45be293c9c6c77e7386d76f1d1973fe790ede6af92fed0a7efec16f31969c",
       "blocks": [
         {
           "block_index": 0,
@@ -6116,7 +6294,7 @@
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 735,
+          "end_line": 800,
           "patrolled": true,
           "anchors": [
             "mic_world_pos_m",
@@ -6127,6 +6305,17 @@
             "acoustic_fingerprint"
           ],
           "note": "Verified Stage-1 Safe Dead-Code Tidy block 1 (crates/vc-instruments/src/studio_catalog/rig_and_room.rs L401..723): pruned zero-caller D1 orphan methods (link_all, unlink_all, set_all_walls, remove_selected_mic), gated test-only helpers and fingerprint aliases under #[cfg(test)] pub(crate), verified 63/63 vc-instruments tests, 8/8 vectracraft-mono capture tests, and strict clippy -D warnings pass with zero regressions."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 901,
+          "patrolled": true,
+          "anchors": [
+            "pub fn from_aim(aim: &MicAim) -> Self",
+            "pub fn apply_to_slot(self, slot: &mut MicSlot)"
+          ],
+          "note": "Audited rig_and_room.rs lines 801..901 covering MicAimPreset canonical labels, from_aim heading and tilt classification, and apply_to_slot capsule aiming updates."
         }
       ]
     },
@@ -7145,10 +7334,28 @@
         }
       ]
     },
+    "crates/vc-reperform/src/ingest_intent_body_lift_tests.rs": {
+      "role": "production_module",
+      "lines": 291,
+      "sha256": "bccaae5fdb5161bd345b70f91f77fa981f3699ef54358b60dc905b745df5e1b3",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 291,
+          "patrolled": true,
+          "anchors": [
+            "fn verify_hydrogen_install_ingest_intent_body_lift_and_4band_healer(",
+            "fn ticket_0671_empty_channel_import_healer_bridge_and_rosetta_outgest_overflow_guards("
+          ],
+          "note": "Audited crates/vc-reperform/src/ingest_intent_body_lift_tests.rs lines 1..291 verifying upward body lift, 4-band Rosetta healing, NaN/Inf sanitization, 48k/384k room-peel parity, and ticket_0671 empty-channel plus overflow regressions."
+        }
+      ]
+    },
     "crates/vc-reperform/src/ingest_intent_body_lift.rs": {
       "role": "production_module",
-      "lines": 1182,
-      "sha256": "21089f17a467d005957b01d61bafefa8dcc6e25183d088c7394d8f3821882e50",
+      "lines": 995,
+      "sha256": "e43bbb2afff9160ac90ddd504576fec8b6c4916cf55e2b8cdeac31184c7e11bd",
       "blocks": [
         {
           "block_index": 0,
@@ -7156,10 +7363,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub enum UserImportIntent",
-            "pub fn measure_stereo_k_weighted_lufs"
+            "pub fn measure_stereo_k_weighted_lufs(left: &[f64], right: &[f64], sample_rate: u32) -> f64",
+            "pub fn splice_stereo_4_speaker_bands("
           ],
-          "note": "Re-audited vc-reperform ingest_intent_body_lift.rs lines 1..400 covering UserImportIntent policies and K-weighted LUFS loudness measurement; confirmed finite guards and subnormal flushes hold."
+          "note": "Audited crates/vc-reperform/src/ingest_intent_body_lift.rs lines 1..400 covering ImportBiquad2 finite/subnormal guards, radix-2 FFT, ITU-R BS.1770 K-weighted LUFS measurement, lookahead true-peak limiting, and 4-band filterbank setup."
         },
         {
           "block_index": 1,
@@ -7167,23 +7374,21 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub fn apply_optional_4band_upward_body_lift",
-            "pub fn heal_4band_with_rosetta_prior"
+            "pub fn apply_optional_4band_upward_body_lift(",
+            "pub fn heal_4band_with_rosetta_prior("
           ],
-          "note": "Re-audited vc-reperform ingest_intent_body_lift.rs lines 401..800 covering 4-band upward body lift and Rosetta prior spectral healing; confirmed clean bounded envelope scaling."
+          "note": "Audited crates/vc-reperform/src/ingest_intent_body_lift.rs lines 401..800 covering sample-rate-normalized room-hiss peeling, 4-band upward body lift with knee compression, and bounded 3-stage C1 Hermite plus sub-bass plosive repair."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1182,
+          "end_line": 995,
           "patrolled": true,
           "anchors": [
-            "execute_engineer_audio_import",
-            "execute_idempotent_engineer_audio_import",
-            "heal_4band_with_rosetta_prior",
-            "verify_hydrogen_install_ingest_intent_body_lift_and_4band_healer"
+            "pub fn execute_engineer_audio_import(",
+            "pub fn execute_idempotent_engineer_audio_import("
           ],
-          "note": "Checked aligned channel lengths, subnormal flushing in passthrough mode, idempotent incremental lift calculation, and SNR/peak integration tests."
+          "note": "Audited crates/vc-reperform/src/ingest_intent_body_lift.rs lines 801..995 verifying aligned_n empty-channel clearing with clamped sample_rate, multi-channel stereo pair routing, and idempotent PriorCodecSignalState handling."
         }
       ]
     },
@@ -9593,8 +9798,8 @@
     },
     "research/vectracraft-causal-lab/src/frontier.rs": {
       "role": "production_module",
-      "lines": 853,
-      "sha256": "26f14196a09f21ee9f6c3f7a395b6a673602af706149d697faa34802d2ccc58a",
+      "lines": 854,
+      "sha256": "25b7067fd0b9c30092e8d8290733819fe642c427df98ff21255cc668161a0cd9",
       "blocks": [
         {
           "block_index": 0,
@@ -9602,10 +9807,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub fn ar3_prediction_residual",
-            "pub fn heterodyned_modal_inpaint_step"
+            "pub fn ar3_prediction_residual(z: &[Complex]) -> f64",
+            "pub fn heterodyned_modal_inpaint_step("
           ],
-          "note": "Re-audited causal-lab frontier.rs lines 1..400 covering AR3 prediction residuals and heterodyned modal inpainting steps; confirmed finite energy bounds and panic-free indexing."
+          "note": "Audited research/vectracraft-causal-lab/src/frontier.rs lines 1..400 covering Complex arithmetic, wrap_angle_rad, solve_3x3_complex, AR(3) prediction residual, phase acceleration, Rayleigh spread classification, and heterodyned modal inpainting; all denominators and non-finite inputs remain bounded without panics."
         },
         {
           "block_index": 1,
@@ -9613,28 +9818,46 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub fn heterodyned_time_domain_inpaint",
-            "pub fn hull_gated_three_term_alpha"
+            "pub fn heterodyned_time_domain_inpaint(",
+            "pub fn hull_gated_three_term_alpha("
           ],
-          "note": "Re-audited causal-lab frontier.rs lines 401..800 covering Law 10 convex-hull leverage gating and hull_gated_three_term_alpha; verified non-finite est fallback to safe_prior."
+          "note": "Audited research/vectracraft-causal-lab/src/frontier.rs lines 401..800 covering heterodyned time-domain inpainting, convex-hull leverage gating, three-term string damping with overflow shrinkage to prior_clamped, and Law 8-10 unit tests."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 853,
+          "end_line": 854,
           "patrolled": true,
           "anchors": [
-            "fn frontier_inpaint_and_hull_gate_guard_non_finite_scalars_and_phase()",
-            "let shrunk = hull_gated_three_term_alpha(16, 2, 110.0, 0.0, 1.0, 1.0e308, 4.2);"
+            "fn frontier_inpaint_and_hull_gate_guard_non_finite_scalars_and_phase(",
+            "hull_gated_three_term_alpha(16, 2, 110.0, 0.0, 1.0, 1.0e308, 4.2)"
           ],
-          "note": "Re-audited causal-lab frontier.rs lines 801..853 covering heterodyned inpainting and Law 10 leverage shrink unit tests; verified 1.0e308 overflow fallback assertion passes."
+          "note": "Audited research/vectracraft-causal-lab/src/frontier.rs lines 801..854 verifying Law 9-10 tests and non-finite scalar plus 1.0e308 overflow guard coverage."
+        }
+      ]
+    },
+    "research/vectracraft-causal-lab/src/ingest_intent_body_lift_tests.rs": {
+      "role": "production_module",
+      "lines": 291,
+      "sha256": "bccaae5fdb5161bd345b70f91f77fa981f3699ef54358b60dc905b745df5e1b3",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 291,
+          "patrolled": true,
+          "anchors": [
+            "fn verify_hydrogen_install_ingest_intent_body_lift_and_4band_healer(",
+            "fn ticket_0671_empty_channel_import_healer_bridge_and_rosetta_outgest_overflow_guards("
+          ],
+          "note": "Audited research/vectracraft-causal-lab/src/ingest_intent_body_lift_tests.rs lines 1..291 confirming parity with Track A ingest intent body lift tests and ticket_0671 overflow plus empty-channel regression guards."
         }
       ]
     },
     "research/vectracraft-causal-lab/src/ingest_intent_body_lift.rs": {
       "role": "production_module",
-      "lines": 1189,
-      "sha256": "bbd471a35f8c8c6a30bcd4c84f3341ad71c43c42ae8060d4852f61190a60286e",
+      "lines": 1014,
+      "sha256": "b4c4f7774125a0cc2f2a45f5065aee5de8c13b3808ce2af84ce431112af90674",
       "blocks": [
         {
           "block_index": 0,
@@ -9642,10 +9865,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub enum UserImportIntent",
-            "pub fn measure_stereo_k_weighted_lufs"
+            "pub fn measure_stereo_k_weighted_lufs(left: &[f64], right: &[f64], sample_rate: u32) -> f64",
+            "pub fn splice_stereo_4_speaker_bands("
           ],
-          "note": "Re-audited causal-lab ingest_intent_body_lift.rs lines 1..400 covering EngineerImportOptions, ImportBiquad2 subnormal flushes, and ITU-R BS.1770 K-weighted LUFS metering."
+          "note": "Audited research/vectracraft-causal-lab/src/ingest_intent_body_lift.rs lines 1..400 covering ImportBiquad2 finite/subnormal guards, K-weighted LUFS measurement with finite bounds, lookahead true-peak limiting, and 4-band crossover splicing."
         },
         {
           "block_index": 1,
@@ -9653,21 +9876,21 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub fn apply_optional_4band_upward_body_lift",
-            "pub fn heal_4band_with_rosetta_prior"
+            "pub fn apply_optional_4band_upward_body_lift(",
+            "pub fn heal_4band_with_rosetta_prior("
           ],
-          "note": "Re-audited causal-lab ingest_intent_body_lift.rs lines 401..800 covering Malvar 4-band upward body lift and 3-stage Rosetta fault healing across 8 kHz to 384 kHz."
+          "note": "Audited research/vectracraft-causal-lab/src/ingest_intent_body_lift.rs lines 401..800 covering sample-rate-normalized room hiss peeling, 4-band upward body lift, and Rosetta prior C1 Hermite plus plosive healing."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1189,
+          "end_line": 1014,
           "patrolled": true,
           "anchors": [
-            "pub fn execute_engineer_audio_import",
-            "pub fn execute_idempotent_engineer_audio_import"
+            "pub fn execute_engineer_audio_import(",
+            "pub fn execute_idempotent_engineer_audio_import("
           ],
-          "note": "Re-audited causal-lab ingest_intent_body_lift.rs lines 801..1189 covering execute_engineer_audio_import ragged-empty channel sanitization and idempotent re-import tests."
+          "note": "Audited research/vectracraft-causal-lab/src/ingest_intent_body_lift.rs lines 801..1014 verifying empty-channel sanitization, stereo pair routing, and idempotent codec import handling."
         }
       ]
     },
@@ -9721,7 +9944,7 @@
     "research/vectracraft-causal-lab/src/lib.rs": {
       "role": "production_module",
       "lines": 997,
-      "sha256": "366428e1fc3aae721c226d6d8596266287b8e71f338376e38717b1af602e6ed7",
+      "sha256": "d2f464d82b9742ac6398ef62c92d23b0085b8235d34c216d14d6ab6d833b0bb4",
       "blocks": [
         {
           "block_index": 0,
@@ -9729,10 +9952,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub fn inject_local_residual_delta",
-            "pub struct CoupledModalResonator"
+            "pub fn partial_interpolate_log_amp_phase(",
+            "pub fn evaluate_physical_residuals("
           ],
-          "note": "Re-audited causal-lab lib.rs lines 1..400 covering modal dispersion, Bayesian shrinkage, and inject_local_residual_delta finite difference overflow guards."
+          "note": "Audited research/vectracraft-causal-lab/src/lib.rs lines 1..400 covering stiff-string and bore dispersion, pluck/pickup spatial apertures, Empirical-Bayes shrinkage, residual injection, and CoupledModalResonator::new parameter validation."
         },
         {
           "block_index": 1,
@@ -9740,10 +9963,10 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "pub struct FormantBiquad",
-            "pub struct FourOntologySynth"
+            "fn recompute_sherman_morrison(&mut self, k_c: f64, d_c: f64) -> Result<(), &'static str>",
+            "pub fn felt_hammer_force("
           ],
-          "note": "Re-audited causal-lab lib.rs lines 401..800 covering Sherman-Morrison step_sample passivity, FormantBiquad 100 Hz to 10 MHz rate bounds, and FourOntologySynth."
+          "note": "Audited research/vectracraft-causal-lab/src/lib.rs lines 401..800 covering Sherman-Morrison passive step integration with 1e-15 subnormal flushing, total energy calculation, Hertzian felt-hammer force law, FormantBiquad, and FourOntologySynth initialization."
         },
         {
           "block_index": 2,
@@ -9751,10 +9974,10 @@
           "end_line": 997,
           "patrolled": true,
           "anchors": [
-            "fn coupled_modal_resonator_is_strictly_passive_in_free_decay()",
+            "pub fn step_sample(&mut self, g_a: f64, g_b: f64, formant_mix: f64) -> (f64, f64)",
             "fn residual_delta_overflow_and_sub_hertz_formant_biquad_are_rejected_cleanly()"
           ],
-          "note": "Re-audited causal-lab lib.rs lines 801..997 covering passive decay energy monotonicity tests and sub-hertz FormantBiquad rejection regression coverage."
+          "note": "Audited research/vectracraft-causal-lab/src/lib.rs lines 801..997 covering FourOntologySynth::step_sample force clamping plus passivity, determinism, non-finite input, and overflow unit tests."
         }
       ]
     },
@@ -9859,8 +10082,8 @@
     },
     "research/vectracraft-causal-lab/src/real_recording_acoustic_guard_and_healer/healer.rs": {
       "role": "production_module",
-      "lines": 1109,
-      "sha256": "0db6e7714335e6607e6d0d7626f79aaace08f00db514b3296c5da52822d0b7d0",
+      "lines": 1115,
+      "sha256": "b535638deb6c343b6cb46cf50abf3f2aa97788a3f49708608149568247efda86",
       "blocks": [
         {
           "block_index": 0,
@@ -9888,7 +10111,7 @@
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1109,
+          "end_line": 1115,
           "patrolled": true,
           "anchors": [
             "vertical_c1_hermite_fallback",
@@ -10898,8 +11121,8 @@
     },
     "src-tauri/src/tauri_library_mount_commands.rs": {
       "role": "production_module",
-      "lines": 833,
-      "sha256": "188021f168cedb106b6f0624f2307065a47183c9243230dc3fa8312a16785caa",
+      "lines": 948,
+      "sha256": "bbc2e82a57dbf3bbe940a34a2cc8a9ea6f541c2ed88440dc743e72b66474a1c4",
       "blocks": [
         {
           "block_index": 0,
@@ -10908,9 +11131,9 @@
           "patrolled": true,
           "anchors": [
             "pub(crate) fn evict_mounted_libs_lru(",
-            "fn prepare_blended_equal_depth_and_two_take("
+            "pub(crate) async fn rerecord_equal_depth_take("
           ],
-          "note": "Re-audited src-tauri tauri_library_mount_commands.rs lines 1..400 covering zero-handle PKZIP mount LRU eviction and velocity-blended two-take A/B WAV export."
+          "note": "Audited src-tauri/src/tauri_library_mount_commands.rs lines 1..400 verifying symlink-safe LRU eviction, DRM .dsproduct refusal, bounded library staging, velocity blend and peak_dbfs validation, and cancel cleanup."
         },
         {
           "block_index": 1,
@@ -10921,18 +11144,18 @@
             "pub(crate) fn flatten_vector_layers(",
             "fn stage4_wav_sanitization_and_bounded_file_guards()"
           ],
-          "note": "Re-audited src-tauri tauri_library_mount_commands.rs lines 401..800 covering compound vector flatten/unflatten receipts and raw IEEE-float WAV sanitization tests."
+          "note": "Audited src-tauri/src/tauri_library_mount_commands.rs lines 401..800 covering compound vector flatten/unflatten IPC handlers and Stage 4 filename, studio rig, sample-rate, and WAV sanitization tests."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 833,
+          "end_line": 948,
           "patrolled": true,
           "anchors": [
-            "let (mono_blended, ab_blended, out_sr, receipt_1) =",
-            "assert_ne!(ab_unblended, ab_blended);"
+            "fn block_on_headless_test<F: std::future::Future>(fut: F) -> F::Output {",
+            "fn stage4_rerecord_equal_depth_applies_velocity_blend_to_locked_two_take_ab_and_lru_rehydrates()"
           ],
-          "note": "Re-audited src-tauri tauri_library_mount_commands.rs lines 801..833 covering Take-2 interior frame parity between take2-equal-depth.wav and locked A/B 24-bit WAV."
+          "note": "Audited src-tauri/src/tauri_library_mount_commands.rs lines 801..948 covering headless async test executor, Equal-Depth velocity-offset blend verification, and 8-slot LRU eviction plus session rehydration coverage."
         }
       ]
     },
@@ -11065,8 +11288,8 @@
     },
     "src-tauri/src/tauri_vector_and_session_commands.rs": {
       "role": "production_module",
-      "lines": 749,
-      "sha256": "a11d354688806e8493a8e32e1d8575a7bde4b515c56af61b84595efe8ed40279",
+      "lines": 764,
+      "sha256": "78c01cc18ba6837d74ea9f2d7ddcf1280cc8d0a99a33d1cbd322d9632769acd9",
       "blocks": [
         {
           "block_index": 0,
@@ -11082,13 +11305,13 @@
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 749,
+          "end_line": 764,
           "patrolled": true,
           "anchors": [
             "pub(crate) async fn render_vector_slider_mix(",
-            "fn probe_riff_wav_raw_sample_rate(source_wav: &Path) -> Option<u32>"
+            "pub(crate) fn read_source_wav_into_universal("
           ],
-          "note": "Re-audited src-tauri tauri_vector_and_session_commands.rs lines 401..749 covering vector slider stems, canvas layer synthesis, and raw RIFF fmt sample-rate bounds."
+          "note": "Audited src-tauri/src/tauri_vector_and_session_commands.rs lines 401..764 verifying finite slider bounds, CATALOG_204 lookup, Nyquist-safe default canvas layer generation, bounded RIFF header probing, and non-finite plus subnormal WAV sanitization."
         }
       ]
     },
@@ -11163,8 +11386,8 @@
     },
     "vectracraft-mono/src/app_session.rs": {
       "role": "production_module",
-      "lines": 1183,
-      "sha256": "3a9b6f8b34a322f84e524d88657d1f293cc95fe109d773ce994358b7568272f5",
+      "lines": 1191,
+      "sha256": "a976adbea2e882bafb4c10152d136e3fb951b321638143776aa4a2eda0ecec71",
       "blocks": [
         {
           "block_index": 0,
@@ -11184,21 +11407,21 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "fn region_pin_overlaps_60pct",
-            "pub struct SessionHistory"
+            "fn region_pin_overlaps_60pct(",
+            "pub struct SessionHistory {"
           ],
-          "note": "Verified subnormal-flushing zero-phase RBJ bandpass tail, 60% time and 50% log-Hz region_pin_overlaps_60pct predicate, DisplayState isolation, and bounded SessionHistory byte budget."
+          "note": "Audited vectracraft-mono/src/app_session.rs lines 401..800 covering biquad subnormal flushing, finite region pin overlap math, immutable Stage 2/3-5 job specs, DisplayState isolation, and bounded SessionHistory budget eviction."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 1183,
+          "end_line": 1191,
           "patrolled": true,
           "anchors": [
-            "pub struct AppSession",
-            "pub fn paths_refer_to_same_file"
+            "pub fn recompute_vector_diagnostics(&mut self) {",
+            "pub fn paths_refer_to_same_file(a: &Path, b: &Path) -> bool {"
           ],
-          "note": "Verified AppSession default initialization, 24-Bark vector diagnostics recomputation, solo/mute layer toggles, Windows verbatim path stripping, and Unix inode overwrite protection."
+          "note": "Audited vectracraft-mono/src/app_session.rs lines 801..1191 covering AppSession initialization, vector mix toggles, bounded source catalog indexing, Windows verbatim prefix stripping, and canonical/inode overwrite detection."
         }
       ]
     },
@@ -11270,6 +11493,53 @@
             "version"
           ],
           "note": "Verified verbatim Stage-1 spoke-split block 2 (vectracraft-mono/src/app_session/export_and_persistence.rs L801..874, anchors: Unsupported, engine, version): zero behavior change, zero sideways spoke imports, single-crate tests and clippy -D warnings pass."
+        }
+      ]
+    },
+    "vectracraft-mono/src/app_session/guided_studio_dsp_tests.rs": {
+      "role": "production_module",
+      "lines": 181,
+      "sha256": "7fbec52005a739f963f56a6c9f012c80a5d2cd4d8bf7b806c17bc72147f2efa4",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 181,
+          "patrolled": true,
+          "anchors": [
+            "fn debake_remnant_100_percent_is_bit_exact_and_0_percent_attenuates_tail()",
+            "fn rebloom_regrows_8_to_16khz_above_truncated_knee_within_6db_and_polar_wall_nulls_hold()"
+          ],
+          "note": "Audited vectracraft-mono/src/app_session/guided_studio_dsp_tests.rs lines 1..181 verifying 0-ULP 100% remnant identity, late tail attenuation, Re-Bloom upper-harmonic synthesis, 972-mic polar wall nulls, and -1.0 dBTP stereo preservation."
+        }
+      ]
+    },
+    "vectracraft-mono/src/app_session/guided_studio_dsp.rs": {
+      "role": "production_module",
+      "lines": 662,
+      "sha256": "7911f1a3e401a8107d71311a38e5bc550a2d7247d898b7cd7ae304a9fc4ff5b3",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 400,
+          "patrolled": true,
+          "anchors": [
+            "pub fn apply_debake_exact_remnant_stereo(",
+            "pub fn apply_rebloom_upper_harmonics_stereo("
+          ],
+          "note": "Audited vectracraft-mono/src/app_session/guided_studio_dsp.rs lines 1..400 covering GuidedStudioConfig sanitization, Law 73 coherence-compensated stereo crossfade, latency-compensated De-Bake, Chebyshev Re-Bloom, and fast drag preview."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 662,
+          "patrolled": true,
+          "anchors": [
+            "pub fn render_guided_studio_stereo(",
+            "pub fn rebuild_guided_studio_artifact("
+          ],
+          "note": "Audited vectracraft-mono/src/app_session/guided_studio_dsp.rs lines 401..662 covering stereo/mono 6-band room routing, proximity plus LateRoomFdn processing, BS.1770 loudness matching, latency-compensated true-peak limiting, and session artifact rebuild."
         }
       ]
     },
@@ -11480,8 +11750,8 @@
     },
     "vectracraft-mono/src/app_session/session_controls_and_pins.rs": {
       "role": "production_module",
-      "lines": 711,
-      "sha256": "0f7128d71f27611516b6683bdea0fedeff722826a64c29320f6466bcb48d87ce",
+      "lines": 713,
+      "sha256": "9f0759441d3513712c97ce72f5988e663fe1c2c5a7baef260126102125ca60d4",
       "blocks": [
         {
           "block_index": 0,
@@ -11498,7 +11768,7 @@
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 711,
+          "end_line": 713,
           "patrolled": true,
           "anchors": [
             "set_voicing",
@@ -11567,10 +11837,28 @@
         }
       ]
     },
+    "vectracraft-mono/src/app_session/smooth_transition_splice.rs": {
+      "role": "production_module",
+      "lines": 308,
+      "sha256": "786375937a80582df61c3724bc5ea4fc764b16fe0f855b85c4e67ef8454e591d",
+      "blocks": [
+        {
+          "block_index": 0,
+          "start_line": 1,
+          "end_line": 308,
+          "patrolled": true,
+          "anchors": [
+            "pub fn smooth_transition_taper(x: f64) -> f64",
+            "pub fn coherence_compensated_smooth_weights(progress: f64, coherence_rho: f64) -> (f64, f64)"
+          ],
+          "note": "Audited vectracraft-mono/src/app_session/smooth_transition_splice.rs lines 1..308 verifying Law 73 C-infinity logistic-reciprocal taper, 0-ULP antisymmetric partition of unity, exponent clamping, coherence-adaptive crossfading, and DFT far-band tests."
+        }
+      ]
+    },
     "vectracraft-mono/src/app_session/stereo_planes.rs": {
       "role": "production_module",
       "lines": 502,
-      "sha256": "2bd9f9882ad817039a1b0906456a56c32b6de847b21d3ea078cb07254fceb356",
+      "sha256": "9d7c63b36575bcc3f8eda2f96950e3822eabe2bc301c7343aa60283f2cd7ba5a",
       "blocks": [
         {
           "block_index": 0,
@@ -11578,10 +11866,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub enum ChannelDomain",
-            "pub fn scan_artifact_fault_ghosts"
+            "pub fn estimate_interchannel_lag_and_polarity(",
+            "pub fn scan_artifact_fault_ghosts(artifact: &AudioArtifact) -> StereoFaultScanReport"
           ],
-          "note": "Verified stereo_planes.rs lines 1..400: ChannelDomain routing and scan_artifact_fault_ghosts digital clip, 50/60 Hz mains hum, and ORTF interchannel delay detectors stay bounded and panic-free."
+          "note": "Audited vectracraft-mono/src/app_session/stereo_planes.rs lines 1..400 covering stereo coordinate domains, Goertzel 50/60 Hz hum measurement, inter-channel lag/polarity correlation, clip and click window scanning, and noise-floor percentile indexing."
         },
         {
           "block_index": 1,
@@ -11589,17 +11877,17 @@
           "end_line": 502,
           "patrolled": true,
           "anchors": [
-            "pub fn build_coherent_stage1_analysis_mono",
-            "fn fault_ghost_scanner_detects_clips_60hz_hum_and_ortf_interchannel_delay"
+            "pub fn build_coherent_stage1_analysis_mono(",
+            "fn fault_ghost_scanner_detects_clips_60hz_hum_and_ortf_interchannel_delay()"
           ],
-          "note": "Verified stereo_planes.rs lines 401..502: delay-aligned polarity-coherent Stage-1 mono feed construction prevents ORTF comb notches and passes stereo clip/hum/lag unit assertions."
+          "note": "Audited vectracraft-mono/src/app_session/stereo_planes.rs lines 401..502 covering StereoFaultScanReport assembly, delay-aligned polarity-coherent Stage 1 mono construction, and stereo fault-ghost unit test."
         }
       ]
     },
     "vectracraft-mono/src/app_session/stereo_surgical_splice.rs": {
       "role": "production_module",
-      "lines": 539,
-      "sha256": "622f31a53b2100da4a72cb7965175f35c38f99ad7ad6fc11a390dac6da56ab61",
+      "lines": 565,
+      "sha256": "984378ec6df30d028a4a63b329195db63873cf36b960ba0462a20978476a67fb",
       "blocks": [
         {
           "block_index": 0,
@@ -11607,21 +11895,21 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "pub fn project_stage1_dry_stereo_channels",
-            "pub fn apply_channel_targeted_splice"
+            "if lim <= s0 {",
+            "return (Arc::clone(orig_left), Some(Arc::clone(orig_r_arc)));"
           ],
-          "note": "Verified stereo_surgical_splice.rs lines 1..400: Stage-1 dry stereo projection, zero-copy 0-ULP single-channel Hann-feathered Arc splice, regional Restore Box, and live grade artifact rebuild."
+          "note": "Post-fix verification read of vectracraft-mono/src/app_session/stereo_surgical_splice.rs lines 1..400 confirming MidSideOrthonormal surgical splice returns untouched Arc clones when lim <= s0 without underflow or slice panic."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 539,
+          "end_line": 565,
           "patrolled": true,
           "anchors": [
-            "pub fn restore_selected_box_from_reference",
-            "fn left_only_splice_preserves_right_arc_pointer_with_zero_ulp_drift"
+            "pub fn restore_selected_box_from_reference(&mut self) -> Result<Arc<AudioArtifact>, String>",
+            "fn mid_side_splice_with_short_candidate_returns_untouched_arcs_without_panic()"
           ],
-          "note": "Verified stereo_surgical_splice.rs lines 401..539: single Fault Ghost healing by identifier, restore_selected_box_from_reference undo snapshot recording, and Arc::ptr_eq zero-ULP right-channel test."
+          "note": "Post-fix verification read of vectracraft-mono/src/app_session/stereo_surgical_splice.rs lines 401..565 confirming Fault Ghost healing, Restore Box dispatch, and passing MidSideOrthonormal short-candidate regression unit test."
         }
       ]
     },
@@ -13428,8 +13716,8 @@
     },
     "vectracraft-mono/src/report_export.rs": {
       "role": "production_module",
-      "lines": 595,
-      "sha256": "4e8003da427d760d850a53278a2b0a8c74b93505f9fa93875d2eceb21d5d6468",
+      "lines": 597,
+      "sha256": "77b3074664a611f56a87bfbeeb168d05623bfac4e3d9bcbd0e53f02f558c7bfb",
       "blocks": [
         {
           "block_index": 0,
@@ -13446,13 +13734,13 @@
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 595,
+          "end_line": 597,
           "patrolled": true,
           "anchors": [
-            "pub fn craft_libs_integration_summary() -> CraftLibsIntegration {",
-            "#[allow(unused_mut)]"
+            "pub fn craft_libs_integration_summary() -> CraftLibsIntegration",
+            "pub fn check_craft_libs_status(online: bool) -> serde_json::Value"
           ],
-          "note": "Verified 400-line source room `vectracraft-mono/src/report_export.rs` block 1 (lines 401..=595, sha256 4e8003da427d)."
+          "note": "Audited vectracraft-mono/src/report_export.rs lines 401..597 covering bounded 15s git ls-remote child reaping, craft-libs integration summary, offline/online status JSON report, finite f32/f64 range helpers, and submodule exports."
         }
       ]
     },

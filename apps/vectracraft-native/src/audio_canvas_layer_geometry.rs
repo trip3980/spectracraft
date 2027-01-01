@@ -392,11 +392,15 @@ pub(crate) fn sample_peak_span(
     col: usize,
     cols: usize,
 ) -> (f32, f32) {
-    let stotal = peaks.len().max(1);
-    let u0 = f0 + (f1 - f0) * (col as f64 / cols as f64);
-    let u1 = f0 + (f1 - f0) * ((col + 1) as f64 / cols as f64);
-    let i0 = ((u0 * stotal as f64).floor() as usize).min(stotal - 1);
-    let i1 = ((u1 * stotal as f64).ceil() as usize).clamp(i0 + 1, stotal);
+    if peaks.is_empty() || cols == 0 || !f0.is_finite() || !f1.is_finite() {
+        return (0.0, 0.0);
+    }
+    let stotal = peaks.len();
+    let u0 = (f0 + (f1 - f0) * (col as f64 / cols as f64)).clamp(0.0, 1.0);
+    let u1 = (f0 + (f1 - f0) * ((col + 1) as f64 / cols as f64)).clamp(0.0, 1.0);
+    let (lo_u, hi_u) = if u0 <= u1 { (u0, u1) } else { (u1, u0) };
+    let i0 = ((lo_u * stotal as f64).floor() as usize).min(stotal - 1);
+    let i1 = ((hi_u * stotal as f64).ceil() as usize).clamp(i0 + 1, stotal);
     let (mut lo, mut hi) = (0.0_f32, 0.0_f32);
     for &(mn, mx) in &peaks[i0..i1] {
         if mn.is_finite() {
@@ -595,4 +599,22 @@ pub(crate) fn paint_bottom_hms_timeline_ruler(
         FontId::new(8.3, FontFamily::Monospace),
         palette.accent_ink,
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::sample_peak_span;
+
+    #[test]
+    fn sample_peak_span_handles_empty_peaks_zero_cols_and_non_finite_ranges() {
+        let empty = Vec::new();
+        assert_eq!(sample_peak_span(&empty, 0.0, 1.0, 0, 64), (0.0, 0.0));
+        let single = vec![(-0.25_f32, 0.5_f32)];
+        assert_eq!(sample_peak_span(&single, 0.0, 1.0, 0, 0), (0.0, 0.0));
+        assert_eq!(
+            sample_peak_span(&single, f64::NAN, 1.0, 0, 64),
+            (0.0, 0.0)
+        );
+        assert_eq!(sample_peak_span(&single, 0.0, 1.0, 0, 1), (-0.25, 0.5));
+    }
 }

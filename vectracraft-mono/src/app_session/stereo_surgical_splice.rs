@@ -117,6 +117,9 @@ pub fn apply_channel_targeted_splice(
                 .min(next_r.len())
                 .min(cand_left.len())
                 .min(cand_r.len());
+            if lim <= s0 {
+                return (Arc::clone(orig_left), Some(Arc::clone(orig_r_arc)));
+            }
             let mut sub_m = Vec::with_capacity(lim - s0);
             let mut sub_s = Vec::with_capacity(lim - s0);
             for idx in s0..lim {
@@ -538,5 +541,25 @@ mod tests {
         assert_eq!(out_l[500], 0.25_f32);
         assert!((out_l[1_500] - 0.75_f32).abs() < 1.0e-6);
         assert_eq!(out_l[3_000], 0.25_f32);
+    }
+
+    #[test]
+    fn mid_side_splice_with_short_candidate_returns_untouched_arcs_without_panic() {
+        let l_orig: Arc<[f32]> = Arc::from(vec![0.25_f32; 64]);
+        let r_orig: Arc<[f32]> = Arc::from(vec![-0.40_f32; 64]);
+        let (out_l, out_r_opt) = apply_channel_targeted_splice(
+            &l_orig,
+            Some(&r_orig),
+            &[],
+            None,
+            ChannelDomain::MidSideOrthonormal,
+            ChannelEditTarget::LeftOrMidOnly,
+            16,
+            32,
+            4,
+        );
+        let out_r = out_r_opt.expect("stereo right channel preserved");
+        assert!(Arc::ptr_eq(&l_orig, &out_l));
+        assert!(Arc::ptr_eq(&r_orig, &out_r));
     }
 }
