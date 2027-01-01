@@ -751,6 +751,7 @@ impl AppSession {
                 notes: Vec::new(),
                 frame_evidence: Vec::new(),
                 voice_track: None,
+                analysis_capability: None,
             }),
         };
         let ev_sha = self

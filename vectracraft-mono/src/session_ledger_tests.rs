@@ -236,3 +236,57 @@ fn a17_eviction_deletes_only_unreferenced_files_preserves_shared_cues_and_bounds
 
     let _ = std::fs::remove_dir_all(&root);
 }
+
+#[test]
+fn ledger_normalizes_baseline_and_whitespace_ids_and_deduplicates_manifest_lru_orders() {
+    let (root, mut ledger) = setup_disk_ledger("norm-dedup");
+    ledger.max_runs = 2;
+    let samples = vec![0.05_f32; 1200];
+
+    let r1_dir = ledger.work_dir.join("runs").join("r1");
+    let r2_dir = ledger.work_dir.join("runs").join("r2");
+    std::fs::create_dir_all(&r1_dir).unwrap();
+    std::fs::create_dir_all(&r2_dir).unwrap();
+    let r1_wav = r1_dir.join("r1.wav");
+    let r2_wav = r2_dir.join("r2.wav");
+    write_minimal_valid_wav(&r1_wav, 48_000, &samples);
+    write_minimal_valid_wav(&r2_wav, 48_000, &samples);
+
+    // Padded run_id trims to canonical "r1" so check_expected_active_dry and restore find "r1".
+    ledger.record_cues_run("  r1  ".into(), r1_wav.clone(), ledger.cues_json.clone());
+    assert_eq!(ledger.active_dry_run_id(), Some("r1"));
+    ledger
+        .check_expected_active_dry(Some("r1"))
+        .expect("trimmed active_dry_run_id matches r1");
+
+    // Recording "baseline" or whitespace updates baseline paths instead of poisoning cues_runs.
+    ledger.record_cues_run(
+        "  baseline  ".into(),
+        r2_wav.clone(),
+        ledger.cues_json.clone(),
+    );
+    assert_eq!(ledger.active_dry_run_id(), None);
+    assert_eq!(ledger.dry_wav, r2_wav);
+
+    // Re-add "r2" so both "r1" and "r2" live in cues_runs, persist manifest, then inject duplicates into cues_order.
+    ledger.record_cues_run("r2".into(), r2_wav.clone(), ledger.cues_json.clone());
+    ledger.persist_manifest().expect("persist manifest");
+
+    let manifest_path = ledger.work_dir.join(SESSION_MANIFEST_FILENAME);
+    let mut json_val: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&manifest_path).unwrap()).unwrap();
+    json_val["cues_order"] = serde_json::json!(["r1", "r1", "r1", "r2", "r2"]);
+    std::fs::write(
+        &manifest_path,
+        serde_json::to_vec_pretty(&json_val).unwrap(),
+    )
+    .unwrap();
+
+    let mut reloaded =
+        RevisionLedger::load_from_manifest(&ledger.work_dir).expect("reload deduplicated manifest");
+    reloaded.max_runs = 2;
+    assert_eq!(reloaded.cues_order.len(), 2);
+    assert!(r1_wav.exists() && r2_wav.exists());
+
+    let _ = std::fs::remove_dir_all(&root);
+}

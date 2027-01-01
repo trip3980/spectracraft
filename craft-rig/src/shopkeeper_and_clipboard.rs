@@ -61,6 +61,26 @@ impl Default for ClipboardWalkState {
     }
 }
 
+impl ClipboardWalkState {
+    /// Returns `true` once a full-pass read-only Clipboard Walk has inspected every room in
+    /// `total_rooms_snapshot` (`!active && total_rooms_snapshot > 0 && cursor >= total`).
+    pub fn has_completed_full_pass(&self) -> bool {
+        !self.active
+            && self.total_rooms_snapshot > 0
+            && (self.cursor_index >= self.total_rooms_snapshot
+                || self.completed_room_keys.len() >= self.total_rooms_snapshot)
+    }
+
+    /// Returns the number of rooms still awaiting read-only inspection in an active Pass-1 scan.
+    pub fn remaining_active_rooms(&self) -> usize {
+        if self.active {
+            self.total_rooms_snapshot.saturating_sub(self.cursor_index)
+        } else {
+            0
+        }
+    }
+}
+
 fn json_escape_str(raw: &str) -> String {
     let mut out = String::with_capacity(raw.len());
     for ch in raw.chars() {

@@ -213,6 +213,7 @@ fn stage1_handles_8k_to_384k_micro_buffers_prompt_cancellation_and_subnormal_fre
         }],
         frame_evidence: Vec::new(),
         voice_track: None,
+        analysis_capability: None,
     };
     let mid_cancel = crate::app_jobs::CancellationToken::new();
     let trigger = mid_cancel.clone();
@@ -254,6 +255,7 @@ fn wave3b_boundary_zero_hz_384k_report_and_voice_subnormal_flush_hold() {
         }],
         frame_evidence: Vec::new(),
         voice_track: None,
+        analysis_capability: None,
     };
     if let Ok(ev) = perf.boundary_evidence(&src, rate) {
         assert!(ev
@@ -290,4 +292,123 @@ fn wave3b_boundary_zero_hz_384k_report_and_voice_subnormal_flush_hold() {
         crate::voice_model::synthesize_solo_voice(&quiet_track, &VoicingControls::default())
             .expect("quiet voice synth");
     assert!(rendered.iter().all(|&x| x == 0.0 || x.abs() >= 1.0e-15));
+}
+
+#[test]
+fn hot_bass_and_percussion_enforce_dry_headroom_and_vocal_tail_heal_stays_consistent() {
+    let rate = 48_000_u32;
+    let sources = crate::studio_catalog::source_catalog();
+    let bass_src = sources
+        .iter()
+        .find(|s| source_analysis_capability(s) == SourceAnalysisCapability::LowRegisterBassPitched)
+        .expect("bass source");
+    let perc_src = sources
+        .iter()
+        .find(|s| {
+            source_analysis_capability(s) == SourceAnalysisCapability::UnpitchedPercussionTransient
+        })
+        .expect("percussion source");
+    let voice_src = sources
+        .iter()
+        .find(|s| source_analysis_capability(s) == SourceAnalysisCapability::SoloVoice)
+        .expect("solo voice source");
+
+    // 1. Hot 3.5 amplitude bass note must normalize dry peak <= 0.85 so write_dry_wav never rejects.
+    let mut hot_bass = vec![0.0_f32; rate as usize];
+    for (k, slot) in hot_bass[2_400..36_000].iter_mut().enumerate() {
+        let t = k as f64 / f64::from(rate);
+        *slot = (3.4 * ((TAU * 55.0 * t).sin() + 0.35 * (TAU * 110.0 * t).sin())).clamp(-3.5, 3.5)
+            as f32;
+    }
+    let (bass_perf, _) = analyze_for_source(&hot_bass, rate, bass_src).expect("hot bass analysis");
+    let bass_dry = bass_perf
+        .synthesize_dry_for_source(bass_src)
+        .expect("bass dry synthesis");
+    let bass_peak = bass_dry.iter().map(|v| v.abs()).fold(0.0_f32, f32::max);
+    assert!(
+        bass_peak <= 0.85,
+        "hot bass dry peak must stay <= 0.85 headroom cap, got {bass_peak}"
+    );
+
+    // 2. Hot 3.5 amplitude unpitched percussion transient hit must normalize dry peak <= 0.85.
+    let mut hot_perc = vec![0.0_f32; rate as usize / 2];
+    let mut rng = 0x1234_5678_9abc_def0_u64;
+    for (k, slot) in hot_perc[2_400..6_400].iter_mut().enumerate() {
+        let t = k as f64 / f64::from(rate);
+        let u = next_centered_white_noise(&mut rng);
+        *slot = (3.5 * (-t / 0.025).exp() * u).clamp(-3.5, 3.5) as f32;
+    }
+    let (perc_perf, _) = analyze_for_source(&hot_perc, rate, perc_src).expect("hot perc analysis");
+    assert!(!perc_perf.notes.is_empty());
+    let perc_dry = perc_perf
+        .synthesize_dry_for_source(perc_src)
+        .expect("perc dry synthesis");
+    let perc_peak = perc_dry.iter().map(|v| v.abs()).fold(0.0_f32, f32::max);
+    assert!(
+        perc_peak <= 0.85,
+        "hot percussion dry peak must stay <= 0.85 headroom cap, got {perc_peak}"
+    );
+
+    // 3. Vocal tail_heal_extension_s keeps VoiceTrack.original_frames and frame grid synchronized,
+    //    apply_note_patches is transactional on invalid batch patches, and damping_scale summary
+    //    peak matches apply_note_patches.
+    let vocal_sig: Vec<f32> = (0..(rate as usize / 2))
+        .map(|i| {
+            let t = i as f64 / f64::from(rate);
+            (0.24 * ((TAU * 220.0 * t).sin() + 0.4 * (TAU * 440.0 * t).sin())) as f32
+        })
+        .collect();
+    let (mut vocal_perf, _) =
+        analyze_for_source(&vocal_sig, rate, voice_src).expect("vocal analysis");
+    assert!(!vocal_perf.notes.is_empty());
+
+    let snapshot_before = vocal_perf.clone();
+    let bad_batch = vec![
+        NoteEditPatch {
+            index: 0,
+            level_scale: Some(1.5),
+            ..Default::default()
+        },
+        NoteEditPatch {
+            index: 999,
+            level_scale: Some(0.5),
+            ..Default::default()
+        },
+    ];
+    assert!(vocal_perf.apply_note_patches(&bad_batch).is_err());
+    assert_eq!(
+        vocal_perf.notes[0].level_steps, snapshot_before.notes[0].level_steps,
+        "failed apply_note_patches batch must roll back without partial mutation"
+    );
+
+    let tail_patch = NoteEditPatch {
+        index: 0,
+        damping_scale: Some(0.40),
+        vector_curves: Some(vx_reperform::vector_bezier::NoteVectorBezierPatch {
+            pitch_spine_hz: None,
+            vibrato_micro_scale: None,
+            harmonic_tilt_db_per_oct: None,
+            timbre_bloom_gain_db: None,
+            tail_heal_extension_s: Some(0.50),
+            tail_heal_decay_db: None,
+        }),
+        ..Default::default()
+    };
+    let ev_hash = vocal_perf.evidence_sha256().expect("vocal evidence hash");
+    let mut instr = DryRenderInstructions::new(ev_hash);
+    instr
+        .upsert_patch(&vocal_perf, tail_patch.clone())
+        .expect("upsert vocal tail-heal + damping patch");
+    let non_destructive_summary = vocal_perf.summarize_notes_with_instructions(Some(&instr));
+
+    vocal_perf
+        .apply_note_patches(&[tail_patch])
+        .expect("vocal tail_heal_extension_s must keep VoiceTrack valid");
+    let mutated_summary = vocal_perf.summarize_notes();
+    assert!(
+        (non_destructive_summary[0].peak_level - mutated_summary[0].peak_level).abs() < 1e-9,
+        "non-destructive summary peak ({}) must match patched Performance peak ({})",
+        non_destructive_summary[0].peak_level,
+        mutated_summary[0].peak_level
+    );
 }

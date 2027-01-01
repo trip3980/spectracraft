@@ -64,6 +64,9 @@ pub enum CassetteOperation {
     BrandMigration {
         plan_rel_path: String,
     },
+    CompactPatrol {
+        ledger_rel_path: String,
+    },
 }
 
 impl CassetteOperation {
@@ -73,6 +76,7 @@ impl CassetteOperation {
             | Self::SurgicalSearchReplace { rel_path, .. }
             | Self::DeleteFile { rel_path } => rel_path,
             Self::BrandMigration { plan_rel_path } => plan_rel_path,
+            Self::CompactPatrol { ledger_rel_path } => ledger_rel_path,
         }
     }
 
@@ -86,6 +90,7 @@ impl CassetteOperation {
             } => search_block.len() + replace_block.len(),
             Self::DeleteFile { rel_path } => rel_path.len(),
             Self::BrandMigration { plan_rel_path } => plan_rel_path.len(),
+            Self::CompactPatrol { ledger_rel_path } => ledger_rel_path.len(),
         }
     }
 
@@ -184,6 +189,41 @@ impl CassetteOperation {
                     .ok()
                     .and_then(|raw| BrandMigrationPlan::from_json_str(&raw).ok())
                     .is_some_and(|plan| plan.is_applied_on_live_disk(repo_root))
+            }
+            Self::CompactPatrol { .. } => {
+                if !full.is_file() {
+                    return false;
+                }
+                let Some(parent) = full.parent() else {
+                    return true;
+                };
+                let Ok(entries) = fs::read_dir(parent) else {
+                    return false;
+                };
+                let loose_cleared = !entries.flatten().any(|e| {
+                    e.file_name().to_str().is_some_and(|n| {
+                        n.ends_with(".json") && (n.starts_with("ticket_") || n.starts_with("fix_"))
+                    })
+                });
+                if !loose_cleared {
+                    return false;
+                }
+                if let Ok(baton_raw) = fs::read_to_string(repo_root.join("docs/FLEET_BATON.json"))
+                    && (baton_raw.contains("\"status\": \"fixed\"")
+                        || baton_raw.contains("\"status\":\"fixed\""))
+                {
+                    return false;
+                }
+                if let Ok(cfg) = crate::config_and_json::CraftRigRepoConfig::load_from_path(
+                    &repo_root.join("craft-rig.json"),
+                ) && cfg
+                    .superseded_orphan_assets
+                    .iter()
+                    .any(|rel| repo_root.join(rel.trim().trim_start_matches("./")).exists())
+                {
+                    return false;
+                }
+                true
             }
         }
     }
@@ -299,6 +339,11 @@ impl CassetteBite {
                         "### MigrateBrand: `{plan_rel_path}`\nRun `cargo run --manifest-path craft-rig/Cargo.toml -- migrate-brand --plan {plan_rel_path}` to execute the atomic prefix, lockfile, and SHA-256 hash-chain migration.\n\n"
                     ));
                 }
+                CassetteOperation::CompactPatrol { ledger_rel_path } => {
+                    out.push_str(&format!(
+                        "### CompactPatrol: `{ledger_rel_path}`\nRun `cargo run --manifest-path craft-rig/Cargo.toml -- compact-patrol` to compact stale `ticket_*.json` and `fix_*.json` receipts into `{ledger_rel_path}` and refresh compiler-verified `FLEET_BATON.json` room hashes in place.\n\n"
+                    ));
+                }
             }
         }
         out
@@ -342,6 +387,7 @@ fn parse_heading_directive(line: &str) -> Option<(&'static str, String)> {
         ("Delete:", "DELETE"),
         ("Remove:", "DELETE"),
         ("MigrateBrand:", "MIGRATE_BRAND"),
+        ("CompactPatrol:", "COMPACT_PATROL"),
     ] {
         if let Some(rest) = t.strip_prefix(prefix)
             && let Some(path) = clean_heading_path(rest)
@@ -365,9 +411,9 @@ fn infer_crate_group(rel_path: &str) -> String {
 
 fn classify_operation_phase(op: &CassetteOperation) -> CassettePhase {
     match op {
-        CassetteOperation::DeleteFile { .. } | CassetteOperation::BrandMigration { .. } => {
-            CassettePhase::Phase3DeletionsAndFinalGate
-        }
+        CassetteOperation::DeleteFile { .. }
+        | CassetteOperation::BrandMigration { .. }
+        | CassetteOperation::CompactPatrol { .. } => CassettePhase::Phase3DeletionsAndFinalGate,
         CassetteOperation::SurgicalSearchReplace { rel_path, .. } => {
             if !rel_path.ends_with(".rs") {
                 CassettePhase::Phase0ManifestsAndConfig
@@ -406,6 +452,12 @@ pub fn parse_prompt_into_operations(prompt_raw: &str) -> Vec<CassetteOperation> 
             if kind == "MIGRATE_BRAND" {
                 ops.push(CassetteOperation::BrandMigration {
                     plan_rel_path: rel_path,
+                });
+                continue;
+            }
+            if kind == "COMPACT_PATROL" {
+                ops.push(CassetteOperation::CompactPatrol {
+                    ledger_rel_path: rel_path,
                 });
                 continue;
             }
@@ -519,6 +571,9 @@ pub fn slice_and_reconcile_prompt_cassette(
             let (sub_rank, group) = match &op {
                 CassetteOperation::BrandMigration { .. } => {
                     (1_u8, "zz-atomic-brand-migration".to_string())
+                }
+                CassetteOperation::CompactPatrol { .. } => {
+                    (2_u8, "zz-compact-patrol-ledger".to_string())
                 }
                 _ => (0_u8, infer_crate_group(op.target_rel_path())),
             };

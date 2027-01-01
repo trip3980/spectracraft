@@ -134,3 +134,45 @@ fn technical_report_handles_high_rates_and_isolated_nan_samples_without_panic_or
         assert!(delay_ms.is_finite());
     }
 }
+
+#[test]
+fn low_rate_8khz_suppresses_above_nyquist_bands_and_matches_before_after_rt60() {
+    let rate = 8_000_u32;
+    let n = rate as usize * 2;
+    let mut sig = vec![0.0_f32; n];
+    // Tone near Nyquist (3_800 Hz) plus decaying tail so Nyquist bin has strong power while >= 5 kHz is above Nyquist.
+    for (i, slot) in sig.iter_mut().enumerate() {
+        let t = i as f64 / f64::from(rate);
+        let env = if t < 0.8 {
+            0.35
+        } else {
+            0.35 * (-(t - 0.8) / 0.14).exp()
+        };
+        *slot = (env * ((TAU * 440.0 * t).sin() + 0.8 * (TAU * 3_800.0 * t).sin())) as f32;
+    }
+
+    let rep = build_technical_report(&sig, &sig, rate, "8k Parity", "bypass")
+        .expect("8 kHz technical report");
+    for (&fc, &db) in THIRD_OCTAVE_CENTERS_HZ
+        .iter()
+        .zip(rep.before.third_octave_dbfs.iter())
+    {
+        if fc >= 5_000.0 {
+            assert_eq!(
+                db, -120.0,
+                "above-Nyquist 1/3-octave band {fc} Hz at 8 kHz rate must stay at -120.0 dBFS floor, got {db}"
+            );
+        }
+    }
+    assert!(
+        !rep.before
+            .mic_room_signature
+            .contains("steep high-frequency rolloff"),
+        "8 kHz rate has no 8-20 kHz air band and must not falsely infer mic HF rolloff: {}",
+        rep.before.mic_room_signature
+    );
+    assert_eq!(
+        rep.before.estimated_rt60_s, rep.after.room_tail_rt60_s,
+        "identical audio must produce identical Before and After RT60 estimates"
+    );
+}

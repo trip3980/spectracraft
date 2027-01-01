@@ -802,3 +802,28 @@ fn post_dry_pipeline_handles_nan_rig_micro_buffers_extreme_rates_and_subnormal_d
         }
     }
 }
+
+#[test]
+fn sanitize_active_dry_input_and_atomic_wav_writers_flush_subnormals() {
+    let sub_only = [1.0e-20_f32, 1.0e-40_f32, 0.25_f32];
+    let sanitized = sanitize_active_dry_input(&sub_only);
+    assert_eq!(sanitized.as_ref(), &[0.0_f32, 0.0_f32, 0.25_f32]);
+
+    let mono_tmp = TempWavGuard::new("mono-subnormal");
+    write_wav_f32_atomic_with_hash(mono_tmp.path(), 48_000, &[1.0e-40_f32, 0.25_f32]).unwrap();
+    let mut mono_reader = hound::WavReader::open(mono_tmp.path()).unwrap();
+    let mono_read: Vec<f32> = mono_reader.samples::<f32>().map(|s| s.unwrap()).collect();
+    assert_eq!(mono_read, vec![0.0_f32, 0.25_f32]);
+
+    let stereo_tmp = TempWavGuard::new("stereo-subnormal");
+    write_wav_stereo_f32_atomic_with_hash(
+        stereo_tmp.path(),
+        48_000,
+        &[1.0e-40_f32, 0.5_f32],
+        &[-1.0e-40_f32, -0.5_f32],
+    )
+    .unwrap();
+    let mut st_reader = hound::WavReader::open(stereo_tmp.path()).unwrap();
+    let st_read: Vec<f32> = st_reader.samples::<f32>().map(|s| s.unwrap()).collect();
+    assert_eq!(st_read, vec![0.0_f32, 0.0_f32, 0.5_f32, -0.5_f32]);
+}

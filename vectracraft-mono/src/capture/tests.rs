@@ -289,3 +289,71 @@ fn non_finite_tail_and_flat_ideal_subnormal_guards_hold() {
     );
     assert_eq!(flat_out, vec![0.1_f32, 0.0, 0.0, 0.0, -0.2_f32]);
 }
+
+#[test]
+fn studio_rig_clamps_extreme_sample_rates_for_mono_and_stereo_tail_status() {
+    use crate::studio_catalog::{mic_catalog, source_catalog, surface_catalog, StudioRig, Timing};
+    let sources = source_catalog();
+    let mics = mic_catalog();
+    let surfaces = surface_catalog();
+    let rig = StudioRig::default();
+    let input = [0.25_f32; 64];
+
+    let (mono_max, status_max) = render_studio_rig_with_timing_order_and_status(
+        &input,
+        u32::MAX,
+        &rig,
+        &sources,
+        &mics,
+        &surfaces,
+        Timing::Physical,
+        true,
+        0.0,
+        true,
+        4,
+    );
+    let (mono_384k, status_384k) = render_studio_rig_with_timing_order_and_status(
+        &input,
+        384_000,
+        &rig,
+        &sources,
+        &mics,
+        &surfaces,
+        Timing::Physical,
+        true,
+        0.0,
+        true,
+        4,
+    );
+    assert_eq!(mono_max, mono_384k);
+    assert_eq!(status_max, status_384k);
+    assert!(status_max.tail_complete);
+
+    let (stereo_max, st_status_max) = render_studio_rig_stereo_with_timing_and_status(
+        &input,
+        u32::MAX,
+        &rig,
+        &sources,
+        &mics,
+        &surfaces,
+        Timing::Physical,
+        true,
+        0.0,
+        true,
+    );
+    let (stereo_384k, st_status_384k) = render_studio_rig_stereo_with_timing_and_status(
+        &input,
+        384_000,
+        &rig,
+        &sources,
+        &mics,
+        &surfaces,
+        Timing::Physical,
+        true,
+        0.0,
+        true,
+    );
+    assert_eq!(stereo_max, stereo_384k);
+    assert_eq!(st_status_max, st_status_384k);
+    assert!(st_status_max.tail_complete);
+}

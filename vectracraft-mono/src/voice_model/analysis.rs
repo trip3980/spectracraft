@@ -623,6 +623,7 @@ pub fn analyze_solo_voice_performance_cancellable(
         notes,
         frame_evidence,
         voice_track: Some(track),
+        analysis_capability: Some(crate::reperform::SourceAnalysisCapability::SoloVoice),
     })
 }
 

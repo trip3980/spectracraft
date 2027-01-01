@@ -413,6 +413,7 @@ pub(super) fn analyze_guitar_for_source_cancellable(
             notes: Vec::new(),
             frame_evidence,
             voice_track: None,
+            analysis_capability: Some(SourceAnalysisCapability::GuitarPitched),
         });
     }
     // Low enough to retain quiet attacks (~-30 dB vs peak) while staying above silence floor.
@@ -818,6 +819,7 @@ pub(super) fn analyze_guitar_for_source_cancellable(
         notes,
         frame_evidence,
         voice_track: None,
+        analysis_capability: Some(SourceAnalysisCapability::GuitarPitched),
     };
     let check = match source_for_headroom {
         Some(src) if is_plucked_acoustic => perf.synthesize_dry_for_source(src)?,

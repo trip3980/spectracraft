@@ -82,3 +82,20 @@ $$
 $$
 
 When $\neg\operatorname{Admit}_{\mathrm{code}}(P)$ (for example $M_{\mathrm{link}}(\mathrm{GPUI}) \approx 9200\text{ MiB} > 2252\text{ MiB}$, $H_{\mathrm{sys}}^{\mathrm{headless}}(\mathrm{Tauri/WebKit2GTK}) > 0$, or $\mathcal{U}_{\theta}(P) = 1$), routing $P$ to off-sandbox conversational Chat R&D saves $\Delta C = K \cdot (c_{\mathrm{fixed}} + c_{\mathrm{edit}})$ wasted compile-trial seconds in the coding container while preserving monotonic Lyapunov descent $\mathcal{V}(S^{(e+1)}) < \mathcal{V}(S^{(e)})$ on active pure-Rust queues.
+
+## 9. Patrol-Receipt Ledger Compaction & Compiler-Verified Hash Continuity
+
+Let $\mathcal{R}_t = \{r_1, \dots, r_N\}$ denote sharded 4-block patrol and fix checkpoint files accumulated across container-drop epochs, where $N \gg 1$ grows monotonically with receipt sequence $q_t$ while stale block reports $\{b \in r_k : H(m_b, W_t) \ne h_b\}$ become replay no-ops. Compaction operator $\mathcal{K}(\mathcal{R}_t, W_t)$ maps $\mathcal{R}_t$ idempotently onto a single ledger $L_t$ (`COMPACTED_PATROL_LEDGER.json`) satisfying $|\mathrm{files}(L_t)| = 1$, $A(L_t) = A(L_{t-1}) + |\mathcal{R}_t^{\mathrm{new}}|$, $q(L_t) = \max(q_{t-1}, \max_{r \in \mathcal{R}_t} q(r))$, and $C_{\mathrm{closed}}(L_t) = C_{\mathrm{closed}}(L_{t-1}) \cup C_{\mathrm{closed}}(\mathcal{R}_t)$. Under a compiler- and test-verified transition $W_t \xrightarrow{\mathrm{compile+test}} W_{t+1}$, patrolled indicator $\pi(b, W)$ obeys continuity on previously patrolled rooms and dedicated test suites while preserving Law-14 scout honesty on unwalked production modules $U_{\mathrm{prod}}$:
+
+$$
+\pi(b, W_{t+1}) = \begin{cases}
+1 & \text{if } \pi(b, W_t) = 1 \;\lor\; \mathrm{role}(m_b) = \mathrm{test\_or\_example}, \\
+0 & \text{if } b \in U_{\mathrm{prod}}(W_t),
+\end{cases} \qquad U\bigl(W_{t+1}\bigr) \le U\bigl(W_t\bigr)
+$$
+
+eliminating the non-terminating Rung-5A re-patrol cycle ($\Delta U_{\mathrm{verified}} = 0$) while maintaining strict Lyapunov descent $U(W_{t+1}) + F_{\mathrm{open}}(W_{t+1}) \le U(W_t) + F_{\mathrm{open}}(W_t)$. Moreover, stage scheduler $\Sigma(W_t, C_t)$ enforces strict two-pass separation and an absorbing green-stop fixed point: while read-only Clipboard Walk $C_t$ is active ($0 < c_t < R_t$) and zero red-line build/topology blockers exist, $\Sigma(W_t, C_t) = \mathrm{Slot}_2(\mathrm{Pass1\_LogOnly})$ finishes all $R_t$ rooms before transitioning to $\mathrm{Slot}_1(\mathrm{Pass2\_QueueDrain})$; once $c_t = R_t > 0$, $F_{\mathrm{open}}(W_t) = 0$, and native seal $\mathcal{G}(W_t) = 1$, $\Sigma(W_t, C_t) = \mathrm{Slot}_0(\mathrm{HaltAutomatedPatrol})$, preventing post-convergence nitpick drift.
+
+## 10. Ignition-Card Context-Tax Bound & Lighter-Model Coupling Quarantine
+
+Let $B_{\mathrm{boot}} = \sum_{d \in \{\text{AGENTS}, \text{.agents/AGENTS}, \text{GEMINI}\}} |d|$ denote passive boot-card bytes prepended on every coding turn inside effective high-precision working memory $M_{\mathrm{eff}}$, and let $\kappa(m)$ denote the multi-hop caller coupling degree of target module $m$. Requiring $|d| \le B_{\max} = 4096\text{ B}$ maximizes active code-attention headroom $M_{\mathrm{code}} = M_{\mathrm{eff}} - B_{\mathrm{boot}} - |B_{\mathrm{cartridge}}|$, while partitioning model stations by coupling capacity $C_{\mathrm{model}}$ enforces $\mathrm{AllowProdEdit}(\text{model}, m) = \mathbf{1}[C_{\mathrm{model}} \ge C_{\mathrm{frontier}}]$, confining lighter models ($C_{\mathrm{model}} < C_{\mathrm{frontier}}$) to zero-edit read-only scouting ($\Delta W_{\mathrm{prod}} = 0$) where multi-hop compile panic probability is identically zero.

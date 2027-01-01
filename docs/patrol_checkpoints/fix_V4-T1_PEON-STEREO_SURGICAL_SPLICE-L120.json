@@ -1,6 +1,0 @@
-{
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "card_id": "V4-T1_PEON-STEREO_SURGICAL_SPLICE-L120",
-  "status": "fixed",
-  "resolution_note": "Guarded the MidSideOrthonormal branch in apply_channel_targeted_splice (vectracraft-mono/src/app_session/stereo_surgical_splice.rs) with an early return of untouched Arc clones whenever lim <= s0, and added unit regression test mid_side_splice_with_short_candidate_returns_untouched_arcs_without_panic verified via cargo test --locked -p vectracraft-mono --no-default-features --lib stereo_surgical_splice."
-}

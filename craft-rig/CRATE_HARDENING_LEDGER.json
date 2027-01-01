@@ -16,6 +16,6 @@
     "crates/vx-voice-oem": "b4b89fb67c8f0e95174469825f0817d84edba6116b63cb2f9d0619c27cfe023e",
     "crates/vx-workstation-spine": "cf9dd610a6791bd4415f3579f170fc14ec62fe164ae9e05782ba6ef757138a33",
     "research/vectracraft-causal-lab": "df791b6bfc413014e6c74695827dac5c751cd65dc6d3d2f80cda456aba62cf91",
-    "vectracraft-mono": "c5a4c4657950dd3725623c3856a7f7673fc84ca57309950df80ecb8dfe9c3465"
+    "vectracraft-mono": "665d543b75eaf87a2f982d1b1dd12400d352cb5e7096d75a1cbda28619d9ccbc"
   }
 }

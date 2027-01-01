@@ -1,6 +1,0 @@
-{
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "card_id": "V4-T1_PEON-SESSION_REALTIME_STEMS_AND_PINS-L191",
-  "status": "fixed",
-  "resolution_note": "Widened fs_clamped in delete_vector_region_pin (vectracraft-mono/src/app_session/session_realtime_stems_and_pins.rs) to 8_000..=384_000 Hz and restored planar right_samples via AudioArtifact::new_stereo whenever cur_basis is true stereo, verified by delete_vector_region_pin_restores_384khz_true_stereo_span_accurately."
-}

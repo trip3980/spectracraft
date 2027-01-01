@@ -228,30 +228,40 @@ impl Performance {
                 let bloom_curve = patch_opt
                     .and_then(|p| p.vector_curves.as_ref())
                     .and_then(|vc| vc.timbre_bloom_gain_db.as_ref());
-                let raw_peak = note
-                    .level_steps
-                    .iter()
-                    .enumerate()
-                    .filter_map(|(k, &x)| {
-                        if !x.is_finite() {
-                            return None;
-                        }
-                        let bloom_gain = if let Some(bc) = bloom_curve {
-                            let tk = note.start + (k as f64) * self.hop_s;
-                            let raw_db = bc.eval_at(tk);
-                            let db = if raw_db.is_finite() {
-                                raw_db.clamp(-24.0, 18.0)
-                            } else {
-                                0.0
-                            };
-                            10.0_f64.powf(db / 20.0)
-                        } else {
-                            1.0
-                        };
-                        Some(x * bloom_gain)
-                    })
-                    .fold(0.0_f64, f64::max);
-                let peak_level = (raw_peak * level_scale).clamp(0.0, 3.85);
+                let n_steps = note.level_steps.len();
+                let apply_damp_tilt = !muted && n_steps >= 3 && (damping_scale - 1.0).abs() > 1e-6;
+                let peak_level = if muted {
+                    0.0
+                } else {
+                    note.level_steps
+                        .iter()
+                        .enumerate()
+                        .filter_map(|(k, &x)| {
+                            if !x.is_finite() {
+                                return None;
+                            }
+                            let mut lv = (x * level_scale).clamp(0.0, 3.85);
+                            if apply_damp_tilt {
+                                let frac = k as f64 / (n_steps - 1) as f64;
+                                let env_tilt =
+                                    (1.0 - (damping_scale - 1.0) * 0.28 * frac).clamp(0.18, 1.55);
+                                lv = (lv * env_tilt).clamp(0.0, 3.85);
+                            }
+                            if let Some(bc) = bloom_curve {
+                                let tk = note.start + (k as f64) * self.hop_s;
+                                let raw_db = bc.eval_at(tk);
+                                let db = if raw_db.is_finite() {
+                                    raw_db.clamp(-24.0, 18.0)
+                                } else {
+                                    0.0
+                                };
+                                let bloom_gain = 10.0_f64.powf(db / 20.0);
+                                lv = (lv * bloom_gain).clamp(0.0, 3.85);
+                            }
+                            Some(lv)
+                        })
+                        .fold(0.0_f64, f64::max)
+                };
 
                 let dur = (eff_end - note.start).max(0.0);
                 let re_picks = if let Some(patch) = patch_opt {

@@ -66,7 +66,17 @@
   ],
   "legacy_ui_migration_pair": "apps/vectracraft-gpui -> apps/vectracraft-native",
   "superseded_orphan_assets": [
-    "assets/vx_voice_foundation_oem_kit_v3_2/src/vx_voice_oem.rs"
+    "assets/vx_voice_foundation_oem_kit_v3_2/src/vx_voice_oem.rs",
+    ".agents/skills",
+    "skills-lock.json",
+    "docs/VX_STAGE_UNIFIED_MASTER_PROMPT.md",
+    "docs/VX_PLAYER_STANDALONE_MASTER_PROMPT.md",
+    "docs/VX_PLAYER_ARCHITECTURE_AND_HANDOFF.md",
+    "docs/CARBON_HANDOFF_BRIEF.md",
+    "craft-rig/VX_PREFIX_MIGRATION.json",
+    "docs/checkpoints/checkpoint6",
+    "docs/checkpoints/checkpoint7",
+    "docs/checkpoints/checkpoint8"
   ],
   "twin_mirror_pairs": [
     "llms.txt -> docs/llms.txt",

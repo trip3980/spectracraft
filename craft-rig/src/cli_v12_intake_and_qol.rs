@@ -234,9 +234,10 @@ pub fn try_dispatch_v12_intake_and_qol_subcommand(
                 .map(|w| w[1].clone())
                 .unwrap_or_else(|| crate::baton_reconciler::DEFAULT_BATON_REL_PATH.to_string());
             let refresh_hardening_ledger = args.iter().any(|a| a == "--refresh-hardening-ledger");
+            let compiler_verified = args.iter().any(|a| a == "--compiler-verified");
             let mut close_ticket_ids: Vec<String> = Vec::new();
             for w in args.windows(2) {
-                if w[0] == "--close-tickets" {
+                if w[0] == "--close-tickets" || w[0] == "--close-ticket" {
                     for part in w[1].split(',') {
                         let clean = part.trim();
                         if !clean.is_empty() && !close_ticket_ids.iter().any(|x| x == clean) {
@@ -250,8 +251,11 @@ pub fn try_dispatch_v12_intake_and_qol_subcommand(
                 close_ticket_ids,
                 refresh_hardening_ledger,
             };
-            match crate::baton_reconciler::reconcile_live_fleet_baton_and_ledger(
-                repo_root, cfg, &opts,
+            match crate::baton_reconciler::reconcile_live_fleet_baton_with_verified_policy(
+                repo_root,
+                cfg,
+                &opts,
+                compiler_verified,
             ) {
                 Ok(out) => {
                     println!(
@@ -270,6 +274,49 @@ pub fn try_dispatch_v12_intake_and_qol_subcommand(
                     eprintln!("reconcile-baton failed: {err}");
                     Some(ExitCode::from(1))
                 }
+            }
+        }
+        "compact-patrol" => {
+            let refresh_baton = !args.iter().any(|a| a == "--no-baton-refresh");
+            match crate::patrol_receipt_compactor::compact_patrol_checkpoints_and_refresh_verified(
+                repo_root,
+                cfg,
+                refresh_baton,
+            ) {
+                Ok(rep) => {
+                    println!(
+                        "CRAFT-RIG v1.6 PATROL LEDGER & WORKSPACE BLOAT COMPACTED -> `{}` (tickets_folded={} | fixes_folded={} | total_archived={} | stale_reports_pruned={} | closed_baton_cards_pruned={} | bloat_paths_swept={} | unread_rooms={})",
+                        rep.ledger_rel_path,
+                        rep.newly_compacted_ticket_files,
+                        rep.newly_compacted_fix_files,
+                        rep.total_archived_receipts,
+                        rep.stale_or_deleted_block_reports_pruned,
+                        rep.pruned_closed_baton_cards,
+                        rep.swept_orphan_bloat_paths,
+                        rep.unread_400_line_rooms
+                    );
+                    Some(ExitCode::SUCCESS)
+                }
+                Err(err) => {
+                    eprintln!("compact-patrol failed: {err}");
+                    Some(ExitCode::from(1))
+                }
+            }
+        }
+        "audit-ignition" => {
+            let enforce = args.iter().any(|a| a == "--enforce");
+            let rep = crate::discipline_compiler::audit_ignition_boot_cards(
+                repo_root,
+                crate::discipline_compiler::MAX_IGNITION_BOOT_CARD_BYTES,
+            );
+            println!(
+                "CRAFT-RIG v1.6 LAW-18 IGNITION BOOT-CARD & LIGHTER-MODEL QUARANTINE AUDIT: {}",
+                rep.short_status_line()
+            );
+            if enforce && !rep.is_clean() {
+                Some(ExitCode::from(1))
+            } else {
+                Some(ExitCode::SUCCESS)
             }
         }
         _ => None,

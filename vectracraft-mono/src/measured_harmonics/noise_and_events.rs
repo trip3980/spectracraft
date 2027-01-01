@@ -397,9 +397,9 @@ pub fn analyze_dynamic_performance_cues(
         ));
     }
     let fs = f64::from(rate);
-    let i_start = (t_start_s.max(0.0) * fs).round() as usize;
+    let i_start = ((t_start_s.max(0.0) * fs).round() as usize).min(samples.len());
     let i_end = ((t_end_s.max(0.0) * fs).round() as usize).min(samples.len());
-    if i_end <= i_start + 16 {
+    if i_end <= i_start.saturating_add(16) {
         return Err("Event span too short for dynamic harmonic analysis".into());
     }
     if samples[i_start..i_end].iter().any(|v| !v.is_finite()) {

@@ -23,4 +23,4 @@ Maintainers will acknowledge reports and coordinate a fix before public disclosu
 
 ## Standing Checklist
 
-All file-handling, IPC, FFI, and export changes are audited against [`.agents/AGENTS.md`](./.agents/AGENTS.md) and [`.agents/skills/security-robustness-check/SKILL.md`](./.agents/skills/security-robustness-check/SKILL.md).
+All file-handling, IPC, FFI, and export changes are audited against [`.agents/AGENTS.md`](./.agents/AGENTS.md) and [`craft-rig/DOCTRINE.md`](./craft-rig/DOCTRINE.md).

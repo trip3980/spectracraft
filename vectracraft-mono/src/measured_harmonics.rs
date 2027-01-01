@@ -394,9 +394,9 @@ pub fn measure_note_harmonics(
         return None;
     }
     let fs = f64::from(rate);
-    let i_start = (start_s.max(0.0) * fs).round() as usize;
+    let i_start = ((start_s.max(0.0) * fs).round() as usize).min(input.len());
     let i_end = ((end_s.max(0.0) * fs).round() as usize).min(input.len());
-    if i_end <= i_start + 64 {
+    if i_end <= i_start.saturating_add(64) {
         return None;
     }
     let note_slice = &input[i_start..i_end];
@@ -809,9 +809,9 @@ pub fn estimate_inharmonicity_b(
         return 0.0;
     }
     let fs = f64::from(rate);
-    let i0 = (t_start_s.max(0.0) * fs).round() as usize;
+    let i0 = ((t_start_s.max(0.0) * fs).round() as usize).min(samples.len());
     let i1 = ((t_end_s.max(0.0) * fs).round() as usize).min(samples.len());
-    if i1 <= i0 + 1024 || f0_hint_hz < 25.0 || f0_hint_hz > fs * 0.15 {
+    if i1 <= i0.saturating_add(1024) || f0_hint_hz < 25.0 || f0_hint_hz > fs * 0.15 {
         return 0.0;
     }
     // Use peak-RMS interior window so attack transients & silence tails do not bias B.

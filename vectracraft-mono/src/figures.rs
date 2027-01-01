@@ -7,24 +7,23 @@ fn escape(s: &str) -> String {
         .replace('<', "&lt;")
         .replace('>', "&gt;")
 }
+#[inline]
+fn valid_axis_span(lo: f64, hi: f64) -> bool {
+    lo.is_finite() && hi.is_finite() && hi > lo && ((hi - lo) * 1024.0).is_finite()
+}
 pub fn heatmap(
     panels: &[(&str, &[f32], f64, f64)],
     rate: u32,
     range: (f64, f64),
     windows: &[(f64, f64)],
 ) -> Result<String> {
-    if panels.is_empty()
-        || rate == 0
-        || !range.0.is_finite()
-        || !range.1.is_finite()
-        || range.1 <= range.0
-    {
+    if panels.is_empty() || rate == 0 || !valid_axis_span(range.0, range.1) {
         return Err("Invalid heatmap specification".into());
     }
     let height = 100 + panels.len() * 195;
     let mut svg=format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1000\" height=\"{height}\" viewBox=\"0 0 1000 {height}\"><rect width=\"100%\" height=\"100%\" fill=\"#f5f7fb\"/><g font-family=\"sans-serif\" fill=\"#162437\"><text x=\"70\" y=\"30\" font-size=\"22\">VectraCraft · shared-scale comparison</text><text x=\"70\" y=\"55\">Amplitude dBFS: {} to {} · 0–8 kHz · seconds</text>",range.0,range.1);
     for (p, (name, x, lo, hi)) in panels.iter().enumerate() {
-        if !lo.is_finite() || !hi.is_finite() || hi <= lo {
+        if !valid_axis_span(*lo, *hi) {
             return Err("Invalid heatmap time range".into());
         }
         let (f, t, z) = metrics::stft(x, rate, 1024, 128);
@@ -99,7 +98,7 @@ pub fn rms_plot(
     let height = 90 + views.len() * 240;
     let mut svg=format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1000\" height=\"{height}\"><rect width=\"100%\" height=\"100%\" fill=\"white\"/><g font-family=\"sans-serif\"><text x=\"70\" y=\"30\" font-size=\"22\">Matched capture · 10 ms RMS, dBFS</text>");
     for (p, (lo, hi)) in views.iter().enumerate() {
-        if !lo.is_finite() || !hi.is_finite() || hi <= lo {
+        if !valid_axis_span(*lo, *hi) {
             return Err("Invalid rms_plot view range".into());
         }
         let top = 70 + p * 240;
@@ -218,7 +217,7 @@ pub fn line_panels(panels: &[LinePanelSpec<'_>]) -> Result<String> {
     }
     let mut svg=format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1000\" height=\"{}\"><rect width=\"100%\" height=\"100%\" fill=\"white\"/><g font-family=\"sans-serif\">",panels.len()*300);
     for (i, (title, series, range)) in panels.iter().enumerate() {
-        if !range.iter().all(|v| v.is_finite()) || range[1] <= range[0] || range[3] <= range[2] {
+        if !valid_axis_span(range[0], range[1]) || !valid_axis_span(range[2], range[3]) {
             return Err("Invalid line_panels axis range".into());
         }
         let top = 45 + i * 300;
@@ -287,7 +286,7 @@ pub fn waveform_panels(
     );
     let palette = ["#114e7d", "#006d62", "#892c53", "#8a4b08", "#4c3575"];
     for (p, (name, x, lo, hi)) in panels.iter().enumerate() {
-        if !lo.is_finite() || !hi.is_finite() || hi <= lo {
+        if !valid_axis_span(*lo, *hi) {
             return Err("Invalid waveform panel time range".into());
         }
         let top = 85 + p * 170;
@@ -382,6 +381,12 @@ mod tests {
         assert!(line_panels(&[]).is_err());
         assert!(line_panels(&[("bad", vec![], [100.0, 100.0, 0.0, 1.0])]).is_err());
         assert!(line_panels(&[("nan", vec![], [0.0, 1.0, f64::NAN, 1.0])]).is_err());
+        assert!(heatmap(&[("x", &tone, 0.0, 0.05)], 48_000, (f64::MIN, 1.0), &[]).is_err());
+        assert!(heatmap(&[("x", &tone, f64::MIN, 1.0)], 48_000, (-90.0, 0.0), &[]).is_err());
+        assert!(rms_plot(&[("sig", &tone)], 48_000, &[(f64::MIN, 1.0)], 0.5).is_err());
+        assert!(line_panels(&[("wide_x", vec![], [f64::MIN, 1.0, 0.0, 1.0])]).is_err());
+        assert!(line_panels(&[("wide_y", vec![], [0.0, 1.0, f64::MIN, 1.0])]).is_err());
+        assert!(waveform_panels(&[("x", &tone, f64::MIN, 1.0)], 48_000, 1.0).is_err());
     }
 
     #[test]

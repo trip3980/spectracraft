@@ -351,11 +351,16 @@ pub fn try_dispatch_v13_telemetry_and_cassette_subcommand(
                     &cfg.state_ratchet_rel,
                 ) {
                     Ok((sm_cnt, st_cnt)) => {
+                        let patrol_note = crate::patrol_receipt_compactor::compact_patrol_checkpoints_and_refresh_verified(
+                            repo_root, cfg, true,
+                        )
+                        .map(|r| format!(" | patrol_archived={} (unread={})", r.total_archived_receipts, r.unread_400_line_rooms))
+                        .unwrap_or_default();
                         let oracle_sha =
                             write_oracle_lock_file(repo_root, &cfg.oracle_anchor_files)
                                 .unwrap_or_default();
                         println!(
-                            "CRAFT-RIG v1.4 RESEAL-HASHES GREEN: SOURCE-SHA256.json entries={sm_cnt} | STATE.json hashes={st_cnt} | oracle_lock={}",
+                            "CRAFT-RIG v1.6 RESEAL-HASHES GREEN: SOURCE-SHA256.json entries={sm_cnt} | STATE.json hashes={st_cnt}{patrol_note} | oracle_lock={}",
                             &oracle_sha[..16.min(oracle_sha.len())]
                         );
                         ExitCode::SUCCESS

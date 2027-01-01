@@ -197,30 +197,27 @@ fn normalize_llms_prefix(rel: &str, text: &str) -> String {
 /// Counts historical `docs/patrol_checkpoints/*.json` patrol-proof receipt files so legacy
 /// inspection receipts are clearly separated from live open `FLEET_BATON.json` tickets.
 pub fn count_archived_patrol_receipts(repo_root: &Path) -> usize {
-    let dir = repo_root.join("docs/patrol_checkpoints");
-    let Ok(entries) = fs::read_dir(dir) else {
-        return 0;
-    };
-    entries
-        .flatten()
-        .filter(|e| {
-            e.path()
-                .extension()
-                .and_then(|x| x.to_str())
-                .is_some_and(|ext| ext.eq_ignore_ascii_case("json"))
-        })
-        .count()
+    crate::patrol_receipt_compactor::count_total_archived_patrol_receipts(repo_root)
 }
 
-/// Counts `"status": "fixed"` / `"closed"` historical cards recorded inside `docs/FLEET_BATON.json`.
+/// Counts `"status": "fixed"` / `"closed"` historical cards across `COMPACTED_PATROL_LEDGER.json`
+/// and any newly closed cards in `docs/FLEET_BATON.json` so pruning closed cards from
+/// `FLEET_BATON.json` never reduces historical ticket-closure credit.
 pub fn count_closed_baton_tickets(repo_root: &Path) -> usize {
+    let mut compacted_ids =
+        crate::patrol_receipt_compactor::read_compacted_closed_card_ids(repo_root);
     let Ok(raw) = fs::read_to_string(repo_root.join("docs/FLEET_BATON.json")) else {
-        return 0;
+        return compacted_ids.len();
     };
-    raw.matches("\"status\": \"fixed\"").count()
-        + raw.matches("\"status\":\"fixed\"").count()
-        + raw.matches("\"status\": \"closed\"").count()
-        + raw.matches("\"status\":\"closed\"").count()
+    if compacted_ids.is_empty() {
+        return raw.matches("\"status\": \"fixed\"").count()
+            + raw.matches("\"status\":\"fixed\"").count()
+            + raw.matches("\"status\": \"closed\"").count()
+            + raw.matches("\"status\":\"closed\"").count();
+    }
+    let unkeyed =
+        crate::discipline_compiler::harvest_closed_ids_from_baton_queues(&raw, &mut compacted_ids);
+    compacted_ids.len() + unkeyed
 }
 
 /// Scans `craft-rig/src` line counts so the build rig holds every `craft-rig` source file to the
@@ -374,7 +371,11 @@ pub fn compute_master_completion_report_v10(
 
     let mut orphan_duplicate_assets = Vec::new();
     for rel in configured_orphan_assets {
-        if inp.repo_root.join(rel).is_file() {
+        if inp
+            .repo_root
+            .join(rel.trim().trim_start_matches("./"))
+            .exists()
+        {
             orphan_duplicate_assets.push(rel.clone());
         }
     }

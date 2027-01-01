@@ -1,6 +1,0 @@
-{
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "card_id": "V4-T1_PEON-LAYER_EXPORT_RECEIPT-L113",
-  "status": "fixed",
-  "resolution_note": "Added escape_html_text and escaped_sha_preview in write_before_after_export_proof_bundle (vectracraft-mono/src/app_session/layer_export_receipt.rs) to HTML-escape &, <, >, \", and ' in stem, master_wav_file, and SHA-256 preview strings before HTML template formatting, verified by receipt_bundle_escapes_html_special_chars_in_filename_and_stem."
-}

@@ -484,7 +484,7 @@ fn write_wav_atomic_no_overwrite(rate: u32, y: &[f32], gain: f32, path: &Path) -
     if !valid_rate(rate) || y.is_empty() || !gain.is_finite() || y.iter().any(|v| !v.is_finite()) {
         return Err("Invalid output signal".into());
     }
-    if path.exists() {
+    if path.exists() || std::fs::symlink_metadata(path).is_ok() {
         return Err(std::io::Error::new(
             std::io::ErrorKind::AlreadyExists,
             "Destination WAV already exists",
@@ -522,7 +522,13 @@ fn write_wav_atomic_no_overwrite(rate: u32, y: &[f32], gain: f32, path: &Path) -
             },
         )?;
         for &x in y {
-            out.write_sample(x * gain)?;
+            let scaled = x * gain;
+            let clean = if scaled.is_finite() && scaled.abs() >= f32::MIN_POSITIVE {
+                scaled
+            } else {
+                0.0
+            };
+            out.write_sample(clean)?;
         }
         out.finalize()?;
         // Sync temp file before publishing so interrupted writes never leave a partial WAV.
@@ -537,7 +543,7 @@ fn write_wav_atomic_no_overwrite(rate: u32, y: &[f32], gain: f32, path: &Path) -
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Err(e.into()),
             Err(_) => {
                 // Fallback for filesystems without hard links (e.g. FAT32): re-check then rename.
-                if path.exists() {
+                if path.exists() || std::fs::symlink_metadata(path).is_ok() {
                     return Err(std::io::Error::new(
                         std::io::ErrorKind::AlreadyExists,
                         "Destination WAV already exists",

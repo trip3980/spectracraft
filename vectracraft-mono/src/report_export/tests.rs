@@ -131,6 +131,16 @@ fn export_report_pdf_sanitizes_non_finite_plot_values_without_corrupt_tokens() {
     if let Some(v) = report.plots.upper_band.after_modulation_depth.first_mut() {
         *v = f32::INFINITY;
     }
+    report.before.duration_s = f64::NAN;
+    report.plots.spectrogram_db_range = [-f32::MAX, f32::MAX];
+    report.plots.spectrogram_cols = 2;
+    report.plots.spectrogram_rows = 2;
+    report.plots.spectrogram_before_db = vec![-200.0, -80.0, -18.0, 6.0];
+    report.plots.spectrogram_after_db = vec![-200.0, -80.0, -18.0, 6.0];
+    report.plots.spectrogram_diff_db = vec![-12.0, -3.0, 3.0, 12.0];
+
+    let (lo, hi) = super::ordered_db_range([-f32::MAX, f32::MAX]);
+    assert_eq!((lo, hi), (-240.0, 240.0));
 
     let pdf_path = std::env::temp_dir().join(format!(
         "vectracraft_pdf_nan_guard_{}.pdf",
@@ -150,5 +160,22 @@ fn export_report_pdf_sanitizes_non_finite_plot_values_without_corrupt_tokens() {
             && !before_images.contains("-inf)")
             && !before_images.contains("+/-inf"),
         "PDF content streams must never contain non-finite numeric tokens"
+    );
+    // Confirm 2x2 RGB spectrogram stream (12 bytes after `stream\n` in object 10) retains distinct colors.
+    let obj10_pos = raw
+        .windows(b"10 0 obj".len())
+        .position(|w| w == b"10 0 obj")
+        .expect("object 10 image stream present");
+    let stream_marker = b"stream\n";
+    let rel_stream = raw[obj10_pos..]
+        .windows(stream_marker.len())
+        .position(|w| w == stream_marker)
+        .expect("object 10 stream header");
+    let img_start = obj10_pos + rel_stream + stream_marker.len();
+    let img_rgb = &raw[img_start..img_start + 12];
+    assert_ne!(
+        &img_rgb[0..3],
+        &img_rgb[9..12],
+        "clamped spectrogram_db_range must preserve contrast across distinct dB cells"
     );
 }

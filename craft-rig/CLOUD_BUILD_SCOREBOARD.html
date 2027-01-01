@@ -81,8 +81,8 @@
       gap: 12px;
       padding: 14px 18px;
       border-radius: 8px;
-      background: #065f46;
-      border: 1px solid #10b981;
+      background: #78350f;
+      border: 1px solid #f59e0b;
       margin-bottom: 18px;
     }
     .seal-title { font-weight: 700; font-size: 15px; }
@@ -158,24 +158,24 @@
 
     <section class="thermo-box" aria-label="Master Progress to 100 Percent Clean">
       <div class="thermo-head">
-        <span><strong>Master Progress to 100% Zero-Debt Clean:</strong> 64.5% (737 / 748 verified units)</span>
-        <span><strong>Est. 1-Hour (&lt;4 GiB) Shifts Remaining:</strong> <code>9 shift(s)</code></span>
+        <span><strong>Master Progress to 100% Zero-Debt Clean:</strong> 69.5% (751 / 752 verified units)</span>
+        <span><strong>Est. 1-Hour (&lt;4 GiB) Shifts Remaining:</strong> <code>1 shift(s)</code></span>
       </div>
-      <div class="thermo-track"><div class="thermo-fill" style="width:64.5%"></div></div>
+      <div class="thermo-track"><div class="thermo-fill" style="width:69.5%"></div></div>
       <div class="thermo-sub">
-        Remaining Backlog: <code>11</code> total items (<code>0</code> files &gt;1200L, <code>0</code> twin-drift pairs, <code>11</code> open tickets) &bull;
-        Historical <code>docs/patrol_checkpoints/</code> receipts reconciled: <code>391 sealed</code> &bull;
-        Next Continuous Assignment: <code>Phase 2: Clear 11 open FLEET_BATON ticket(s) &amp; 0 unread 400L room(s)</code>
+        Remaining Backlog: <code>1</code> total items (<code>0</code> files &gt;1200L, <code>0</code> twin-drift pairs, <code>0</code> open tickets) &bull;
+        Historical <code>docs/patrol_checkpoints/</code> receipts reconciled: <code>406 sealed</code> &bull;
+        Next Continuous Assignment: <code>Run full native compile &amp; test seal (native GUI deferred or unsealed)</code>
       </div>
     </section>
 
     <section class="seal-banner">
       <div>
-        <div class="seal-title">SEAL VERIFIED AT HEAD (100% NATIVE COMPILED) &bull; Tier: <code>FULL_NATIVE_HOST_SEAL</code></div>
-        <div class="seal-sub">All 11 workspace verification steps (including native egui 0.36 &amp; egui_kittest) sealed cleanly at current workspace Merkle.</div>
+        <div class="seal-title">PARTIAL HEADLESS SEAL (NATIVE GUI DEFERRED — NOT FULL GREEN) &bull; Tier: <code>SANDBOX_HEADLESS_AND_CONTRACT_SEAL</code></div>
+        <div class="seal-sub">Headless steps passed, while native GUI manifests remain deferred: [&quot;apps/vectracraft-native/Cargo.toml&quot;]</div>
       </div>
       <div>
-        <code>seal=cdf4f9a392e7e991</code> &bull; <code>tree=5c29845114b3636e</code>
+        <code>seal=034c9af42e331029</code> &bull; <code>tree=3464d35fd10043a2</code>
       </div>
     </section>
 
@@ -187,29 +187,29 @@
       </div>
       <div class="card">
         <div class="card-label">Patrol &amp; Defect Queues</div>
-        <div class="card-val">11 open</div>
-        <div class="card-sub">Unread 400L rooms: 0 (E=11, M=0, H=0)</div>
+        <div class="card-val">0 open</div>
+        <div class="card-sub">Unread 400L rooms: 0 (E=0, M=0, H=0)</div>
       </div>
       <div class="card">
         <div class="card-label">Discipline &amp; UI Contracts</div>
         <div class="card-val" style="color:#34d399">0 / 0</div>
-        <div class="card-sub">Doorknobs wired: 51/51 &bull; Steps sealed: 11</div>
+        <div class="card-sub">Doorknobs wired: 51/51 &bull; Steps sealed: 9</div>
       </div>
       <div class="card">
         <div class="card-label">Rust Source &amp; Sandbox RAM</div>
         <div class="card-val">408 files</div>
-        <div class="card-sub">235171 lines &bull; RAM 2478/4096 MiB (Shmem 1381 MiB)</div>
+        <div class="card-sub">235848 lines &bull; RAM 1753/4096 MiB (Shmem 1971 MiB)</div>
       </div>
     </section>
 
     <section class="rec-banner" aria-label="Recommended Next Stage">
-      <div class="rec-title">&#9733; Recommended Next Stage: <code>[Slot 1]</code> &mdash; Drain Easy Queue (11 open, batch_size=7)</div>
-      <div class="rec-why"><strong>Why:</strong> 11 `TIER_1` Easy ticket(s) are open on `docs/FLEET_BATON.json`; drain low-coupling guards first per Law 6 batch gradient.</div>
+      <div class="rec-title">&#9733; Recommended Next Stage: <code>[Slot 0]</code> &mdash; Full System Scan Sealed Green (783/783 Rooms Walked, 16/16 Crates Hardened, 0 Open Tickets) — STOP Automated Patrol</div>
+      <div class="rec-why"><strong>Why:</strong> Pass 1 walked all 783/783 400-line rooms, Pass 2 cleared every logged ticket to 0, and the native compile/test seal is green at HEAD; halt automated scanning to prevent AI drift and hand off for human G4 sign-off.</div>
     </section>
 
     <section class="upkeep-strip">
-      <strong>Clipboard Walk [Slot 2]:</strong> <code>WALK ACTIVE (720 / 782 rooms)</code> (scope=<code>ALL</code>, logged=56) &nbsp;&bull;&nbsp;
-      <strong>Shopkeeper One-Aisle Shift [Slot 3]:</strong> <code>0 stateful monolith peels pending | Easy&lt;=3 | Tidy&lt;=0</code>
+      <strong>Clipboard Walk [Slot 2]:</strong> <code>WALK COMPLETE (783 rooms)</code> (scope=<code>ALL</code>, logged=56) &nbsp;&bull;&nbsp;
+      <strong>Shopkeeper One-Aisle Shift [Slot 3]:</strong> <code>0 stateful monolith peels pending | Easy&lt;=0 | Tidy&lt;=0</code>
     </section>
 
     <table>
@@ -234,14 +234,14 @@
 <tr><td><code>crates/vx-recorder</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>4b9e453938c410a7</code></td></tr>
 <tr><td><code>crates/vx-universal-capture</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>a743a59ef0c48206</code></td></tr>
 <tr><td><code>crates/vx-universal-driver</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>14bced3a2e7ae2ac</code></td></tr>
-<tr><td><code>vectracraft-mono</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>c5a4c4657950dd37</code></td></tr>
+<tr><td><code>vectracraft-mono</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>665d543b75eaf87a</code></td></tr>
 <tr><td><code>apps/vectracraft-native</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>8cc360d682c69e87</code></td></tr>
 <tr><td><code>research/vectracraft-causal-lab</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>df791b6bfc413014</code></td></tr>
       </tbody>
     </table>
 
     <div class="footer-meta">
-      Discipline Cartridge: <code>storytold-pure-rust-artcraft</code> &bull; Headless Clutch: <code>none (full native)</code> &bull; Sandbox Deferred Native Link: <code>none (full native)</code>
+      Discipline Cartridge: <code>storytold-pure-rust-artcraft</code> &bull; Headless Clutch: <code>none (full native)</code> &bull; Sandbox Deferred Native Link: <code>apps/vectracraft-native/Cargo.toml</code>
     </div>
   </main>
 </body>

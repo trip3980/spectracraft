@@ -90,7 +90,7 @@
     ],
     "source_manifest_path": "vectracraft-mono/SOURCE-SHA256.json",
     "source_manifest_entries": 134,
-    "source_manifest_sha256": "b4464ee05c710e26af93186459f4fdb4626872d934edf4ca2ee0155541dbfdd7",
+    "source_manifest_sha256": "919e2e6a24b392c61c493e08d611b2afa658f7cce95b165138b771db2510d530",
     "whitepaper_sha256": "90566973b86f5577c39833710636d61ae6fd2fb7735ee1e9fb6a48a4860636be",
     "cargo_lock_sha256": "9a593e68131647445f7300dbfa2487660b9d5dc9c9c661b410056d9c8d8e18b2",
     "remaining_vectracraft_mono_reperform_rs_lines": 972,
@@ -157,7 +157,7 @@
       ],
       "verified_sha256_map": {
         "vectracraft-mono/src/app_session.rs": "a976adbea2e882bafb4c10152d136e3fb951b321638143776aa4a2eda0ecec71",
-        "vectracraft-mono/src/session_ledger.rs": "a31223a114d9e81f3d69cf2f4ebfd40c3f887d570db9a6018193aab8366eca5f"
+        "vectracraft-mono/src/session_ledger.rs": "c09c7d0e56e1a0baaaee6cc8d07e2f7adb580a5072782c2726dcab88f90105c3"
       },
       "proof_test_symbols": [
         "app_session::project_transaction_tests::dst_seeded_interleaved_sliders_pins_bezier_undo_redo_and_scproj_roundtrip",
@@ -191,8 +191,8 @@
         "vectracraft-mono/src/translation_layer.rs"
       ],
       "verified_sha256_map": {
-        "vectracraft-mono/src/report_export.rs": "53f2ce9095c42043f7330573d9e1c5ba77b957ecd8673b987b3475776e97ecc6",
-        "vectracraft-mono/src/technical_report.rs": "e428140c8962cff81304caf5d32f2372fab56afd057df374cf172a06bc68598b",
+        "vectracraft-mono/src/report_export.rs": "18e53517b95b8a7f8a6a8743f4bb90c10a0945de8f6884df0dc2edc57f903fcd",
+        "vectracraft-mono/src/technical_report.rs": "6d642b67a652ca43b1f161a0321df3aa29b894aa5223a2d1413e1966f29299b4",
         "vectracraft-mono/src/translation_layer.rs": "87395c0e721efb321c717cf1bd936c5afeefc8edb25c2ff2f114ecac56039f47"
       },
       "proof_test_symbols": [
@@ -210,7 +210,7 @@
       ],
       "verified_sha256_map": {
         "vectracraft-mono/src/app_jobs.rs": "d026f112c546c7529e187a6a246a189081632382e9a627f45a059b2c48af042d",
-        "vectracraft-mono/src/pipeline.rs": "8fbf40febc0c9babba470a0887da10cfedd12d5c1edfa17d659a4ebf97c5d599",
+        "vectracraft-mono/src/pipeline.rs": "d09c55656c4549ad31a51e2b519ee0c80b8e0ed49993ccdaff45090d456f2a5f",
         "vectracraft-mono/src/platform.rs": "a8ca596de688de2d8545cc1bb60987082928eb0b80dcc379a3c8d6b20e41e0b8"
       },
       "proof_test_symbols": [
@@ -228,7 +228,7 @@
         "vectracraft-mono/src/harmonic.rs"
       ],
       "verified_sha256_map": {
-        "vectracraft-mono/src/reperform.rs": "30a745fa09208f990e0181903f2aad63f5e0b2d34e3ddd4bd332ecf08415f89c",
+        "vectracraft-mono/src/reperform.rs": "c28c33739be9bda3e196b5e048ca49c3518eb6a1bbcc3a865f11b58692d44c4e",
         "vectracraft-mono/src/cue_passes.rs": "84bf2f1ca9f189e2581fe1d626ca9eb94c4622c097a4ade126493a8622cebaba",
         "vectracraft-mono/src/harmonic.rs": "d28cef0cf310ba8bff6b74946dd884da422ac0e19f453ee24c31102174f1913f"
       },

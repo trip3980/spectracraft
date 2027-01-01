@@ -414,7 +414,7 @@ fn write_durable_reconciler_fix_receipt(
 }
 
 fn harvest_fixed_card_ids_from_patrol_checkpoints(repo_root: &Path) -> BTreeSet<String> {
-    let mut ids = BTreeSet::new();
+    let mut ids = crate::patrol_receipt_compactor::read_compacted_closed_card_ids(repo_root);
     let cp_dir = repo_root.join("docs/patrol_checkpoints");
     let Ok(entries) = fs::read_dir(&cp_dir) else {
         return ids;
@@ -460,6 +460,16 @@ pub fn reconcile_live_fleet_baton_and_ledger(
     repo_root: &Path,
     cfg: &CraftRigRepoConfig,
     opts: &BatonReconcileOptions,
+) -> Result<BatonReconcileOutcome, String> {
+    reconcile_live_fleet_baton_with_verified_policy(repo_root, cfg, opts, false)
+}
+
+/// Reconciles `FLEET_BATON.json`; `compiler_verified_edits` preserves patrolled blocks in place.
+pub fn reconcile_live_fleet_baton_with_verified_policy(
+    repo_root: &Path,
+    cfg: &CraftRigRepoConfig,
+    opts: &BatonReconcileOptions,
+    compiler_verified_edits: bool,
 ) -> Result<BatonReconcileOutcome, String> {
     let (raw_map, _, digest_map) =
         collect_repo_rs_sources_lines_and_digests(repo_root, &cfg.scan_roots);
@@ -514,16 +524,33 @@ pub fn reconcile_live_fleet_baton_and_ledger(
             (prev_obj.as_str(), prev_sha, was_stale)
         });
 
-        let stale_after_edit = walk_keys_opt.is_some()
+        let prev_all_patrolled = prev_info.as_ref().is_some_and(|(prev_obj, _, _)| {
+            !prev_obj.contains("\"patrolled\": false") && !prev_obj.contains("\"patrolled\":false")
+        });
+        let is_test_suite = classify_file_role(rel_path) == "test_or_example"
+            || rel_path.ends_with("_tests.rs")
+            || rel_path.ends_with("/tests.rs");
+
+        let stale_after_edit = !compiler_verified_edits
+            && walk_keys_opt.is_some()
             && prev_info.as_ref().is_some_and(|(_, prev_sha, was_stale)| {
                 *was_stale || (!prev_sha.is_empty() && prev_sha != live_sha)
             });
 
-        let reuse_existing = if walk_keys_opt.is_none() {
-            prev_info.and_then(|(prev_obj, prev_sha, _)| {
-                let has_unpatrolled = prev_obj.contains("\"patrolled\": false")
-                    || prev_obj.contains("\"patrolled\":false");
-                if prev_sha == *live_sha && !has_unpatrolled {
+        let empty_walk_set = BTreeSet::new();
+        let effective_walk_keys = if compiler_verified_edits {
+            if prev_all_patrolled || is_test_suite {
+                None
+            } else {
+                Some(walk_keys_opt.as_ref().unwrap_or(&empty_walk_set))
+            }
+        } else {
+            walk_keys_opt.as_ref()
+        };
+
+        let reuse_existing = if effective_walk_keys.is_none() {
+            prev_info.and_then(|(prev_obj, prev_sha, was_stale)| {
+                if prev_sha == *live_sha && prev_all_patrolled && !was_stale {
                     Some(prev_obj)
                 } else {
                     None
@@ -545,7 +572,7 @@ pub fn reconcile_live_fleet_baton_and_ledger(
                 raw_src,
                 live_sha,
                 *line_count,
-                walk_keys_opt.as_ref(),
+                effective_walk_keys,
                 stale_after_edit,
             );
             newly_patrolled_rooms += patrolled_blocks;
@@ -577,7 +604,13 @@ pub fn reconcile_live_fleet_baton_and_ledger(
     }
     fs::write(&baton_path, final_baton.as_bytes()).map_err(|e| e.to_string())?;
 
-    if !closed_ticket_ids.is_empty() && repo_root.join("docs/patrol_checkpoints").is_dir() {
+    if !closed_ticket_ids.is_empty()
+        && repo_root.join("docs/patrol_checkpoints").is_dir()
+        && !crate::patrol_receipt_compactor::append_closed_cards_to_compacted_ledger_if_present(
+            repo_root,
+            &closed_ticket_ids,
+        )?
+    {
         let epoch = extract_json_string(&final_baton, "campaign_epoch")
             .unwrap_or_else(|| "CRAFTRIG_V13_EPOCH".to_string());
         write_durable_reconciler_fix_receipt(repo_root, &epoch, &closed_ticket_ids)?;

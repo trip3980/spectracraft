@@ -725,6 +725,7 @@ pub(super) fn analyze_pitched_with_config(
             notes: Vec::new(),
             frame_evidence,
             voice_track: None,
+            analysis_capability: source_for_headroom.map(source_analysis_capability),
         });
     }
     // Exclude zero-padded first/last window edge hops so high-noise-floor recordings (-54 dBFS)
@@ -846,6 +847,7 @@ pub(super) fn analyze_pitched_with_config(
         notes,
         frame_evidence,
         voice_track: None,
+        analysis_capability: source_for_headroom.map(source_analysis_capability),
     };
     let check = match source_for_headroom {
         Some(src) => perf.synthesize_dry_for_source(src)?,

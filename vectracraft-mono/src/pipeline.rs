@@ -169,19 +169,16 @@ pub(super) fn flush_subnormal_f32(x: f32) -> f32 {
 }
 
 pub(super) fn sanitize_active_dry_input(dry_samples: &[f32]) -> std::borrow::Cow<'_, [f32]> {
-    if dry_samples.iter().all(|s| s.is_finite()) {
+    if dry_samples
+        .iter()
+        .all(|&s| s.is_finite() && (s == 0.0 || f64::from(s).abs() >= 1.0e-15))
+    {
         std::borrow::Cow::Borrowed(dry_samples)
     } else {
         std::borrow::Cow::Owned(
             dry_samples
                 .iter()
-                .map(|&s| {
-                    if s.is_finite() && s.abs() >= 1.0e-15 {
-                        s
-                    } else {
-                        0.0
-                    }
-                })
+                .map(|&s| flush_subnormal_f32(s))
                 .collect(),
         )
     }
@@ -256,7 +253,12 @@ pub fn write_wav_f32_atomic_with_hash(
     };
     write_wav_buf_atomic(path, spec, samples.len() * 4 + 64, |w| {
         for &s in samples {
-            w.write_sample(s)?;
+            let clean = if s.is_finite() && s.abs() >= f32::MIN_POSITIVE {
+                s
+            } else {
+                0.0
+            };
+            w.write_sample(clean)?;
         }
         Ok(())
     })
@@ -288,8 +290,18 @@ pub fn write_wav_stereo_f32_atomic_with_hash(
     };
     write_wav_buf_atomic(path, spec, left.len() * 8 + 64, |w| {
         for (&l, &r) in left.iter().zip(right.iter()) {
-            w.write_sample(l)?;
-            w.write_sample(r)?;
+            let clean_l = if l.is_finite() && l.abs() >= f32::MIN_POSITIVE {
+                l
+            } else {
+                0.0
+            };
+            let clean_r = if r.is_finite() && r.abs() >= f32::MIN_POSITIVE {
+                r
+            } else {
+                0.0
+            };
+            w.write_sample(clean_l)?;
+            w.write_sample(clean_r)?;
         }
         Ok(())
     })

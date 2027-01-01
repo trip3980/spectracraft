@@ -181,6 +181,12 @@ fn write_wav_preserves_float32_samples_atomically_without_auto_normalization() {
         (norm_peak - 0.89).abs() < 1e-4,
         "expected 0.89 peak, got {norm_peak}"
     );
+
+    let sub_path = dir.join("subnormal-normalized.wav");
+    write_wav_normalized(48_000, &[2.0_f32, 1.5e-38_f32], &sub_path, 0.5).unwrap();
+    let mut sub_reader = hound::WavReader::open(&sub_path).unwrap();
+    let sub_samples: Vec<f32> = sub_reader.samples::<f32>().map(|s| s.unwrap()).collect();
+    assert_eq!(sub_samples, vec![0.5_f32, 0.0_f32]);
 }
 
 #[test]
@@ -250,6 +256,7 @@ fn reexported_region_edit_modifies_only_bounds_and_supports_solo_voice() {
         ],
         frame_evidence: vec![],
         voice_track: None,
+        analysis_capability: None,
     };
     let base_voicing = VoicingControls::default();
     let cached_dry = perf
@@ -329,6 +336,7 @@ fn reexported_vx_instruments_custom_catalog_and_shape_integration() {
         }],
         frame_evidence: vec![],
         voice_track: None,
+        analysis_capability: None,
     };
     let dry = perf.synthesize_dry_for_source(&parsed[0]).unwrap();
     assert_eq!(dry.len(), 24_000);

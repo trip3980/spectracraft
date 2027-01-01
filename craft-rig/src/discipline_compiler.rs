@@ -200,6 +200,239 @@ fn ledger_marks_human_gate_auto_passed(raw: &str, gate_key: &str) -> bool {
         || compact.starts_with(":true")
 }
 
+pub const MAX_IGNITION_BOOT_CARD_BYTES: usize = 4_096;
+pub const DEFAULT_IGNITION_BOOT_CARDS: [&str; 3] = ["AGENTS.md", ".agents/AGENTS.md", "GEMINI.md"];
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct IgnitionBootCardAudit {
+    pub max_card_bytes: usize,
+    pub checked_cards: Vec<(String, usize)>,
+    pub bloated_cards: Vec<(String, usize)>,
+    pub missing_craftrig_delegation: Vec<String>,
+    pub lighter_model_prod_edit_leaks: Vec<String>,
+}
+
+impl IgnitionBootCardAudit {
+    pub fn is_clean(&self) -> bool {
+        self.bloated_cards.is_empty()
+            && self.missing_craftrig_delegation.is_empty()
+            && self.lighter_model_prod_edit_leaks.is_empty()
+    }
+
+    pub fn total_bytes(&self) -> usize {
+        self.checked_cards.iter().map(|(_, b)| *b).sum()
+    }
+
+    pub fn short_status_line(&self) -> String {
+        if self.is_clean() {
+            format!(
+                "CLEAN (cards={}, total={} B, each <= {} B, lighter_models=OUTER_RIM_QUARANTINED)",
+                self.checked_cards.len(),
+                self.total_bytes(),
+                self.max_card_bytes
+            )
+        } else {
+            format!(
+                "VIOLATION (bloated>{}B={:?}, missing_craftrig={:?}, lighter_model_prod_leaks={:?})",
+                self.max_card_bytes,
+                self.bloated_cards,
+                self.missing_craftrig_delegation,
+                self.lighter_model_prod_edit_leaks
+            )
+        }
+    }
+}
+
+/// Law 18 mechanical referee: audits root and `.agents/` boot cards so `AGENTS.md` stays a lean
+/// `<= 4,096 B` CraftRig ignition pointer rather than a context-rotting prose novel, and verifies
+/// lighter models remain quarantined from load-bearing production `.rs` edits.
+pub fn audit_ignition_boot_cards(repo_root: &Path, max_card_bytes: usize) -> IgnitionBootCardAudit {
+    let limit = max_card_bytes.max(512);
+    let mut checked_cards = Vec::new();
+    let mut bloated_cards = Vec::new();
+    let mut missing_craftrig_delegation = Vec::new();
+    let mut lighter_model_prod_edit_leaks = Vec::new();
+
+    for rel in DEFAULT_IGNITION_BOOT_CARDS {
+        let full = repo_root.join(rel);
+        let Ok(raw) = fs::read_to_string(&full) else {
+            continue;
+        };
+        let byte_len = raw.len();
+        checked_cards.push((rel.to_string(), byte_len));
+        if byte_len > limit {
+            bloated_cards.push((rel.to_string(), byte_len));
+        }
+        let lower = raw.to_ascii_lowercase();
+        if !lower.contains("craft-rig") {
+            missing_craftrig_delegation.push(rel.to_string());
+        }
+        let helium_prod_leak = lower.contains("gemini helium")
+            && (lower.contains("persists every `.rs` fix")
+                || lower.contains("tier-1 peon eliminator"));
+        let neon_prod_leak = lower.contains("gemini neon")
+            && (lower.contains("persists every `tier_2_structural` fix")
+                || lower.contains("edits tier_2_structural")
+                || lower.contains("twin-sync lieutenant"));
+        if helium_prod_leak || neon_prod_leak {
+            lighter_model_prod_edit_leaks.push(rel.to_string());
+        }
+    }
+
+    IgnitionBootCardAudit {
+        max_card_bytes: limit,
+        checked_cards,
+        bloated_cards,
+        missing_craftrig_delegation,
+        lighter_model_prod_edit_leaks,
+    }
+}
+
+pub fn sweep_superseded_orphan_bloat(repo_root: &Path, paths: &[String]) -> usize {
+    let mut swept = 0_usize;
+    for rel in paths {
+        let clean = rel.trim().trim_start_matches("./");
+        if clean.is_empty()
+            || clean.contains("..")
+            || clean.starts_with('/')
+            || clean == ".git"
+            || clean.starts_with(".git/")
+        {
+            continue;
+        }
+        let full = repo_root.join(clean);
+        if full.is_dir() {
+            if fs::remove_dir_all(&full).is_ok() {
+                swept += 1;
+            }
+        } else if full.is_file() && fs::remove_file(&full).is_ok() {
+            swept += 1;
+        }
+    }
+    swept
+}
+
+fn find_delim_end(slice: &str, open_idx: usize, open_b: u8, close_b: u8) -> Option<usize> {
+    let bytes = slice.as_bytes();
+    if bytes.get(open_idx).copied() != Some(open_b) {
+        return None;
+    }
+    let mut depth = 0_usize;
+    let mut in_str = false;
+    let mut idx = open_idx;
+    while idx < bytes.len() {
+        let b = bytes[idx];
+        if in_str {
+            if b == 92_u8 {
+                idx += 2;
+                continue;
+            }
+            if b == b'"' {
+                in_str = false;
+            }
+        } else if b == b'"' {
+            in_str = true;
+        } else if b == open_b {
+            depth += 1;
+        } else if b == close_b {
+            depth = depth.saturating_sub(1);
+            if depth == 0 {
+                return Some(idx + 1);
+            }
+        }
+        idx += 1;
+    }
+    None
+}
+
+pub fn harvest_closed_ids_from_baton_queues(
+    baton_raw: &str,
+    closed_ids: &mut std::collections::BTreeSet<String>,
+) -> usize {
+    let (_, _, unkeyed) = prune_or_harvest_baton_queues(baton_raw, closed_ids, false);
+    unkeyed
+}
+
+pub fn prune_closed_cards_from_baton_queues(
+    baton_raw: &str,
+    closed_ids: &mut std::collections::BTreeSet<String>,
+) -> (String, usize) {
+    let (updated, pruned, _) = prune_or_harvest_baton_queues(baton_raw, closed_ids, true);
+    (updated, pruned)
+}
+
+fn prune_or_harvest_baton_queues(
+    baton_raw: &str,
+    closed_ids: &mut std::collections::BTreeSet<String>,
+    mutate: bool,
+) -> (String, usize, usize) {
+    use crate::config_and_json::extract_json_string;
+    let mut updated = if mutate {
+        baton_raw.to_string()
+    } else {
+        String::new()
+    };
+    let mut pruned_cnt = 0_usize;
+    let mut unkeyed = 0_usize;
+    for qk in [
+        "tier1_peon_queue",
+        "tier2_structural_queue",
+        "tier3_kingpin_queue",
+    ] {
+        let src = if mutate { updated.as_str() } else { baton_raw };
+        let needle = format!("\"{qk}\"");
+        let Some(kpos) = src.find(&needle) else {
+            continue;
+        };
+        let after_k = kpos + needle.len();
+        let Some(arr_rel) = src[after_k..].find('[') else {
+            continue;
+        };
+        let arr_start = after_k + arr_rel;
+        let Some(arr_end) = find_delim_end(src, arr_start, b'[', b']') else {
+            continue;
+        };
+        let arr_slice = &src[arr_start..arr_end];
+        let mut kept: Vec<String> = Vec::new();
+        let mut q_pruned = 0_usize;
+        let mut cur = 0_usize;
+        while let Some(obj_rel) = arr_slice[cur..].find('{') {
+            let os = cur + obj_rel;
+            let Some(oe) = find_delim_end(arr_slice, os, b'{', b'}') else {
+                break;
+            };
+            let obj = &arr_slice[os..oe];
+            let cid = extract_json_string(obj, "id");
+            let st = extract_json_string(obj, "status");
+            let closed = st
+                .as_deref()
+                .is_some_and(|s| matches!(s, "fixed" | "closed"))
+                || cid.as_ref().is_some_and(|c| closed_ids.contains(c.trim()));
+            if closed {
+                if let Some(c) = cid.as_deref().map(str::trim).filter(|c| !c.is_empty()) {
+                    closed_ids.insert(c.to_string());
+                } else {
+                    unkeyed += 1;
+                }
+                q_pruned += 1;
+            } else if mutate {
+                kept.push(obj.trim().to_string());
+            }
+            cur = oe;
+        }
+        if mutate && q_pruned > 0 {
+            pruned_cnt += q_pruned;
+            let rep = if kept.is_empty() {
+                "[]".to_string()
+            } else {
+                format!("[\n    {}\n  ]", kept.join(",\n    "))
+            };
+            updated.replace_range(arr_start..arr_end, &rep);
+        }
+    }
+    (updated, pruned_cnt, unkeyed)
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ArchaeologicalDiscovery {
     pub detected_extensions: BTreeMap<String, usize>,

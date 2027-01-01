@@ -68,6 +68,8 @@ pub struct Performance {
     pub(crate) frame_evidence: Vec<FrameEvidence>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) voice_track: Option<crate::voice_model::VoiceTrack>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) analysis_capability: Option<SourceAnalysisCapability>,
 }
 
 impl InstructionTarget for Performance {

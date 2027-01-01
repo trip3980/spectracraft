@@ -1,6 +1,0 @@
-{
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "card_id": "V4-T1_PEON-LIVE_VECTOR_GRADE-L634",
-  "status": "fixed",
-  "resolution_note": "Replaced the non-monotonic 4% step-cliff peak limiter in render_live_graded_stereo_buffers (vectracraft-mono/src/app_session/live_vector_grade.rs) with a continuous monotonic C1 soft-knee limiter approaching ceiling_lin smoothly and added flush_subnormal_f64 (|v| < 1.0e-15 -> 0.0) across recursive IIR loops, verified by c1_soft_knee_limiter_eliminates_step_cliff_and_flushes_iir_subnormals."
-}

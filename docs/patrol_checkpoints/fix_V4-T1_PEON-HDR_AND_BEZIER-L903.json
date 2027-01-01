@@ -1,6 +1,0 @@
-{
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "card_id": "V4-T1_PEON-HDR_AND_BEZIER-L903",
-  "status": "fixed",
-  "resolution_note": "Replaced saturating_add(1) pin-number derivation in resolved_region_edit_for_request (vectracraft-mono/src/app_session/hdr_and_bezier.rs) with checked_add(1).unwrap_or(1) and bounded collision probing so a preset containing pin-18446744073709551615 (u64::MAX) never hangs in an infinite loop, verified by u64_max_pin_id_resolves_next_touchup_pin_without_infinite_loop."
-}

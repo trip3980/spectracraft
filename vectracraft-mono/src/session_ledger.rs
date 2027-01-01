@@ -298,7 +298,7 @@ impl RevisionLedger {
     }
 
     pub fn report_run_path(&self, report_id: &str) -> Option<&PathBuf> {
-        self.report_runs.get(report_id)
+        self.report_runs.get(report_id.trim())
     }
 
     pub fn report_runs_len(&self) -> usize {
@@ -306,7 +306,7 @@ impl RevisionLedger {
     }
 
     pub fn has_report_run(&self, report_id: &str) -> bool {
-        self.report_runs.contains_key(report_id)
+        self.report_runs.contains_key(report_id.trim())
     }
 
     pub fn evicted_cues_len(&self) -> usize {
@@ -326,9 +326,11 @@ impl RevisionLedger {
     }
 
     pub fn pin_dry_run(&mut self, run_id: impl Into<String>) {
-        let id = run_id.into();
-        if self.cues_runs.contains_key(&id) {
-            self.pinned_cues_runs.insert(id);
+        let raw_id = run_id.into();
+        if let Some(clean_id) = Self::normalize_run_id(Some(&raw_id)) {
+            if self.cues_runs.contains_key(clean_id) {
+                self.pinned_cues_runs.insert(clean_id.to_owned());
+            }
         }
     }
 
@@ -542,18 +544,31 @@ impl RevisionLedger {
         cues_json: PathBuf,
         meta: DryRevisionMeta,
     ) {
-        self.evicted_cues_runs.retain(|x| x != &run_id);
+        let Some(norm_id) = Self::normalize_run_id(Some(&run_id)).map(str::to_owned) else {
+            self.dry_wav = dry_wav;
+            self.cues_json = cues_json;
+            self.active_dry_run_id = None;
+            self.head_generation = self.head_generation.saturating_add(1);
+            return;
+        };
+        let clean_meta = DryRevisionMeta {
+            parent_run_id: Self::normalize_run_id(meta.parent_run_id.as_deref()).map(str::to_owned),
+            stage1_base_run_id: Self::normalize_run_id(meta.stage1_base_run_id.as_deref())
+                .map(str::to_owned),
+            ..meta
+        };
+        self.evicted_cues_runs.retain(|x| x != &norm_id);
         self.cues_runs.insert(
-            run_id.clone(),
+            norm_id.clone(),
             DryRevisionEntry {
                 dry_wav,
                 cues_json,
-                meta,
+                meta: clean_meta,
             },
         );
-        self.cues_order.retain(|x| x != &run_id);
-        self.cues_order.push_back(run_id.clone());
-        self.active_dry_run_id = Some(run_id);
+        self.cues_order.retain(|x| x != &norm_id);
+        self.cues_order.push_back(norm_id.clone());
+        self.active_dry_run_id = Some(norm_id);
         self.head_generation = self.head_generation.saturating_add(1);
         self.enforce_cues_and_pipeline_budgets();
     }
@@ -564,19 +579,30 @@ impl RevisionLedger {
         parent_cues_run_id: Option<&str>,
         wav_path: PathBuf,
     ) {
+        let clean_id = run_id.trim();
+        if clean_id.is_empty() {
+            return;
+        }
+        let norm_id = clean_id.to_owned();
         let parent_key = Self::normalize_parent_key(parent_cues_run_id);
-        self.evicted_pipeline_runs.retain(|x| x != &run_id);
-        self.pipeline_runs.insert(run_id.clone(), wav_path);
-        self.pipeline_run_parents.insert(run_id.clone(), parent_key);
-        self.pipeline_order.retain(|x| x != &run_id);
-        self.pipeline_order.push_back(run_id);
+        self.evicted_pipeline_runs.retain(|x| x != &norm_id);
+        self.pipeline_runs.insert(norm_id.clone(), wav_path);
+        self.pipeline_run_parents
+            .insert(norm_id.clone(), parent_key);
+        self.pipeline_order.retain(|x| x != &norm_id);
+        self.pipeline_order.push_back(norm_id);
         self.enforce_cues_and_pipeline_budgets();
     }
 
     pub fn record_report_run(&mut self, report_id: String, report_json: PathBuf) {
-        self.report_runs.insert(report_id.clone(), report_json);
-        self.report_order.retain(|x| x != &report_id);
-        self.report_order.push_back(report_id);
+        let clean_id = report_id.trim();
+        if clean_id.is_empty() {
+            return;
+        }
+        let norm_id = clean_id.to_owned();
+        self.report_runs.insert(norm_id.clone(), report_json);
+        self.report_order.retain(|x| x != &norm_id);
+        self.report_order.push_back(norm_id);
         let norm_work = normalize_confined_path(&self.work_dir);
         let norm_verify = normalize_confined_path(&self.verify_dir);
         while self.report_order.len() > self.max_runs {
@@ -969,7 +995,10 @@ impl RevisionLedger {
         }
 
         let mut cues_runs = HashMap::new();
-        for (rid, entry) in parsed.cues_runs {
+        for (raw_rid, entry) in parsed.cues_runs {
+            let Some(rid) = Self::normalize_run_id(Some(&raw_rid)).map(str::to_owned) else {
+                continue;
+            };
             if let (Some(dp), Some(cp)) = (
                 resolve_inside_dir(&canon_work, &entry.dry_wav),
                 resolve_inside_dir(&canon_work, &entry.cues_json),
@@ -981,8 +1010,14 @@ impl RevisionLedger {
                             dry_wav: dp,
                             cues_json: cp,
                             meta: DryRevisionMeta {
-                                parent_run_id: entry.parent_run_id,
-                                stage1_base_run_id: entry.stage1_base_run_id,
+                                parent_run_id: Self::normalize_run_id(
+                                    entry.parent_run_id.as_deref(),
+                                )
+                                .map(str::to_owned),
+                                stage1_base_run_id: Self::normalize_run_id(
+                                    entry.stage1_base_run_id.as_deref(),
+                                )
+                                .map(str::to_owned),
                                 is_stage2_edit: entry.is_stage2_edit,
                                 source_index: entry.source_index,
                                 label: entry.label,
@@ -992,43 +1027,60 @@ impl RevisionLedger {
                 }
             }
         }
+        let mut seen_cues = HashSet::new();
         let mut cues_order: VecDeque<String> = parsed
             .cues_order
             .into_iter()
-            .filter(|rid| cues_runs.contains_key(rid))
+            .filter_map(|raw_rid| Self::normalize_run_id(Some(&raw_rid)).map(str::to_owned))
+            .filter(|rid| cues_runs.contains_key(rid) && seen_cues.insert(rid.clone()))
             .collect();
-        for rid in cues_runs.keys() {
-            if !cues_order.contains(rid) {
-                cues_order.push_back(rid.clone());
-            }
+        let mut missing_cues_ids: Vec<String> = cues_runs
+            .keys()
+            .filter(|rid| !seen_cues.contains(*rid))
+            .cloned()
+            .collect();
+        missing_cues_ids.sort();
+        for rid in missing_cues_ids {
+            cues_order.push_back(rid);
         }
         let active_dry_run_id = parsed
             .active_dry_run_id
+            .and_then(|raw_rid| Self::normalize_run_id(Some(&raw_rid)).map(str::to_owned))
             .filter(|rid| cues_runs.contains_key(rid));
         let pinned_cues_runs: HashSet<String> = parsed
             .pinned_cues_runs
             .into_iter()
+            .filter_map(|raw_rid| Self::normalize_run_id(Some(&raw_rid)).map(str::to_owned))
             .filter(|rid| cues_runs.contains_key(rid))
             .collect();
 
         let mut pipeline_runs = HashMap::new();
         let mut pipeline_run_parents = HashMap::new();
-        for (rid, entry) in parsed.pipeline_runs {
+        for (raw_rid, entry) in parsed.pipeline_runs {
+            let rid = raw_rid.trim().to_owned();
+            if rid.is_empty() {
+                continue;
+            }
             if let Some(wp) = resolve_inside_dir(&canon_work, &entry.wav_path) {
                 if wp.is_file() {
                     pipeline_runs.insert(rid.clone(), wp);
-                    pipeline_run_parents.insert(rid, entry.parent_cues_run_id);
+                    pipeline_run_parents.insert(
+                        rid,
+                        Self::normalize_parent_key(Some(&entry.parent_cues_run_id)),
+                    );
                 }
             }
         }
+        let mut seen_pipe = HashSet::new();
         let mut pipeline_order: VecDeque<String> = parsed
             .pipeline_order
             .into_iter()
-            .filter(|rid| pipeline_runs.contains_key(rid))
+            .map(|raw_rid| raw_rid.trim().to_owned())
+            .filter(|rid| pipeline_runs.contains_key(rid) && seen_pipe.insert(rid.clone()))
             .collect();
         let mut missing_pipeline_ids: Vec<String> = pipeline_runs
             .keys()
-            .filter(|rid| !pipeline_order.contains(*rid))
+            .filter(|rid| !seen_pipe.contains(*rid))
             .cloned()
             .collect();
         missing_pipeline_ids.sort();

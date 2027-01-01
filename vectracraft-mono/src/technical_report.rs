@@ -566,9 +566,11 @@ fn append_blind_signature_findings(findings: &mut Vec<ReportFinding>, sig: &Blin
 pub fn analyze_before_blind(raw_samples: &[f32], rate: u32) -> Result<BeforeReport> {
     let m = measure_single_signal_blind(raw_samples, rate)?;
 
+    let resolved_rt60_s = m.signatures.room.estimated_rt60_s.or(m.estimated_rt60_s);
+
     // Cautious inference of mic/room signature from raw input alone
     let mut sig_parts = Vec::new();
-    if let Some(rt60) = m.estimated_rt60_s {
+    if let Some(rt60) = resolved_rt60_s {
         if rt60 >= 0.45 {
             sig_parts.push(format!(
                 "reverberant room signature (est. RT60 ~{rt60:.2} s)"
@@ -586,7 +588,9 @@ pub fn analyze_before_blind(raw_samples: &[f32], rate: u32) -> Result<BeforeRepo
             "elevated low-frequency energy (possible proximity boost or room mode)".to_string(),
         );
     }
-    if m.spectral_balance.air_band_dbfs < m.spectral_balance.mid_band_dbfs - 22.0 {
+    if m.sample_rate > 16_000
+        && m.spectral_balance.air_band_dbfs < m.spectral_balance.mid_band_dbfs - 22.0
+    {
         sig_parts.push(
             "steep high-frequency rolloff (dynamic/ribbon mic or off-axis capture)".to_string(),
         );
@@ -749,7 +753,7 @@ pub fn analyze_before_blind(raw_samples: &[f32], rate: u32) -> Result<BeforeRepo
         upper_band_phase_coherence: m.upper_band_phase_coherence,
         dropout_count: m.dropout_count,
         click_count: m.click_count,
-        estimated_rt60_s: m.estimated_rt60_s,
+        estimated_rt60_s: resolved_rt60_s,
         mic_room_signature,
         signatures: m.signatures,
         parseval_verified: m.parseval_verified,
@@ -797,7 +801,8 @@ pub fn analyze_after_blind(final_samples: &[f32], rate: u32) -> Result<AfterRepo
         "No prominent 100/200 Hz body-resonance peaks above flanking bands".to_string()
     };
 
-    let room_tail_text = match m.estimated_rt60_s {
+    let resolved_rt60_s = m.signatures.room.estimated_rt60_s.or(m.estimated_rt60_s);
+    let room_tail_text = match resolved_rt60_s {
         Some(rt60) => format!(
             "Est. RT60 {rt60:.2} s · End tail {:.1} dBFS",
             m.tail_decay_dbfs
@@ -883,7 +888,7 @@ pub fn analyze_after_blind(final_samples: &[f32], rate: u32) -> Result<AfterRepo
             category: "Room Tail".into(),
             label: "Decay & tail envelope".into(),
             value: room_tail_text,
-            tag: if m.estimated_rt60_s.is_some() {
+            tag: if resolved_rt60_s.is_some() {
                 EvidenceTag::Inferred
             } else {
                 EvidenceTag::Measured
@@ -945,7 +950,7 @@ pub fn analyze_after_blind(final_samples: &[f32], rate: u32) -> Result<AfterRepo
         upper_band_phase_coherence: m.upper_band_phase_coherence,
         dropout_count: m.dropout_count,
         click_count: m.click_count,
-        room_tail_rt60_s: m.signatures.room.estimated_rt60_s.or(m.estimated_rt60_s),
+        room_tail_rt60_s: resolved_rt60_s,
         tail_decay_dbfs: m.tail_decay_dbfs,
         defects_summary,
         signatures: m.signatures,

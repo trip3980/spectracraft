@@ -181,6 +181,23 @@ pub fn build_prompt_menu_v09(
                     ),
                     copy_paste_prompt: one_aisle_peel_prompt,
                 }
+            } else if next_unhardened_crate.is_none() && clipboard_state.has_completed_full_pass() {
+                let walked = clipboard_state
+                    .completed_room_keys
+                    .len()
+                    .max(clipboard_state.cursor_index);
+                PromptMenuEntry {
+                    slot: 1,
+                    badge: "STAGE 0: FULL SYSTEM SCAN GREEN — STOP AUTOMATED PATROL",
+                    headline: format!(
+                        "Full System Scan Sealed Green ({walked}/{} Rooms Walked, 0 Open Tickets) — STOP Automated Patrol (Ready for Human G4 Sign-Off)",
+                        clipboard_state.total_rooms_snapshot
+                    ),
+                    copy_paste_prompt: format!(
+                        "{pfx}FULL_SYSTEM_SCAN_CONVERGED_GREEN_HALT_AUTOMATED_PATROL: Pass 1 inspected all {walked}/{} 400-line rooms, Pass 2 resolved every logged ticket down to 0, and the native compile/test seal is green at HEAD. STOP automated AI patrol now — do NOT launch another Clipboard Walk or invent cosmetic rewrites; present `craft-rig/SESSION_REPORT.md` for human G4 studio and audio verification.",
+                        clipboard_state.total_rooms_snapshot
+                    ),
+                }
             } else {
                 PromptMenuEntry {
                     slot: 1,
@@ -198,11 +215,23 @@ pub fn build_prompt_menu_v09(
         (
             "cargo run --quiet --manifest-path craft-rig/Cargo.toml -- clipboard-next",
             format!(
-                "Resume On-Demand Clipboard Walk (`{}`: {}/{} 400L rooms walked, {} tickets filed)",
+                "Resume Pass 1 Read-Only Clipboard Walk (`{}`: {}/{} 400L rooms walked, {} tickets filed — finish scan before Pass 2 fixes)",
                 clipboard_state.scope_prefix,
                 clipboard_state.cursor_index,
                 clipboard_state.total_rooms_snapshot,
                 clipboard_state.tickets_logged_this_walk
+            ),
+        )
+    } else if clipboard_state.has_completed_full_pass() {
+        let walked = clipboard_state
+            .completed_room_keys
+            .len()
+            .max(clipboard_state.cursor_index);
+        (
+            "cargo run --quiet --manifest-path craft-rig/Cargo.toml -- start-clipboard-walk --rooms-per-bite 8",
+            format!(
+                "Full Pass Already Completed ({walked}/{} 400L rooms walked) — Manual Re-Audit Only (Do NOT Auto-Loop When Green)",
+                clipboard_state.total_rooms_snapshot
             ),
         )
     } else {
@@ -219,7 +248,7 @@ pub fn build_prompt_menu_v09(
         badge: "STAGE 2: ON-DEMAND CLIPBOARD WALK (MODEL-AGNOSTIC TICKET SCOUT)",
         headline: clipboard_headline,
         copy_paste_prompt: format!(
-            "[READ-ONLY SCOUT RECALL MODE — COMPLETION SCORE HIDDEN TO PREVENT BUG SUPPRESSION: inspect every line thoroughly and file all genuine >=12-char breaking_input defects!] SHIFT OBJECTIVE (MODEL-AGNOSTIC ON-DEMAND CLIPBOARD WALK): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` and `{clipboard_cmd_step}` ({}), inspect the printed `<= 8` 400-line rooms (`<= 3,200` lines) line-by-line via `view_file` regardless of prior room hashes, and file concrete >=12-char `breaking_input` tickets into `docs/FLEET_BATON.json` classified cleanly as `TIER_1` (Easy), `TIER_2` (Medium), or `TIER_3` (Hard) WITHOUT editing `.rs` source files during the walk! Advance via `craft-rig clipboard-next --advance 8 --tickets-added <COUNT>`, keep walking consecutive 8-room slices while `elapsed < 50m`, and run `craft-rig session-report` at shift end!",
+            "[READ-ONLY SCOUT RECALL MODE — COMPLETION SCORE HIDDEN TO PREVENT BUG SUPPRESSION: inspect every line thoroughly and file all genuine >=12-char breaking_input defects!] SHIFT OBJECTIVE (MODEL-AGNOSTIC ON-DEMAND CLIPBOARD WALK): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` and `{clipboard_cmd_step}` ({}), inspect the printed `<= 8` 400-line rooms (`<= 3,200` lines) line-by-line via `view_file` regardless of prior room hashes, and file concrete >=12-char `breaking_input` tickets into `docs/FLEET_BATON.json` classified cleanly as `TIER_1` (Easy), `TIER_2` (Medium), or `TIER_3` (Hard) WITHOUT editing `.rs` source files or jumping into Pass 2 ticket repairs mid-walk! Finish 100% of Pass 1 rooms first via `craft-rig clipboard-next --advance 8 --tickets-added <COUNT>` while `elapsed < 50m` so Pass 2 drains the complete logged list cleanly, and run `craft-rig session-report` at shift end!",
             CapabilityRung::Rung1Scout.cli_flag()
         ),
     };

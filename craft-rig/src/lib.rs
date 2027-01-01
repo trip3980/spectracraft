@@ -32,6 +32,7 @@ pub mod friction_telemetry;
 pub mod honest_readiness_thermometer;
 pub mod lexer_and_tidy;
 pub mod master_completion_ledger;
+pub mod patrol_receipt_compactor;
 pub mod phone_booth_gate;
 pub mod pre_ingest_cartridge;
 pub mod prompt_cassette_interceptor;
@@ -66,3 +67,5 @@ mod tests_v15;
 mod tests_v16;
 #[cfg(test)]
 mod tests_v18_footprint;
+#[cfg(test)]
+mod tests_v19_patrol_compaction;

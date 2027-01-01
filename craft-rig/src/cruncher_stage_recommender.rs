@@ -32,6 +32,35 @@ pub fn recommend_next_stage_v08(
 ) -> RecommendedNextStage {
     let (hard_done, hard_total) = hardened_progress;
 
+    if clipboard_state.active
+        && !matches!(
+            stage,
+            RigStageSummary::ActiveInterruptBite { .. }
+                | RigStageSummary::DisciplineViolationRepair { .. }
+                | RigStageSummary::MidtermDoorknobAlignment { .. }
+                | RigStageSummary::AntiWebSpokeSplit { .. }
+        )
+    {
+        let remaining_rooms = clipboard_state.remaining_active_rooms();
+        return RecommendedNextStage {
+            slot: 2,
+            badge: "STAGE 2: PASS 1 READ-ONLY CLIPBOARD WALK (FINISH SCAN BEFORE PASS 2 FIXES)",
+            headline: format!(
+                "Advance Active Clipboard Walk (`{}`: {}/{} rooms, {} tickets filed — log only, defer fixes to Pass 2)",
+                clipboard_state.scope_prefix,
+                clipboard_state.cursor_index,
+                clipboard_state.total_rooms_snapshot,
+                clipboard_state.tickets_logged_this_walk
+            ),
+            rationale: format!(
+                "Pass 1 read-only scan is active at room {}/{} ({remaining_rooms} room(s) remaining); inspect the next `<= {}`-room slice without `.rs` edits so Pass 1 logs every finding before Pass 2 drains the queue.",
+                clipboard_state.cursor_index,
+                clipboard_state.total_rooms_snapshot,
+                clipboard_state.rooms_per_bite
+            ),
+        };
+    }
+
     match stage {
         RigStageSummary::ActiveInterruptBite {
             update_id,
@@ -150,26 +179,6 @@ pub fn recommend_next_stage_v08(
         RigStageSummary::ConvergedGreen => {}
     }
 
-    if clipboard_state.active {
-        return RecommendedNextStage {
-            slot: 2,
-            badge: "STAGE 2: RESUME ON-DEMAND CLIPBOARD WALK",
-            headline: format!(
-                "Advance Active Clipboard Walk (`{}`: {}/{} rooms, {} tickets filed)",
-                clipboard_state.scope_prefix,
-                clipboard_state.cursor_index,
-                clipboard_state.total_rooms_snapshot,
-                clipboard_state.tickets_logged_this_walk
-            ),
-            rationale: format!(
-                "An on-demand clipboard walk is currently active at room {}/{}; inspect the next `<= {}`-room slice so the walk finishes cleanly.",
-                clipboard_state.cursor_index,
-                clipboard_state.total_rooms_snapshot,
-                clipboard_state.rooms_per_bite
-            ),
-        };
-    }
-
     if let Some(plan) = shopkeeper_plan
         && let Some(peel) = &plan.single_chunk_peel
     {
@@ -227,6 +236,25 @@ pub fn recommend_next_stage_v08(
             rationale: format!(
                 "All {hard_done}/{hard_total} crates are hardened at HEAD; burn down the remaining {} `>1,200L` file(s) continuously across 1-hour shifts starting with `{}` (`{}L`).",
                 plan.total_monoliths_in_backlog, peel.target_file, peel.current_lines
+            ),
+        };
+    }
+
+    if clipboard_state.has_completed_full_pass() {
+        let walked = clipboard_state
+            .completed_room_keys
+            .len()
+            .max(clipboard_state.cursor_index);
+        return RecommendedNextStage {
+            slot: 0,
+            badge: "STAGE 0: FULL SYSTEM SCAN GREEN — STOP AUTOMATED PATROL",
+            headline: format!(
+                "Full System Scan Sealed Green ({walked}/{} Rooms Walked, {hard_done}/{hard_total} Crates Hardened, 0 Open Tickets) — STOP Automated Patrol",
+                clipboard_state.total_rooms_snapshot
+            ),
+            rationale: format!(
+                "Pass 1 walked all {walked}/{} 400-line rooms, Pass 2 cleared every logged ticket to 0, and the native compile/test seal is green at HEAD; halt automated scanning to prevent AI drift and hand off for human G4 sign-off.",
+                clipboard_state.total_rooms_snapshot
             ),
         };
     }

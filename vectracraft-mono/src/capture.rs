@@ -537,6 +537,7 @@ pub fn render_studio_rig_with_timing_order_and_status(
     if input.is_empty() {
         return (Vec::new(), CaptureTailStatus::default());
     }
+    let rate = rate.clamp(8_000, 384_000);
     let clamped_order = max_order.clamp(0, 4);
     let plan = crate::studio_catalog::capture_paths_6band(
         rig,
@@ -551,7 +552,7 @@ pub fn render_studio_rig_with_timing_order_and_status(
     } else {
         None
     };
-    let fs = f64::from(rate.max(1));
+    let fs = f64::from(rate);
     let min_physical_len = input.len() + ((plan.last_path_s.max(0.0) * fs).ceil() as usize);
     let mut fdn_hit_cap = false;
     let mut roomed = if preserve_tail {
@@ -747,9 +748,10 @@ pub fn render_studio_rig_stereo_with_timing_and_status(
             CaptureTailStatus::default(),
         );
     }
+    let rate = rate.clamp(8_000, 384_000);
     let plan = crate::studio_catalog::capture_paths_6band(rig, sources, mics, surfaces, 4, timing);
     let fdn_opt = build_closed_room_fdn(rate, rig, surfaces, &plan);
-    let fs = f64::from(rate.max(1));
+    let fs = f64::from(rate);
     let min_physical_len = input.len() + ((plan.last_path_s.max(0.0) * fs).ceil() as usize);
     let mut fdn_hit_cap = false;
     let early = if preserve_tail {

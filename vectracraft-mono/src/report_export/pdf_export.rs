@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
 //! Dark-mode technical report PDF 1.7 exporter backed by pinned `craft-pdf`.
 use super::{
-    atomic_write_bytes, ordered_db_range, CRAFT_LIBS_PIN_KIND, CRAFT_LIBS_PIN_SHORT,
+    atomic_write_bytes, ordered_db_range, safe_f64, CRAFT_LIBS_PIN_KIND, CRAFT_LIBS_PIN_SHORT,
     MAX_SPECTROGRAM_DIM,
 };
 use crate::technical_report::{EvidenceTag, ExportReceipt, TechnicalReport};
@@ -208,6 +208,7 @@ pub fn export_report_pdf_craft(report: &TechnicalReport, out_path: &Path) -> Res
         page_h - 32.0,
         "VECTRACRAFT TECHNICAL REPORT",
     );
+    let safe_duration_s = safe_f64(report.before.duration_s, 0.0).clamp(0.0, 1.0e9);
     pdf_text(
         &mut p1,
         "F1",
@@ -221,7 +222,7 @@ pub fn export_report_pdf_craft(report: &TechnicalReport, out_path: &Path) -> Res
                 report.title,
                 report.pipeline_label,
                 f64::from(report.before.sample_rate) / 1000.0,
-                report.before.duration_s
+                safe_duration_s
             ),
             98,
         ),
@@ -372,18 +373,18 @@ pub fn export_report_pdf_craft(report: &TechnicalReport, out_path: &Path) -> Res
         "AUDIO BUFFER DIAGNOSTIC PLOTS (SHARED SCALES)",
     );
     let safe_wf_scale = if report.plots.waveform_scale_linear.is_finite() {
-        report.plots.waveform_scale_linear.max(1e-4)
+        report.plots.waveform_scale_linear.clamp(1e-4, 1.0e6)
     } else {
         1.0
     };
     let safe_max_hz = if report.plots.max_hz.is_finite() {
-        report.plots.max_hz.max(20.0)
+        report.plots.max_hz.clamp(20.0, 1.0e6)
     } else {
         20_000.0
     };
     let (safe_db_lo, safe_db_hi) = ordered_db_range(report.plots.spectrogram_db_range);
     let safe_diff_hi = if report.plots.diff_db_range[1].is_finite() {
-        report.plots.diff_db_range[1].abs().max(1.0)
+        report.plots.diff_db_range[1].abs().clamp(1.0, 240.0)
     } else {
         24.0
     };

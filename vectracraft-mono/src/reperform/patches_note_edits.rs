@@ -17,11 +17,12 @@ impl Performance {
                 patch,
             )?;
         }
-        let is_voice = self.voice_track.is_some();
-        let max_nyquist_hz = (f64::from(self.rate) * 0.48).max(400.0);
-        let mut min_required_samples = self.samples;
+        let mut staged = self.clone();
+        let is_voice = staged.voice_track.is_some();
+        let max_nyquist_hz = (f64::from(staged.rate) * 0.48).max(400.0);
+        let mut min_required_samples = staged.samples;
         for patch in patches {
-            let note = &mut self.notes[patch.index];
+            let note = &mut staged.notes[patch.index];
             let note_start = note.start;
             let note_end = note.end;
             let is_muted = patch.muted.unwrap_or(false);
@@ -154,7 +155,10 @@ impl Performance {
                 {
                     if let Some(orig_decomp) =
                         vx_reperform::vector_bezier::decompose_note_pitch_spine(
-                            &note.hz, note_start, self.hop_s, 5,
+                            &note.hz,
+                            note_start,
+                            staged.hop_s,
+                            5,
                         )
                     {
                         let v_scale_raw = vc.vibrato_micro_scale.unwrap_or(1.0);
@@ -170,7 +174,7 @@ impl Performance {
                             if !hz_slot.is_finite() || *hz_slot <= 0.0 {
                                 continue;
                             }
-                            let tk = note_start + (k as f64) * self.hop_s;
+                            let tk = note_start + (k as f64) * staged.hop_s;
                             let raw_spine = active_spine.eval_at(tk);
                             let spine_val = if raw_spine.is_finite() {
                                 raw_spine.max(20.0)
@@ -201,7 +205,7 @@ impl Performance {
                     if !is_muted {
                         for (k, lv) in note.level_steps.iter_mut().enumerate() {
                             if lv.is_finite() {
-                                let tk = note_start + (k as f64) * self.hop_s;
+                                let tk = note_start + (k as f64) * staged.hop_s;
                                 let raw_gain = bloom_curve.eval_at(tk);
                                 let gain_db = if raw_gain.is_finite() {
                                     raw_gain.clamp(-24.0, 18.0)
@@ -243,17 +247,17 @@ impl Performance {
                     .tail_heal_extension_s
                     .filter(|&e| e.is_finite() && e > 1.0e-4)
                 {
-                    let max_packet_samples = (self.rate as usize).saturating_mul(90);
-                    let max_duration_s = max_packet_samples as f64 / f64::from(self.rate.max(1));
+                    let max_packet_samples = (staged.rate as usize).saturating_mul(90);
+                    let max_duration_s = max_packet_samples as f64 / f64::from(staged.rate.max(1));
                     let remaining_s = (max_duration_s - note.end).max(0.0);
                     let capped_ext_s = ext_s.min(remaining_s);
-                    if self.hop_s.is_finite()
-                        && self.hop_s > 0.0
+                    if staged.hop_s.is_finite()
+                        && staged.hop_s > 0.0
                         && !is_muted
-                        && capped_ext_s >= self.hop_s
+                        && capped_ext_s >= staged.hop_s
                     {
-                        let max_extra_hops = (remaining_s / self.hop_s).floor() as usize;
-                        let extra_hops = ((capped_ext_s / self.hop_s).round() as usize)
+                        let max_extra_hops = (remaining_s / staged.hop_s).floor() as usize;
+                        let extra_hops = ((capped_ext_s / staged.hop_s).round() as usize)
                             .min(max_extra_hops)
                             .min(1000);
                         if extra_hops > 0 {
@@ -276,7 +280,7 @@ impl Performance {
                             let base_end = note.end;
                             for step in 1..=extra_hops {
                                 let frac = (step as f64) / (extra_hops as f64);
-                                let t_ext = base_end + (step as f64) * self.hop_s;
+                                let t_ext = base_end + (step as f64) * staged.hop_s;
                                 if has_hz {
                                     let relax_cents = -4.0 * frac;
                                     let ext_hz = (last_hz * 2.0_f64.powf(relax_cents / 1200.0))
@@ -298,8 +302,8 @@ impl Performance {
                                 }
                             }
                             note.end =
-                                (note.end + (extra_hops as f64) * self.hop_s).min(max_duration_s);
-                            let needed = ((note.end * f64::from(self.rate)).ceil() as usize)
+                                (note.end + (extra_hops as f64) * staged.hop_s).min(max_duration_s);
+                            let needed = ((note.end * f64::from(staged.rate)).ceil() as usize)
                                 .min(max_packet_samples);
                             if needed > min_required_samples {
                                 min_required_samples = needed;
@@ -309,7 +313,8 @@ impl Performance {
                 }
             }
 
-            let dur = (note_end - note_start).max(0.0);
+            let eff_note_end = note.end;
+            let dur = (eff_note_end - note_start).max(0.0);
             let incoming: Option<Vec<RepickPatch>> = if let Some(ref list) = patch.re_picks {
                 Some(list.clone())
             } else {
@@ -336,9 +341,9 @@ impl Performance {
                 note.re_picks = if clean.is_empty() { None } else { Some(clean) };
             }
             if is_voice {
-                if let Some(track) = self.voice_track.as_mut() {
+                if let Some(track) = staged.voice_track.as_mut() {
                     let lo = note_start - 1e-6;
-                    let hi = note_end + 1e-6;
+                    let hi = eff_note_end + 1e-6;
                     let explicit_target = patch
                         .resolved_explicit_target_hz()
                         .map(|h| h.clamp(20.0, max_nyquist_hz));
@@ -415,9 +420,36 @@ impl Performance {
                 }
             }
         }
-        if min_required_samples > self.samples {
-            self.samples = min_required_samples;
+        if min_required_samples > staged.samples {
+            staged.samples = min_required_samples;
+            if let Some(track) = staged.voice_track.as_mut() {
+                track.original_frames = min_required_samples;
+                let rate_f64 = f64::from(staged.rate.max(1));
+                let new_expected = crate::voice_model::VoiceTrack::expected_frame_count(
+                    min_required_samples,
+                    track.hop_samples,
+                );
+                for (idx, fr) in track.frames.iter_mut().enumerate() {
+                    let center = (idx * track.hop_samples).min(min_required_samples);
+                    fr.time_s = (center as f64 / rate_f64) as f32;
+                }
+                while track.frames.len() < new_expected {
+                    let idx = track.frames.len();
+                    let center = (idx * track.hop_samples).min(min_required_samples);
+                    track.frames.push(crate::voice_model::VoiceFrame {
+                        time_s: (center as f64 / rate_f64) as f32,
+                        state: crate::voice_model::VoiceFrameState::Silence,
+                        f0_hz: None,
+                        voicing_confidence: 0.0,
+                        rms: 0.0,
+                        spectral_envelope_db: [-80.0; crate::voice_model::VOICE_ENVELOPE_BANDS],
+                        aperiodicity: [0.5; crate::voice_model::VOICE_APERIODICITY_BANDS],
+                    });
+                }
+            }
         }
-        self.validate_source_free_packet()
+        staged.validate_source_free_packet()?;
+        *self = staged;
+        Ok(())
     }
 }

@@ -60,7 +60,7 @@ pub fn analyze_for_source_cancellable(
         return Err("Stage 1 cue analysis cancelled".into());
     }
     let cap = source_analysis_capability(source);
-    let perf = match cap {
+    let mut perf = match cap {
         SourceAnalysisCapability::GuitarPitched => {
             analyze_guitar_for_source_cancellable(input, rate, Some(source), cancel)?
         }
@@ -89,7 +89,18 @@ pub fn analyze_for_source_cancellable(
             cancel,
         )?,
         SourceAnalysisCapability::LowRegisterBassPitched => analyze_yin_pitched_band(
-            input, rate, 6000.0, 30, 480, 28.0, 420.0, 22.0, 0.24, None, cancel,
+            input,
+            rate,
+            6000.0,
+            30,
+            480,
+            28.0,
+            420.0,
+            22.0,
+            0.24,
+            None,
+            Some(source),
+            cancel,
         )?,
         SourceAnalysisCapability::BowedLowWidePitched => analyze_yin_pitched_band(
             input,
@@ -102,6 +113,7 @@ pub fn analyze_for_source_cancellable(
             28.0,
             0.22,
             Some(source.regen_model.family_kind),
+            Some(source),
             cancel,
         )?,
         SourceAnalysisCapability::BowedHighPitched => analyze_pitched_with_config(
@@ -192,7 +204,7 @@ pub fn analyze_for_source_cancellable(
             crate::voice_model::analyze_solo_voice_performance_cancellable(input, rate, cancel)?
         }
         SourceAnalysisCapability::UnpitchedPercussionTransient => {
-            analyze_unpitched_percussion_cancellable(input, rate, cancel)?
+            analyze_unpitched_percussion_cancellable(input, rate, Some(source), cancel)?
         }
         SourceAnalysisCapability::Unsupported => {
             return Err(format!(
@@ -202,6 +214,7 @@ pub fn analyze_for_source_cancellable(
             .into());
         }
     };
+    perf.analysis_capability = Some(cap);
     Ok((perf, cap.analyzer_label()))
 }
 
@@ -210,7 +223,7 @@ pub fn analyze_for_source_cancellable(
 /// authoritative guitar analyzer (`analyze_guitar`).
 pub fn analyze_low_register_bass(input: &[f32], rate: u32) -> Result<Performance> {
     analyze_yin_pitched_band(
-        input, rate, 6000.0, 30, 480, 28.0, 420.0, 22.0, 0.24, None, None,
+        input, rate, 6000.0, 30, 480, 28.0, 420.0, 22.0, 0.24, None, None, None,
     )
 }
 
@@ -230,6 +243,7 @@ pub fn analyze_bowed_low(input: &[f32], rate: u32) -> Result<Performance> {
         0.22,
         Some(crate::studio_catalog::SourceRegenKind::BowedLow),
         None,
+        None,
     )
 }
 
@@ -245,6 +259,7 @@ fn analyze_yin_pitched_band(
     hp_hz: f64,
     cmndf_threshold: f64,
     sustained_kind: Option<crate::studio_catalog::SourceRegenKind>,
+    source_for_headroom: Option<&crate::studio_catalog::SourceEntry>,
     cancel: Option<&crate::app_jobs::CancellationToken>,
 ) -> Result<Performance> {
     if !valid_stage1_rate(rate)
@@ -791,26 +806,68 @@ fn analyze_yin_pitched_band(
         i = j;
     }
 
-    Ok(Performance {
+    let mut perf = Performance {
         rate,
         samples: input.len(),
         hop_s,
         notes,
         frame_evidence,
         voice_track: None,
-    })
+        analysis_capability: source_for_headroom.map(source_analysis_capability).or(Some(
+            if sustained_kind.is_some() {
+                SourceAnalysisCapability::BowedLowWidePitched
+            } else {
+                SourceAnalysisCapability::LowRegisterBassPitched
+            },
+        )),
+    };
+    normalize_dry_headroom(&mut perf, source_for_headroom)?;
+    Ok(perf)
+}
+
+fn normalize_dry_headroom(
+    perf: &mut Performance,
+    source_for_headroom: Option<&crate::studio_catalog::SourceEntry>,
+) -> Result<()> {
+    let base_check = perf.synthesize_dry()?;
+    let base_peak = base_check.iter().map(|v| v.abs()).fold(0_f32, f32::max);
+    if base_peak > 0.84 {
+        let scale = 0.84 / f64::from(base_peak);
+        for note in &mut perf.notes {
+            for lvl in &mut note.level_steps {
+                *lvl *= scale;
+            }
+        }
+    }
+    if let Some(src) = source_for_headroom {
+        for _ in 0..2 {
+            let src_check = perf.synthesize_dry_for_source(src)?;
+            let src_peak = src_check.iter().map(|v| v.abs()).fold(0_f32, f32::max);
+            if src_peak <= 0.84 {
+                break;
+            }
+            let scale = 0.84 / f64::from(src_peak);
+            for note in &mut perf.notes {
+                for lvl in &mut note.level_steps {
+                    *lvl *= scale;
+                }
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Unpitched percussion transient cue extractor (source-free broadband hit envelope).
 /// Extracts transient onset times and RMS decay envelopes with `unpitched_transient = true`
 /// so Stage 1 synthesizes deterministic broadband percussion transients with 0% false voicing.
 pub fn analyze_unpitched_percussion(input: &[f32], rate: u32) -> Result<Performance> {
-    analyze_unpitched_percussion_cancellable(input, rate, None)
+    analyze_unpitched_percussion_cancellable(input, rate, None, None)
 }
 
 fn analyze_unpitched_percussion_cancellable(
     input: &[f32],
     rate: u32,
+    source_for_headroom: Option<&crate::studio_catalog::SourceEntry>,
     cancel: Option<&crate::app_jobs::CancellationToken>,
 ) -> Result<Performance> {
     if !valid_stage1_rate(rate)
@@ -910,12 +967,15 @@ fn analyze_unpitched_percussion_cancellable(
         }
     }
 
-    Ok(Performance {
+    let mut perf = Performance {
         rate,
         samples: input.len(),
         hop_s: HOP_S,
         notes,
         frame_evidence,
         voice_track: None,
-    })
+        analysis_capability: Some(SourceAnalysisCapability::UnpitchedPercussionTransient),
+    };
+    normalize_dry_headroom(&mut perf, source_for_headroom)?;
+    Ok(perf)
 }

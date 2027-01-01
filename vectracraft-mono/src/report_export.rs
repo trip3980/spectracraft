@@ -569,8 +569,8 @@ fn safe_f32(v: f32, fallback: f32) -> f32 {
 }
 
 fn ordered_db_range(range: [f32; 2]) -> (f32, f32) {
-    let lo = safe_f32(range[0], -96.0);
-    let hi = safe_f32(range[1], 0.0);
+    let lo = safe_f32(range[0], -96.0).clamp(-240.0, 240.0);
+    let hi = safe_f32(range[1], 0.0).clamp(-240.0, 240.0);
     if lo <= hi {
         (lo, hi)
     } else {
@@ -578,7 +578,6 @@ fn ordered_db_range(range: [f32; 2]) -> (f32, f32) {
     }
 }
 
-#[cfg(feature = "docx")]
 fn safe_f64(v: f64, fallback: f64) -> f64 {
     if v.is_finite() {
         v

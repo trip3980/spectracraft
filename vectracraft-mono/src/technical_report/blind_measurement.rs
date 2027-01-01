@@ -287,22 +287,31 @@ pub(super) fn measure_single_signal_blind(samples: &[f32], rate: u32) -> Result<
         0.0
     };
 
-    // 1/3-octave band levels (dBFS)
+    // 1/3-octave band levels (dBFS); bands entirely at or above Nyquist report -120.0 dBFS floor.
+    let nyquist = fs * 0.5;
     let third_oct_factor = 2.0_f64.powf(1.0 / 6.0);
     let mut third_octave_dbfs = Vec::with_capacity(THIRD_OCTAVE_CENTERS_HZ.len());
     for &fc in &THIRD_OCTAVE_CENTERS_HZ {
         let f_lo = fc / third_oct_factor;
         let f_hi = fc * third_oct_factor;
+        if f_lo >= nyquist {
+            third_octave_dbfs.push(-120.0);
+            continue;
+        }
         let mut p_sum = 0.0_f64;
         let mut hits = 0usize;
         for (k, &p) in avg_psd.iter().enumerate().skip(1) {
             let hz = k as f64 * bin_hz;
-            if hz >= f_lo && hz <= f_hi {
+            if hz >= f_lo && hz <= f_hi && hz <= nyquist {
                 p_sum += p;
                 hits += 1;
             }
         }
         if hits == 0 {
+            if fc >= nyquist {
+                third_octave_dbfs.push(-120.0);
+                continue;
+            }
             let nearest = ((fc / bin_hz).round() as usize).clamp(1, n_bins - 1);
             p_sum = avg_psd[nearest];
         }

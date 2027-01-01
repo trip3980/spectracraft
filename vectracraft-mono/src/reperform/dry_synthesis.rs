@@ -202,6 +202,9 @@ impl Performance {
     /// signal-path, source-variant, loose-profile guidance, and mild bend-preserving
     /// straightening controls. Driven 100% by extracted cues (zero original audio blended).
     pub fn reusable_analysis_capability(&self) -> Option<SourceAnalysisCapability> {
+        if let Some(cap) = self.analysis_capability {
+            return Some(cap);
+        }
         if self.voice_track.is_some() {
             return Some(SourceAnalysisCapability::SoloVoice);
         }

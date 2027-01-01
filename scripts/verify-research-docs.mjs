@@ -100,6 +100,16 @@ for (const purged of [
   'docs/audio-integration/STATUS.json',
   'docs/audio-integration/RECALL.md',
   'docs/audio-integration/LIVING_ROADMAP.md',
+  '.agents/skills',
+  'skills-lock.json',
+  'docs/VX_STAGE_UNIFIED_MASTER_PROMPT.md',
+  'docs/VX_PLAYER_STANDALONE_MASTER_PROMPT.md',
+  'docs/VX_PLAYER_ARCHITECTURE_AND_HANDOFF.md',
+  'docs/CARBON_HANDOFF_BRIEF.md',
+  'craft-rig/VX_PREFIX_MIGRATION.json',
+  'docs/checkpoints/checkpoint6',
+  'docs/checkpoints/checkpoint7',
+  'docs/checkpoints/checkpoint8',
 ]) {
   if (fs.existsSync(path.join(root, purged))) {
     errors.push(`Purged legacy/context-rot file must remain absent: ${purged}`);

@@ -613,7 +613,25 @@ impl Performance {
     }
     /// Deterministic SHA-256 digest of this immutable source-free evidence packet (`SC-LIB-005`).
     pub fn evidence_sha256(&self) -> Result<String> {
-        let bytes = serde_json::to_vec(self)?;
+        #[derive(Serialize)]
+        struct CanonicalEvidenceView<'a> {
+            rate: u32,
+            samples: usize,
+            hop_s: f64,
+            notes: &'a [Note],
+            #[serde(skip_serializing_if = "<[FrameEvidence]>::is_empty")]
+            frame_evidence: &'a [FrameEvidence],
+            #[serde(skip_serializing_if = "Option::is_none")]
+            voice_track: &'a Option<crate::voice_model::VoiceTrack>,
+        }
+        let bytes = serde_json::to_vec(&CanonicalEvidenceView {
+            rate: self.rate,
+            samples: self.samples,
+            hop_s: self.hop_s,
+            notes: &self.notes,
+            frame_evidence: &self.frame_evidence,
+            voice_track: &self.voice_track,
+        })?;
         Ok(crate::digest::sha256(&bytes))
     }
     /// Validate that this `Performance` packet is bounded, finite, and strictly adheres to the

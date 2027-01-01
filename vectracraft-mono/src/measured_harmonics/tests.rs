@@ -574,3 +574,22 @@ fn calibrated_shaper_flushes_subnormals_and_bundle_sum_stays_finite() {
         .iter()
         .all(|&s| s.is_finite() && (s == 0.0 || f64::from(s).abs() >= 1.0e-15)));
 }
+
+#[test]
+fn extreme_finite_timestamps_never_overflow_harmonic_span_guards() {
+    let buf = vec![0.25_f32; 4096];
+    assert!(measure_note_harmonics(&buf, 48_000, 1.0e18, 2.0e18, 440.0, false).is_none());
+    assert_eq!(
+        estimate_inharmonicity_b(&buf, 48_000, 440.0, 1.0e18, 2.0e18),
+        0.0
+    );
+    assert!(analyze_dynamic_performance_cues(
+        &buf,
+        48_000,
+        440.0,
+        1.0e18,
+        2.0e18,
+        &DynamicAnalysisConfig::default()
+    )
+    .is_err());
+}

@@ -18,7 +18,7 @@ mod cli_reporting;
 use cli_reporting::{
     build_combined_seal_merkle, build_live_scoreboard_snapshot, build_v08_scoreboard_extras,
     print_clipboard_bite_rooms, print_marathon_banner_and_menu,
-    print_master_completion_thermometer, walk_workspace_files,
+    print_master_completion_thermometer, print_status_overview_header, walk_workspace_files,
 };
 
 use cli_gates_and_migration::{
@@ -645,6 +645,18 @@ fn main() -> ExitCode {
         println!("CRAFT-RIG v0.9 CONTINUOUS 1-HOUR (< 4 GiB RAM) NEXT-BITE DISPATCHER");
         print_master_completion_thermometer(&master_rep);
         println!("  PACING DIRECTIVE : {marathon_dir:?}");
+        if clipboard_state.active {
+            println!(
+                "  TWO-PASS POLICY  : PASS_1_READ_ONLY_SCAN_ACTIVE ({}/{} rooms, {} remaining — finish Pass 1 logging before Pass 2 edits)",
+                clipboard_state.cursor_index,
+                clipboard_state.total_rooms_snapshot,
+                clipboard_state.remaining_active_rooms()
+            );
+        } else if live_recommended.slot == 0 {
+            println!(
+                "  STOP DIRECTIVE   : FULL_SYSTEM_SCAN_CONVERGED_GREEN_HALT_AUTOMATED_PATROL (0 open tickets, 100% rooms walked, native seal green — halt automated patrol)"
+            );
+        }
         println!(
             "  RECOMMENDED NEXT : [Slot {}] ({}) {}",
             live_recommended.slot, live_recommended.badge, live_recommended.headline
@@ -756,7 +768,12 @@ fn main() -> ExitCode {
             for gate in &discipline_rep.usurped_human_gates {
                 eprintln!("  USURPED HUMAN SENSORY GATE: {gate}");
             }
-            if discipline_rep.total_violations() > 0 {
+            let ignition_rep = craft_rig::discipline_compiler::audit_ignition_boot_cards(
+                &repo_root,
+                craft_rig::discipline_compiler::MAX_IGNITION_BOOT_CARD_BYTES,
+            );
+            println!("  LAW-18 IGNITION  : {}", ignition_rep.short_status_line());
+            if discipline_rep.total_violations() > 0 || !ignition_rep.is_clean() {
                 ExitCode::from(1)
             } else {
                 ExitCode::SUCCESS
@@ -1055,74 +1072,27 @@ fn main() -> ExitCode {
                 &scoreboard_extras,
                 Some(&master_rep),
             );
-            println!("========================================================================");
-            println!(
-                "CRAFT-RIG v0.9 STATUS : project=`{}` | cartridge=`{}` | files={} ({total_lines} lines)",
-                cfg.project_name,
-                cfg.discipline_cartridge.profile_id,
-                scanned_only.len()
-            );
-            println!(
-                "CONTAINER RAM    : EffectiveAvail={:.0}/{:.0} MiB | ProcAvail={:.0} MiB | Shmem(tmpfs)={:.0} MiB | CgroupRem={:?}",
-                mem_tel.effective_avail_mib,
-                mem_tel.total_mib,
-                mem_tel.proc_avail_mib,
-                mem_tel.shmem_mib,
-                mem_tel.cgroup_headroom_mib.map(|m| m as usize)
-            );
-            println!(
-                "SEAL MERKLE SHA  : {} (rs_tree={})",
-                &seal_merkle[..24],
-                &tree_merkle[..16]
-            );
-            let footprint_rep =
-                craft_rig::dependency_footprint_advisor::audit_workspace_dependency_footprint(
-                    &repo_root,
-                    &cfg.forbidden_dependency_crates,
-                    cfg.max_lockfile_packages,
-                );
-            println!(
-                "DISCIPLINE       : violations={} | UI_CONTRACTS={} | DOORKNOBS={}/{} (dead_shims={})",
+            print_status_overview_header(
+                &repo_root,
+                &cfg,
+                scanned_only.len(),
+                total_lines,
+                &seal_merkle,
+                &tree_merkle,
                 discipline_rep.total_violations(),
                 ui_contract_rep.violations.len(),
                 doorknobs_wired,
-                cfg.enforced_doorknobs.len(),
-                doorknob_res.dead_code_shim_files.len()
-            );
-            println!("SANDBOX FOOTPRINT: {}", footprint_rep.short_status_line());
-            println!(
-                "PATROL & QUEUES  : unread_400L_rooms={} | active_open={} (easy={}, med={}, hard={}) | archived_patrol_receipts={}",
-                baton_snap.unread_400_line_rooms,
+                doorknob_res.dead_code_shim_files.len(),
+                &baton_snap,
                 open_total,
-                baton_snap.open_easy,
-                baton_snap.open_medium,
                 open_hard_count,
-                master_rep.archived_patrol_receipt_count
-            );
-            println!(
-                "SHOPKEEPER SHIFT : {}",
-                shopkeeper_plan.short_scoreboard_summary()
-            );
-            println!(
-                "CRATE HARDENING  : hardened_at_head={hardened_done}/{hardened_total} | next_unhardened={}",
-                next_unhardened_crate
-                    .as_deref()
-                    .unwrap_or("ALL_HARDENED_AT_HEAD")
-            );
-            match (&unverified_seal_reason, existing_receipt.as_ref()) {
-                (None, Some(rec)) if rec.deferred_native_gui_manifests.is_empty() => println!(
-                    "RELEASE SEAL     : VERIFIED_FULL_NATIVE_AT_HEAD (tier={}, headless={:?})",
-                    rec.verification_tier, rec.headless_clutch_manifests
-                ),
-                (None, Some(rec)) => println!(
-                    "RELEASE SEAL     : PARTIAL_HEADLESS_SEAL_ONLY (deferred_gui={:?} — NOT FULL GREEN)",
-                    rec.deferred_native_gui_manifests
-                ),
-                (None, None) => println!("RELEASE SEAL     : VERIFIED_AT_HEAD"),
-                (Some(reason), _) => println!("RELEASE SEAL     : PENDING_FULL_SEAL ({reason})"),
-            }
-            println!(
-                "SCOREBOARD & LOG : craft-rig/CLOUD_BUILD_SCOREBOARD.html + craft-rig/SESSION_REPORT.md"
+                master_rep.archived_patrol_receipt_count,
+                &shopkeeper_plan,
+                hardened_done,
+                hardened_total,
+                next_unhardened_crate.as_deref(),
+                unverified_seal_reason.as_deref(),
+                existing_receipt.as_ref(),
             );
             print_marathon_banner_and_menu(
                 &marathon_dir,

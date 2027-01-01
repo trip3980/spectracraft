@@ -136,6 +136,24 @@ pub fn check_passive_wrapper_stall_between_calls(repo_root: &Path, cfg: &CraftRi
     if !(WRAPPER_STALL_GAP_THRESHOLD_SECS..=3600).contains(&gap) {
         return;
     }
+    let readonly_scout_advanced = ["craft-rig/CLIPBOARD_WALK.json", "docs/FLEET_BATON.json"]
+        .iter()
+        .any(|rel| {
+            fs::metadata(repo_root.join(rel))
+                .and_then(|m| m.modified())
+                .ok()
+                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                .is_some_and(|d| d.as_secs() >= prev_epoch)
+        });
+    if readonly_scout_advanced {
+        let refreshed = prev_raw.replacen(
+            &format!("\"last_epoch_secs\": {prev_epoch}"),
+            &format!("\"last_epoch_secs\": {now}"),
+            1,
+        );
+        let _ = write_atomic_file(&obs_path, refreshed.as_bytes());
+        return;
+    }
     let (live_ticket, unlock_tuple, hazard) =
         resolve_active_ticket_and_unlock_tuple(repo_root, cfg);
     let live_tok_prefix = unlock_tuple
@@ -180,6 +198,12 @@ pub fn check_passive_wrapper_stall_between_calls(repo_root: &Path, cfg: &CraftRi
             recommended_defense: "BOUNDED_LINE_WINDOW_READ".to_string(),
         };
         let _ = write_atomic_friction_receipt(repo_root, rec);
+        let refreshed = prev_raw.replacen(
+            &format!("\"last_epoch_secs\": {prev_epoch}"),
+            &format!("\"last_epoch_secs\": {now}"),
+            1,
+        );
+        let _ = write_atomic_file(&obs_path, refreshed.as_bytes());
     }
 }
 

@@ -271,6 +271,7 @@ pub fn analyze_guitar_legacy(input: &[f32], rate: u32) -> Result<Performance> {
             notes: vec![],
             frame_evidence: vec![],
             voice_track: None,
+            analysis_capability: Some(SourceAnalysisCapability::GuitarPitched),
         });
     }
     let mut base = vec![0.; n];
@@ -479,5 +480,6 @@ pub fn analyze_guitar_legacy(input: &[f32], rate: u32) -> Result<Performance> {
         notes,
         frame_evidence: vec![],
         voice_track: None,
+        analysis_capability: Some(SourceAnalysisCapability::GuitarPitched),
     })
 }

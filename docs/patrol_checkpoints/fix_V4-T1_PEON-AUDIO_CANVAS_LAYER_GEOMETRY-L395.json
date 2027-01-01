@@ -1,6 +1,0 @@
-{
-  "campaign_epoch": "POST_V4_LAWS_1_TO_49_CLEAN_SWEEP_V42_RESCAN_20261226",
-  "card_id": "V4-T1_PEON-AUDIO_CANVAS_LAYER_GEOMETRY-L395",
-  "status": "fixed",
-  "resolution_note": "Guarded sample_peak_span in apps/vectracraft-native/src/audio_canvas_layer_geometry.rs to return (0.0, 0.0) when peaks is empty, cols == 0, or f0/f1 is non-finite, clamped u0/u1 into [0.0, 1.0], hardened SplitWipe in audio_canvas_stereo_layers.rs with before_peaks.is_some_and(|b| !b.is_empty()), and added regression test sample_peak_span_handles_empty_peaks_zero_cols_and_non_finite_ranges."
-}

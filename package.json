@@ -22,7 +22,8 @@
     "native:build": "cargo build --release --manifest-path apps/vectracraft-native/Cargo.toml",
     "plugin:check": "cargo check --locked -p vectracraft-mono --lib --no-default-features --features plugin-ffi",
     "plugin:test": "cargo test --locked -p vectracraft-mono --lib --no-default-features --features plugin-ffi plugin_host",
-    "footprint:audit": "cargo run --manifest-path craft-rig/Cargo.toml -- audit-footprint --enforce"
+    "footprint:audit": "cargo run --manifest-path craft-rig/Cargo.toml -- audit-footprint --enforce",
+    "patrol:compact": "cargo run --manifest-path craft-rig/Cargo.toml -- compact-patrol"
   }
 }
 

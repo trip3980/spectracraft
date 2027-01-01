@@ -347,9 +347,15 @@ pub(crate) fn print_marathon_banner_and_menu(
                 elapsed_secs / 60,
                 elapsed_secs % 60
             );
-            println!(
-                "AGENT DIRECTIVE  : 100.0% Zero-Debt Convergence reached! Present `craft-rig/SESSION_REPORT.md` and Menu [1]..[7]."
-            );
+            if clipboard_state.has_completed_full_pass() {
+                println!(
+                    "AGENT DIRECTIVE  : FULL_SYSTEM_SCAN_CONVERGED_GREEN_HALT_AUTOMATED_PATROL — 100% of rooms walked, 0 open tickets, and native seal green! STOP automated patrol now (do NOT start another Clipboard Walk); present `craft-rig/SESSION_REPORT.md` for human G4 verification."
+                );
+            } else {
+                println!(
+                    "AGENT DIRECTIVE  : 100.0% Zero-Debt Convergence reached! Present `craft-rig/SESSION_REPORT.md` and Menu [1]..[7]."
+                );
+            }
         }
     }
 
@@ -364,6 +370,18 @@ pub(crate) fn print_marathon_banner_and_menu(
         clipboard_state,
         Some(shopkeeper_plan),
     );
+    if clipboard_state.active {
+        println!(
+            "TWO-PASS POLICY  : PASS_1_READ_ONLY_SCAN_ACTIVE ({}/{} rooms walked, {} remaining) — finish Pass 1 read-only logging before Pass 2 code fixes.",
+            clipboard_state.cursor_index,
+            clipboard_state.total_rooms_snapshot,
+            clipboard_state.remaining_active_rooms()
+        );
+    } else if recommended.slot == 0 {
+        println!(
+            "STOP DIRECTIVE   : FULL_SYSTEM_SCAN_CONVERGED_GREEN_HALT_AUTOMATED_PATROL — halt automated AI scanning and hand off for human G4 sign-off."
+        );
+    }
     let progress_hdr = master_rep.prompt_progress_header();
     let menu = build_prompt_menu_v09(
         stage,
@@ -402,4 +420,91 @@ pub(crate) fn print_marathon_banner_and_menu(
     println!("  WHY THIS NEXT    : {}", recommended.rationale);
     println!("  HOURLY REPORT    : craft-rig/SESSION_REPORT.md (auto-updated)");
     println!("========================================================================");
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn print_status_overview_header(
+    repo_root: &Path,
+    cfg: &CraftRigRepoConfig,
+    scanned_files_count: usize,
+    total_lines: usize,
+    seal_merkle: &str,
+    tree_merkle: &str,
+    discipline_violations: usize,
+    ui_contract_violations: usize,
+    doorknobs_wired: usize,
+    dead_shim_files: usize,
+    baton_snap: &LiveBatonSnapshot,
+    open_total: usize,
+    open_hard_count: usize,
+    archived_patrol_receipt_count: usize,
+    shopkeeper_plan: &ShopkeeperShiftPlan,
+    hardened_done: usize,
+    hardened_total: usize,
+    next_unhardened_crate: Option<&str>,
+    unverified_seal_reason: Option<&str>,
+    existing_receipt: Option<&VerificationGateReceipt>,
+) {
+    let mem_tel = read_linux_memory_and_cgroup_headroom();
+    println!("========================================================================");
+    println!(
+        "CRAFT-RIG v0.9 STATUS : project=`{}` | cartridge=`{}` | files={scanned_files_count} ({total_lines} lines)",
+        cfg.project_name, cfg.discipline_cartridge.profile_id
+    );
+    println!(
+        "CONTAINER RAM    : EffectiveAvail={:.0}/{:.0} MiB | ProcAvail={:.0} MiB | Shmem(tmpfs)={:.0} MiB | CgroupRem={:?}",
+        mem_tel.effective_avail_mib,
+        mem_tel.total_mib,
+        mem_tel.proc_avail_mib,
+        mem_tel.shmem_mib,
+        mem_tel.cgroup_headroom_mib.map(|m| m as usize)
+    );
+    println!(
+        "SEAL MERKLE SHA  : {} (rs_tree={})",
+        &seal_merkle[..24],
+        &tree_merkle[..16]
+    );
+    let footprint_rep =
+        craft_rig::dependency_footprint_advisor::audit_workspace_dependency_footprint(
+            repo_root,
+            &cfg.forbidden_dependency_crates,
+            cfg.max_lockfile_packages,
+        );
+    println!(
+        "DISCIPLINE       : violations={discipline_violations} | UI_CONTRACTS={ui_contract_violations} | DOORKNOBS={doorknobs_wired}/{} (dead_shims={dead_shim_files})",
+        cfg.enforced_doorknobs.len()
+    );
+    println!("SANDBOX FOOTPRINT: {}", footprint_rep.short_status_line());
+    let ignition_rep = craft_rig::discipline_compiler::audit_ignition_boot_cards(
+        repo_root,
+        craft_rig::discipline_compiler::MAX_IGNITION_BOOT_CARD_BYTES,
+    );
+    println!("IGNITION CARDS   : {}", ignition_rep.short_status_line());
+    println!(
+        "PATROL & QUEUES  : unread_400L_rooms={} | active_open={open_total} (easy={}, med={}, hard={open_hard_count}) | archived_patrol_receipts={archived_patrol_receipt_count}",
+        baton_snap.unread_400_line_rooms, baton_snap.open_easy, baton_snap.open_medium
+    );
+    println!(
+        "SHOPKEEPER SHIFT : {}",
+        shopkeeper_plan.short_scoreboard_summary()
+    );
+    println!(
+        "CRATE HARDENING  : hardened_at_head={hardened_done}/{hardened_total} | next_unhardened={}",
+        next_unhardened_crate.unwrap_or("ALL_HARDENED_AT_HEAD")
+    );
+    match (unverified_seal_reason, existing_receipt) {
+        (None, Some(rec)) if rec.deferred_native_gui_manifests.is_empty() => println!(
+            "RELEASE SEAL     : VERIFIED_FULL_NATIVE_AT_HEAD (tier={}, headless={:?})",
+            rec.verification_tier, rec.headless_clutch_manifests
+        ),
+        (None, Some(rec)) => println!(
+            "RELEASE SEAL     : PARTIAL_HEADLESS_SEAL_ONLY (deferred_gui={:?} — NOT FULL GREEN)",
+            rec.deferred_native_gui_manifests
+        ),
+        (None, None) => println!("RELEASE SEAL     : VERIFIED_AT_HEAD"),
+        (Some(reason), _) => println!("RELEASE SEAL     : PENDING_FULL_SEAL ({reason})"),
+    }
+    println!(
+        "SCOREBOARD & LOG : craft-rig/CLOUD_BUILD_SCOREBOARD.html + craft-rig/SESSION_REPORT.md"
+    );
 }

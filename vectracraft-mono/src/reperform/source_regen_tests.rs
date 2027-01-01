@@ -78,6 +78,7 @@ fn source_selection_changes_timbre_while_preserving_notes_timing_and_out_of_rang
         ],
         frame_evidence: vec![],
         voice_track: None,
+        analysis_capability: None,
     };
 
     let y_cello = perf
@@ -175,6 +176,7 @@ fn shape_prompt_end_to_end_synthesizes_from_cues_plus_capture_without_original_s
         }],
         frame_evidence: vec![],
         voice_track: None,
+        analysis_capability: None,
     };
 
     let render_prompt = |rig: &studio_catalog::StudioRig| -> Vec<f32> {
@@ -346,6 +348,7 @@ fn source_physics_constrains_voicing_without_overriding_bends_atypical_decay_or_
         }],
         frame_evidence,
         voice_track: None,
+        analysis_capability: None,
     };
 
     let y_piano = perf.synthesize_dry_for_source(piano).expect("piano render");
@@ -462,6 +465,7 @@ fn ddsp_voicing_character_path_and_bend_preserving_straightening() {
         ],
         frame_evidence: vec![],
         voice_track: None,
+        analysis_capability: None,
     };
 
     // 1. Character targets produce distinct waveforms (Natural vs Analog vs Digital)
@@ -544,6 +548,7 @@ fn controlled_single_string_pure_bend_vs_additive_repick_and_polyphony() {
         }],
         frame_evidence: vec![],
         voice_track: None,
+        analysis_capability: None,
     };
     let repicked_bend = Performance {
         rate,
@@ -564,6 +569,7 @@ fn controlled_single_string_pure_bend_vs_additive_repick_and_polyphony() {
         }],
         frame_evidence: vec![],
         voice_track: None,
+        analysis_capability: None,
     };
 
     let y_bend = pure_bend.synthesize_dry().unwrap();
@@ -610,6 +616,7 @@ fn controlled_single_string_pure_bend_vs_additive_repick_and_polyphony() {
         notes: vec![note_s0.clone()],
         frame_evidence: vec![],
         voice_track: None,
+        analysis_capability: None,
     }
     .synthesize_dry()
     .unwrap();
@@ -620,6 +627,7 @@ fn controlled_single_string_pure_bend_vs_additive_repick_and_polyphony() {
         notes: vec![note_s1.clone()],
         frame_evidence: vec![],
         voice_track: None,
+        analysis_capability: None,
     }
     .synthesize_dry()
     .unwrap();
@@ -630,6 +638,7 @@ fn controlled_single_string_pure_bend_vs_additive_repick_and_polyphony() {
         notes: vec![note_s0.clone(), note_s1],
         frame_evidence: vec![],
         voice_track: None,
+        analysis_capability: None,
     }
     .synthesize_dry()
     .unwrap();
@@ -655,6 +664,7 @@ fn controlled_single_string_pure_bend_vs_additive_repick_and_polyphony() {
         notes: vec![note_s0, shared_second.clone()],
         frame_evidence: vec![],
         voice_track: None,
+        analysis_capability: None,
     }
     .synthesize_dry()
     .unwrap();
@@ -665,6 +675,7 @@ fn controlled_single_string_pure_bend_vs_additive_repick_and_polyphony() {
         notes: vec![shared_second],
         frame_evidence: vec![],
         voice_track: None,
+        analysis_capability: None,
     }
     .synthesize_dry()
     .unwrap();
@@ -849,6 +860,7 @@ fn unified_cue_patching_and_note_summarization_roundtrip() {
             hypotheses: vec![],
         }],
         voice_track: None,
+        analysis_capability: None,
     };
     let bad_patch: NoteEditPatch = serde_json::from_value(serde_json::json!({
         "index": 0,

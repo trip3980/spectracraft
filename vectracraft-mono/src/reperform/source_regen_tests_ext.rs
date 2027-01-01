@@ -577,6 +577,7 @@ fn priority5_automatic_pitch_placement_invariants_uncertainty_bends_and_manual_a
         ],
         frame_evidence,
         voice_track: None,
+        analysis_capability: None,
     };
 
     let ev_sha_before = perf.evidence_sha256().unwrap();
@@ -834,6 +835,7 @@ fn retarget_vector_clock_rasterizes_16khz_blueprint_natively_at_96khz() {
         }],
         frame_evidence: Vec::new(),
         voice_track: None,
+        analysis_capability: None,
     };
 
     let y_16k = perf_16k.synthesize_dry_for_source(flute).unwrap();
@@ -893,6 +895,7 @@ fn vector_bezier_patch_shifts_macro_spine_preserving_micro_vibrato() {
         }],
         frame_evidence: Vec::new(),
         voice_track: None,
+        analysis_capability: None,
     };
 
     let shifted_spine = vx_reperform::vector_bezier::MonotoneBezierCurve::from_keyframes(&[

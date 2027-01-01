@@ -769,13 +769,24 @@ pub fn prepare_or_reuse_source_performance(
         .into());
     }
 
+    let (spec, samples) = read_audio(input)?;
+    if spec.channels != 1 {
+        return Err(format!(
+            "Expected mono WAV for source analysis, got {} channels",
+            spec.channels
+        )
+        .into());
+    }
+
     if !force_reanalyze {
         if let Some(existing) = reuse_cues.filter(|p| p.exists()) {
             if let Ok(bytes) =
                 read_bounded_json_bytes(existing, MAX_QA_JSON_BYTES, "Reuse cue file")
             {
                 if let Ok(perf) = serde_json::from_slice::<crate::reperform::Performance>(&bytes) {
-                    if perf.reusable_analysis_capability() == Some(cap)
+                    if perf.rate() == spec.sample_rate
+                        && perf.samples() == samples.len()
+                        && perf.reusable_analysis_capability() == Some(cap)
                         && perf.validate_source_free_packet().is_ok()
                     {
                         let cues_sha256 = crate::digest::sha256(&bytes);
@@ -796,15 +807,6 @@ pub fn prepare_or_reuse_source_performance(
                 }
             }
         }
-    }
-
-    let (spec, samples) = read_audio(input)?;
-    if spec.channels != 1 {
-        return Err(format!(
-            "Expected mono WAV for source analysis, got {} channels",
-            spec.channels
-        )
-        .into());
     }
     let (cues, analyzer_used) =
         crate::reperform::analyze_for_source(&samples, spec.sample_rate, source_entry)?;
@@ -967,6 +969,78 @@ mod tests {
             read_bounded_json_bytes(&small, 64, "Small check").unwrap(),
             b"{}"
         );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn prepare_or_reuse_source_performance_rejects_mismatched_rate_and_reuses_non_guitar_capabilities(
+    ) {
+        let dir = std::env::temp_dir().join(format!("vx_qa_reuse_cues_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+
+        let wav_44k = dir.join("stale_44k.wav");
+        let wav_48k = dir.join("take_48k.wav");
+        let tone_44k: Vec<f32> = (0..11_025)
+            .map(|i| 0.25 * (std::f32::consts::TAU * 523.25 * i as f32 / 44_100.0).sin())
+            .collect();
+        let tone_48k: Vec<f32> = (0..24_000)
+            .map(|i| 0.25 * (std::f32::consts::TAU * 523.25 * i as f32 / 48_000.0).sin())
+            .collect();
+        crate::write_wav(44_100, &tone_44k, &wav_44k).unwrap();
+        crate::write_wav(48_000, &tone_48k, &wav_48k).unwrap();
+
+        let sources = crate::studio_catalog::source_catalog();
+        let guitar_idx = sources
+            .iter()
+            .position(|s| {
+                crate::reperform::source_analysis_capability(s)
+                    == crate::reperform::SourceAnalysisCapability::GuitarPitched
+            })
+            .unwrap();
+        let flute_idx = sources
+            .iter()
+            .position(|s| {
+                crate::reperform::source_analysis_capability(s)
+                    == crate::reperform::SourceAnalysisCapability::WoodwindFlutePitched
+            })
+            .unwrap();
+
+        let stale_cues = dir.join("stale_44k.json");
+        let fresh_cues = dir.join("fresh_48k.json");
+        let first =
+            prepare_or_reuse_source_performance(&wav_44k, guitar_idx, &stale_cues, None, false)
+                .unwrap();
+        assert!(!first.reused_existing);
+
+        let mismatch = prepare_or_reuse_source_performance(
+            &wav_48k,
+            guitar_idx,
+            &fresh_cues,
+            Some(&stale_cues),
+            false,
+        )
+        .unwrap();
+        assert!(!mismatch.reused_existing);
+        assert_eq!(mismatch.performance.rate(), 48_000);
+        assert_eq!(mismatch.performance.samples(), 24_000);
+
+        let flute_cues = dir.join("flute_48k.json");
+        let flute_out2 = dir.join("flute_48k_reused.json");
+        let flute_first =
+            prepare_or_reuse_source_performance(&wav_48k, flute_idx, &flute_cues, None, false)
+                .unwrap();
+        assert!(!flute_first.reused_existing);
+        let flute_second = prepare_or_reuse_source_performance(
+            &wav_48k,
+            flute_idx,
+            &flute_out2,
+            Some(&flute_cues),
+            false,
+        )
+        .unwrap();
+        assert!(flute_second.reused_existing);
+
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
