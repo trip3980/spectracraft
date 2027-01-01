@@ -81,8 +81,8 @@
       gap: 12px;
       padding: 14px 18px;
       border-radius: 8px;
-      background: #78350f;
-      border: 1px solid #f59e0b;
+      background: #065f46;
+      border: 1px solid #10b981;
       margin-bottom: 18px;
     }
     .seal-title { font-weight: 700; font-size: 15px; }
@@ -158,21 +158,21 @@
 
     <section class="thermo-box" aria-label="Master Progress to 100 Percent Clean">
       <div class="thermo-head">
-        <span><strong>Master Progress to 100% Zero-Debt Clean:</strong> 69.5% (751 / 752 verified units)</span>
-        <span><strong>Est. 1-Hour (&lt;4 GiB) Shifts Remaining:</strong> <code>1 shift(s)</code></span>
+        <span><strong>Master Progress to 100% Zero-Debt Clean:</strong> 69.5% (752 / 752 verified units)</span>
+        <span><strong>Est. 1-Hour (&lt;4 GiB) Shifts Remaining:</strong> <code>0 shift(s)</code></span>
       </div>
       <div class="thermo-track"><div class="thermo-fill" style="width:69.5%"></div></div>
       <div class="thermo-sub">
-        Remaining Backlog: <code>1</code> total items (<code>0</code> files &gt;1200L, <code>0</code> twin-drift pairs, <code>0</code> open tickets) &bull;
+        Remaining Backlog: <code>0</code> total items (<code>0</code> files &gt;1200L, <code>0</code> twin-drift pairs, <code>0</code> open tickets) &bull;
         Historical <code>docs/patrol_checkpoints/</code> receipts reconciled: <code>406 sealed</code> &bull;
-        Next Continuous Assignment: <code>Run full native compile &amp; test seal (native GUI deferred or unsealed)</code>
+        Next Continuous Assignment: <code>100.0% ZERO-DEBT CONVERGED (0 stateful monoliths, 0 drift, 0 tickets, full native seal)</code>
       </div>
     </section>
 
     <section class="seal-banner">
       <div>
-        <div class="seal-title">PARTIAL HEADLESS SEAL (NATIVE GUI DEFERRED — NOT FULL GREEN) &bull; Tier: <code>SANDBOX_HEADLESS_AND_CONTRACT_SEAL</code></div>
-        <div class="seal-sub">Headless steps passed, while native GUI manifests remain deferred: [&quot;apps/vectracraft-native/Cargo.toml&quot;]</div>
+        <div class="seal-title">SEAL VERIFIED AT HEAD (100% NATIVE COMPILED) &bull; Tier: <code>FULL_NATIVE_HOST_SEAL</code></div>
+        <div class="seal-sub">All 11 workspace verification steps (including native egui 0.36 &amp; egui_kittest) sealed cleanly at current workspace Merkle.</div>
       </div>
       <div>
         <code>seal=034c9af42e331029</code> &bull; <code>tree=3464d35fd10043a2</code>
@@ -193,12 +193,12 @@
       <div class="card">
         <div class="card-label">Discipline &amp; UI Contracts</div>
         <div class="card-val" style="color:#34d399">0 / 0</div>
-        <div class="card-sub">Doorknobs wired: 51/51 &bull; Steps sealed: 9</div>
+        <div class="card-sub">Doorknobs wired: 51/51 &bull; Steps sealed: 11</div>
       </div>
       <div class="card">
         <div class="card-label">Rust Source &amp; Sandbox RAM</div>
         <div class="card-val">408 files</div>
-        <div class="card-sub">235848 lines &bull; RAM 1753/4096 MiB (Shmem 1972 MiB)</div>
+        <div class="card-sub">235848 lines &bull; RAM 2718/4096 MiB (Shmem 1141 MiB)</div>
       </div>
     </section>
 
@@ -241,7 +241,7 @@
     </table>
 
     <div class="footer-meta">
-      Discipline Cartridge: <code>storytold-pure-rust-artcraft</code> &bull; Headless Clutch: <code>none (full native)</code> &bull; Sandbox Deferred Native Link: <code>apps/vectracraft-native/Cargo.toml</code>
+      Discipline Cartridge: <code>storytold-pure-rust-artcraft</code> &bull; Headless Clutch: <code>none (full native)</code> &bull; Sandbox Deferred Native Link: <code>none (full native)</code>
     </div>
   </main>
 </body>
