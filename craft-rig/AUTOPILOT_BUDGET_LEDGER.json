@@ -1,0 +1,8 @@
+{
+  "utc_date_ymd": "2027-01-02",
+  "daily_cap_usd_micros": 2500000,
+  "spent_usd_micros_today": 1324230,
+  "api_calls_today": 4,
+  "slices_sealed_today": 3,
+  "last_model_used": "gemini-4-neon"
+}
