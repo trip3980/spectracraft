@@ -5,7 +5,7 @@
 - **Five-Gate Bayesian Readiness**: `G0_Struct=85.8% (0 >46KB cliffs) | G1_Rooms=100.0% (783 clean, 0 dirty, 0 unwalked / 783) | G2_Tickets=100.0% | G3_HardStress=33.3% (1/3) | G4_HumanSignOff=0.0% (cap 76.3%)`
 - **Bayesian Multi-Pass Ticket & Rescan Scope**: `0 visible open + ~0.0 unseen Pass-1 + ~0.0 multi-pass rework = ~0.0 expected tickets & ~0 room scans to zero-ticket clean sweep`
 - **Estimated Time to 100% Clean**: **`1` one-hour shift(s)** remaining (`~55-60 min` each under `< 4 GiB` RAM)
-- **Session Clock & Memory Budget**: `94m 02s` elapsed / `55m` target | RAM Used `~1151 MiB` (Available `2945 / 4096 MiB`, `< 4,096 MiB` discipline: `WITHIN_4GIB_CAP`)
+- **Session Clock & Memory Budget**: `22m 26s` elapsed / `55m` target | RAM Used `~1875 MiB` (Available `2221 / 4096 MiB`, `< 4,096 MiB` discipline: `WITHIN_4GIB_CAP`)
 - **True Build Seal Status**: `PENDING FULL COMPILE & TEST SEAL (DO NOT REPORT GREEN YET)`
 
 ## What Is Completed So Far
@@ -17,21 +17,21 @@
 
 ## Exact Remaining Backlog To Reach 100.0% Clean
 
-- **Next Continuous Machine Assignment**: `Run full native compile & test seal (workspace seal Merkle cc0bb963bd14 differs from last verified compile seal unsealed)`
+- **Next Continuous Machine Assignment**: `Run full native compile & test seal (partial verify-green checkpoint (9 step(s) saved at HEAD; re-run verify-green to resume))`
 - **Discipline / UI Violations**: `0` | **Unread 400L Rooms**: `0` | **Dead-Code Candidates**: `0`
 - **Out-of-Sync Twin Mirrors (Station 4 Carbon-Only)**: `0` pair(s)
 - **Red-Tagged True Stateful Monoliths (Station 4 Carbon-Only)**: `0` file(s) remaining
 
 ## Recommended Next Stage & All 7 Stage Choices
 
-- **★ Recommended Next**: `[Slot 1]` (STAGE 1: FULL COMPILE & CI SEAL REQUIRED) Complete Full Native Compile, Test & Scoreboard Seal
-- **Why**: Workspace Merkle changed (workspace seal Merkle cc0bb963bd14 differs from last verified compile seal unsealed); run `craft-rig verify-green` so the release receipt matches HEAD.
+- **★ Recommended Next**: `[Slot 4]` (STAGE 4B: CARBON CAUSAL-THREAD BUNDLE DEEP LOGIC FALSIFICATION (LAW 23/24)) SELECT MODEL IN GOOGLE AI STUDIO: Gemini Carbon — Falsify Causal-Thread Bundle `crates/vx-recorder/src/session_and_wav.rs` + `crates/vx-system-spine/src/lib.rs` (DIRECT_CALLER), `apps/vectracraft-native/src/vx_system_spine_hub.rs` (DIRECT_CALLER), `apps/vectracraft-native/src/bridge.rs` (DIRECT_CALLER) (0/316 Prod Modules Verified; 316 Pending)
+- **Why**: SELECT MODEL IN GOOGLE AI STUDIO: Gemini Carbon. Primary target `crates/vx-recorder/src/session_and_wav.rs` with attached peers [`crates/vx-system-spine/src/lib.rs` (DIRECT_CALLER), `apps/vectracraft-native/src/vx_system_spine_hub.rs` (DIRECT_CALLER), `apps/vectracraft-native/src/bridge.rs` (DIRECT_CALLER)] (316 of 316 production modules still await Law-23/24 Four-Vector Falsification via `craft-rig next-deep-audit` -> `record-deep-audit`; routine source edits advance straight to the next Causal-Thread Bundle instead of looping on a 20-minute full-workspace compile seal).
 - **Full Ledger**: `craft-rig/RECOMMENDATIONS.md` & `craft-rig/state/RECOMMENDATIONS.json`
 
-- **`[Slot 1]` ★ RECOMMENDED** (`STAGE 1: FULL COMPILE & CI SEAL REQUIRED`): Resume Time-Sliced Compile & Scoreboard Seal Receipt (workspace seal Merkle cc0bb963bd14 differs from last verified compile seal unsealed)
+- **`[Slot 1]`** (`STAGE 1: FULL COMPILE & CI SEAL REQUIRED`): Resume Time-Sliced Compile & Scoreboard Seal Receipt (partial verify-green checkpoint (9 step(s) saved at HEAD; re-run verify-green to resume))
 - **`[Slot 2]`** (`STAGE 2: ON-DEMAND CLIPBOARD WALK (MODEL-AGNOSTIC TICKET SCOUT)`): Full Pass Already Completed (783/783 400L rooms walked) — Manual Re-Audit Only (Do NOT Auto-Loop When Green)
 - **`[Slot 3]`** (`STAGE 3: SHOPKEEPER UPKEEP (ROTATING MULTI-SPOKE 1-HOUR SHIFT)`): Continuous 1-Hour Shopkeeper Shift (0 stateful monolith peels pending | Easy<=0 | Tidy<=0)
-- **`[Slot 4]`** (`STAGE 4: DEEP SINGLE-CRATE HARDENING`): Single-File Deep Logic Falsification Leg (`craft-rig next-deep-audit`, 3..5 Risk-Ranked Prod Modules/Leg, 16/16 crates)
+- **`[Slot 4]` ★ RECOMMENDED** (`STAGE 4: DEEP SINGLE-CRATE HARDENING`): Single-File Deep Logic Falsification & Hardening on `crates/vx-recorder/src/session_and_wav.rs` (16/16 crates, Law-23 Four-Vector Proof)
 - **`[Slot 5]`** (`STAGE 5: FULL WORKSPACE VERIFICATION & SCOREBOARD SEAL`): Run Full Native Rust + egui 0.36 Compile, Test & Scoreboard Seal
 - **`[Slot 6]`** (`STAGE 6: NEW R&D FEATURE OR DISCIPLINE RULE`): Bookmark Schedule & Complete One New R&D Feature End-to-End + Chain Next Bite
 - **`[Slot 7]`** (`STAGE 7: END-OF-SHIFT FRICTION & BUG-PATTERN REPORT (READ-ONLY STAGE-1 R&D)`): Cluster 12 Logged Friction Receipt(s) (11 Pattern(s), 2856s Drag) Into `craft-rig/RIG_REFINEMENT_REPORT.md` (Zero Source Edits)
@@ -40,13 +40,13 @@
 
 ### `next-bite & help` — 7-Slot Dispatcher & Five-Gate Readiness
 
-- **Seal Updated Workspace Merkle First ([Slot 1])**: Compile seal is pending (workspace seal Merkle cc0bb963bd14 differs from last verified compile seal unsealed); run time-sliced verification until exit code 0 prints `CRAFT_RIG_CONVERGED_GREEN` and refresh `SESSION_REPORT.md`. (`cargo run --quiet --manifest-path craft-rig/Cargo.toml -- verify-green`)
+- **Seal Updated Workspace Merkle First ([Slot 1])**: Compile seal is pending (partial verify-green checkpoint (9 step(s) saved at HEAD; re-run verify-green to resume)); run time-sliced verification until exit code 0 prints `CRAFT_RIG_CONVERGED_GREEN` and refresh `SESSION_REPORT.md`. (`cargo run --quiet --manifest-path craft-rig/Cargo.toml -- verify-green`)
 - **Advance Five-Gate Readiness (G3 Hard-Stress 1/3)**: Live gates: G0_Struct=85.8% (0 >46KB cliffs) | G1_Rooms=100.0% (783 clean, 0 dirty, 0 unwalked / 783) | G2_Tickets=100.0% | G3_HardStress=33.3% (1/3) | G4_HumanSignOff=0.0% (cap 76.3%). Run remaining hard-stress test targets under `CARGO_BUILD_JOBS=1` with Zero-DWARF profiles to raise `G3_HardStress`. (`cargo run --quiet --manifest-path craft-rig/Cargo.toml -- next-bite`)
 - **Keep Automated Pass-1 Scan Idle & Reserve G4 For Human Sign-Off**: Active open tickets=0 | unread rooms=0 | archived receipts=406 sealed. Avoid cosmetic re-walks and reserve sensory/human sign-off gates for human review. (`cargo run --quiet --manifest-path craft-rig/Cargo.toml -- help`)
 
 ### `continuity` — Law-22 Zero-Amnesia Continuity Baton
 
-- **Follow Active Phase `CARBON_DEEP_LOGIC_AUDIT` (1 Full Scan(s) Recorded)**: Current leg: Tier-B Deep Logic (0/316 prod; next `crates/vx-recorder/src/session_and_wav.rs`) | Next assignment: Run `craft-rig next-deep-audit` on `crates/vx-recorder/src/session_and_wav.rs` (1 Causal Bundle <= 4 files, ~16..22m pre-compaction). (`cargo run --quiet --manifest-path craft-rig/Cargo.toml -- continuity`)
+- **Follow Active Phase `FINAL_COMPILE_AND_CLIPPY_SEAL` (1 Full Scan(s) Recorded)**: Current leg: Seal Leg (deferred_gui=["apps/vectracraft-native/Cargo.toml"]) | Next assignment: Run `fmt-workspace --check` + `verify-green` until exit 0. (`cargo run --quiet --manifest-path craft-rig/Cargo.toml -- continuity`)
 - **Cap Each Frontier Leg at ~16..22 Minutes Pre-Compaction**: Finish one bounded Causal-Thread Bundle (<= 4 files) or one <= 560 KiB scan leg and write `CONTINUITY_BATON.json` before ~25m context compaction. (`cargo run --quiet --manifest-path craft-rig/Cargo.toml -- leg-checkpoint --summary '<completed_and_next>'`)
 - **Shield Disk-Backed `/var/tmp` Toolchain & Skip Browser Automation**: Keep `RUSTUP_HOME=/var/tmp/rustup` and `cargo/git/db` intact for multi-lockfile `git+` builds, and obey `PURE_NATIVE_RUST_EGUI_NO_BROWSER_VERIFICATION` on static scoreboard HTML. (`cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`)
 

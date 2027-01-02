@@ -138,6 +138,9 @@ fn main() -> ExitCode {
     let max_wall_secs = parse_max_wall_secs(&args);
     let require_full_native = args.iter().any(|a| a == "--require-full-native")
         || env::var("CRAFTRIG_REQUIRE_FULL_NATIVE").ok().as_deref() == Some("1");
+    let show_all = args.iter().any(|a| a == "--all");
+    let explicit_sync = args.iter().any(|a| a == "--sync");
+    let read_only_view = matches!(cmd, "help" | "status" | "next-bite") && !explicit_sync;
     let repo_root = env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
 
     if let Some(code) =
@@ -419,7 +422,9 @@ fn main() -> ExitCode {
         cfg.soft_warn_lines,
         cfg.forbid_neuter_pronouns_in_comments,
     );
-    let _ = write_shored_rooms_and_xray_blueprints(&repo_root, &shoring_rep);
+    if !read_only_view {
+        let _ = write_shored_rooms_and_xray_blueprints(&repo_root, &shoring_rep);
+    }
 
     let shopkeeper_plan = plan_shopkeeper_upkeep_shift_v10(
         &spoke_rep.grandfathered_split_backlog,
@@ -521,15 +526,17 @@ fn main() -> ExitCode {
         Some(&shoring_rep),
     );
 
-    let _ = write_master_ledger_and_hourly_session_report(
-        &repo_root,
-        &master_rep,
-        elapsed_secs,
-        target_secs,
-        mem_tel.effective_avail_mib.max(0.0) as usize,
-        mem_tel.total_mib.max(0.0) as usize,
-        &recently_peeled,
-    );
+    if !read_only_view {
+        let _ = write_master_ledger_and_hourly_session_report(
+            &repo_root,
+            &master_rep,
+            elapsed_secs,
+            target_secs,
+            mem_tel.effective_avail_mib.max(0.0) as usize,
+            mem_tel.total_mib.max(0.0) as usize,
+            &recently_peeled,
+        );
+    }
 
     if cmd == "ratchet-budget" {
         return ExitCode::SUCCESS;
@@ -579,8 +586,13 @@ fn main() -> ExitCode {
         &clipboard_state,
         Some(&shopkeeper_plan),
     );
-    let live_recommended =
-        elevate_slot0_when_deep_logic_pending(&repo_root, &cfg, base_recommended);
+    let live_recommended = elevate_slot0_when_deep_logic_pending(
+        &repo_root,
+        &cfg,
+        &raw_only,
+        &priority_stage,
+        base_recommended,
+    );
     let (live_deck, live_deck_html) = build_and_sync_always_on_recommendation_deck(
         &repo_root,
         &cfg,
@@ -594,36 +606,44 @@ fn main() -> ExitCode {
         &master_rep,
         &live_recommended,
         unverified_seal_reason.as_deref(),
+        !read_only_view,
     );
 
-    let scoreboard_snap = build_live_scoreboard_snapshot(
-        &cfg,
-        scanned_only.len(),
-        total_lines,
-        &seal_merkle,
-        &tree_merkle,
-        unverified_seal_reason.as_deref(),
-        existing_receipt.as_ref(),
-        &live_crate_merkles,
-        &hardening_ledger,
-        hardened_done,
-        hardened_total,
-        next_unhardened_crate.as_deref(),
-        &baton_snap,
-        discipline_rep.total_violations(),
-        ui_contract_rep.violations.len(),
-        doorknobs_wired,
-        cfg.enforced_doorknobs.len(),
-    );
+    let make_scoreboard_snap =
+        |reason: Option<&str>, rec_opt: Option<&VerificationGateReceipt>| {
+            build_live_scoreboard_snapshot(
+                &cfg,
+                scanned_only.len(),
+                total_lines,
+                &seal_merkle,
+                &tree_merkle,
+                reason,
+                rec_opt,
+                &live_crate_merkles,
+                &hardening_ledger,
+                hardened_done,
+                hardened_total,
+                next_unhardened_crate.as_deref(),
+                &baton_snap,
+                discipline_rep.total_violations(),
+                ui_contract_rep.violations.len(),
+                doorknobs_wired,
+                cfg.enforced_doorknobs.len(),
+            )
+        };
+    let scoreboard_snap =
+        make_scoreboard_snap(unverified_seal_reason.as_deref(), existing_receipt.as_ref());
     let scoreboard_extras =
         build_v08_scoreboard_extras(&clipboard_state, &shopkeeper_plan, &live_recommended);
-    let _ = sync_sandbox_cloud_scoreboard_v16(
-        &repo_root,
-        &scoreboard_snap,
-        &scoreboard_extras,
-        Some(&master_rep),
-        Some(&live_deck_html),
-    );
+    if !read_only_view && cmd != "sync-scoreboard" {
+        let _ = sync_sandbox_cloud_scoreboard_v16(
+            &repo_root,
+            &scoreboard_snap,
+            &scoreboard_extras,
+            Some(&master_rep),
+            Some(&live_deck_html),
+        );
+    }
 
     if cmd == "session-report" {
         println!("========================================================================");
@@ -644,6 +664,7 @@ fn main() -> ExitCode {
         print_interactive_help_and_single_recommendation(
             &repo_root,
             &cfg,
+            &raw_only,
             &priority_stage,
             dead_candidates.len(),
             next_unhardened_crate.as_deref(),
@@ -651,8 +672,11 @@ fn main() -> ExitCode {
             &clipboard_state,
             &shopkeeper_plan,
             &master_rep,
+            show_all,
         );
-        print_full_recommendation_deck(&live_deck);
+        if show_all {
+            print_full_recommendation_deck(&live_deck);
+        }
         return ExitCode::SUCCESS;
     }
 
@@ -683,7 +707,9 @@ fn main() -> ExitCode {
             mem_tel.effective_avail_mib, mem_tel.total_mib, mem_tel.shmem_mib
         );
         println!("========================================================================");
-        print_full_recommendation_deck(&live_deck);
+        if show_all {
+            print_full_recommendation_deck(&live_deck);
+        }
         return ExitCode::SUCCESS;
     }
 
@@ -906,26 +932,11 @@ fn main() -> ExitCode {
                         receipt,
                         elapsed_secs,
                     }) => {
-                        let partial_snap = build_live_scoreboard_snapshot(
-                            &cfg,
-                            scanned_only.len(),
-                            total_lines,
-                            &seal_merkle,
-                            &tree_merkle,
+                        let partial_snap = make_scoreboard_snap(
                             Some(
                                 "partial time-slice checkpoint saved; run verify-green again immediately to finish",
                             ),
                             Some(&receipt),
-                            &live_crate_merkles,
-                            &hardening_ledger,
-                            hardened_done,
-                            hardened_total,
-                            next_unhardened_crate.as_deref(),
-                            &baton_snap,
-                            discipline_rep.total_violations(),
-                            ui_contract_rep.violations.len(),
-                            doorknobs_wired,
-                            cfg.enforced_doorknobs.len(),
                         );
                         let _ = sync_sandbox_cloud_scoreboard_v16(
                             &repo_root,
@@ -978,28 +989,13 @@ fn main() -> ExitCode {
                 Some(&shoring_rep),
             );
 
-            let post_snap = build_live_scoreboard_snapshot(
-                &cfg,
-                scanned_only.len(),
-                total_lines,
-                &seal_merkle,
-                &tree_merkle,
+            let post_snap = make_scoreboard_snap(
                 if only_step_filter.is_some() {
                     unverified_seal_reason.as_deref()
                 } else {
                     None
                 },
                 sealed_rec_opt.as_ref(),
-                &live_crate_merkles,
-                &hardening_ledger,
-                hardened_done,
-                hardened_total,
-                next_unhardened_crate.as_deref(),
-                &baton_snap,
-                discipline_rep.total_violations(),
-                ui_contract_rep.violations.len(),
-                doorknobs_wired,
-                cfg.enforced_doorknobs.len(),
             );
             let post_stage = if only_step_filter.is_some() {
                 priority_stage
@@ -1013,8 +1009,13 @@ fn main() -> ExitCode {
                 &clipboard_state,
                 Some(&shopkeeper_plan),
             );
-            let post_recommended =
-                elevate_slot0_when_deep_logic_pending(&repo_root, &cfg, base_post_rec);
+            let post_recommended = elevate_slot0_when_deep_logic_pending(
+                &repo_root,
+                &cfg,
+                &raw_only,
+                &post_stage,
+                base_post_rec,
+            );
             let post_extras =
                 build_v08_scoreboard_extras(&clipboard_state, &shopkeeper_plan, &post_recommended);
             let post_mem = read_linux_memory_and_cgroup_headroom();
@@ -1045,6 +1046,7 @@ fn main() -> ExitCode {
                 } else {
                     None
                 },
+                true,
             );
             let _ = sync_sandbox_cloud_scoreboard_v16(
                 &repo_root,
@@ -1071,6 +1073,8 @@ fn main() -> ExitCode {
                 post_master.remaining_action_items_total,
             );
             print_marathon_banner_and_menu(
+                &repo_root,
+                &raw_only,
                 &post_dir,
                 &post_stage,
                 dead_candidates.len(),
@@ -1084,13 +1088,6 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         _ => {
-            let _ = sync_sandbox_cloud_scoreboard_v16(
-                &repo_root,
-                &scoreboard_snap,
-                &scoreboard_extras,
-                Some(&master_rep),
-                Some(&live_deck_html),
-            );
             print_status_overview_header(
                 &repo_root,
                 &cfg,
@@ -1114,6 +1111,8 @@ fn main() -> ExitCode {
                 existing_receipt.as_ref(),
             );
             print_marathon_banner_and_menu(
+                &repo_root,
+                &raw_only,
                 &marathon_dir,
                 &priority_stage,
                 dead_candidates.len(),

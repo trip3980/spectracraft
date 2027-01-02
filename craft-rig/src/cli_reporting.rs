@@ -2,6 +2,9 @@
 //! Terminal Banner, Master Completion Thermometer, Clipboard Room Printer, and Scoreboard
 //! Snapshot Builders for CraftRig `v0.9` CLI.
 
+use craft_rig::causal_bundle_and_repair_guards::{
+    MAX_CAUSAL_BUNDLE_FILES, build_causal_thread_bundle,
+};
 use craft_rig::cli_v13_telemetry_and_cassette::build_menu_slot_7_friction_entry;
 use craft_rig::config_and_json::{CraftRigRepoConfig, LiveBatonSnapshot, VerificationGateReceipt};
 use craft_rig::container_diet::read_linux_memory_and_cgroup_headroom;
@@ -97,12 +100,73 @@ pub(crate) fn build_combined_seal_merkle(
     merkle_tree_hex(&combined)
 }
 
+fn format_causal_bundle_files(
+    top_file: &str,
+    raw_files: &BTreeMap<String, String>,
+    cfg: &CraftRigRepoConfig,
+) -> (String, String) {
+    let bundle = build_causal_thread_bundle(
+        top_file,
+        raw_files,
+        &cfg.twin_mirror_pairs,
+        MAX_CAUSAL_BUNDLE_FILES,
+    );
+    let peer_list: Vec<String> = bundle
+        .peers
+        .iter()
+        .map(|p| format!("`{}` ({})", p.rel_path, p.role_label))
+        .collect();
+    if peer_list.is_empty() {
+        (
+            format!("`{top_file}` (no attached twin or caller peers)"),
+            "no attached twin or caller peers".to_string(),
+        )
+    } else {
+        let joined = peer_list.join(", ");
+        (format!("`{top_file}` + {joined}"), joined)
+    }
+}
+
+fn resolve_top_deep_audit_file(repo_root: &Path, cfg: &CraftRigRepoConfig) -> Option<String> {
+    craft_rig::deep_logic_audit_ledger::evaluate_deep_audit_coverage_for_repo(repo_root, cfg)
+        .next_leg_targets
+        .first()
+        .map(|t| t.rel_path.clone())
+}
+
+fn select_model_directive_for_slot(slot: u8, stage: &RigStageSummary) -> &'static str {
+    match slot {
+        0 => "Human Release Owner (G4 Listening & Sign-Off)",
+        4 => "SELECT MODEL IN GOOGLE AI STUDIO: Gemini Carbon",
+        1 => match stage {
+            RigStageSummary::PatrolUnreadRooms { .. } => {
+                "SELECT MODEL IN GOOGLE AI STUDIO: Gemini Hydrogen"
+            }
+            RigStageSummary::CrunchSingleHardCard { .. }
+            | RigStageSummary::FinalWorkspaceVerificationAndSeal { .. } => {
+                "SELECT MODEL IN GOOGLE AI STUDIO: Gemini Carbon"
+            }
+            _ => "SELECT MODEL IN GOOGLE AI STUDIO: Gemini Neon",
+        },
+        2 | 3 => "SELECT MODEL IN GOOGLE AI STUDIO: Gemini Neon",
+        5 | 6 => "SELECT MODEL IN GOOGLE AI STUDIO: Gemini Hydrogen",
+        _ => "SELECT MODEL IN GOOGLE AI STUDIO: Gemini Carbon",
+    }
+}
+
 pub(crate) fn elevate_slot0_when_deep_logic_pending(
     repo_root: &Path,
     cfg: &CraftRigRepoConfig,
+    raw_files: &BTreeMap<String, String>,
+    stage: &RigStageSummary,
     base_rec: RecommendedNextStage,
 ) -> RecommendedNextStage {
-    if base_rec.slot != 0 {
+    let should_elevate = base_rec.slot == 0
+        || matches!(
+            stage,
+            RigStageSummary::FinalWorkspaceVerificationAndSeal { .. }
+        );
+    if !should_elevate {
         return base_rec;
     }
     let cov =
@@ -114,15 +178,16 @@ pub(crate) fn elevate_slot0_when_deep_logic_pending(
         .next_leg_targets
         .first()
         .map_or("next-production-module", |t| t.rel_path.as_str());
+    let (bundle_display, peers_display) = format_causal_bundle_files(top_file, raw_files, cfg);
     RecommendedNextStage {
         slot: 4,
-        badge: "STAGE 4B: CARBON SINGLE-FILE DEEP LOGIC FALSIFICATION LEG (LAW 23)",
+        badge: "STAGE 4B: CARBON CAUSAL-THREAD BUNDLE DEEP LOGIC FALSIFICATION (LAW 23/24)",
         headline: format!(
-            "Falsify Highest-Risk Production Module `{top_file}` ({}/{} Prod Modules Verified; {} Pending — Tier-A 783-Room Walk Is Surface Hygiene Only)",
+            "SELECT MODEL IN GOOGLE AI STUDIO: Gemini Carbon — Falsify Causal-Thread Bundle {bundle_display} ({}/{} Prod Modules Verified; {} Pending)",
             cov.verified_production_files, cov.total_production_files, cov.pending_production_files
         ),
         rationale: format!(
-            "Tier-A room walk & compile seal prove surface hygiene only; {} of {} production modules still await 1-file-at-a-time Carbon Four-Vector Falsification (`craft-rig next-deep-audit` -> `record-deep-audit`, 3..5 files per breathing-room leg).",
+            "SELECT MODEL IN GOOGLE AI STUDIO: Gemini Carbon. Primary target `{top_file}` with attached peers [{peers_display}] ({} of {} production modules still await Law-23/24 Four-Vector Falsification via `craft-rig next-deep-audit` -> `record-deep-audit`; routine source edits advance straight to the next Causal-Thread Bundle instead of looping on a 20-minute full-workspace compile seal).",
             cov.pending_production_files, cov.total_production_files
         ),
     }
@@ -427,6 +492,8 @@ pub(crate) fn print_master_completion_thermometer(rep: &MasterCompletionReport) 
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn print_marathon_banner_and_menu(
+    repo_root: &Path,
+    raw_files: &BTreeMap<String, String>,
     directive: &MarathonDirective,
     stage: &RigStageSummary,
     dead_count: usize,
@@ -501,7 +568,9 @@ pub(crate) fn print_marathon_banner_and_menu(
         clipboard_state,
         Some(shopkeeper_plan),
     );
-    let recommended = elevate_slot0_when_deep_logic_pending(Path::new("."), cfg, base_rec);
+    let recommended =
+        elevate_slot0_when_deep_logic_pending(repo_root, cfg, raw_files, stage, base_rec);
+    let top_deep_file = resolve_top_deep_audit_file(repo_root, cfg);
     if clipboard_state.active {
         println!(
             "TWO-PASS POLICY  : PASS_1_READ_ONLY_SCAN_ACTIVE ({}/{} rooms walked, {} remaining) — finish Pass 1 read-only logging before Pass 2 code fixes.",
@@ -520,7 +589,7 @@ pub(crate) fn print_marathon_banner_and_menu(
         dead_count,
         master_rep.oversized_files.len(),
         next_monolith.as_deref(),
-        next_unhardened_crate,
+        next_unhardened_crate.or(top_deep_file.as_deref()),
         hardened_progress,
         clipboard_state,
         Some(shopkeeper_plan),
@@ -528,7 +597,7 @@ pub(crate) fn print_marathon_banner_and_menu(
         Some(&cfg.grandfathered_line_budgets),
         cfg.soft_warn_lines,
     );
-    let slot7 = build_menu_slot_7_friction_entry(Path::new("."), Some(&progress_hdr));
+    let slot7 = build_menu_slot_7_friction_entry(repo_root, Some(&progress_hdr));
     println!("========================================================================");
     println!("WHAT STAGE WOULD YOU LIKE TO RUN NEXT? (Model-Agnostic Menu 1..7)");
     println!("------------------------------------------------------------------------");
@@ -679,6 +748,7 @@ pub(crate) fn print_status_overview_header(
 pub(crate) fn print_interactive_help_and_single_recommendation(
     repo_root: &Path,
     cfg: &CraftRigRepoConfig,
+    raw_files: &BTreeMap<String, String>,
     stage: &RigStageSummary,
     dead_count: usize,
     next_unhardened_crate: Option<&str>,
@@ -686,6 +756,7 @@ pub(crate) fn print_interactive_help_and_single_recommendation(
     clipboard_state: &ClipboardWalkState,
     shopkeeper_plan: &ShopkeeperShiftPlan,
     master_rep: &MasterCompletionReport,
+    show_all: bool,
 ) {
     let next_monolith = master_rep
         .oversized_files
@@ -698,7 +769,8 @@ pub(crate) fn print_interactive_help_and_single_recommendation(
         clipboard_state,
         Some(shopkeeper_plan),
     );
-    let recommended = elevate_slot0_when_deep_logic_pending(repo_root, cfg, base_rec);
+    let recommended =
+        elevate_slot0_when_deep_logic_pending(repo_root, cfg, raw_files, stage, base_rec);
     if !repo_root
         .join(craft_rig::onboarding_and_workspace_diet::ONBOARDING_RECEIPT_REL)
         .is_file()
@@ -719,35 +791,18 @@ pub(crate) fn print_interactive_help_and_single_recommendation(
     );
     let deep_cov =
         craft_rig::deep_logic_audit_ledger::evaluate_deep_audit_coverage_for_repo(repo_root, cfg);
-    println!("========================================================================");
-    println!(
-        "CRAFT-RIG HELP — AVAILABLE PROMPTS & SINGLE RECOMMENDATION (`{}`)",
-        cfg.project_name
-    );
-    println!("========================================================================");
-    println!(
-        "EXTERNAL GITHUB CHAT R&D : Point Google Carbon Chat (or any web chatbot) at your GitHub repository;"
-    );
-    println!(
-        "                           `craft-rig/CASSETTE_RND_PROTOCOL.md` & `craft-rig/state/RND_REPO_SNAPSHOT.json`"
-    );
-    println!(
-        "                           teach the chatbot how to build tailored Google AI Studio Cassette prompts."
-    );
-    println!(
-        "ZERO-AMNESIA & TWO-TIER  : {} surface scan(s) | Tier-B Deep Logic {}/{} prod modules (`craft-rig next-deep-audit`)",
-        cont_ledger.completed_full_system_scans,
-        deep_cov.verified_production_files,
-        deep_cov.total_production_files
-    );
-    println!("------------------------------------------------------------------------");
+    let top_deep_file = deep_cov.next_leg_targets.first().map(|t| t.rel_path.as_str());
+    let bundle_line = match top_deep_file {
+        Some(top) => format_causal_bundle_files(top, raw_files, cfg).0,
+        None => "all production modules falsified (0 pending)".to_string(),
+    };
     let progress_hdr = master_rep.prompt_progress_header();
     let menu = build_prompt_menu_v09(
         stage,
         dead_count,
         master_rep.oversized_files.len(),
         next_monolith.as_deref(),
-        next_unhardened_crate,
+        next_unhardened_crate.or(top_deep_file),
         hardened_progress,
         clipboard_state,
         Some(shopkeeper_plan),
@@ -756,27 +811,68 @@ pub(crate) fn print_interactive_help_and_single_recommendation(
         cfg.soft_warn_lines,
     );
     let slot7 = build_menu_slot_7_friction_entry(repo_root, Some(&progress_hdr));
-    for entry in menu.iter().chain(std::iter::once(&slot7)) {
-        let rec_tag = if entry.slot == recommended.slot {
-            " * RECOMMENDED"
-        } else {
-            ""
-        };
-        println!(
-            "  [{}]{rec_tag} ({}) {}",
-            entry.slot, entry.badge, entry.headline
+    let mut all_entries = menu.to_vec();
+    all_entries.push(slot7);
+    let sniper_prompt = all_entries
+        .iter()
+        .find(|e| e.slot == recommended.slot)
+        .map_or(
+            "All automated verification gates and production deep-audit bundles converged green; hand off for human G4 listening and release sign-off.",
+            |e| e.copy_paste_prompt.as_str(),
         );
-        println!("      Prompt: `{}`", entry.copy_paste_prompt);
-    }
-    println!("------------------------------------------------------------------------");
+    let model_directive = select_model_directive_for_slot(recommended.slot, stage);
+
+    println!("========================================================================");
     println!(
-        "  SINGLE RECOMMENDED NEXT PROMPT : [Slot {}] ({}) {}",
+        "CRAFT-RIG SNIPER RECOMMENDATION (`{}` | {})",
+        cfg.project_name,
+        master_rep.completion_percent_display()
+    );
+    println!("------------------------------------------------------------------------");
+    println!("  SELECT MODEL        : {model_directive}");
+    println!(
+        "  RECOMMENDED STAGE   : [Slot {}] ({}) {}",
         recommended.slot, recommended.badge, recommended.headline
     );
+    println!("  CAUSAL BUNDLE FILES : {bundle_line}");
+    println!("  WHY                 : {}", recommended.rationale);
+    println!("  PROMPT              : \"{sniper_prompt}\"");
+    println!("------------------------------------------------------------------------");
     println!(
-        "  WHY THIS NEXT                  : {}",
-        recommended.rationale
+        "  ZERO-AMNESIA & TIER : {} surface scan(s) | Tier-B Deep Logic {}/{} prod modules (`craft-rig next-deep-audit`)",
+        cont_ledger.completed_full_system_scans,
+        deep_cov.verified_production_files,
+        deep_cov.total_production_files
     );
+    println!(
+        "  EXTERNAL GITHUB R&D : `craft-rig/CASSETTE_RND_PROTOCOL.md` & `craft-rig/state/RND_REPO_SNAPSHOT.json`"
+    );
+    println!("------------------------------------------------------------------------");
+    if show_all {
+        println!("ALL 7 STAGE PROMPTS (`help --all`):");
+        for entry in &all_entries {
+            let rec_tag = if entry.slot == recommended.slot {
+                " * RECOMMENDED"
+            } else {
+                ""
+            };
+            println!(
+                "  [{}]{rec_tag} ({}) {}",
+                entry.slot, entry.badge, entry.headline
+            );
+            println!("      Prompt: `{}`", entry.copy_paste_prompt);
+        }
+    } else {
+        println!(
+            "OTHER 6 STAGES (titles only — run `craft-rig help --all` or `craft-rig menu` for full prompts):"
+        );
+        for entry in &all_entries {
+            if entry.slot == recommended.slot {
+                continue;
+            }
+            println!("  [{}] ({}) {}", entry.slot, entry.badge, entry.headline);
+        }
+    }
     println!("========================================================================");
 }
 
@@ -794,18 +890,20 @@ pub(crate) fn build_and_sync_always_on_recommendation_deck(
     master_rep: &MasterCompletionReport,
     recommended: &RecommendedNextStage,
     unverified_seal_reason: Option<&str>,
+    sync_to_disk: bool,
 ) -> (RecommendationDeck, String) {
     let next_monolith = master_rep
         .oversized_files
         .first()
         .map(|o| format!("{} ({}L)", o.rel_path, o.line_count));
+    let top_deep_file = resolve_top_deep_audit_file(repo_root, cfg);
     let progress_hdr = master_rep.prompt_progress_header();
     let menu = build_prompt_menu_v09(
         stage,
         dead_count,
         master_rep.oversized_files.len(),
         next_monolith.as_deref(),
-        next_unhardened_crate,
+        next_unhardened_crate.or(top_deep_file.as_deref()),
         hardened_progress,
         clipboard_state,
         Some(shopkeeper_plan),
@@ -828,14 +926,16 @@ pub(crate) fn build_and_sync_always_on_recommendation_deck(
         dead_candidates_count: dead_count,
         unverified_seal_reason,
     });
-    let _ = sync_recommendation_deck_artifacts(repo_root, &deck);
-    let report_path = repo_root.join("craft-rig/SESSION_REPORT.md");
-    if let Ok(mut existing) = fs::read_to_string(&report_path) {
-        if let Some(pos) = existing.find("\n## Recommended Next Stage & All 7 Stage Choices") {
-            existing.truncate(pos);
+    if sync_to_disk {
+        let _ = sync_recommendation_deck_artifacts(repo_root, &deck);
+        let report_path = repo_root.join("craft-rig/SESSION_REPORT.md");
+        if let Ok(mut existing) = fs::read_to_string(&report_path) {
+            if let Some(pos) = existing.find("\n## Recommended Next Stage & All 7 Stage Choices") {
+                existing.truncate(pos);
+            }
+            existing.push_str(&render_session_report_recommendations_appendix(&deck));
+            let _ = fs::write(&report_path, existing.as_bytes());
         }
-        existing.push_str(&render_session_report_recommendations_appendix(&deck));
-        let _ = fs::write(&report_path, existing.as_bytes());
     }
     let deck_html = render_recommendation_deck_html_section(&deck);
     (deck, deck_html)
