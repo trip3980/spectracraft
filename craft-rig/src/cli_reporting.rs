@@ -11,6 +11,11 @@ use craft_rig::cruncher_and_scheduler::{
 };
 use craft_rig::lexer_and_tidy::{ScannedRustSource, scan_rust_source_balanced};
 use craft_rig::master_completion_ledger::MasterCompletionReport;
+use craft_rig::recommendation_deck::{
+    RecommendationDeck, RecommendationDeckInputs, build_live_recommendation_deck,
+    render_recommendation_deck_html_section, render_session_report_recommendations_appendix,
+    sync_recommendation_deck_artifacts,
+};
 use craft_rig::sandbox_scoreboard::{
     SandboxScoreboardExtrasV08, SandboxScoreboardSnapshot, ScoreboardCrateRow,
 };
@@ -92,9 +97,144 @@ pub(crate) fn build_combined_seal_merkle(
     merkle_tree_hex(&combined)
 }
 
+pub(crate) fn elevate_slot0_when_deep_logic_pending(
+    repo_root: &Path,
+    cfg: &CraftRigRepoConfig,
+    base_rec: RecommendedNextStage,
+) -> RecommendedNextStage {
+    if base_rec.slot != 0 {
+        return base_rec;
+    }
+    let cov =
+        craft_rig::deep_logic_audit_ledger::evaluate_deep_audit_coverage_for_repo(repo_root, cfg);
+    if cov.pending_production_files == 0 {
+        return base_rec;
+    }
+    let top_file = cov
+        .next_leg_targets
+        .first()
+        .map_or("next-production-module", |t| t.rel_path.as_str());
+    RecommendedNextStage {
+        slot: 4,
+        badge: "STAGE 4B: CARBON SINGLE-FILE DEEP LOGIC FALSIFICATION LEG (LAW 23)",
+        headline: format!(
+            "Falsify Highest-Risk Production Module `{top_file}` ({}/{} Prod Modules Verified; {} Pending — Tier-A 783-Room Walk Is Surface Hygiene Only)",
+            cov.verified_production_files, cov.total_production_files, cov.pending_production_files
+        ),
+        rationale: format!(
+            "Tier-A room walk & compile seal prove surface hygiene only; {} of {} production modules still await 1-file-at-a-time Carbon Four-Vector Falsification (`craft-rig next-deep-audit` -> `record-deep-audit`, 3..5 files per breathing-room leg).",
+            cov.pending_production_files, cov.total_production_files
+        ),
+    }
+}
+
+pub(crate) fn handle_clipboard_walk_subcommand(
+    cmd: &str,
+    args: &[String],
+    repo_root: &Path,
+    clipboard_state_path: &Path,
+    raw_only: &BTreeMap<String, String>,
+) -> Option<std::process::ExitCode> {
+    use craft_rig::phase_continuity_and_leg_governor::{
+        reconcile_clipboard_walk_for_file_splits, record_clipboard_walk_step,
+        record_start_of_new_clipboard_walk, render_zero_amnesia_continuity_box,
+    };
+    use craft_rig::shopkeeper_and_clipboard::{
+        DEFAULT_CLIPBOARD_ROOMS_PER_BITE, advance_or_peek_clipboard_walk,
+        load_clipboard_walk_state, save_clipboard_walk_state, start_fresh_clipboard_walk,
+    };
+    let parse_flag = |flag: &str, def: usize| -> usize {
+        args.windows(2)
+            .find(|w| w[0] == flag)
+            .and_then(|w| w[1].parse::<usize>().ok())
+            .unwrap_or(def)
+    };
+    let mem = read_linux_memory_and_cgroup_headroom();
+    match cmd {
+        "start-clipboard-walk" => {
+            let outgoing = load_clipboard_walk_state(clipboard_state_path);
+            let scope = args
+                .windows(2)
+                .find(|w| w[0] == "--scope")
+                .map(|w| w[1].as_str())
+                .unwrap_or("ALL");
+            let bite = parse_flag("--rooms-per-bite", DEFAULT_CLIPBOARD_ROOMS_PER_BITE);
+            let (state, first_slice) = start_fresh_clipboard_walk(raw_only, scope, bite);
+            if let Err(e) = save_clipboard_walk_state(clipboard_state_path, &state) {
+                eprintln!("failed saving CLIPBOARD_WALK.json: {e}");
+                return Some(std::process::ExitCode::from(1));
+            }
+            let ledger = record_start_of_new_clipboard_walk(
+                repo_root,
+                &outgoing,
+                &state,
+                raw_only,
+                mem.effective_avail_mib,
+            );
+            let scan = craft_rig::phase_continuity_and_leg_governor::evaluate_scan_continuity(
+                raw_only,
+                &state,
+                mem.effective_avail_mib,
+            );
+            print!("{}", render_zero_amnesia_continuity_box(&ledger, &scan));
+            print_clipboard_bite_rooms(&state, &first_slice);
+            Some(std::process::ExitCode::SUCCESS)
+        }
+        "clipboard-next" => {
+            let advance = parse_flag("--advance", 0);
+            let tickets_added = parse_flag("--tickets-added", 0);
+            let mut state = load_clipboard_walk_state(clipboard_state_path);
+            let was_active = state.active;
+            if !state.active && state.total_rooms_snapshot == 0 {
+                let (fresh, _) =
+                    start_fresh_clipboard_walk(raw_only, "ALL", DEFAULT_CLIPBOARD_ROOMS_PER_BITE);
+                state = fresh;
+            }
+            reconcile_clipboard_walk_for_file_splits(&mut state, raw_only);
+            let next_slice =
+                advance_or_peek_clipboard_walk(&mut state, raw_only, advance, tickets_added);
+            if let Err(e) = save_clipboard_walk_state(clipboard_state_path, &state) {
+                eprintln!("failed saving CLIPBOARD_WALK.json: {e}");
+                return Some(std::process::ExitCode::from(1));
+            }
+            let (ledger, scan) = record_clipboard_walk_step(
+                repo_root,
+                was_active || state.active,
+                &state,
+                raw_only,
+                advance,
+                tickets_added,
+                mem.effective_avail_mib,
+            );
+            print!("{}", render_zero_amnesia_continuity_box(&ledger, &scan));
+            if scan.leg_boundary_reached && state.active {
+                println!(
+                    "  [LAW-22 BREATHING-ROOM LEG BOUNDARY] Completed current `<= 560 KiB` Scan Leg cleanly! Run `craft-rig leg-checkpoint` + `craft-rig session-report` to give context room to breathe before the next leg."
+                );
+            }
+            print_clipboard_bite_rooms(&state, &next_slice);
+            Some(std::process::ExitCode::SUCCESS)
+        }
+        "stop-clipboard-walk" => {
+            let mut state = load_clipboard_walk_state(clipboard_state_path);
+            state.active = false;
+            if let Err(e) = save_clipboard_walk_state(clipboard_state_path, &state) {
+                eprintln!("failed saving CLIPBOARD_WALK.json: {e}");
+                return Some(std::process::ExitCode::from(1));
+            }
+            println!(
+                "CRAFT-RIG v0.9 CLIPBOARD WALK PAUSED at {}/{} rooms (tickets_logged={})",
+                state.cursor_index, state.total_rooms_snapshot, state.tickets_logged_this_walk
+            );
+            Some(std::process::ExitCode::SUCCESS)
+        }
+        _ => None,
+    }
+}
+
 pub(crate) fn print_clipboard_bite_rooms(state: &ClipboardWalkState, slice: &[ClipboardRoomSlice]) {
     println!("========================================================================");
-    println!("CRAFT-RIG v0.9 ON-DEMAND CLIPBOARD WALK (MODEL-AGNOSTIC READ-ONLY TICKET SCOUT)");
+    println!("CRAFT-RIG v1.6 LAW-22/23 TIER-A SURFACE WALK (BREATHING-ROOM SCOUT)");
     println!(
         "  scope=`{}` | progress={}/{} 400L rooms | bite_size={} | tickets_logged_this_walk={}",
         state.scope_prefix,
@@ -306,7 +446,7 @@ pub(crate) fn print_marathon_banner_and_menu(
             remaining_secs,
         } => {
             println!(
-                "MARATHON PACING  : CONTINUE_CONTINUOUS_1H_CRUNCH (elapsed {}m {:02}s / {}m shift budget, {}m {:02}s remaining)",
+                "LEG PACING       : LAW22_BREATHING_ROOM_LEG_ACTIVE (elapsed {}m {:02}s / {}m ceiling, {}m {:02}s headroom)",
                 elapsed_secs / 60,
                 elapsed_secs % 60,
                 target_secs / 60,
@@ -314,7 +454,7 @@ pub(crate) fn print_marathon_banner_and_menu(
                 remaining_secs % 60
             );
             println!(
-                "AGENT DIRECTIVE  : DO NOT STOP EARLY (even after dev-server/build fix-its or single-phase wins)! Advance immediately into `RECOMMENDED NEXT` via `craft-rig next-bite` under `CARGO_BUILD_JOBS=1` (< 4 GiB RAM) until ~47m elapsed or all backlog + Clipboard Walk rooms reach 0; if any hard ceiling forces an earlier stop, explain the exact elapsed time and physical reason!"
+                "AGENT DIRECTIVE  : Complete ONE bounded pre-compaction leg (`1` Causal-Thread Bundle `<= 4` files via `next-deep-audit` in Tier B, `<= 560 KiB` / `6..7` surface scan bites in Tier A, `1` ticket batch in Repair, or `1..2` manifest slices in Seal) under `CARGO_BUILD_JOBS=1` (`< 4 GiB` RAM). Keep disk-backed `cargo/git/db` intact, NEVER shave comments, obey `PURE_NATIVE_RUST_EGUI_NO_BROWSER_VERIFICATION` (no headless Chromium), and checkpoint `CONTINUITY_BATON.json` via `craft-rig leg-checkpoint` + `session-report` around `16..22m` BEFORE `~25m` context compaction!"
             );
         }
         MarathonDirective::YieldCleanCheckpointTargetReached {
@@ -343,19 +483,10 @@ pub(crate) fn print_marathon_banner_and_menu(
         }
         MarathonDirective::YieldConvergedGreen { elapsed_secs } => {
             println!(
-                "MARATHON PACING  : YIELD_100_PERCENT_ZERO_DEBT_GREEN (sealed after {}m {:02}s with 0 remaining debt items)",
+                "LEG PACING       : SURFACE_AND_COMPILE_GATES_CLEAN (elapsed {}m {:02}s; checking Tier-B single-file deep logic coverage)",
                 elapsed_secs / 60,
                 elapsed_secs % 60
             );
-            if clipboard_state.has_completed_full_pass() {
-                println!(
-                    "AGENT DIRECTIVE  : FULL_SYSTEM_SCAN_CONVERGED_GREEN_HALT_AUTOMATED_PATROL — 100% of rooms walked, 0 open tickets, and native seal green! STOP automated patrol now (do NOT start another Clipboard Walk); present `craft-rig/SESSION_REPORT.md` for human G4 verification."
-                );
-            } else {
-                println!(
-                    "AGENT DIRECTIVE  : 100.0% Zero-Debt Convergence reached! Present `craft-rig/SESSION_REPORT.md` and Menu [1]..[7]."
-                );
-            }
         }
     }
 
@@ -363,13 +494,14 @@ pub(crate) fn print_marathon_banner_and_menu(
         .oversized_files
         .first()
         .map(|o| format!("{} ({}L)", o.rel_path, o.line_count));
-    let recommended = recommend_next_stage_v08(
+    let base_rec = recommend_next_stage_v08(
         stage,
         next_unhardened_crate,
         hardened_progress,
         clipboard_state,
         Some(shopkeeper_plan),
     );
+    let recommended = elevate_slot0_when_deep_logic_pending(Path::new("."), cfg, base_rec);
     if clipboard_state.active {
         println!(
             "TWO-PASS POLICY  : PASS_1_READ_ONLY_SCAN_ACTIVE ({}/{} rooms walked, {} remaining) — finish Pass 1 read-only logging before Pass 2 code fixes.",
@@ -480,6 +612,40 @@ pub(crate) fn print_status_overview_header(
         craft_rig::discipline_compiler::MAX_IGNITION_BOOT_CARD_BYTES,
     );
     println!("IGNITION CARDS   : {}", ignition_rep.short_status_line());
+    if repo_root
+        .join(craft_rig::onboarding_and_workspace_diet::ONBOARDING_RECEIPT_REL)
+        .is_file()
+    {
+        println!(
+            "AUTO-ONBOARDING  : READY (`.aiexclude` active, `ONBOARDING_RECEIPT.json` sealed, type `help` for prompt menu)"
+        );
+    } else {
+        println!(
+            "AUTO-ONBOARDING  : FIRST_INGEST_PENDING — run `craft-rig onboard --plan` (0 core source edits), then `craft-rig onboard --apply`!"
+        );
+    }
+    let clip_for_status = craft_rig::shopkeeper_and_clipboard::load_clipboard_walk_state(
+        &repo_root.join("craft-rig/CLIPBOARD_WALK.json"),
+    );
+    let cont_ledger = craft_rig::phase_continuity_and_leg_governor::load_or_seed_continuity_baton(
+        repo_root,
+        &clip_for_status,
+    );
+    let deep_cov =
+        craft_rig::deep_logic_audit_ledger::evaluate_deep_audit_coverage_for_repo(repo_root, cfg);
+    println!(
+        "CONTINUITY BATON : completed_surface_scans={} | pass=#{} | phase={} | next=`{}`",
+        cont_ledger.completed_full_system_scans,
+        cont_ledger.active_scan_pass_number,
+        cont_ledger.active_phase,
+        cont_ledger.next_leg_assignment
+    );
+    println!(
+        "TWO-TIER TRUTH   : TierA_SurfaceRooms=783 | TierB_CarbonDeepLogic={}/{} prod modules falsified ({} pending; run `craft-rig next-deep-audit`)",
+        deep_cov.verified_production_files,
+        deep_cov.total_production_files,
+        deep_cov.pending_production_files
+    );
     println!(
         "PATROL & QUEUES  : unread_400L_rooms={} | active_open={open_total} (easy={}, med={}, hard={open_hard_count}) | archived_patrol_receipts={archived_patrol_receipt_count}",
         baton_snap.unread_400_line_rooms, baton_snap.open_easy, baton_snap.open_medium
@@ -507,4 +673,170 @@ pub(crate) fn print_status_overview_header(
     println!(
         "SCOREBOARD & LOG : craft-rig/CLOUD_BUILD_SCOREBOARD.html + craft-rig/SESSION_REPORT.md"
     );
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn print_interactive_help_and_single_recommendation(
+    repo_root: &Path,
+    cfg: &CraftRigRepoConfig,
+    stage: &RigStageSummary,
+    dead_count: usize,
+    next_unhardened_crate: Option<&str>,
+    hardened_progress: (usize, usize),
+    clipboard_state: &ClipboardWalkState,
+    shopkeeper_plan: &ShopkeeperShiftPlan,
+    master_rep: &MasterCompletionReport,
+) {
+    let next_monolith = master_rep
+        .oversized_files
+        .first()
+        .map(|o| format!("{} ({}L)", o.rel_path, o.line_count));
+    let base_rec = recommend_next_stage_v08(
+        stage,
+        next_unhardened_crate,
+        hardened_progress,
+        clipboard_state,
+        Some(shopkeeper_plan),
+    );
+    let recommended = elevate_slot0_when_deep_logic_pending(repo_root, cfg, base_rec);
+    if !repo_root
+        .join(craft_rig::onboarding_and_workspace_diet::ONBOARDING_RECEIPT_REL)
+        .is_file()
+    {
+        let plan = craft_rig::onboarding_and_workspace_diet::plan_agnostic_onboarding_optimizations(
+            repo_root, cfg,
+        );
+        print!(
+            "{}",
+            craft_rig::onboarding_and_workspace_diet::render_pre_optimization_advisory_prompt(
+                &plan
+            )
+        );
+    }
+    let cont_ledger = craft_rig::phase_continuity_and_leg_governor::load_or_seed_continuity_baton(
+        repo_root,
+        clipboard_state,
+    );
+    let deep_cov =
+        craft_rig::deep_logic_audit_ledger::evaluate_deep_audit_coverage_for_repo(repo_root, cfg);
+    println!("========================================================================");
+    println!(
+        "CRAFT-RIG HELP — AVAILABLE PROMPTS & SINGLE RECOMMENDATION (`{}`)",
+        cfg.project_name
+    );
+    println!("========================================================================");
+    println!(
+        "EXTERNAL GITHUB CHAT R&D : Point Google Carbon Chat (or any web chatbot) at your GitHub repository;"
+    );
+    println!(
+        "                           `craft-rig/CASSETTE_RND_PROTOCOL.md` & `craft-rig/state/RND_REPO_SNAPSHOT.json`"
+    );
+    println!(
+        "                           teach the chatbot how to build tailored Google AI Studio Cassette prompts."
+    );
+    println!(
+        "ZERO-AMNESIA & TWO-TIER  : {} surface scan(s) | Tier-B Deep Logic {}/{} prod modules (`craft-rig next-deep-audit`)",
+        cont_ledger.completed_full_system_scans,
+        deep_cov.verified_production_files,
+        deep_cov.total_production_files
+    );
+    println!("------------------------------------------------------------------------");
+    let progress_hdr = master_rep.prompt_progress_header();
+    let menu = build_prompt_menu_v09(
+        stage,
+        dead_count,
+        master_rep.oversized_files.len(),
+        next_monolith.as_deref(),
+        next_unhardened_crate,
+        hardened_progress,
+        clipboard_state,
+        Some(shopkeeper_plan),
+        Some(&progress_hdr),
+        Some(&cfg.grandfathered_line_budgets),
+        cfg.soft_warn_lines,
+    );
+    let slot7 = build_menu_slot_7_friction_entry(repo_root, Some(&progress_hdr));
+    for entry in menu.iter().chain(std::iter::once(&slot7)) {
+        let rec_tag = if entry.slot == recommended.slot {
+            " * RECOMMENDED"
+        } else {
+            ""
+        };
+        println!(
+            "  [{}]{rec_tag} ({}) {}",
+            entry.slot, entry.badge, entry.headline
+        );
+        println!("      Prompt: `{}`", entry.copy_paste_prompt);
+    }
+    println!("------------------------------------------------------------------------");
+    println!(
+        "  SINGLE RECOMMENDED NEXT PROMPT : [Slot {}] ({}) {}",
+        recommended.slot, recommended.badge, recommended.headline
+    );
+    println!(
+        "  WHY THIS NEXT                  : {}",
+        recommended.rationale
+    );
+    println!("========================================================================");
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn build_and_sync_always_on_recommendation_deck(
+    repo_root: &Path,
+    cfg: &CraftRigRepoConfig,
+    raw_files: &BTreeMap<String, String>,
+    stage: &RigStageSummary,
+    dead_count: usize,
+    next_unhardened_crate: Option<&str>,
+    hardened_progress: (usize, usize),
+    clipboard_state: &ClipboardWalkState,
+    shopkeeper_plan: &ShopkeeperShiftPlan,
+    master_rep: &MasterCompletionReport,
+    recommended: &RecommendedNextStage,
+    unverified_seal_reason: Option<&str>,
+) -> (RecommendationDeck, String) {
+    let next_monolith = master_rep
+        .oversized_files
+        .first()
+        .map(|o| format!("{} ({}L)", o.rel_path, o.line_count));
+    let progress_hdr = master_rep.prompt_progress_header();
+    let menu = build_prompt_menu_v09(
+        stage,
+        dead_count,
+        master_rep.oversized_files.len(),
+        next_monolith.as_deref(),
+        next_unhardened_crate,
+        hardened_progress,
+        clipboard_state,
+        Some(shopkeeper_plan),
+        Some(&progress_hdr),
+        Some(&cfg.grandfathered_line_budgets),
+        cfg.soft_warn_lines,
+    );
+    let slot7 = build_menu_slot_7_friction_entry(repo_root, Some(&progress_hdr));
+    let mut all_entries = menu.to_vec();
+    all_entries.push(slot7);
+    let deck = build_live_recommendation_deck(&RecommendationDeckInputs {
+        repo_root,
+        cfg,
+        raw_files,
+        master_rep,
+        recommended,
+        menu_entries: &all_entries,
+        clipboard_state,
+        shopkeeper_plan,
+        dead_candidates_count: dead_count,
+        unverified_seal_reason,
+    });
+    let _ = sync_recommendation_deck_artifacts(repo_root, &deck);
+    let report_path = repo_root.join("craft-rig/SESSION_REPORT.md");
+    if let Ok(mut existing) = fs::read_to_string(&report_path) {
+        if let Some(pos) = existing.find("\n## Recommended Next Stage & All 7 Stage Choices") {
+            existing.truncate(pos);
+        }
+        existing.push_str(&render_session_report_recommendations_appendix(&deck));
+        let _ = fs::write(&report_path, existing.as_bytes());
+    }
+    let deck_html = render_recommendation_deck_html_section(&deck);
+    (deck, deck_html)
 }

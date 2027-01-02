@@ -122,6 +122,9 @@ if (fs.existsSync(checkpointsDir)) {
     if (entry.endsWith('.tar.gz')) {
       errors.push(`Heavy archive bundle in checkpoints/ must remain shed: checkpoints/${entry}`);
     }
+    if (entry.startsWith('recovery-rev') || /^checkpoint[678][a-z]?-/.test(entry)) {
+      errors.push(`Superseded checkpoint6..8/recovery stub must remain swept: checkpoints/${entry}`);
+    }
   }
 }
 

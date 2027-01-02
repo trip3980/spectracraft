@@ -210,7 +210,8 @@ impl CassetteOperation {
                 }
                 if let Ok(baton_raw) = fs::read_to_string(repo_root.join("docs/FLEET_BATON.json"))
                     && (baton_raw.contains("\"status\": \"fixed\"")
-                        || baton_raw.contains("\"status\":\"fixed\""))
+                        || baton_raw.contains("\"status\":\"fixed\"")
+                        || baton_raw.contains("Verified 400-line source room"))
                 {
                     return false;
                 }
@@ -220,6 +221,32 @@ impl CassetteOperation {
                     .superseded_orphan_assets
                     .iter()
                     .any(|rel| repo_root.join(rel.trim().trim_start_matches("./")).exists())
+                {
+                    return false;
+                }
+                if !repo_root
+                    .join(crate::greenfield_bootstrap::RND_REPO_SNAPSHOT_REL)
+                    .is_file()
+                    || !repo_root
+                        .join(crate::onboarding_and_workspace_diet::ONBOARDING_RECEIPT_REL)
+                        .is_file()
+                    || !repo_root
+                        .join(crate::phase_continuity_and_leg_governor::CONTINUITY_BATON_REL)
+                        .is_file()
+                    || !repo_root
+                        .join(crate::deep_logic_audit_ledger::DEEP_LOGIC_AUDIT_LEDGER_REL)
+                        .is_file()
+                    || !repo_root
+                        .join(crate::onboarding_and_workspace_diet::AIEXCLUDE_REL)
+                        .is_file()
+                {
+                    return false;
+                }
+                if let Ok(sb_raw) =
+                    fs::read_to_string(repo_root.join("craft-rig/CLOUD_BUILD_SCOREBOARD.html"))
+                    && !sb_raw.contains(
+                        crate::causal_bundle_and_repair_guards::PURE_NATIVE_NO_BROWSER_TOKEN,
+                    )
                 {
                     return false;
                 }
@@ -382,10 +409,17 @@ fn parse_heading_directive(line: &str) -> Option<(&'static str, String)> {
     for (prefix, kind) in [
         ("File:", "FILE"),
         ("Write:", "FILE"),
+        ("Create:", "FILE"),
+        ("CreateFile:", "FILE"),
+        ("NewFile:", "FILE"),
         ("Edit:", "EDIT"),
         ("Patch:", "EDIT"),
+        ("Update:", "EDIT"),
+        ("Modify:", "EDIT"),
+        ("EditFile:", "EDIT"),
         ("Delete:", "DELETE"),
         ("Remove:", "DELETE"),
+        ("DeleteFile:", "DELETE"),
         ("MigrateBrand:", "MIGRATE_BRAND"),
         ("CompactPatrol:", "COMPACT_PATROL"),
     ] {

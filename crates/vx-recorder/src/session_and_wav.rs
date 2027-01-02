@@ -133,6 +133,8 @@ pub(crate) struct ActiveSegmentAccumulator {
     pub(crate) conditioning_mode: VxInputConditioningMode,
     pub(crate) force_rf64: bool,
     pub(crate) pcm_data_bytes: Vec<u8>,
+    pub(crate) staged_pcm24_samples: Vec<f32>,
+    pub(crate) segment_max_abs: f32,
     pub(crate) root_hann_512: [f32; VXD1_WINDOW_FRAMES],
     pub(crate) mid_ring: [f32; VXD1_WINDOW_FRAMES],
     pub(crate) side_ring: [f32; VXD1_WINDOW_FRAMES],
@@ -147,7 +149,6 @@ pub(crate) struct ActiveSegmentAccumulator {
     pub(crate) cur_peak_min: Vec<f32>,
     pub(crate) cur_peak_max: Vec<f32>,
     pub(crate) cur_peak_frames: usize,
-    pub(crate) hermite_probes: Vec<ScaleFreeHermiteChannelProbe>,
 }
 
 impl ActiveSegmentAccumulator {
@@ -171,6 +172,8 @@ impl ActiveSegmentAccumulator {
             conditioning_mode: cfg.conditioning_mode,
             force_rf64: cfg.force_rf64_container,
             pcm_data_bytes: Vec::new(),
+            staged_pcm24_samples: Vec::new(),
+            segment_max_abs: 0.0,
             root_hann_512,
             mid_ring: [0.0; VXD1_WINDOW_FRAMES],
             side_ring: [0.0; VXD1_WINDOW_FRAMES],
@@ -185,78 +188,88 @@ impl ActiveSegmentAccumulator {
             cur_peak_min: vec![f32::INFINITY; ch],
             cur_peak_max: vec![f32::NEG_INFINITY; ch],
             cur_peak_frames: 0,
-            hermite_probes: vec![ScaleFreeHermiteChannelProbe::new(); ch],
         }
     }
 
-    pub(crate) fn ingest_frames(&mut self, interleaved: &[f32]) {
-        let frames = interleaved.len() / self.channels;
-        let apply_repair = matches!(
+    pub(crate) fn ingest_resolved_frame(&mut self, resolved_frame: &[f32]) {
+        let stage_pcm24 = matches!(
             self.conditioning_mode,
             VxInputConditioningMode::Stage0UniversalHermiteDeclip
-        );
+        ) && self.bit_depth == RecordBitDepth::Pcm24Le;
 
-        for f in 0..frames {
-            let src_base = f * self.channels;
-            let mut mid_sample = 0.0_f32;
-            let mut first_ch = 0.0_f32;
-            let mut second_ch = 0.0_f32;
+        let mut mid_sample = 0.0_f32;
+        let mut first_ch = 0.0_f32;
+        let mut second_ch = 0.0_f32;
 
-            for c in 0..self.channels {
-                let raw_in = interleaved[src_base + c];
-                let raw = if raw_in.is_finite() { raw_in } else { 0.0 };
-                let declip_delayed = self.hermite_probes[c].tick(raw, apply_repair);
-                let chosen = if apply_repair { declip_delayed } else { raw };
-
-                if c == 0 {
-                    first_ch = chosen;
-                } else if c == 1 {
-                    second_ch = chosen;
-                }
-                mid_sample += chosen;
-
-                if chosen < self.cur_peak_min[c] {
-                    self.cur_peak_min[c] = chosen;
-                }
-                if chosen > self.cur_peak_max[c] {
-                    self.cur_peak_max[c] = chosen;
-                }
-                self.append_encoded_sample(chosen);
-            }
-
-            mid_sample /= self.channels as f32;
-            let side_sample = if self.channels >= 2 {
-                0.5 * (first_ch - second_ch)
+        for (c, &raw_sample) in resolved_frame.iter().take(self.channels).enumerate() {
+            let chosen = if raw_sample.is_finite() {
+                raw_sample
             } else {
                 0.0
             };
-
-            self.cur_peak_frames += 1;
-            if self.cur_peak_frames == PEAKS_FRAMES_PER_BUCKET {
-                self.flush_current_peak_bucket();
+            let abs_chosen = chosen.abs();
+            if abs_chosen > self.segment_max_abs {
+                self.segment_max_abs = abs_chosen;
             }
 
-            // Advance 512-sample Root-Hann sliding buffers by 1 frame and emit a VXD1 hop every 256 frames.
-            let slot = self.ring_fill % VXD1_WINDOW_FRAMES;
-            self.mid_ring[slot] = mid_sample;
-            self.side_ring[slot] = side_sample;
-            self.ring_fill += 1;
-            self.hop_fill += 1;
-            if self.hop_fill == VXD1_HOP_FRAMES {
-                self.emit_vxd1_hop();
-                self.hop_fill = 0;
+            if c == 0 {
+                first_ch = chosen;
+            } else if c == 1 {
+                second_ch = chosen;
             }
-            self.frame_count += 1;
+            mid_sample += chosen;
+
+            if chosen < self.cur_peak_min[c] {
+                self.cur_peak_min[c] = chosen;
+            }
+            if chosen > self.cur_peak_max[c] {
+                self.cur_peak_max[c] = chosen;
+            }
+
+            if stage_pcm24 {
+                self.staged_pcm24_samples.push(chosen);
+            } else {
+                self.append_encoded_sample(chosen);
+            }
         }
+
+        mid_sample /= self.channels as f32;
+        let side_sample = if self.channels >= 2 {
+            0.5 * (first_ch - second_ch)
+        } else {
+            0.0
+        };
+
+        self.cur_peak_frames += 1;
+        if self.cur_peak_frames == PEAKS_FRAMES_PER_BUCKET {
+            self.flush_current_peak_bucket();
+        }
+
+        // Advance 512-sample Root-Hann sliding buffers by 1 frame and emit a VXD1 hop every 256 frames.
+        let slot = self.ring_fill % VXD1_WINDOW_FRAMES;
+        self.mid_ring[slot] = mid_sample;
+        self.side_ring[slot] = side_sample;
+        self.ring_fill += 1;
+        self.hop_fill += 1;
+        if self.hop_fill == VXD1_HOP_FRAMES {
+            self.emit_vxd1_hop();
+            self.hop_fill = 0;
+        }
+        self.frame_count += 1;
+    }
+
+    pub(crate) fn encode_pcm24_sample_into(sample: f32, dst: &mut Vec<u8>) {
+        let safe = if sample.is_finite() { sample } else { 0.0 };
+        let scaled = (safe.clamp(-1.0, 1.0) * 8_388_607.0).round() as i32;
+        let clamped = scaled.clamp(-8_388_608, 8_388_607);
+        let le = clamped.to_le_bytes();
+        dst.extend_from_slice(&le[0..3]);
     }
 
     pub(crate) fn append_encoded_sample(&mut self, sample: f32) {
         match self.bit_depth {
             RecordBitDepth::Pcm24Le => {
-                let scaled = (sample.clamp(-1.0, 1.0) * 8_388_607.0).round() as i32;
-                let clamped = scaled.clamp(-8_388_608, 8_388_607);
-                let le = clamped.to_le_bytes();
-                self.pcm_data_bytes.extend_from_slice(&le[0..3]);
+                Self::encode_pcm24_sample_into(sample, &mut self.pcm_data_bytes);
             }
             RecordBitDepth::Float32Le => {
                 let safe = if sample.is_finite() { sample } else { 0.0 };
@@ -383,6 +396,8 @@ impl ActiveSegmentAccumulator {
     pub(crate) fn finalize_segment(
         mut self,
         cfg: &VxRecordSessionConfig,
+        segment_clipped_plateaus: u32,
+        probe_peak_seen: f32,
         atomic_fs: &dyn AtomicTakeFs,
     ) -> Result<CompletedVxd1Take, VxRecordError> {
         // Flush any trailing partial peak bucket and partial VXD1 hop so short takes carry complete metadata.
@@ -393,29 +408,57 @@ impl ActiveSegmentAccumulator {
             self.emit_vxd1_hop();
             self.hop_fill = 0;
         }
-        // Drain lookahead latency tail when Stage-0 Hermite de-clipping was active.
-        if matches!(
-            self.conditioning_mode,
-            VxInputConditioningMode::Stage0UniversalHermiteDeclip
-        ) {
-            // Note: sample count matches `self.frame_count`; probes already tracked plateau statistics.
-        }
 
-        let total_clipped_plateaus: u32 = self
-            .hermite_probes
-            .iter()
-            .map(ScaleFreeHermiteChannelProbe::repaired_plateaus)
-            .sum();
-        let max_peak_seen = self
-            .hermite_probes
-            .iter()
-            .map(ScaleFreeHermiteChannelProbe::peak_abs_seen)
-            .fold(0.0_f32, f32::max);
+        let max_peak_seen = self.segment_max_abs.max(probe_peak_seen);
         let recommended_headroom_gain = if max_peak_seen > 0.985 {
             0.985 / max_peak_seen
         } else {
             1.0
         };
+
+        // Encode staged Stage-0 Hermite Pcm24Le samples with automatic headroom trim whenever
+        // reconstructed crests exceed 1.0, keeping unclipped [-1.0, 1.0] takes bit-identical.
+        if !self.staged_pcm24_samples.is_empty() {
+            let pcm24_trim_gain = if self.segment_max_abs > 1.0 {
+                0.985 / self.segment_max_abs
+            } else {
+                1.0
+            };
+            self.pcm_data_bytes
+                .reserve(self.staged_pcm24_samples.len() * 3);
+            for &sample in &self.staged_pcm24_samples {
+                Self::encode_pcm24_sample_into(sample * pcm24_trim_gain, &mut self.pcm_data_bytes);
+            }
+            if pcm24_trim_gain < 1.0 && self.channels > 0 {
+                let mut trimmed_buckets = vec![Vec::new(); self.channels];
+                let total_staged_frames = self.staged_pcm24_samples.len() / self.channels;
+                let mut bucket_start = 0_usize;
+                while bucket_start < total_staged_frames {
+                    let bucket_end =
+                        (bucket_start + PEAKS_FRAMES_PER_BUCKET).min(total_staged_frames);
+                    for (c, chan_out) in trimmed_buckets.iter_mut().enumerate() {
+                        let mut b_min = f32::INFINITY;
+                        let mut b_max = f32::NEG_INFINITY;
+                        for f in bucket_start..bucket_end {
+                            let val =
+                                self.staged_pcm24_samples[f * self.channels + c] * pcm24_trim_gain;
+                            if val < b_min {
+                                b_min = val;
+                            }
+                            if val > b_max {
+                                b_max = val;
+                            }
+                        }
+                        let min_q15 = (b_min.clamp(-1.0, 1.0) * 32_767.0).round() as i16;
+                        let max_q15 = (b_max.clamp(-1.0, 1.0) * 32_767.0).round() as i16;
+                        chan_out.push(PeakPairI16 { min_q15, max_q15 });
+                    }
+                    bucket_start = bucket_end;
+                }
+                self.peak_buckets = trimmed_buckets;
+            }
+            self.staged_pcm24_samples.clear();
+        }
 
         let content_kind = self.classify_take_content();
         let mut vxd1 = Vxd1ChunkPayload {
@@ -429,7 +472,7 @@ impl ActiveSegmentAccumulator {
                 self.conditioning_mode,
                 VxInputConditioningMode::Stage0UniversalHermiteDeclip
             ),
-            clipped_plateau_count: total_clipped_plateaus,
+            clipped_plateau_count: segment_clipped_plateaus,
             recommended_headroom_gain,
             hop_weights: self.hop_weights,
             peak_buckets_per_channel: self.peak_buckets,
@@ -555,18 +598,77 @@ pub struct VxStreamingTakeSession {
     pub(crate) next_timeline_frame: u64,
     pub(crate) active: Option<ActiveSegmentAccumulator>,
     pub(crate) completed_segments: Vec<CompletedVxd1Take>,
+    pub(crate) hermite_probes: Vec<ScaleFreeHermiteChannelProbe>,
+    pub(crate) hermite_primed_frames: usize,
+    pub(crate) archival_frames_seen: u64,
 }
 
 impl VxStreamingTakeSession {
     pub fn new(cfg: VxRecordSessionConfig) -> Self {
         let start = cfg.timeline_start_frame;
+        let ch = usize::from(cfg.channels).min(64);
         Self {
             cfg,
             next_segment_index: 0,
             next_timeline_frame: start,
             active: None,
             completed_segments: Vec::new(),
+            hermite_probes: vec![ScaleFreeHermiteChannelProbe::new(); ch],
+            hermite_primed_frames: 0,
+            archival_frames_seen: 0,
         }
+    }
+
+    fn harvest_segment_probe_telemetry(&mut self) -> (u32, f32) {
+        let mut total_plateaus = 0_u32;
+        let mut max_peak = 0.0_f32;
+        for probe in &mut self.hermite_probes {
+            let (plateaus, peak) = probe.take_segment_telemetry();
+            total_plateaus = total_plateaus.saturating_add(plateaus);
+            if peak > max_peak {
+                max_peak = peak;
+            }
+        }
+        (total_plateaus, max_peak)
+    }
+
+    fn push_resolved_frame(
+        &mut self,
+        resolved_frame: &[f32],
+        atomic_fs: &dyn AtomicTakeFs,
+    ) -> Result<(), VxRecordError> {
+        let seg_cap = self.cfg.max_frames_per_segment.max(1);
+        if self.active.is_none() {
+            let seg = ActiveSegmentAccumulator::new(
+                &self.cfg,
+                self.next_segment_index,
+                self.next_timeline_frame,
+            );
+            self.next_segment_index = self.next_segment_index.saturating_add(1);
+            self.active = Some(seg);
+        }
+
+        let should_rollover = if let Some(seg) = &mut self.active {
+            seg.ingest_resolved_frame(resolved_frame);
+            seg.frame_count >= seg_cap
+        } else {
+            false
+        };
+        self.next_timeline_frame = self.next_timeline_frame.saturating_add(1);
+
+        if should_rollover {
+            if let Some(full_seg) = self.active.take() {
+                let (seg_plateaus, seg_probe_peak) = self.harvest_segment_probe_telemetry();
+                let committed = full_seg.finalize_segment(
+                    &self.cfg,
+                    seg_plateaus,
+                    seg_probe_peak,
+                    atomic_fs,
+                )?;
+                self.completed_segments.push(committed);
+            }
+        }
+        Ok(())
     }
 
     /// Drains all currently queued frames from the SPSC ring buffer into the active take segment,
@@ -615,46 +717,39 @@ impl VxStreamingTakeSession {
             return Err(VxRecordError::InvalidSampleRate(self.cfg.sample_rate));
         }
         let ch = usize::from(self.cfg.channels);
-        let mut remaining_frames = interleaved.len() / ch;
-        let mut frame_cursor = 0_usize;
-        let seg_cap = self.cfg.max_frames_per_segment.max(1);
+        if self.hermite_probes.len() != ch {
+            self.hermite_probes
+                .resize_with(ch, ScaleFreeHermiteChannelProbe::new);
+        }
+        let total_frames = interleaved.len() / ch;
+        let apply_repair = matches!(
+            self.cfg.conditioning_mode,
+            VxInputConditioningMode::Stage0UniversalHermiteDeclip
+        );
+        let mut resolved = [0.0_f32; 64];
 
-        while remaining_frames > 0 {
-            if self.active.is_none() {
-                let seg = ActiveSegmentAccumulator::new(
-                    &self.cfg,
-                    self.next_segment_index,
-                    self.next_timeline_frame,
-                );
-                self.next_segment_index = self.next_segment_index.saturating_add(1);
-                self.active = Some(seg);
-            }
-
-            let room_frames = match &self.active {
-                Some(seg) => (seg_cap.saturating_sub(seg.frame_count)) as usize,
-                None => 0,
-            };
-
-            let chunk_frames = remaining_frames.min(room_frames.max(1));
-            let sample_start = frame_cursor * ch;
-            let sample_end = (frame_cursor + chunk_frames) * ch;
-
-            let should_rollover = if let Some(seg) = &mut self.active {
-                seg.ingest_frames(&interleaved[sample_start..sample_end]);
-                seg.frame_count >= seg_cap
-            } else {
-                false
-            };
-
-            self.next_timeline_frame = self.next_timeline_frame.saturating_add(chunk_frames as u64);
-            frame_cursor += chunk_frames;
-            remaining_frames -= chunk_frames;
-
-            if should_rollover {
-                if let Some(full_seg) = self.active.take() {
-                    let committed = full_seg.finalize_segment(&self.cfg, atomic_fs)?;
-                    self.completed_segments.push(committed);
+        for f in 0..total_frames {
+            let src_base = f * ch;
+            if apply_repair {
+                for c in 0..ch {
+                    let raw_in = interleaved[src_base + c];
+                    let raw = if raw_in.is_finite() { raw_in } else { 0.0 };
+                    resolved[c] = self.hermite_probes[c].tick(raw, true);
                 }
+                if self.hermite_primed_frames < VX_REC_DECLIP_LOOKAHEAD_FRAMES {
+                    self.hermite_primed_frames += 1;
+                } else {
+                    self.push_resolved_frame(&resolved[..ch], atomic_fs)?;
+                }
+            } else {
+                for c in 0..ch {
+                    let raw_in = interleaved[src_base + c];
+                    let raw = if raw_in.is_finite() { raw_in } else { 0.0 };
+                    let _ = self.hermite_probes[c].tick(raw, false);
+                    resolved[c] = raw;
+                }
+                self.archival_frames_seen = self.archival_frames_seen.saturating_add(1);
+                self.push_resolved_frame(&resolved[..ch], atomic_fs)?;
             }
         }
         Ok(())
@@ -672,9 +767,46 @@ impl VxStreamingTakeSession {
         if !(8_000..=384_000).contains(&self.cfg.sample_rate) {
             return Err(VxRecordError::InvalidSampleRate(self.cfg.sample_rate));
         }
+        let ch = usize::from(self.cfg.channels);
+        if matches!(
+            self.cfg.conditioning_mode,
+            VxInputConditioningMode::Stage0UniversalHermiteDeclip
+        ) && self.hermite_primed_frames > 0
+        {
+            let unprimed_zeros =
+                VX_REC_DECLIP_LOOKAHEAD_FRAMES.saturating_sub(self.hermite_primed_frames);
+            for _ in 0..unprimed_zeros {
+                for c in 0..ch {
+                    let _ = self.hermite_probes[c].tick(0.0, true);
+                }
+            }
+            let tail_frames = self.hermite_primed_frames;
+            self.hermite_primed_frames = 0;
+            let mut resolved = [0.0_f32; 64];
+            for _ in 0..tail_frames {
+                for c in 0..ch {
+                    resolved[c] = self.hermite_probes[c].tick(0.0, true);
+                }
+                self.push_resolved_frame(&resolved[..ch], atomic_fs)?;
+            }
+        } else if matches!(
+            self.cfg.conditioning_mode,
+            VxInputConditioningMode::BitTrueArchivalWithVxd1Telemetry
+        ) && self.archival_frames_seen > 0
+        {
+            for _ in 0..VX_REC_DECLIP_LOOKAHEAD_FRAMES {
+                for c in 0..ch {
+                    let _ = self.hermite_probes[c].tick(0.0, false);
+                }
+            }
+            self.archival_frames_seen = 0;
+        }
+
         if let Some(seg) = self.active.take() {
             if seg.frame_count > 0 || self.completed_segments.is_empty() {
-                let committed = seg.finalize_segment(&self.cfg, atomic_fs)?;
+                let (seg_plateaus, seg_probe_peak) = self.harvest_segment_probe_telemetry();
+                let committed =
+                    seg.finalize_segment(&self.cfg, seg_plateaus, seg_probe_peak, atomic_fs)?;
                 self.completed_segments.push(committed);
             }
         }

@@ -1,19 +1,18 @@
 {
   "schema_version": 1,
   "total_scanned_files": 408,
-  "clean_under_ceiling_count": 403,
-  "certified_sound_over_ceiling_count": 5,
+  "clean_under_ceiling_count": 404,
+  "certified_sound_over_ceiling_count": 4,
   "red_tagged_stateful_monoliths_count": 0,
   "green_shored_rooms_count": 0,
   "red_tagged_stateful_monoliths": [
 
   ],
   "certified_sound_files": [
-    {"path": "research/vectracraft-causal-lab/src/evolve_gate.rs", "tier": "CERTIFIED_STATELESS_OR_BORDERLINE_SOUND", "total_lines": 1252, "prod_lines": 1250, "inline_test_lines": 2, "mut_self_count": 0, "downstream_caller_files": 6, "public_signature_sha256": "d0e1c85ee86162c4c68154bc3cb2fb75e6160fa7d0acdf5d82644144ef883797"},
-    {"path": "crates/vx-reperform/src/rosetta_swatches.rs", "tier": "CERTIFIED_STATELESS_OR_BORDERLINE_SOUND", "total_lines": 1217, "prod_lines": 1217, "inline_test_lines": 0, "mut_self_count": 0, "downstream_caller_files": 46, "public_signature_sha256": "b79decb4ceb049d0c2d3b7835e2c39d95a0526c031ce533844324515c970f1bf"},
-    {"path": "research/vectracraft-causal-lab/src/rosetta_swatches.rs", "tier": "CERTIFIED_STATELESS_OR_BORDERLINE_SOUND", "total_lines": 1217, "prod_lines": 1217, "inline_test_lines": 0, "mut_self_count": 0, "downstream_caller_files": 46, "public_signature_sha256": "b79decb4ceb049d0c2d3b7835e2c39d95a0526c031ce533844324515c970f1bf"},
-    {"path": "crates/vx-reperform/src/region_edit.rs", "tier": "CERTIFIED_STATELESS_OR_BORDERLINE_SOUND", "total_lines": 1207, "prod_lines": 1204, "inline_test_lines": 3, "mut_self_count": 1, "downstream_caller_files": 35, "public_signature_sha256": "b5a76501e71da74f5752db03b83ee5967c11572bf7c3ab3fa1af3a4ba7a9f76c"},
-    {"path": "crates/vx-stage-player/src/sync_and_ltc.rs", "tier": "CERTIFIED_STATELESS_OR_BORDERLINE_SOUND", "total_lines": 1204, "prod_lines": 1204, "inline_test_lines": 0, "mut_self_count": 7, "downstream_caller_files": 18, "public_signature_sha256": "74478b3d83aca76dc0aebea3d45bf060627fabd592c00d42c577d39a5122d91a"}
+    {"path": "research/vectracraft-causal-lab/src/evolve_gate.rs", "tier": "CERTIFIED_PROD_CLEAN_WITH_BOTTOM_TESTS", "total_lines": 1252, "prod_lines": 1250, "inline_test_lines": 2, "mut_self_count": 0, "downstream_caller_files": 6, "public_signature_sha256": "d0e1c85ee86162c4c68154bc3cb2fb75e6160fa7d0acdf5d82644144ef883797"},
+    {"path": "crates/vx-reperform/src/rosetta_swatches.rs", "tier": "CERTIFIED_PROD_CLEAN_WITH_BOTTOM_TESTS", "total_lines": 1217, "prod_lines": 1217, "inline_test_lines": 0, "mut_self_count": 0, "downstream_caller_files": 46, "public_signature_sha256": "b79decb4ceb049d0c2d3b7835e2c39d95a0526c031ce533844324515c970f1bf"},
+    {"path": "research/vectracraft-causal-lab/src/rosetta_swatches.rs", "tier": "CERTIFIED_PROD_CLEAN_WITH_BOTTOM_TESTS", "total_lines": 1217, "prod_lines": 1217, "inline_test_lines": 0, "mut_self_count": 0, "downstream_caller_files": 46, "public_signature_sha256": "b79decb4ceb049d0c2d3b7835e2c39d95a0526c031ce533844324515c970f1bf"},
+    {"path": "crates/vx-reperform/src/region_edit.rs", "tier": "CERTIFIED_PROD_CLEAN_WITH_BOTTOM_TESTS", "total_lines": 1207, "prod_lines": 1204, "inline_test_lines": 3, "mut_self_count": 1, "downstream_caller_files": 35, "public_signature_sha256": "b5a76501e71da74f5752db03b83ee5967c11572bf7c3ab3fa1af3a4ba7a9f76c"}
   ],
   "green_shored_rooms": [
 

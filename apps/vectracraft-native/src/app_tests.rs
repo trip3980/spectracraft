@@ -872,4 +872,180 @@ mod tests {
             small_ratio
         );
     }
+
+    #[test]
+    fn eula_gates_export_source_protection_and_stale_epoch_outcomes_regression() {
+        let scratch = std::env::temp_dir().join(format!(
+            "vectracraft-native-eula-epoch-reg-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&scratch);
+        let unaccepted_settings_dir = scratch.join("unaccepted-settings");
+        std::fs::create_dir_all(&unaccepted_settings_dir).unwrap();
+
+        // 1. Fresh workstation without affirmative VCSAL-1.0 clickwrap acceptance must block
+        // drag-and-drop, project open/save, sampler import, zero-copy mounts, and both export routes.
+        let mut unaccepted_app =
+            VectraCraftNativeApp::new_with_settings_dir(Some(unaccepted_settings_dir));
+        assert!(!unaccepted_app.is_clickwrap_eula_accepted());
+
+        let sample_folder = scratch.join("loose-folder");
+        std::fs::create_dir_all(&sample_folder).unwrap();
+        let dropped_sfz = sample_folder.join("patch.sfz");
+        std::fs::write(&dropped_sfz, b"<region> sample=tone.wav\n").unwrap();
+
+        unaccepted_app.error_banner = None;
+        unaccepted_app.ingest_dropped_host_path(dropped_sfz);
+        assert!(
+            unaccepted_app
+                .error_banner
+                .as_deref()
+                .is_some_and(|m| m.contains("VCSAL-1.0"))
+        );
+        assert!(unaccepted_app.hub.last_sampler_import.is_none());
+
+        unaccepted_app.error_banner = None;
+        unaccepted_app.import_sampler_bytes("clean.sfz", b"<region> sample=tone.wav\n");
+        assert!(
+            unaccepted_app
+                .error_banner
+                .as_deref()
+                .is_some_and(|m| m.contains("VCSAL-1.0"))
+        );
+        assert!(unaccepted_app.hub.last_sampler_import.is_none());
+
+        unaccepted_app.error_banner = None;
+        unaccepted_app.mount_folder_zero_copy(&sample_folder);
+        assert!(
+            unaccepted_app
+                .error_banner
+                .as_deref()
+                .is_some_and(|m| m.contains("VCSAL-1.0"))
+        );
+        assert!(unaccepted_app.hub.virtual_mount.zones.is_empty());
+
+        unaccepted_app.error_banner = None;
+        unaccepted_app.open_project_from_dir(sample_folder.clone());
+        assert!(
+            unaccepted_app
+                .error_banner
+                .as_deref()
+                .is_some_and(|m| m.contains("VCSAL-1.0"))
+        );
+
+        unaccepted_app.error_banner = None;
+        unaccepted_app.save_project_to_dir(sample_folder.clone());
+        assert!(
+            unaccepted_app
+                .error_banner
+                .as_deref()
+                .is_some_and(|m| m.contains("VCSAL-1.0"))
+        );
+
+        let blocked_out = scratch.join("blocked_out.wav");
+        unaccepted_app.error_banner = None;
+        unaccepted_app.export_locked_two_take_ab_to_path(&blocked_out);
+        assert!(
+            unaccepted_app
+                .error_banner
+                .as_deref()
+                .is_some_and(|m| m.contains("VCSAL-1.0"))
+        );
+        assert!(!blocked_out.exists());
+
+        unaccepted_app.error_banner = None;
+        unaccepted_app.export_dual_codec_to_path(&blocked_out);
+        assert!(
+            unaccepted_app
+                .error_banner
+                .as_deref()
+                .is_some_and(|m| m.contains("VCSAL-1.0"))
+        );
+        assert!(!blocked_out.exists());
+
+        // 2. Original-source WAV overwrite protection on Locked Two-Take A/B and Dual-Codec exports.
+        let mut app = new_seeded_test_app();
+        let orig_wav_path = scratch.join("immutable_source_take.wav");
+        let sr = 48_000_u32;
+        let samples: Vec<f32> = (0..12_000)
+            .map(|i| 0.35 * ((i as f32) * 2.0 * std::f32::consts::PI * 220.0 / (sr as f32)).sin())
+            .collect();
+        vectracraft_mono::pipeline::write_wav_f32_atomic_with_hash(&orig_wav_path, sr, &samples)
+            .unwrap();
+        let orig_disk_bytes = std::fs::read(&orig_wav_path).unwrap();
+
+        let src_art = vectracraft_mono::app_session::AudioArtifact::new_mono(
+            1,
+            vectracraft_mono::app_session::AudioOrigin::OriginalSource,
+            sr,
+            samples,
+            None,
+            "Immutable Source Take".to_owned(),
+        )
+        .unwrap();
+        app.session.load_source_artifact(
+            orig_wav_path.clone(),
+            "Immutable Source Take".to_owned(),
+            src_art,
+        );
+
+        app.error_banner = None;
+        app.export_locked_two_take_ab_to_path(&orig_wav_path);
+        assert!(
+            app.error_banner.is_some(),
+            "Locked Two-Take A/B export must refuse overwriting the loaded original source WAV"
+        );
+        assert_eq!(std::fs::read(&orig_wav_path).unwrap(), orig_disk_bytes);
+
+        app.error_banner = None;
+        app.export_dual_codec_to_path(&orig_wav_path);
+        assert!(
+            app.error_banner.is_some(),
+            "Dual-Codec export must refuse overwriting the loaded original source WAV"
+        );
+        assert_eq!(std::fs::read(&orig_wav_path).unwrap(), orig_disk_bytes);
+
+        let safe_dual_path = scratch.join("distinct_dual_export.wav");
+        app.export_dual_codec_to_path(&safe_dual_path);
+        assert!(app.error_banner.is_none());
+        assert!(safe_dual_path.is_file());
+
+        // 3. Stale off-thread worker outcomes from an older session_epoch must be discarded after
+        // closing the session, without mutating hub summaries or clearing an active error banner.
+        let stale_epoch = app.session.epoch();
+        app.run_bedroom_conditioning_analysis();
+        app.run_four_layer_triangulation_audit();
+        app.enqueue_current_take_and_run_batch();
+        let stale_proj_dir = scratch.join("stale-proj");
+        let _ =
+            app.bridge
+                .submit_utility_job(move || crate::bridge::UtilityOutcome::ProjectSaved {
+                    dir: stale_proj_dir.clone(),
+                    session_epoch: stale_epoch,
+                    result: Ok(stale_proj_dir.join("project.json")),
+                });
+
+        app.close_current_session();
+        assert_ne!(app.session.epoch(), stale_epoch);
+        assert!(!app.hub.batch_running);
+        app.error_banner = Some("preserve-active-session-banner".to_owned());
+
+        let drain_deadline = Instant::now() + Duration::from_secs(20);
+        while Instant::now() < drain_deadline && app.bridge.has_pending_work() {
+            app.poll_worker_outcomes();
+            std::thread::sleep(Duration::from_millis(15));
+        }
+        app.poll_worker_outcomes();
+
+        assert!(app.hub.last_bedroom_profile.is_none());
+        assert!(app.hub.triangulation_summary.is_none());
+        assert!(app.hub.batch_queue.is_empty());
+        assert!(!app.hub.batch_running);
+        assert_eq!(
+            app.error_banner.as_deref(),
+            Some("preserve-active-session-banner")
+        );
+
+        let _ = std::fs::remove_dir_all(&scratch);
+    }
 }

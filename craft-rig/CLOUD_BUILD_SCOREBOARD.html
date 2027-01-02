@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- STATIC_OFFLINE_SCOREBOARD_ARTIFACT (LAW 24 PURE_NATIVE_RUST_EGUI_NO_BROWSER_VERIFICATION): Static offline build ledger with zero JS app runtime. Shipping UI is native Rust egui 0.36 verified via cargo test egui_kittest. NEVER launch Chromium, Playwright, computer-use, or headless browsers on this file! -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -81,8 +82,8 @@
       gap: 12px;
       padding: 14px 18px;
       border-radius: 8px;
-      background: #065f46;
-      border: 1px solid #10b981;
+      background: #78350f;
+      border: 1px solid #f59e0b;
       margin-bottom: 18px;
     }
     .seal-title { font-weight: 700; font-size: 15px; }
@@ -145,6 +146,55 @@
       font-weight: 700;
       letter-spacing: 0.04em;
     }
+    .deck-wrap { margin: 22px 0; }
+    .deck-h2 { margin: 18px 0 10px; font-size: 16px; letter-spacing: -0.01em; color: #f8fafc; }
+    .choice-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+    .choice-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px 14px;
+    }
+    .choice-rec {
+      background: #0f2544;
+      border: 1px solid #38bdf8;
+    }
+    .choice-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+    }
+    .choice-badge { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .choice-prompt { margin-top: 8px; font-size: 12px; color: #cbd5e1; }
+    .choice-prompt summary { cursor: pointer; color: #7dd3fc; font-weight: 600; }
+    .choice-prompt pre {
+      margin: 8px 0 0;
+      padding: 10px;
+      background: #020617;
+      border: 1px solid #1e293b;
+      border-radius: 6px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-x: auto;
+    }
+    .run-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 14px;
+    }
+    .run-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .run-title { font-size: 14px; font-weight: 700; color: #38bdf8; }
+    .run-scope { font-size: 12px; color: var(--muted); margin: 2px 0 10px; }
+    .run-ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 9px; font-size: 12.5px; color: #e2e8f0; }
+    .run-cmd { margin-top: 4px; color: #7dd3fc; word-break: break-word; }
     .footer-meta { margin-top: 18px; font-size: 12px; color: var(--muted); }
   </style>
 </head>
@@ -158,24 +208,24 @@
 
     <section class="thermo-box" aria-label="Master Progress to 100 Percent Clean">
       <div class="thermo-head">
-        <span><strong>Master Progress to 100% Zero-Debt Clean:</strong> 69.5% (752 / 752 verified units)</span>
-        <span><strong>Est. 1-Hour (&lt;4 GiB) Shifts Remaining:</strong> <code>0 shift(s)</code></span>
+        <span><strong>Master Progress to 100% Zero-Debt Clean:</strong> 69.5% (762 / 763 verified units)</span>
+        <span><strong>Est. 1-Hour (&lt;4 GiB) Shifts Remaining:</strong> <code>1 shift(s)</code></span>
       </div>
       <div class="thermo-track"><div class="thermo-fill" style="width:69.5%"></div></div>
       <div class="thermo-sub">
-        Remaining Backlog: <code>0</code> total items (<code>0</code> files &gt;1200L, <code>0</code> twin-drift pairs, <code>0</code> open tickets) &bull;
+        Remaining Backlog: <code>1</code> total items (<code>0</code> files &gt;1200L, <code>0</code> twin-drift pairs, <code>0</code> open tickets) &bull;
         Historical <code>docs/patrol_checkpoints/</code> receipts reconciled: <code>406 sealed</code> &bull;
-        Next Continuous Assignment: <code>100.0% ZERO-DEBT CONVERGED (0 stateful monoliths, 0 drift, 0 tickets, full native seal)</code>
+        Next Continuous Assignment: <code>Run full native compile &amp; test seal (workspace seal Merkle cc0bb963bd14 differs from last verified compile seal unsealed)</code>
       </div>
     </section>
 
     <section class="seal-banner">
       <div>
-        <div class="seal-title">SEAL VERIFIED AT HEAD (100% NATIVE COMPILED) &bull; Tier: <code>FULL_NATIVE_HOST_SEAL</code></div>
-        <div class="seal-sub">All 11 workspace verification steps (including native egui 0.36 &amp; egui_kittest) sealed cleanly at current workspace Merkle.</div>
+        <div class="seal-title">PENDING FULL SEAL &bull; Tier: <code>FULL_NATIVE_HOST_SEAL</code></div>
+        <div class="seal-sub">workspace seal Merkle cc0bb963bd14 differs from last verified compile seal unsealed</div>
       </div>
       <div>
-        <code>seal=034c9af42e331029</code> &bull; <code>tree=3464d35fd10043a2</code>
+        <code>seal=cc0bb963bd149166</code> &bull; <code>tree=0a393f93e6934b8a</code>
       </div>
     </section>
 
@@ -193,23 +243,156 @@
       <div class="card">
         <div class="card-label">Discipline &amp; UI Contracts</div>
         <div class="card-val" style="color:#34d399">0 / 0</div>
-        <div class="card-sub">Doorknobs wired: 51/51 &bull; Steps sealed: 11</div>
+        <div class="card-sub">Doorknobs wired: 51/51 &bull; Steps sealed: 9</div>
       </div>
       <div class="card">
         <div class="card-label">Rust Source &amp; Sandbox RAM</div>
         <div class="card-val">408 files</div>
-        <div class="card-sub">235848 lines &bull; RAM 2718/4096 MiB (Shmem 1141 MiB)</div>
+        <div class="card-sub">236699 lines &bull; RAM 2942/4096 MiB (Shmem 761 MiB)</div>
       </div>
     </section>
 
     <section class="rec-banner" aria-label="Recommended Next Stage">
-      <div class="rec-title">&#9733; Recommended Next Stage: <code>[Slot 0]</code> &mdash; Full System Scan Sealed Green (783/783 Rooms Walked, 16/16 Crates Hardened, 0 Open Tickets) — STOP Automated Patrol</div>
-      <div class="rec-why"><strong>Why:</strong> Pass 1 walked all 783/783 400-line rooms, Pass 2 cleared every logged ticket to 0, and the native compile/test seal is green at HEAD; halt automated scanning to prevent AI drift and hand off for human G4 sign-off.</div>
+      <div class="rec-title">&#9733; Recommended Next Stage: <code>[Slot 1]</code> &mdash; Complete Full Native Compile, Test &amp; Scoreboard Seal</div>
+      <div class="rec-why"><strong>Why:</strong> Workspace Merkle changed (workspace seal Merkle cc0bb963bd14 differs from last verified compile seal unsealed); run `craft-rig verify-green` so the release receipt matches HEAD.</div>
     </section>
 
     <section class="upkeep-strip">
       <strong>Clipboard Walk [Slot 2]:</strong> <code>WALK COMPLETE (783 rooms)</code> (scope=<code>ALL</code>, logged=56) &nbsp;&bull;&nbsp;
       <strong>Shopkeeper One-Aisle Shift [Slot 3]:</strong> <code>0 stateful monolith peels pending | Easy&lt;=0 | Tidy&lt;=0</code>
+    </section>
+
+    <section class="deck-wrap" aria-label="All CraftRig Stage Choices and Recommendations">
+      <h2 class="deck-h2">All Stage Choices (<code>[Slot 1]</code> &ndash; <code>[Slot 7]</code>)</h2>
+      <div class="choice-list">
+        <div class="choice-card choice-rec">
+          <div class="choice-head">
+            <span><span class="pill" style="background:#0369a1;color:#f0f9ff">&#9733; RECOMMENDED</span> <code>[Slot 1]</code> <strong>Resume Time-Sliced Compile &amp; Scoreboard Seal Receipt (workspace seal Merkle cc0bb963bd14 differs from last verified compile seal unsealed)</strong></span>
+            <span class="choice-badge">STAGE 1: FULL COMPILE &amp; CI SEAL REQUIRED</span>
+          </div>
+          <details class="choice-prompt">
+            <summary>Show copy-paste prompt for Slot 1</summary>
+            <pre><code>[MASTER PROGRESS: [#############-------] 69.5% (762/763 units) | REMAINING DEBT: 1 items (stateful_monoliths=0, certified_shored=4, twin_drift=0, open_tickets=0, unhardened_crates=0) | EST. 1-HOUR (&lt;4 GiB) SHIFTS TO 100% CLEAN: 1 | ARCHIVED PATROL RECEIPTS: 406 sealed] SHIFT OBJECTIVE (MANIFEST-SLICED NATIVE RUST + EGUI 0.36 VERIFICATION SEAL LEG): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` and `craft-rig continuity`, read `AGENTS.md` and `craft-rig/DOCTRINE.md` (--rung sealer), and run `craft-rig fmt-workspace --check` + `craft-rig verify-green` (re-running `verify-green` on exit code `75` `210s` slices until exit code `0` prints `CRAFT_RIG_CONVERGED_GREEN`). Fix any compiler, Clippy, `egui_kittest`, UI contract, or oracle failure, record handoff state via `craft-rig leg-checkpoint`, run `craft-rig session-report`, and chain `craft-rig next-bite` only if memory and context remain fresh!</code></pre>
+          </details>
+        </div>
+        <div class="choice-card">
+          <div class="choice-head">
+            <span><code>[Slot 2]</code> <strong>Full Pass Already Completed (783/783 400L rooms walked) — Manual Re-Audit Only (Do NOT Auto-Loop When Green)</strong></span>
+            <span class="choice-badge">STAGE 2: ON-DEMAND CLIPBOARD WALK (MODEL-AGNOSTIC TICKET SCOUT)</span>
+          </div>
+          <details class="choice-prompt">
+            <summary>Show copy-paste prompt for Slot 2</summary>
+            <pre><code>[READ-ONLY SCOUT RECALL MODE — COMPLETION SCORE HIDDEN TO PREVENT BUG SUPPRESSION; LAW-22 BREATHING-ROOM SCAN LEG (`&lt;= 560 KiB` / `6..7` BITES PER LEG)] SHIFT OBJECTIVE (ZERO-AMNESIA BREATHING-ROOM SURFACE SCAN LEG): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, `craft-rig continuity`, and `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- start-clipboard-walk --rooms-per-bite 8` (--rung scout). Acknowledge the printed `FULL SCANS DONE` count and `Files 1..K of Total` status, inspect each printed bite of `&lt;= 8` 400-line rooms via `view_file`, and file concrete &gt;=12-char `breaking_input` tickets into `docs/FLEET_BATON.json` (`TIER_1` / `TIER_2` / `TIER_3`) WITHOUT editing `.rs` source files or jumping into Pass-2 repairs mid-scan! Advance via `craft-rig clipboard-next --advance 8 --tickets-added &lt;COUNT&gt;` through ONE comfortable `&lt;= 560 KiB` Scan Leg (`~45..56` rooms, `~18..22` min), then checkpoint `craft-rig/state/CONTINUITY_BATON.json` via `craft-rig leg-checkpoint` and `craft-rig session-report`!</code></pre>
+          </details>
+        </div>
+        <div class="choice-card">
+          <div class="choice-head">
+            <span><code>[Slot 3]</code> <strong>Continuous 1-Hour Shopkeeper Shift (0 stateful monolith peels pending | Easy&lt;=0 | Tidy&lt;=0)</strong></span>
+            <span class="choice-badge">STAGE 3: SHOPKEEPER UPKEEP (ROTATING MULTI-SPOKE 1-HOUR SHIFT)</span>
+          </div>
+          <details class="choice-prompt">
+            <summary>Show copy-paste prompt for Slot 3</summary>
+            <pre><code>[MASTER PROGRESS: [#############-------] 69.5% (762/763 units) | REMAINING DEBT: 1 items (stateful_monoliths=0, certified_shored=4, twin_drift=0, open_tickets=0, unhardened_crates=0) | EST. 1-HOUR (&lt;4 GiB) SHIFTS TO 100% CLEAN: 1 | ARCHIVED PATROL RECEIPTS: 406 sealed] SHIFT OBJECTIVE (CONTINUOUS 1-HOUR SHOPKEEPER UPKEEP): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` and `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- shopkeeper-plan` (--rung mason): (1) peel cohesive `200..400`-line leaf spokes one file at a time (never shattering a file into many pieces at once, zero behavior change!) starting with the target printed by `shopkeeper-plan` — Run `craft-rig ratchet-budget --file &lt;PATH&gt;` after each cohesive leaf-spoke extraction.; (2) fix up to `3` localized `TIER_1` (Easy) tickets per bite while leaving `TIER_2`/`TIER_3` parked; (3) sweep up to `5` `audit-tidy` dead helpers. LAWS 22-24 PRE-COMPACTION SINGLE-BUNDLE &amp; HYGIENE PROTOCOL (`&lt; 4 GiB` RAM): Run Cargo with `CARGO_BUILD_JOBS=1`, check `craft-rig continuity` first, keep disk-backed `/var/tmp` `cargo/git/db` intact (shielded for multi-lockfile `git+` builds), NEVER shave comments (executable-code ceiling is `1,200L` + `+120L` repair cushion = `1,320L`), and obey `PURE_NATIVE_RUST_EGUI_NO_BROWSER_VERIFICATION` (NEVER launch headless Chromium or Playwright on static `CLOUD_BUILD_SCOREBOARD.html`). Finish ONE self-contained Causal-Thread Bundle (`&lt;= 4` files) or Scan Leg in `~16..22` minutes BEFORE `~25m` context compaction, record `craft-rig leg-checkpoint --summary &#39;&lt;completed_and_next&gt;&#39;` (consult `craft-rig next-bite` strictly for lightweight outer-rim chores while `EffectiveAvail &gt;= 2200 MiB`), and seal via `craft-rig fmt-workspace`, `craft-rig reseal-hashes`, `craft-rig verify-green` (re-run on exit `75` until exit `0`), and `craft-rig session-report`!</code></pre>
+          </details>
+        </div>
+        <div class="choice-card">
+          <div class="choice-head">
+            <span><code>[Slot 4]</code> <strong>Single-File Deep Logic Falsification Leg (`craft-rig next-deep-audit`, 3..5 Risk-Ranked Prod Modules/Leg, 16/16 crates)</strong></span>
+            <span class="choice-badge">STAGE 4: DEEP SINGLE-CRATE HARDENING</span>
+          </div>
+          <details class="choice-prompt">
+            <summary>Show copy-paste prompt for Slot 4</summary>
+            <pre><code>[MASTER PROGRESS: [#############-------] 69.5% (762/763 units) | REMAINING DEBT: 1 items (stateful_monoliths=0, certified_shored=4, twin_drift=0, open_tickets=0, unhardened_crates=0) | EST. 1-HOUR (&lt;4 GiB) SHIFTS TO 100% CLEAN: 1 | ARCHIVED PATROL RECEIPTS: 406 sealed] SHIFT OBJECTIVE (LAWS 23-24 SINGLE CAUSAL-THREAD BUNDLE DEEP LOGIC FALSIFICATION ON `next-unhardened-crate`): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` and `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- next-deep-audit` (--rung sealer). Audit and repair **ONLY the 1 printed Causal-Thread Bundle** (`1` primary file + auto-detected signature twins + top callers, `&lt;= 4` files total, syncing any attached twin in lockstep and finishing in `~16..22m` BEFORE context compaction!): (1) enumerate ALL sibling entry points / enum variants for clickwrap, auth, and `session_epoch` symmetry; (2) trace lookahead delay startup, multi-segment rollover carry, and `finalize`/`Drop` tail draining; (3) verify encode/decode scaling symmetry, peak headroom preservation, and hardware/panel refresh ceilings; (4) fix uncovered defects with real `#[test]` proofs WITHOUT shaving doc comments, stamp `craft-rig record-deep-audit --file &lt;PATH&gt; --symmetry &#39;...&#39; --tail-drain &#39;...&#39; --bounds &#39;...&#39; --proof &lt;TEST_FN_OR_TICKET&gt;`, and when `next-unhardened-crate` completes run `cargo run --manifest-path craft-rig/Cargo.toml -- record-crate-hardened --crate next-unhardened-crate`. LAWS 22-24 PRE-COMPACTION SINGLE-BUNDLE &amp; HYGIENE PROTOCOL (`&lt; 4 GiB` RAM): Run Cargo with `CARGO_BUILD_JOBS=1`, check `craft-rig continuity` first, keep disk-backed `/var/tmp` `cargo/git/db` intact (shielded for multi-lockfile `git+` builds), NEVER shave comments (executable-code ceiling is `1,200L` + `+120L` repair cushion = `1,320L`), and obey `PURE_NATIVE_RUST_EGUI_NO_BROWSER_VERIFICATION` (NEVER launch headless Chromium or Playwright on static `CLOUD_BUILD_SCOREBOARD.html`). Finish ONE self-contained Causal-Thread Bundle (`&lt;= 4` files) or Scan Leg in `~16..22` minutes BEFORE `~25m` context compaction, record `craft-rig leg-checkpoint --summary &#39;&lt;completed_and_next&gt;&#39;` (consult `craft-rig next-bite` strictly for lightweight outer-rim chores while `EffectiveAvail &gt;= 2200 MiB`), and seal via `craft-rig fmt-workspace`, `craft-rig reseal-hashes`, `craft-rig verify-green` (re-run on exit `75` until exit `0`), and `craft-rig session-report`!</code></pre>
+          </details>
+        </div>
+        <div class="choice-card">
+          <div class="choice-head">
+            <span><code>[Slot 5]</code> <strong>Run Full Native Rust + egui 0.36 Compile, Test &amp; Scoreboard Seal</strong></span>
+            <span class="choice-badge">STAGE 5: FULL WORKSPACE VERIFICATION &amp; SCOREBOARD SEAL</span>
+          </div>
+          <details class="choice-prompt">
+            <summary>Show copy-paste prompt for Slot 5</summary>
+            <pre><code>[MASTER PROGRESS: [#############-------] 69.5% (762/763 units) | REMAINING DEBT: 1 items (stateful_monoliths=0, certified_shored=4, twin_drift=0, open_tickets=0, unhardened_crates=0) | EST. 1-HOUR (&lt;4 GiB) SHIFTS TO 100% CLEAN: 1 | ARCHIVED PATROL RECEIPTS: 406 sealed] SHIFT OBJECTIVE (MANIFEST-SLICED NATIVE RUST + EGUI 0.36 VERIFICATION SEAL LEG): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` and `craft-rig continuity`, read `AGENTS.md` and `craft-rig/DOCTRINE.md` (--rung sealer), and run `craft-rig fmt-workspace --check` + `craft-rig verify-green` (re-running `verify-green` on exit code `75` `210s` slices until exit code `0` prints `CRAFT_RIG_CONVERGED_GREEN`). Fix any compiler, Clippy, `egui_kittest`, UI contract, or oracle failure, record handoff state via `craft-rig leg-checkpoint`, run `craft-rig session-report`, and chain `craft-rig next-bite` only if memory and context remain fresh!</code></pre>
+          </details>
+        </div>
+        <div class="choice-card">
+          <div class="choice-head">
+            <span><code>[Slot 6]</code> <strong>Bookmark Schedule &amp; Complete One New R&amp;D Feature End-to-End + Chain Next Bite</strong></span>
+            <span class="choice-badge">STAGE 6: NEW R&amp;D FEATURE OR DISCIPLINE RULE</span>
+          </div>
+          <details class="choice-prompt">
+            <summary>Show copy-paste prompt for Slot 6</summary>
+            <pre><code>[MASTER PROGRESS: [#############-------] 69.5% (762/763 units) | REMAINING DEBT: 1 items (stateful_monoliths=0, certified_shored=4, twin_drift=0, open_tickets=0, unhardened_crates=0) | EST. 1-HOUR (&lt;4 GiB) SHIFTS TO 100% CLEAN: 1 | ARCHIVED PATROL RECEIPTS: 406 sealed] SHIFT OBJECTIVE (NEW R&amp;D FEATURE BREATHING-ROOM LEG): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` and `craft-rig continuity`, implement, wire UI doorknobs, and test the requested R&amp;D feature end-to-end: [DESCRIBE IDEA OR DISCIPLINE RULE]. Once verified, checkpoint `CONTINUITY_BATON.json` via `craft-rig leg-checkpoint` and chain `craft-rig next-bite` only while memory and context remain fresh! LAWS 22-24 PRE-COMPACTION SINGLE-BUNDLE &amp; HYGIENE PROTOCOL (`&lt; 4 GiB` RAM): Run Cargo with `CARGO_BUILD_JOBS=1`, check `craft-rig continuity` first, keep disk-backed `/var/tmp` `cargo/git/db` intact (shielded for multi-lockfile `git+` builds), NEVER shave comments (executable-code ceiling is `1,200L` + `+120L` repair cushion = `1,320L`), and obey `PURE_NATIVE_RUST_EGUI_NO_BROWSER_VERIFICATION` (NEVER launch headless Chromium or Playwright on static `CLOUD_BUILD_SCOREBOARD.html`). Finish ONE self-contained Causal-Thread Bundle (`&lt;= 4` files) or Scan Leg in `~16..22` minutes BEFORE `~25m` context compaction, record `craft-rig leg-checkpoint --summary &#39;&lt;completed_and_next&gt;&#39;` (consult `craft-rig next-bite` strictly for lightweight outer-rim chores while `EffectiveAvail &gt;= 2200 MiB`), and seal via `craft-rig fmt-workspace`, `craft-rig reseal-hashes`, `craft-rig verify-green` (re-run on exit `75` until exit `0`), and `craft-rig session-report`!</code></pre>
+          </details>
+        </div>
+        <div class="choice-card">
+          <div class="choice-head">
+            <span><code>[Slot 7]</code> <strong>Cluster 12 Logged Friction Receipt(s) (11 Pattern(s), 2856s Drag) Into `craft-rig/RIG_REFINEMENT_REPORT.md` (Zero Source Edits)</strong></span>
+            <span class="choice-badge">STAGE 7: END-OF-SHIFT FRICTION &amp; BUG-PATTERN REPORT (READ-ONLY STAGE-1 R&amp;D)</span>
+          </div>
+          <details class="choice-prompt">
+            <summary>Show copy-paste prompt for Slot 7</summary>
+            <pre><code>[MASTER PROGRESS: [#############-------] 69.5% (762/763 units) | REMAINING DEBT: 1 items (stateful_monoliths=0, certified_shored=4, twin_drift=0, open_tickets=0, unhardened_crates=0) | EST. 1-HOUR (&lt;4 GiB) SHIFTS TO 100% CLEAN: 1 | ARCHIVED PATROL RECEIPTS: 406 sealed] SHIFT OBJECTIVE (HUMAN-CHOSEN READ-ONLY STAGE-1 FRICTION &amp; BUG-PATTERN REPORT): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- friction-report` strictly in READ-ONLY mode (zero `.rs`, manifest, or config edits!), confirm the workspace `.rs` Merkle lock stays unchanged, and present a clear plain-English + technical summary of `craft-rig/RIG_REFINEMENT_REPORT.md` so we can review recurring struggles in chat for Stage-2 R&amp;D before writing code.</code></pre>
+          </details>
+        </div>
+      </div>
+      <h2 class="deck-h2">Live Recommendations Across Every CraftRig Run</h2>
+      <div class="run-grid">
+        <article class="run-card">
+          <div class="run-title"><code>next-bite &amp; help</code></div>
+          <div class="run-scope">7-Slot Dispatcher &amp; Five-Gate Readiness</div>
+          <ul class="run-ul">
+            <li><strong>Seal Updated Workspace Merkle First ([Slot 1]):</strong> Compile seal is pending (workspace seal Merkle cc0bb963bd14 differs from last verified compile seal unsealed); run time-sliced verification until exit code 0 prints `CRAFT_RIG_CONVERGED_GREEN` and refresh `SESSION_REPORT.md`.<div class="run-cmd"><code>cargo run --quiet --manifest-path craft-rig/Cargo.toml -- verify-green</code></div></li>
+            <li><strong>Advance Five-Gate Readiness (G3 Hard-Stress 1/3):</strong> Live gates: G0_Struct=85.8% (0 &gt;46KB cliffs) | G1_Rooms=100.0% (783 clean, 0 dirty, 0 unwalked / 783) | G2_Tickets=100.0% | G3_HardStress=33.3% (1/3) | G4_HumanSignOff=0.0% (cap 76.3%). Run remaining hard-stress test targets under `CARGO_BUILD_JOBS=1` with Zero-DWARF profiles to raise `G3_HardStress`.<div class="run-cmd"><code>cargo run --quiet --manifest-path craft-rig/Cargo.toml -- next-bite</code></div></li>
+            <li><strong>Keep Automated Pass-1 Scan Idle &amp; Reserve G4 For Human Sign-Off:</strong> Active open tickets=0 | unread rooms=0 | archived receipts=406 sealed. Avoid cosmetic re-walks and reserve sensory/human sign-off gates for human review.<div class="run-cmd"><code>cargo run --quiet --manifest-path craft-rig/Cargo.toml -- help</code></div></li>
+          </ul>
+        </article>
+        <article class="run-card">
+          <div class="run-title"><code>continuity</code></div>
+          <div class="run-scope">Law-22 Zero-Amnesia Continuity Baton</div>
+          <ul class="run-ul">
+            <li><strong>Follow Active Phase `CARBON_DEEP_LOGIC_AUDIT` (1 Full Scan(s) Recorded):</strong> Current leg: Tier-B Deep Logic (0/316 prod; next `crates/vx-recorder/src/session_and_wav.rs`) | Next assignment: Run `craft-rig next-deep-audit` on `crates/vx-recorder/src/session_and_wav.rs` (1 Causal Bundle &lt;= 4 files, ~16..22m pre-compaction).<div class="run-cmd"><code>cargo run --quiet --manifest-path craft-rig/Cargo.toml -- continuity</code></div></li>
+            <li><strong>Cap Each Frontier Leg at ~16..22 Minutes Pre-Compaction:</strong> Finish one bounded Causal-Thread Bundle (&lt;= 4 files) or one &lt;= 560 KiB scan leg and write `CONTINUITY_BATON.json` before ~25m context compaction.<div class="run-cmd"><code>cargo run --quiet --manifest-path craft-rig/Cargo.toml -- leg-checkpoint --summary &#39;&lt;completed_and_next&gt;&#39;</code></div></li>
+            <li><strong>Shield Disk-Backed `/var/tmp` Toolchain &amp; Skip Browser Automation:</strong> Keep `RUSTUP_HOME=/var/tmp/rustup` and `cargo/git/db` intact for multi-lockfile `git+` builds, and obey `PURE_NATIVE_RUST_EGUI_NO_BROWSER_VERIFICATION` on static scoreboard HTML.<div class="run-cmd"><code>cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start</code></div></li>
+          </ul>
+        </article>
+        <article class="run-card">
+          <div class="run-title"><code>next-deep-audit</code></div>
+          <div class="run-scope">Law-23 Risk Queue &amp; Law-24 Causal-Thread Bundles</div>
+          <ul class="run-ul">
+            <li><strong>Audit Primary Causal Bundle `crates/vx-recorder/src/session_and_wav.rs` (risk_score=1295):</strong> 1018 lines (39143 B; `&amp;mut self`=32, `.clamp/cast/sat`=36, `match =&gt;`=19) with peers: `crates/vx-system-spine/src/lib.rs` (DIRECT_CALLER), `apps/vectracraft-native/src/vx_system_spine_hub.rs` (DIRECT_CALLER), `apps/vectracraft-native/src/bridge.rs` (DIRECT_CALLER). Verify symmetry, tail draining, numeric bounds, and add a boundary `#[test]`.<div class="run-cmd"><code>cargo run --quiet --manifest-path craft-rig/Cargo.toml -- next-deep-audit</code></div></li>
+            <li><strong>Queue Next Leg Targets (0/316 Prod Modules Verified, 316 Pending):</strong> Next in risk order: `apps/vectracraft-native/src/app_io_and_outcomes.rs` (969L, risk=1130) -&gt; `crates/vx-stage-player/src/menus_and_modals.rs` (887L, risk=1055) -&gt; `vectracraft-mono/src/plugin_host.rs` (907L, risk=1010). Preserve doc comments under the 1,200L + 120L executable-code repair cushion.<div class="run-cmd"><code>cargo run --quiet --manifest-path craft-rig/Cargo.toml -- record-deep-audit --file crates/vx-recorder/src/session_and_wav.rs --symmetry &#39;&lt;checked&gt;&#39; --tail-drain &#39;&lt;checked&gt;&#39; --bounds &#39;&lt;checked&gt;&#39; --proof &lt;test_fn&gt;</code></div></li>
+            <li><strong>Track Cross-Crate Signature Twins (41 Total, 33 Undeclared):</strong> Sync attached signature twins in lockstep during every bug fix, and declare intentional mirrors in `craft-rig.json` or deduplicate shared helpers to prevent silent drift.<div class="run-cmd"><code>cargo run --quiet --manifest-path craft-rig/Cargo.toml -- next-deep-audit</code></div></li>
+          </ul>
+        </article>
+        <article class="run-card">
+          <div class="run-title"><code>onboard &amp; RND_REPO_SNAPSHOT</code></div>
+          <div class="run-scope">Law-20 Workspace Diet &amp; 46 KiB Cliff Watch</div>
+          <ul class="run-ul">
+            <li><strong>Peel Near-Cliff Modules (23 Files in 42..46 KiB Band):</strong> 23 module(s) sit in the 42..46 KiB band; peel 200..400-line leaf spokes before adding features to: `vectracraft-mono/src/app_session/jobs_and_refinements.rs` (45639 B, 441 B headroom), `crates/vx-codec/src/sampler_bridge_clean_room.rs` (45102 B, 978 B headroom), `vectracraft-mono/src/session_ledger.rs` (45101 B, 979 B headroom), `crates/vx-reperform/src/equal_depth_canvas.rs` (44825 B, 1255 B headroom).<div class="run-cmd"><code>cargo run --quiet --manifest-path craft-rig/Cargo.toml -- onboard</code></div></li>
+            <li><strong>Route New Logic Into &lt;= 24 KiB Leaf Modules (10 Twin Pair(s) Watched):</strong> Keep paired modules and high-byte hubs below 46,080 B by landing new algorithms or test suites in dedicated &lt;= 24 KiB submodules.<div class="run-cmd"><code>cargo run --quiet --manifest-path craft-rig/Cargo.toml -- pre-ingest</code></div></li>
+            <li><strong>Refresh `.aiexclude` &amp; `RND_REPO_SNAPSHOT.json` After Asset Changes:</strong> .aiexclude shields 24 non-code blob(s) (12.98 MiB) from prompt bloat while keeping `rustc` disk access untouched; Zero-DWARF missing on 0 manifest(s).<div class="run-cmd"><code>cargo run --quiet --manifest-path craft-rig/Cargo.toml -- onboard --apply</code></div></li>
+          </ul>
+        </article>
+        <article class="run-card">
+          <div class="run-title"><code>friction-report</code></div>
+          <div class="run-scope">RIG_REFINEMENT_REPORT (12 Receipts, 2856s Drag)</div>
+          <ul class="run-ul">
+            <li><strong>Eliminate #1 Drag Cluster `WRAPPER_ANCHOR_OR_READ_STALL` (677s across 1 receipt(s)):</strong> Primary hotspot: `vectracraft-mono/src/app_session/jobs_and_refinements.rs` (total logged drag=2856s across 11 cluster(s)). Apply `BOUNDED_LINE_WINDOW_READ` or extract a leaf spoke to drop high-byte anchor misses.<div class="run-cmd"><code>cargo run --quiet --manifest-path craft-rig/Cargo.toml -- friction-report</code></div></li>
+            <li><strong>Route Formatting Through `craft-rig fmt-workspace`:</strong> Avoid edition mismatch and missing `cargo-fmt` friction by using `fmt-workspace`, which resolves workspace Rust edition and formatter binaries automatically.<div class="run-cmd"><code>cargo run --quiet --manifest-path craft-rig/Cargo.toml -- fmt-workspace</code></div></li>
+            <li><strong>Use Law-21 Auto-Healing For Torn Registry &amp; Linker Spikes:</strong> Invoke `session-start` before builds so torn `.cargo-ok` registry extracts are healed and single-job Zero-DWARF caps prevent low-RAM linker aborts.<div class="run-cmd"><code>cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start</code></div></li>
+          </ul>
+        </article>
+        <article class="run-card">
+          <div class="run-title"><code>shopkeeper-plan, audit-tidy, compact-patrol &amp; audit-ignition</code></div>
+          <div class="run-scope">Structural Upkeep &amp; Boot-Card Governance</div>
+          <ul class="run-ul">
+            <li><strong>Hold Line-Count Churn (0 Files &gt; 1,200L | 0 Dead Candidate(s)):</strong> Shopkeeper shift: 0 stateful monolith peels pending | Easy&lt;=0 | Tidy&lt;=0. Run `ratchet-budget --file &lt;PATH&gt;` and `reseal-hashes` immediately after any cohesive leaf-spoke extraction.<div class="run-cmd"><code>cargo run --quiet --manifest-path craft-rig/Cargo.toml -- shopkeeper-plan</code></div></li>
+            <li><strong>Keep Patrol Receipts Folded (406 Sealed Receipts):</strong> Run `compact-patrol` after closing batches of deep-audit or baton tickets to fold loose checkpoints into `COMPACTED_PATROL_LEDGER.json`.<div class="run-cmd"><code>cargo run --quiet --manifest-path craft-rig/Cargo.toml -- compact-patrol</code></div></li>
+            <li><strong>Enforce Law-18 Ignition Cards (CLEAN (cards=3, total=8018 B, each &lt;= 4096 B, lighter_models=OUTER_RIM_QUARANTINED)):</strong> Keep root boot cards `&lt;= 4,096 B` (`GEMINI.md &lt;= 12` lines) so model context remains reserved for production Rust code.<div class="run-cmd"><code>cargo run --quiet --manifest-path craft-rig/Cargo.toml -- audit-ignition --enforce</code></div></li>
+          </ul>
+        </article>
+      </div>
     </section>
 
     <table>
@@ -227,15 +410,15 @@
 <tr><td><code>crates/vx-core</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>8ee32dd3162e8a28</code></td></tr>
 <tr><td><code>crates/vx-instruments</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>d457ab2970cbd1e9</code></td></tr>
 <tr><td><code>crates/vx-workstation-spine</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>cf9dd610a6791bd4</code></td></tr>
-<tr><td><code>crates/vx-stage-sync</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>2ab9e3a11107277c</code></td></tr>
-<tr><td><code>crates/vx-stage-player</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>2de5aff55e1e07eb</code></td></tr>
+<tr><td><code>crates/vx-stage-sync</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>24399845ca68816a</code></td></tr>
+<tr><td><code>crates/vx-stage-player</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>8fc89f53bd754fb2</code></td></tr>
 <tr><td><code>crates/vx-voice-oem</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>b4b89fb67c8f0e95</code></td></tr>
 <tr><td><code>crates/vx-system-spine</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>a5ef5b797cdf8c40</code></td></tr>
-<tr><td><code>crates/vx-recorder</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>4b9e453938c410a7</code></td></tr>
+<tr><td><code>crates/vx-recorder</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>fd9abe2228233d7f</code></td></tr>
 <tr><td><code>crates/vx-universal-capture</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>a743a59ef0c48206</code></td></tr>
 <tr><td><code>crates/vx-universal-driver</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>14bced3a2e7ae2ac</code></td></tr>
 <tr><td><code>vectracraft-mono</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>665d543b75eaf87a</code></td></tr>
-<tr><td><code>apps/vectracraft-native</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>8cc360d682c69e87</code></td></tr>
+<tr><td><code>apps/vectracraft-native</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>03151109978a7921</code></td></tr>
 <tr><td><code>research/vectracraft-causal-lab</code></td><td><span class="pill" style="background:#064e3b;color:#6ee7b7">HARDENED AT HEAD</span></td><td><code>df791b6bfc413014</code></td></tr>
       </tbody>
     </table>

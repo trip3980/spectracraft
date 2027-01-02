@@ -397,6 +397,7 @@ impl VectraCraftGpuiApp {
             self.request_repaint();
             return;
         };
+        let session_epoch = self.session.epoch();
         self.hub.bedroom_enabled = true;
         self.status_line =
             "Conditioning noisy/reverberant bedroom cues off-thread (0.0% raw PCM passthrough)..."
@@ -413,6 +414,7 @@ impl VectraCraftGpuiApp {
                 Err(_) => (quick_prof, 0),
             };
             crate::app::UtilityOutcome::BedroomCompleted {
+                session_epoch,
                 profile: Box::new(prof),
                 note_count: n_cnt,
             }
@@ -441,6 +443,7 @@ impl VectraCraftGpuiApp {
             .clone()
             .filter(|_| !self.session.capture_stale)
             .or_else(|| self.session.dry.clone());
+        let session_epoch = self.session.epoch();
         let donor_strength = self.hub.triangulation_donor_strength;
         let rsb1_path = self.hub.rosetta_rsb1_path.clone();
         let selected_prior_idx = self.session.resolved_book_prior_index();
@@ -532,6 +535,7 @@ impl VectraCraftGpuiApp {
                 }
             };
             crate::app::UtilityOutcome::TriangulationCompleted {
+                session_epoch,
                 summary: Box::new(summary),
             }
         });
@@ -555,6 +559,7 @@ impl VectraCraftGpuiApp {
             self.request_repaint();
             return;
         };
+        let session_epoch = self.session.epoch();
         let label_path = self
             .session
             .source_path
@@ -566,7 +571,10 @@ impl VectraCraftGpuiApp {
                 .to_owned();
         if let Err(err) = self.bridge.submit_utility_job(move || {
             let row = execute_batch_stem_pass(label_path, &art.samples, art.sample_rate);
-            crate::app::UtilityOutcome::BatchRowCompleted { row: Box::new(row) }
+            crate::app::UtilityOutcome::BatchRowCompleted {
+                session_epoch,
+                row: Box::new(row),
+            }
         }) {
             self.hub.batch_running = false;
             self.error_banner = Some(err);
@@ -577,6 +585,14 @@ impl VectraCraftGpuiApp {
     /// Imports a clean-room sampler patch/archive (`.dslibrary`, `.dspreset`, `.sfz`, `.sf2`, `.exs`)
     /// via `vx_codec::dispatch_clean_room_sampler_import`, explicitly surfacing `.dsproduct` DRM refusal.
     pub fn import_sampler_bytes(&mut self, path_or_name: &str, bytes: &[u8]) {
+        if !self.is_clickwrap_eula_accepted() {
+            self.error_banner = Some(
+                "Affirmative VCSAL-1.0 license acceptance required: click 'I Agree to VCSAL-1.0 Terms' before importing sampler patches."
+                    .to_owned(),
+            );
+            self.request_repaint();
+            return;
+        }
         let vocab = DsEngineVocabulary::default_embedded();
         match dispatch_clean_room_sampler_import(path_or_name, bytes, &vocab) {
             Ok(catalog) => {
@@ -620,6 +636,14 @@ impl VectraCraftGpuiApp {
     }
 
     pub fn trigger_sampler_file_picker(&mut self) {
+        if !self.is_clickwrap_eula_accepted() {
+            self.error_banner = Some(
+                "Affirmative VCSAL-1.0 license acceptance required: click 'I Agree to VCSAL-1.0 Terms' before importing sampler patches."
+                    .to_owned(),
+            );
+            self.request_repaint();
+            return;
+        }
         if let Some(path) = crate::app::host_dialogs::pick_sampler_or_library_file() {
             let ext = path
                 .extension()

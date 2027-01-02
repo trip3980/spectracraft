@@ -378,24 +378,27 @@ impl VectraCraftNativeApp {
                     dir,
                     session_epoch,
                     result,
-                } => match result {
-                    Ok(manifest_path) => {
-                        if session_epoch == self.session.epoch() {
+                } => {
+                    if session_epoch != self.session.epoch() {
+                        continue;
+                    }
+                    match result {
+                        Ok(manifest_path) => {
                             self.session.note_project_saved(&dir);
                             self.clear_workstation_dirty();
+                            self.error_banner = None;
+                            self.status_line = format!(
+                                "Saved native project bundle to {} ({}).",
+                                dir.display(),
+                                manifest_path
+                                    .file_name()
+                                    .and_then(|n| n.to_str())
+                                    .unwrap_or("project.json")
+                            );
                         }
-                        self.error_banner = None;
-                        self.status_line = format!(
-                            "Saved native project bundle to {} ({}).",
-                            dir.display(),
-                            manifest_path
-                                .file_name()
-                                .and_then(|n| n.to_str())
-                                .unwrap_or("project.json")
-                        );
+                        Err(err) => self.error_banner = Some(err),
                     }
-                    Err(err) => self.error_banner = Some(err),
-                },
+                }
                 UtilityOutcome::ProjectLoaded {
                     dir,
                     session_epoch,
@@ -428,16 +431,23 @@ impl VectraCraftNativeApp {
                         }
                     }
                 }
-                UtilityOutcome::BatchRowCompleted { row } => {
+                UtilityOutcome::BatchRowCompleted { session_epoch, row } => {
+                    if session_epoch != self.session.epoch() {
+                        continue;
+                    }
                     self.hub.batch_running = false;
                     self.status_line = format!("Batch Queue finished: {}", row.verdict_badge);
                     self.hub.batch_queue.push(*row);
                     self.error_banner = None;
                 }
                 UtilityOutcome::BedroomCompleted {
+                    session_epoch,
                     profile,
                     note_count,
                 } => {
+                    if session_epoch != self.session.epoch() {
+                        continue;
+                    }
                     self.status_line = format!(
                         "Bedroom Conditioning complete: SNR {:+.1} dB (gain {:+.1} dB), hum {}, {} clean cues extracted.",
                         profile.estimated_snr_db,
@@ -451,7 +461,13 @@ impl VectraCraftNativeApp {
                     self.hub.last_bedroom_note_count = Some(note_count);
                     self.error_banner = None;
                 }
-                UtilityOutcome::TriangulationCompleted { summary } => {
+                UtilityOutcome::TriangulationCompleted {
+                    session_epoch,
+                    summary,
+                } => {
+                    if session_epoch != self.session.epoch() {
+                        continue;
+                    }
                     let top_name = summary
                         .top3_swatches
                         .first()
@@ -501,6 +517,14 @@ impl VectraCraftNativeApp {
     /// Routes OS drag-and-drop file/folder drops across native project bundles, zero-handle
     /// `.dslibrary` / loose WAV folders, clean-room sampler patches, and audio files.
     pub fn ingest_dropped_host_path(&mut self, path: PathBuf) {
+        if !self.is_clickwrap_eula_accepted() {
+            self.error_banner = Some(
+                "Affirmative VCSAL-1.0 license acceptance required: click 'I Agree to VCSAL-1.0 Terms' before opening dropped files or folders."
+                    .to_owned(),
+            );
+            self.request_repaint();
+            return;
+        }
         if path.is_dir() {
             if path.join("project.json").is_file() {
                 self.open_project_from_dir(path);
@@ -761,6 +785,14 @@ impl VectraCraftNativeApp {
     }
 
     pub fn trigger_save_preset_dialog(&mut self) {
+        if !self.is_clickwrap_eula_accepted() {
+            self.error_banner = Some(
+                "Affirmative VCSAL-1.0 license acceptance required: click 'I Agree to VCSAL-1.0 Terms' before saving presets."
+                    .to_owned(),
+            );
+            self.request_repaint();
+            return;
+        }
         if let Some(path) = crate::app::host_dialogs::save_session_file("vectracraft_preset.json") {
             if let Err(err) = self
                 .session
@@ -788,6 +820,14 @@ impl VectraCraftNativeApp {
     }
 
     pub fn trigger_load_preset_dialog(&mut self) {
+        if !self.is_clickwrap_eula_accepted() {
+            self.error_banner = Some(
+                "Affirmative VCSAL-1.0 license acceptance required: click 'I Agree to VCSAL-1.0 Terms' before loading presets."
+                    .to_owned(),
+            );
+            self.request_repaint();
+            return;
+        }
         if let Some(path) = crate::app::host_dialogs::pick_session_file() {
             self.preset_request_seq = self.preset_request_seq.wrapping_add(1);
             let session_epoch = self.session.epoch();
@@ -821,6 +861,7 @@ impl VectraCraftNativeApp {
         self.open_menu = None;
         self.last_dry_evidence_reused = None;
         self.error_banner = None;
+        self.hub.batch_running = false;
         self.clear_workstation_dirty();
         self.hub.clear_source_derived_audio_caches();
         self.session.close_session();
@@ -830,6 +871,14 @@ impl VectraCraftNativeApp {
     }
 
     pub fn save_project_to_dir(&mut self, dir: PathBuf) {
+        if !self.is_clickwrap_eula_accepted() {
+            self.error_banner = Some(
+                "Affirmative VCSAL-1.0 license acceptance required: click 'I Agree to VCSAL-1.0 Terms' before saving project bundles."
+                    .to_owned(),
+            );
+            self.request_repaint();
+            return;
+        }
         let spec = match self.session.build_project_save_spec(&dir) {
             Ok(s) => s,
             Err(err) => {
@@ -859,12 +908,28 @@ impl VectraCraftNativeApp {
     }
 
     pub fn trigger_save_project_dialog(&mut self) {
+        if !self.is_clickwrap_eula_accepted() {
+            self.error_banner = Some(
+                "Affirmative VCSAL-1.0 license acceptance required: click 'I Agree to VCSAL-1.0 Terms' before saving project bundles."
+                    .to_owned(),
+            );
+            self.request_repaint();
+            return;
+        }
         if let Some(dir) = crate::app::host_dialogs::pick_export_folder() {
             self.save_project_to_dir(dir);
         }
     }
 
     pub fn open_project_from_dir(&mut self, dir: PathBuf) {
+        if !self.is_clickwrap_eula_accepted() {
+            self.error_banner = Some(
+                "Affirmative VCSAL-1.0 license acceptance required: click 'I Agree to VCSAL-1.0 Terms' before opening project bundles."
+                    .to_owned(),
+            );
+            self.request_repaint();
+            return;
+        }
         self.preset_request_seq = self.preset_request_seq.wrapping_add(1);
         let session_epoch = self.session.epoch();
         let request_seq = self.preset_request_seq;
@@ -889,6 +954,14 @@ impl VectraCraftNativeApp {
     }
 
     pub fn trigger_open_project_dialog(&mut self) {
+        if !self.is_clickwrap_eula_accepted() {
+            self.error_banner = Some(
+                "Affirmative VCSAL-1.0 license acceptance required: click 'I Agree to VCSAL-1.0 Terms' before opening project bundles."
+                    .to_owned(),
+            );
+            self.request_repaint();
+            return;
+        }
         if let Some(dir) = crate::app::host_dialogs::pick_export_folder() {
             self.open_project_from_dir(dir);
         }

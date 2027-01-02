@@ -259,3 +259,100 @@ fn stage4_sync_guards_zero_rates_extreme_clocks_and_nan_ltc_streams() -> Result<
     assert_eq!(after.acoustic_pitch_ratio, 1.0);
     Ok(())
 }
+
+#[test]
+fn qms_vrr_ceiling_fractional_multiples_and_missed_sync_ltc_rate_stability() -> Result<(), SyncError>
+{
+    let dur = 3_600 * FLICKS_PER_SECOND;
+
+    let p_23976_120 = negotiate_display_sync(
+        dur,
+        None,
+        FrameRateSpec::FILM_23_976,
+        dur,
+        None,
+        FrameRateSpec::TV_HFR_120,
+        true,
+        0,
+        false,
+    )?;
+    assert_eq!(
+        p_23976_120.cadence,
+        TvRefreshCadence::RecommendQmsVrrTarget {
+            optimal_vrr_hz: FrameRateSpec::HFR_119_88_NDF,
+        }
+    );
+
+    let p_48_120 = negotiate_display_sync(
+        dur,
+        None,
+        FrameRateSpec::DCI_HFR_48,
+        dur,
+        None,
+        FrameRateSpec::TV_HFR_120,
+        true,
+        0,
+        false,
+    )?;
+    assert_eq!(
+        p_48_120.cadence,
+        TvRefreshCadence::RecommendQmsVrrTarget {
+            optimal_vrr_hz: FrameRateSpec::DCI_HFR_96,
+        }
+    );
+
+    let p_pal50_60 = negotiate_display_sync(
+        dur,
+        None,
+        FrameRateSpec::PAL_HFR_50,
+        dur,
+        None,
+        FrameRateSpec::HFR_60,
+        true,
+        0,
+        false,
+    )?;
+    assert_eq!(
+        p_pal50_60.cadence,
+        TvRefreshCadence::RecommendQmsVrrTarget {
+            optimal_vrr_hz: FrameRateSpec::PAL_HFR_50,
+        }
+    );
+
+    let p_30_50 = negotiate_display_sync(
+        dur,
+        None,
+        FrameRateSpec::BROADCAST_30,
+        dur,
+        None,
+        FrameRateSpec::PAL_HFR_50,
+        true,
+        0,
+        false,
+    )?;
+    assert!(matches!(
+        p_30_50.cadence,
+        TvRefreshCadence::AsymmetricPulldownFallback { .. }
+    ));
+
+    let rate = FrameRateSpec::DCI_24;
+    let mut enc = LtcBiphaseEncoder::new(48_000)?;
+    let mut dec = LtcBiphaseDecoder::new(48_000)?;
+    let mut pcm = Vec::new();
+    for f in 0..12 {
+        let tc = SmpteTimecode::from_total_frames(1_000 + f, rate)?;
+        let before_len = pcm.len();
+        enc.encode_frame(&tc, rate, &mut pcm)?;
+        if f == 5 {
+            let wipe_start = pcm.len().saturating_sub((pcm.len() - before_len) / 5);
+            for slot in &mut pcm[wipe_start..] {
+                *slot = 0.0;
+            }
+        }
+    }
+    enc.flush_tail(&mut pcm);
+    let events = dec.push_samples(&pcm);
+    let final_event = events.last().ok_or(SyncError::EmptyPtsTable)?;
+    assert_eq!(final_event.detected_rate, Some(FrameRateSpec::DCI_24));
+    Ok(())
+}

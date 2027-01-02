@@ -100,13 +100,16 @@ pub enum UtilityOutcome {
         result: Result<String, String>,
     },
     BatchRowCompleted {
+        session_epoch: u64,
         row: Box<crate::app::BatchStemJobRow>,
     },
     BedroomCompleted {
+        session_epoch: u64,
         profile: Box<vectracraft_mono::translation_layer::BedroomProfile>,
         note_count: usize,
     },
     TriangulationCompleted {
+        session_epoch: u64,
         summary: Box<crate::app::TriangulationAuditSummary>,
     },
 }

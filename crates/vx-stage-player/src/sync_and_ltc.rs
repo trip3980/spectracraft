@@ -4,16 +4,9 @@ use std::fmt;
 
 use crate::{FLICKS_PER_SECOND, PlayerError};
 
-// ============================================================================
-// SECTION 7: Frame-Rate-Agnostic Sync, SMPTE ST 12-1 / PAL / ST 12-3 LTC Codec,
-//            120Hz/240Hz QMS-VRR Negotiator & Zero-Warble Projector-Chase PLL
-// ============================================================================
+// SECTION 7: Frame-Rate-Agnostic Sync, SMPTE ST 12-1 / PAL / ST 12-3 LTC Codec, QMS-VRR & Chase PLL
 
-/// SMPTE 12M forward 16-bit sync word (`bits 64..80`: `0011_1111_1111_1101` LSB-first -> `0xBFFC` wire / `0x3FFD` canonical).
-/// In LSB-first 80-bit shift order (`bit 64` at bit 0 of the 16-bit sync register),
-/// the canonical SMPTE sync pattern `0011 1111 1111 1101` (left-to-right bits 64..=79)
-/// places `0,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1` into bits `0..16`, which equals `0xBFFC`.
-/// Reversed tape/shuttle playback reverses bit arrival order to `0x3FFD`.
+/// SMPTE 12M forward (`0xBFFC` LSB-first) and reverse (`0x3FFD`) 16-bit sync words (`bits 64..80`).
 pub const LTC_SYNC_FORWARD_LSB_FIRST: u16 = 0xBFFC;
 pub const LTC_SYNC_REVERSE_LSB_FIRST: u16 = 0x3FFD;
 
@@ -286,13 +279,9 @@ impl FrameRateSpec {
     }
 }
 
-// ============================================================================
-// SECTION 1: SMPTE ST 12-1 (NTSC / Cinema / PAL 25) & ST 12-3 (HFR 48..240)
-//            Linear Timecode (LTC) Address, 80-Bit Packer & Manchester Codec
-// ============================================================================
+// SECTION 1: SMPTE ST 12-1 & ST 12-3 Linear Timecode (LTC) Address, 80-Bit Packer & Manchester Codec
 
-/// Decoded SMPTE timecode address supporting both standard `<=30 fps` and
-/// `SMPTE ST 12-3` High-Frame-Rate (`48`, `50`, `60`, `96`, `100`, `120`, `240`) sub-frames.
+/// Decoded SMPTE timecode address supporting standard `<=30 fps` and `ST 12-3` HFR (`48..240`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SmpteTimecode {
     pub hours: u8,
@@ -643,10 +632,6 @@ impl LtcBiphaseEncoder {
     }
 
     /// Appends one encoded 80-bit SMPTE LTC audio frame into `out_samples`.
-    /// Note: For rates `> 60 fps` (such as `120` or `240`), physical analog LTC audio lines run
-    /// at the base super-frame rate (`24 / 25 / 30` frames/sec) while digital/AES3 ATC carries
-    /// every sub-frame; `physical_ltc_wire_rate` lets callers test either super-frame wire speed
-    /// or direct full-rate high-sample-rate digital LTC!
     pub fn encode_frame(
         &mut self,
         tc: &SmpteTimecode,
@@ -827,10 +812,14 @@ impl LtcBiphaseDecoder {
         let now_sample = self.total_samples_seen;
         if let Some(prev_sync) = self.last_sync_sample {
             let delta = now_sample.saturating_sub(prev_sync);
-            self.frame_intervals[self.interval_cursor] = delta;
-            self.interval_cursor = (self.interval_cursor + 1) % self.frame_intervals.len();
-            if self.interval_count < self.frame_intervals.len() {
-                self.interval_count += 1;
+            let delta_f64 = delta as f64;
+            if delta_f64 >= 56.0 * self.est_bit_samples && delta_f64 <= 108.0 * self.est_bit_samples
+            {
+                self.frame_intervals[self.interval_cursor] = delta;
+                self.interval_cursor = (self.interval_cursor + 1) % self.frame_intervals.len();
+                if self.interval_count < self.frame_intervals.len() {
+                    self.interval_count += 1;
+                }
             }
         }
         self.last_sync_sample = Some(now_sample);
@@ -897,35 +886,23 @@ fn reverse_80_bits(word: u128) -> u128 {
     out
 }
 
-// ============================================================================
-// SECTION 2: Modern 120 Hz / 144 Hz / 240 Hz Television Cadence, PAL QMS-VRR,
-//            and HDMI eARC Motion-Interpolation Lip-Sync Delay Adapter
-// ============================================================================
+// SECTION 2: Modern 120/144/240 Hz Television Cadence, QMS-VRR & HDMI eARC Lip-Sync Adapter
 
-/// Describes how a modern television panel (`60 Hz`, `100 Hz`, `120 Hz`, `144 Hz`, `200 Hz`, `240 Hz`)
-/// presents a movie frame rate and how `VX-Stage` compensates audio timing.
+/// Describes how a modern television panel presents a movie frame rate and how `VX-Stage` compensates audio timing.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TvRefreshCadence {
-    /// Exact integer pulldown (`5:5` for `24p@120Hz`, `10:10` for `24p@240Hz`, `5:5` for `48p@240Hz`,
-    /// `4:4` for `25p@100Hz` or `30p@120Hz`, `8:8` for `25p@200Hz` or `30p@240Hz`). Zero judder!
+    /// Exact integer pulldown (`5:5` for `24p@120Hz`, `10:10` for `24p@240Hz`, `4:4` for `25p@100Hz`).
     ExactIntegerPulldown { repeats_per_frame: u32 },
-    /// Panel lacks native integer multiple (e.g. `PAL 25p` on fixed `120 Hz` or `240 Hz`, or `48p` on `120 Hz`),
-    /// recommending HDMI 2.1 `QMS-VRR` target rate (`100 Hz`, `200 Hz`, or `96/144 Hz`) when VRR is available!
+    /// Recommends highest exact integer-multiple HDMI 2.1 `QMS-VRR` target `<= panel_refresh_hz`.
     RecommendQmsVrrTarget { optimal_vrr_hz: FrameRateSpec },
-    /// Fixed panel without VRR falling back to asymmetric cadence (`3:2` for `24p@60Hz` or `5:5:5:5:4` for `PAL 25p@120Hz`).
+    /// Fixed panel without compatible VRR target falling back to asymmetric pulldown cadence.
     AsymmetricPulldownFallback { min_repeats: u32, max_repeats: u32 },
 }
 
-/// Distinguishes wall-clock-preserving frame conversion (`1.0x` audio speed) from
-/// frame-for-frame projector pull-up / PAL telecine (`v = new_fps / old_fps` at `0.00 cents` pitch shift).
+/// Distinguishes wall-clock-preserving frame conversion (`1.0x`) from frame-for-frame projector pull-up/down.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TimelineSpeedStrategy {
-    /// Movie wall-clock duration stayed constant (e.g. `24p` movie shown on `120 Hz` / `240 Hz` TV,
-    /// `30/60 fps` frame-interpolated stream, or `VFR` video): play audio at `1.0x` wall-clock speed!
     KeepWallClockUnity,
-    /// Identical picture frame count projected faster or slower (e.g. `23.976 -> 24.000` DCI theatre
-    /// conform or `24 -> 25` European PAL broadcast speedup): scale gesture velocity by `num / den`
-    /// while keeping acoustic resonator pitch locked at `1.0x` (`0.00 cents` pitch shift)!
     FrameForFramePull { num: u64, den: u64 },
 }
 
@@ -934,12 +911,35 @@ pub enum TimelineSpeedStrategy {
 pub struct DisplaySyncPlan {
     pub cadence: TvRefreshCadence,
     pub speed_strategy: TimelineSpeedStrategy,
-    /// Total audio delay offset in `Flicks` accounting for HDMI 2.1 `eARC` + `120/240 Hz` motion-interpolation lookahead.
     pub audio_delay_offset_flicks: u64,
 }
 
-/// Negotiates optimal cadence, timeline speed strategy, and lip-sync delay compensation
-/// for any combination of movie content rate and modern TV / projector refresh rate.
+fn select_optimal_qms_vrr_target(content_df: u64, panel_df: u64) -> Option<FrameRateSpec> {
+    if content_df == 0 || panel_df == 0 {
+        return None;
+    }
+    let mut best: Option<(u64, FrameRateSpec)> = None;
+    for &cand in FrameRateSpec::ALL_KNOWN {
+        if cand.drop_frame || cand.nominal_fps() < 48 {
+            continue;
+        }
+        let Ok(cand_df) = cand.frame_duration_flicks() else {
+            continue;
+        };
+        if cand_df == 0 || cand_df < panel_df || content_df < cand_df {
+            continue;
+        }
+        if !content_df.is_multiple_of(cand_df) {
+            continue;
+        }
+        if best.is_none_or(|(best_df, _)| cand_df < best_df) {
+            best = Some((cand_df, cand));
+        }
+    }
+    best.map(|(_, spec)| spec)
+}
+
+/// Negotiates optimal cadence, timeline speed strategy, and lip-sync delay compensation.
 #[allow(clippy::too_many_arguments)]
 pub fn negotiate_display_sync(
     vxs_authored_duration_flicks: u64,
@@ -955,37 +955,22 @@ pub fn negotiate_display_sync(
     let content_df = content_rate.frame_duration_flicks()?;
     let panel_df = panel_refresh_hz.frame_duration_flicks()?;
 
-    // 1. Determine TV / Projector refresh cadence
-    let cadence = if panel_df > 0 && content_df >= panel_df && (content_df % panel_df) == 0 {
+    let cadence = if panel_df > 0 && content_df >= panel_df && content_df.is_multiple_of(panel_df) {
         TvRefreshCadence::ExactIntegerPulldown {
             repeats_per_frame: (content_df / panel_df) as u32,
         }
-    } else if panel_supports_qms_vrr {
-        // Pick exact integer-multiple VRR refresh ceiling <= panel's max refresh capability
-        let panel_max = panel_refresh_hz.nominal_fps();
-        let optimal_vrr_hz = if content_rate.is_pal_family() {
-            if panel_max >= 200 {
-                FrameRateSpec::PAL_VRR_200
-            } else {
-                FrameRateSpec::PAL_VRR_100
-            }
-        } else if content_rate.nominal_fps() == 48 && (144..240).contains(&panel_max) {
-            FrameRateSpec::DISPLAY_144 // 144 Hz = 3 x 48 fps exact!
-        } else if panel_max >= 240 {
-            FrameRateSpec::TV_240
-        } else {
-            FrameRateSpec::TV_HFR_120
-        };
+    } else if panel_supports_qms_vrr
+        && let Some(optimal_vrr_hz) = select_optimal_qms_vrr_target(content_df, panel_df)
+    {
         TvRefreshCadence::RecommendQmsVrrTarget { optimal_vrr_hz }
     } else {
-        let min_rep = (content_df / panel_df.max(1)).max(1) as u32;
+        let min_rep = (content_df / panel_df.max(1)) as u32;
         TvRefreshCadence::AsymmetricPulldownFallback {
             min_repeats: min_rep,
-            max_repeats: min_rep + 1,
+            max_repeats: min_rep.saturating_add(1),
         }
     };
 
-    // 2. Determine whether audio runs at 1.0x wall-clock unity or frame-for-frame pull-up/down
     let one_frame_tol = content_df;
     let speed_strategy = if vxs_authored_duration_flicks.abs_diff(video_container_duration_flicks)
         <= one_frame_tol

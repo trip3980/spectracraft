@@ -233,7 +233,22 @@ pub fn try_dispatch_v12_intake_and_qol_subcommand(
                 .find(|w| w[0] == "--baton")
                 .map(|w| w[1].clone())
                 .unwrap_or_else(|| crate::baton_reconciler::DEFAULT_BATON_REL_PATH.to_string());
-            let refresh_hardening_ledger = args.iter().any(|a| a == "--refresh-hardening-ledger");
+            let requested_bulk_harden = args.iter().any(|a| a == "--refresh-hardening-ledger");
+            if requested_bulk_harden {
+                let (raw_chk, _, _) =
+                    collect_repo_rs_sources_lines_and_digests(repo_root, &cfg.scan_roots);
+                let cov = crate::deep_logic_audit_ledger::evaluate_deep_audit_coverage(
+                    repo_root, &raw_chk, 1,
+                );
+                if cov.pending_production_files > 0 {
+                    eprintln!(
+                        "LAW23_BULK_HARDENING_RUBBER_STAMP_REJECTED: {} of {} production modules still await single-file Carbon deep logic falsification (`craft-rig next-deep-audit` -> `record-deep-audit`).",
+                        cov.pending_production_files, cov.total_production_files
+                    );
+                    return Some(ExitCode::from(1));
+                }
+            }
+            let refresh_hardening_ledger = requested_bulk_harden;
             let compiler_verified = args.iter().any(|a| a == "--compiler-verified");
             let mut close_ticket_ids: Vec<String> = Vec::new();
             for w in args.windows(2) {
@@ -258,6 +273,11 @@ pub fn try_dispatch_v12_intake_and_qol_subcommand(
                 compiler_verified,
             ) {
                 Ok(out) => {
+                    crate::phase_continuity_and_leg_governor::record_closed_ticket_batch_in_continuity(
+                        repo_root,
+                        &out.closed_ticket_ids,
+                        out.remaining_open_tickets,
+                    );
                     println!(
                         "CRAFT-RIG v1.3 BATON RECONCILED -> `{baton_rel}` (files={} | rooms_400l={} | newly_patrolled={} | pruned_stale={} | closed_tickets={} | remaining_open={} | hardened_crates_refreshed={})",
                         out.live_files_indexed,
@@ -317,6 +337,155 @@ pub fn try_dispatch_v12_intake_and_qol_subcommand(
                 Some(ExitCode::from(1))
             } else {
                 Some(ExitCode::SUCCESS)
+            }
+        }
+        "verify-cassette" => {
+            let require_triad = args.iter().any(|a| a == "--require-math-triad");
+            let prompt_arg = args
+                .windows(2)
+                .find(|w| w[0] == "--prompt")
+                .map(|w| std::path::PathBuf::from(&w[1]))
+                .or_else(|| {
+                    crate::prompt_cassette_interceptor::discover_oversized_inbox_prompt(
+                        repo_root, 1,
+                    )
+                });
+            let Some(prompt_path) = prompt_arg else {
+                eprintln!(
+                    "verify-cassette requires `--prompt <path>` or a staged `.aistudio/*.md` file"
+                );
+                return Some(ExitCode::from(1));
+            };
+            match crate::cassette_preflight_linter::verify_cassette_preflight(
+                repo_root,
+                cfg,
+                &prompt_path,
+                require_triad,
+            ) {
+                Ok(rep) => {
+                    let verdict = if rep.is_clean() { "CLEAN" } else { "FAILED" };
+                    println!(
+                        "CRAFT-RIG v1.6 LAW-19 PRE-FLIGHT CASSETTE AUDIT (`{}`): {verdict} (ops={} | bites={} | domain_rs={} | math_spec={} | test_proof={} | errors={})",
+                        rep.prompt_name,
+                        rep.total_operations,
+                        rep.total_bites,
+                        rep.touches_domain_rs,
+                        rep.updates_math_spec,
+                        rep.includes_test_proof,
+                        rep.errors.len()
+                    );
+                    for adv in &rep.advisories {
+                        println!("  [TRIAD ADVISORY] {adv}");
+                    }
+                    for err in &rep.errors {
+                        eprintln!("  [CASSETTE ERROR] {err}");
+                    }
+                    if rep.is_clean() {
+                        Some(ExitCode::SUCCESS)
+                    } else {
+                        Some(ExitCode::from(1))
+                    }
+                }
+                Err(err) => {
+                    eprintln!("verify-cassette failed: {err}");
+                    Some(ExitCode::from(1))
+                }
+            }
+        }
+        "onboard" => {
+            let apply_now = args.iter().any(|a| a == "--apply");
+            if !apply_now {
+                let plan =
+                    crate::onboarding_and_workspace_diet::plan_agnostic_onboarding_optimizations(
+                        repo_root, cfg,
+                    );
+                print!(
+                    "{}",
+                    crate::onboarding_and_workspace_diet::render_pre_optimization_advisory_prompt(
+                        &plan
+                    )
+                );
+                Some(ExitCode::SUCCESS)
+            } else {
+                match crate::onboarding_and_workspace_diet::apply_agnostic_onboarding_optimizations(
+                    repo_root, cfg, "",
+                ) {
+                    Ok(out) => {
+                        print!("{}", out.welcome_prompt);
+                        Some(ExitCode::SUCCESS)
+                    }
+                    Err(err) => {
+                        eprintln!("craft-rig onboard --apply failed: {err}");
+                        Some(ExitCode::from(1))
+                    }
+                }
+            }
+        }
+        "emit-rnd-snapshot" => {
+            match crate::greenfield_bootstrap::emit_rnd_repo_snapshot(repo_root, cfg) {
+                Ok(snap) => {
+                    println!(
+                        "CRAFT-RIG v1.6 LAW-19 GITHUB R&D SNAPSHOT WRITTEN -> `{}` (files={} | lines={} | near_24kib={} | bytes={} | rs_tree={})",
+                        snap.snapshot_rel,
+                        snap.total_rs_files,
+                        snap.total_rs_lines,
+                        snap.near_ceiling_count,
+                        snap.snapshot_bytes,
+                        &snap.rs_tree_merkle_sha256[..16]
+                    );
+                    Some(ExitCode::SUCCESS)
+                }
+                Err(err) => {
+                    eprintln!("emit-rnd-snapshot failed: {err}");
+                    Some(ExitCode::from(1))
+                }
+            }
+        }
+        "continuity" | "leg-checkpoint" => {
+            let note = if cmd == "leg-checkpoint" {
+                args.windows(2)
+                    .find(|w| w[0] == "--summary" || w[0] == "--note")
+                    .map(|w| w[1].as_str())
+            } else {
+                None
+            };
+            match crate::phase_continuity_and_leg_governor::seed_or_refresh_continuity_baton_for_repo(
+                repo_root, cfg, note,
+            ) {
+                Ok((ledger, scan)) => {
+                    println!(
+                        "========================================================================\nCRAFT-RIG v1.6 LAW-22 ZERO-AMNESIA CONTINUITY & BREATHING-ROOM LEG BATON\n========================================================================"
+                    );
+                    print!(
+                        "{}",
+                        crate::phase_continuity_and_leg_governor::render_zero_amnesia_continuity_box(
+                            &ledger, &scan
+                        )
+                    );
+                    println!(
+                        "BATON LEDGER     : `{}`\n========================================================================",
+                        crate::phase_continuity_and_leg_governor::CONTINUITY_BATON_REL
+                    );
+                    Some(ExitCode::SUCCESS)
+                }
+                Err(err) => {
+                    eprintln!("{cmd} failed: {err}");
+                    Some(ExitCode::from(1))
+                }
+            }
+        }
+        "next-deep-audit" | "record-deep-audit" | "deep-audit-status" => {
+            match crate::deep_logic_audit_ledger::execute_deep_audit_cli_subcommand(
+                cmd, args, repo_root, cfg,
+            ) {
+                Ok(msg) => {
+                    print!("{msg}");
+                    Some(ExitCode::SUCCESS)
+                }
+                Err(err) => {
+                    eprintln!("{cmd} rejected: {err}");
+                    Some(ExitCode::from(1))
+                }
             }
         }
         _ => None,

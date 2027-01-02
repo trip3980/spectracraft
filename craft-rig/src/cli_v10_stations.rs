@@ -212,6 +212,54 @@ pub fn try_dispatch_early_maintenance_cmd(
     repo_root: &Path,
     gate_scratch_target: &Path,
 ) -> Option<ExitCode> {
+    if matches!(cmd, "--help" | "-h" | "quickstart")
+        || (cmd == "help" && !repo_root.join("craft-rig.json").is_file())
+    {
+        let project_name = CraftRigRepoConfig::load_from_path(&repo_root.join("craft-rig.json"))
+            .map(|c| c.project_name)
+            .unwrap_or_else(|_| "greenfield-workspace".to_string());
+        print!(
+            "{}",
+            crate::cassette_preflight_linter::render_five_workflow_quickstart(&project_name)
+        );
+        return Some(ExitCode::SUCCESS);
+    }
+    if cmd == "init" {
+        let project_slug = args
+            .windows(2)
+            .find(|w| w[0] == "--project" || w[0] == "--name")
+            .map(|w| w[1].as_str())
+            .or_else(|| repo_root.file_name().and_then(|n| n.to_str()))
+            .unwrap_or("craft-workspace");
+        let profile_id = args
+            .windows(2)
+            .find(|w| w[0] == "--profile")
+            .map(|w| w[1].as_str())
+            .unwrap_or("pure-rust-craft");
+        let scaffold = !args.iter().any(|a| a == "--no-scaffold");
+        return match crate::greenfield_bootstrap::bootstrap_greenfield_workspace(
+            repo_root,
+            project_slug,
+            profile_id,
+            scaffold,
+        ) {
+            Ok(rep) => {
+                println!(
+                    "CRAFT-RIG v1.6 LAW-19 GREENFIELD WORKSPACE INITIALIZED: project=`{}` | profile=`{}` | created_files={} | state_dir=`{}` | rnd_snapshot=`{}`",
+                    rep.project_slug,
+                    rep.profile_id,
+                    rep.created_files.len(),
+                    rep.state_dir_rel,
+                    rep.snapshot_rel
+                );
+                Some(ExitCode::SUCCESS)
+            }
+            Err(err) => {
+                eprintln!("craft-rig init failed: {err}");
+                Some(ExitCode::from(1))
+            }
+        };
+    }
     if cmd == "prune-caches" {
         let purge_git = args.iter().any(|a| a == "--purge-git-db");
         let fix_locks = args.iter().any(|a| a == "--fix-lockfiles");
@@ -223,10 +271,11 @@ pub fn try_dispatch_early_maintenance_cmd(
         );
         let mem = crate::container_diet::read_linux_memory_and_cgroup_headroom();
         println!(
-            "CRAFT-RIG v0.9 CACHE DIET COMPLETE: gate_target={} | registry_cache={} | git_db={} | orphan_pkg_lock={} | tmp_sysroot={} | stale_pkgconfig_shim={} | MemAvail={:.0}/{:.0} MiB (Shmem={:.0} MiB)",
+            "CRAFT-RIG v1.6 CACHE DIET COMPLETE: gate_target={} | registry_cache={} | git_db={} | git_db_shielded={} | orphan_pkg_lock={} | tmp_sysroot={} | stale_pkgconfig_shim={} | MemAvail={:.0}/{:.0} MiB (Shmem={:.0} MiB)",
             rep.removed_gate_target,
             rep.removed_registry_cache,
             rep.removed_git_db,
+            rep.shielded_git_db,
             rep.removed_orphan_package_lock,
             rep.removed_tmp_sysroot,
             rep.removed_stale_pkgconfig_shim,

@@ -102,6 +102,8 @@ pub struct ScaleFreeHermiteChannelProbe {
     pub(crate) cooldown: usize,
     pub(crate) repaired_plateaus: u32,
     pub(crate) peak_abs_seen: f32,
+    pub(crate) segment_plateaus: u32,
+    pub(crate) segment_peak_abs: f32,
 }
 
 impl Default for ScaleFreeHermiteChannelProbe {
@@ -118,6 +120,8 @@ impl ScaleFreeHermiteChannelProbe {
             cooldown: 0,
             repaired_plateaus: 0,
             peak_abs_seen: 0.0,
+            segment_plateaus: 0,
+            segment_peak_abs: 0.0,
         }
     }
 
@@ -127,6 +131,14 @@ impl ScaleFreeHermiteChannelProbe {
 
     pub const fn peak_abs_seen(&self) -> f32 {
         self.peak_abs_seen
+    }
+
+    pub(crate) fn take_segment_telemetry(&mut self) -> (u32, f32) {
+        let plateaus = self.segment_plateaus;
+        let peak = self.segment_peak_abs;
+        self.segment_plateaus = 0;
+        self.segment_peak_abs = 0.0;
+        (plateaus, peak)
     }
 
     pub fn tick(&mut self, sample_in: f32, apply_in_place_repair: bool) -> f32 {
@@ -146,8 +158,13 @@ impl ScaleFreeHermiteChannelProbe {
         self.write_idx = (self.write_idx + 1) % VX_REC_DECLIP_LOOKAHEAD_FRAMES;
 
         let abs_out = out.abs();
-        if abs_out.is_finite() && abs_out > self.peak_abs_seen {
-            self.peak_abs_seen = abs_out;
+        if abs_out.is_finite() {
+            if abs_out > self.peak_abs_seen {
+                self.peak_abs_seen = abs_out;
+            }
+            if abs_out > self.segment_peak_abs {
+                self.segment_peak_abs = abs_out;
+            }
         }
 
         if self.cooldown > 0 {
@@ -201,11 +218,17 @@ impl ScaleFreeHermiteChannelProbe {
         }
 
         self.repaired_plateaus = self.repaired_plateaus.saturating_add(1);
+        self.segment_plateaus = self.segment_plateaus.saturating_add(1);
         let t_span = (span + 1) as f64;
         let arch_peak = (rail_f64 + (0.125 * t_span * (m0 - m1).abs()).min(0.48 * rail_f64))
             .clamp(0.0, 24.0) as f32;
-        if arch_peak.is_finite() && arch_peak > self.peak_abs_seen {
-            self.peak_abs_seen = arch_peak;
+        if arch_peak.is_finite() {
+            if arch_peak > self.peak_abs_seen {
+                self.peak_abs_seen = arch_peak;
+            }
+            if arch_peak > self.segment_peak_abs {
+                self.segment_peak_abs = arch_peak;
+            }
         }
 
         if apply_in_place_repair {

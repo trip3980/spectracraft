@@ -365,7 +365,7 @@ fn render_file_entry_with_walk_policy(
         let status_label = if stale_after_edit {
             "Dirty after edit (requires live-SHA rescan)"
         } else if block_patrolled {
-            "Verified 400-line source room"
+            "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER)"
         } else {
             "Unwalked 400-line source room awaiting clipboard scan"
         };
@@ -548,17 +548,17 @@ pub fn reconcile_live_fleet_baton_with_verified_policy(
             walk_keys_opt.as_ref()
         };
 
-        let reuse_existing = if effective_walk_keys.is_none() {
-            prev_info.and_then(|(prev_obj, prev_sha, was_stale)| {
-                if prev_sha == *live_sha && prev_all_patrolled && !was_stale {
-                    Some(prev_obj)
-                } else {
-                    None
-                }
-            })
-        } else {
-            None
-        };
+        let reuse_existing = prev_info.and_then(|(prev_obj, prev_sha, was_stale)| {
+            if prev_sha == *live_sha
+                && prev_all_patrolled
+                && !was_stale
+                && !prev_obj.contains("Verified 400-line source room")
+            {
+                Some(prev_obj)
+            } else {
+                None
+            }
+        });
 
         if let Some(prev_obj) = reuse_existing {
             tmap_json.push_str(&format!(

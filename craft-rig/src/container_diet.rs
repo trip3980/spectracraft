@@ -117,6 +117,7 @@ pub fn augmented_path_with_cargo_bin() -> Option<OsString> {
     if let Some(ch) = resolve_cargo_home() {
         candidate_bins.push(ch.join("bin"));
     }
+    candidate_bins.push(PathBuf::from("/var/tmp/rustup/cargo/bin"));
     candidate_bins.push(PathBuf::from("/tmp/rustup/cargo/bin"));
     if let Ok(home) = env::var("HOME")
         && !home.trim().is_empty()
@@ -696,6 +697,7 @@ pub fn is_stale_sysroot_pkgconfig_shim(shim_path: &Path) -> bool {
 pub struct CachePurgeReport {
     pub removed_registry_cache: bool,
     pub removed_git_db: bool,
+    pub shielded_git_db: bool,
     pub removed_gate_target: bool,
     pub removed_orphan_package_lock: bool,
     pub removed_tmp_sysroot: bool,
@@ -706,7 +708,13 @@ fn resolve_cargo_home() -> Option<PathBuf> {
     if let Ok(ch) = env::var("CARGO_HOME")
         && !ch.trim().is_empty()
     {
+        if ch.trim().starts_with("/tmp/") && Path::new("/var/tmp/rustup/cargo/bin").is_dir() {
+            return Some(PathBuf::from("/var/tmp/rustup/cargo"));
+        }
         return Some(PathBuf::from(ch));
+    }
+    if Path::new("/var/tmp/rustup/cargo/bin").is_dir() {
+        return Some(PathBuf::from("/var/tmp/rustup/cargo"));
     }
     if Path::new("/tmp/rustup/cargo/bin").is_dir() {
         return Some(PathBuf::from("/tmp/rustup/cargo"));
@@ -743,15 +751,32 @@ pub fn prune_disposable_caches(
         rep.removed_gate_target = true;
     }
 
+    let mem_pre = read_linux_memory_and_cgroup_headroom();
+    let _ = crate::command_hygiene_and_toolchain_diet::evacuate_tmp_rustup_onto_var_tmp(
+        mem_pre.total_mib,
+        Path::new(crate::command_hygiene_and_toolchain_diet::TMP_RAM_RUSTUP_ROOT),
+        Path::new(crate::command_hygiene_and_toolchain_diet::DEFAULT_DISK_RUSTUP_ROOT),
+    );
     if let Some(cargo_home) = resolve_cargo_home() {
+        let _ = crate::command_hygiene_and_toolchain_diet::heal_torn_cargo_registry_src_dirs(
+            &cargo_home,
+        );
         let reg_cache = cargo_home.join("registry").join("cache");
         if reg_cache.exists() && fs::remove_dir_all(&reg_cache).is_ok() {
             rep.removed_registry_cache = true;
         }
         if purge_git_db {
-            let git_db = cargo_home.join("git").join("db");
-            if git_db.exists() && fs::remove_dir_all(&git_db).is_ok() {
-                rep.removed_git_db = true;
+            if crate::causal_bundle_and_repair_guards::should_shield_cargo_git_db(
+                repo_root,
+                &cargo_home,
+                false,
+            ) {
+                rep.shielded_git_db = true;
+            } else {
+                let git_db = cargo_home.join("git").join("db");
+                if git_db.exists() && fs::remove_dir_all(&git_db).is_ok() {
+                    rep.removed_git_db = true;
+                }
             }
         }
         let pkg_shim = cargo_home.join("bin").join("pkg-config");

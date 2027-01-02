@@ -16,8 +16,10 @@ mod cli_gates_and_migration;
 mod cli_reporting;
 
 use cli_reporting::{
-    build_combined_seal_merkle, build_live_scoreboard_snapshot, build_v08_scoreboard_extras,
-    print_clipboard_bite_rooms, print_marathon_banner_and_menu,
+    build_and_sync_always_on_recommendation_deck, build_combined_seal_merkle,
+    build_live_scoreboard_snapshot, build_v08_scoreboard_extras,
+    elevate_slot0_when_deep_logic_pending, handle_clipboard_walk_subcommand,
+    print_interactive_help_and_single_recommendation, print_marathon_banner_and_menu,
     print_master_completion_thermometer, print_status_overview_header, walk_workspace_files,
 };
 
@@ -58,11 +60,11 @@ use craft_rig::master_completion_ledger::{
     compute_master_completion_report_v10, load_recently_peeled_rotation, read_locked_oracle_sha256,
     write_master_ledger_and_hourly_session_report, write_oracle_lock_file,
 };
-use craft_rig::sandbox_scoreboard::sync_sandbox_cloud_scoreboard_v09;
+use craft_rig::recommendation_deck::print_full_recommendation_deck;
+use craft_rig::sandbox_scoreboard::sync_sandbox_cloud_scoreboard_v16;
 use craft_rig::sha256::{merkle_tree_hex, sha256_hex};
 use craft_rig::shopkeeper_and_clipboard::{
-    DEFAULT_CLIPBOARD_ROOMS_PER_BITE, advance_or_peek_clipboard_walk, load_clipboard_walk_state,
-    plan_shopkeeper_upkeep_shift_v10, save_clipboard_walk_state, start_fresh_clipboard_walk,
+    load_clipboard_walk_state, plan_shopkeeper_upkeep_shift_v10,
 };
 use craft_rig::structural_shoring::{
     analyze_workspace_structural_shoring, write_shored_rooms_and_xray_blueprints,
@@ -127,17 +129,6 @@ fn parse_max_wall_secs(args: &[String]) -> u64 {
         }
     }
     DEFAULT_VERIFY_SLICE_BUDGET_SECS
-}
-
-fn parse_usize_flag(args: &[String], flag: &str, default_val: usize) -> usize {
-    for window in args.windows(2) {
-        if window[0] == flag
-            && let Ok(v) = window[1].parse::<usize>()
-        {
-            return v;
-        }
-    }
-    default_val
 }
 
 fn main() -> ExitCode {
@@ -338,53 +329,10 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
 
-    if cmd == "start-clipboard-walk" {
-        let scope = args
-            .windows(2)
-            .find(|w| w[0] == "--scope")
-            .map(|w| w[1].as_str())
-            .unwrap_or("ALL");
-        let bite = parse_usize_flag(&args, "--rooms-per-bite", DEFAULT_CLIPBOARD_ROOMS_PER_BITE);
-        let (state, first_slice) = start_fresh_clipboard_walk(&raw_only, scope, bite);
-        if let Err(e) = save_clipboard_walk_state(&clipboard_state_path, &state) {
-            eprintln!("failed saving CLIPBOARD_WALK.json: {e}");
-            return ExitCode::from(1);
-        }
-        print_clipboard_bite_rooms(&state, &first_slice);
-        return ExitCode::SUCCESS;
-    }
-
-    if cmd == "clipboard-next" {
-        let advance = parse_usize_flag(&args, "--advance", 0);
-        let tickets_added = parse_usize_flag(&args, "--tickets-added", 0);
-        let mut state = load_clipboard_walk_state(&clipboard_state_path);
-        if !state.active && state.total_rooms_snapshot == 0 {
-            let (fresh, _) =
-                start_fresh_clipboard_walk(&raw_only, "ALL", DEFAULT_CLIPBOARD_ROOMS_PER_BITE);
-            state = fresh;
-        }
-        let next_slice =
-            advance_or_peek_clipboard_walk(&mut state, &raw_only, advance, tickets_added);
-        if let Err(e) = save_clipboard_walk_state(&clipboard_state_path, &state) {
-            eprintln!("failed saving CLIPBOARD_WALK.json: {e}");
-            return ExitCode::from(1);
-        }
-        print_clipboard_bite_rooms(&state, &next_slice);
-        return ExitCode::SUCCESS;
-    }
-
-    if cmd == "stop-clipboard-walk" {
-        let mut state = load_clipboard_walk_state(&clipboard_state_path);
-        state.active = false;
-        if let Err(e) = save_clipboard_walk_state(&clipboard_state_path, &state) {
-            eprintln!("failed saving CLIPBOARD_WALK.json: {e}");
-            return ExitCode::from(1);
-        }
-        println!(
-            "CRAFT-RIG v0.9 CLIPBOARD WALK PAUSED at {}/{} rooms (tickets_logged={})",
-            state.cursor_index, state.total_rooms_snapshot, state.tickets_logged_this_walk
-        );
-        return ExitCode::SUCCESS;
+    if let Some(code) =
+        handle_clipboard_walk_subcommand(cmd, &args, &repo_root, &clipboard_state_path, &raw_only)
+    {
+        return code;
     }
 
     let clipboard_state = load_clipboard_walk_state(&clipboard_state_path);
@@ -587,14 +535,6 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
 
-    if cmd == "session-report" {
-        println!("========================================================================");
-        println!("CRAFT-RIG v0.9 HOURLY SESSION REPORT WRITTEN -> craft-rig/SESSION_REPORT.md");
-        print_master_completion_thermometer(&master_rep);
-        println!("========================================================================");
-        return ExitCode::SUCCESS;
-    }
-
     let priority_stage = decide_priority_stage(&PriorityStageInputs {
         active_interrupt,
         discipline_violations: total_discipline_and_contract_violations,
@@ -632,13 +572,89 @@ fn main() -> ExitCode {
         continuous_work_remaining,
     );
 
-    let live_recommended = recommend_next_stage_v08(
+    let base_recommended = recommend_next_stage_v08(
         &priority_stage,
         next_unhardened_crate.as_deref(),
         (hardened_done, hardened_total),
         &clipboard_state,
         Some(&shopkeeper_plan),
     );
+    let live_recommended =
+        elevate_slot0_when_deep_logic_pending(&repo_root, &cfg, base_recommended);
+    let (live_deck, live_deck_html) = build_and_sync_always_on_recommendation_deck(
+        &repo_root,
+        &cfg,
+        &raw_only,
+        &priority_stage,
+        dead_candidates.len(),
+        next_unhardened_crate.as_deref(),
+        (hardened_done, hardened_total),
+        &clipboard_state,
+        &shopkeeper_plan,
+        &master_rep,
+        &live_recommended,
+        unverified_seal_reason.as_deref(),
+    );
+
+    let scoreboard_snap = build_live_scoreboard_snapshot(
+        &cfg,
+        scanned_only.len(),
+        total_lines,
+        &seal_merkle,
+        &tree_merkle,
+        unverified_seal_reason.as_deref(),
+        existing_receipt.as_ref(),
+        &live_crate_merkles,
+        &hardening_ledger,
+        hardened_done,
+        hardened_total,
+        next_unhardened_crate.as_deref(),
+        &baton_snap,
+        discipline_rep.total_violations(),
+        ui_contract_rep.violations.len(),
+        doorknobs_wired,
+        cfg.enforced_doorknobs.len(),
+    );
+    let scoreboard_extras =
+        build_v08_scoreboard_extras(&clipboard_state, &shopkeeper_plan, &live_recommended);
+    let _ = sync_sandbox_cloud_scoreboard_v16(
+        &repo_root,
+        &scoreboard_snap,
+        &scoreboard_extras,
+        Some(&master_rep),
+        Some(&live_deck_html),
+    );
+
+    if cmd == "session-report" {
+        println!("========================================================================");
+        println!(
+            "CRAFT-RIG v1.6 SESSION REPORT & RECOMMENDATIONS WRITTEN -> craft-rig/SESSION_REPORT.md + craft-rig/RECOMMENDATIONS.md"
+        );
+        print_master_completion_thermometer(&master_rep);
+        print_full_recommendation_deck(&live_deck);
+        return ExitCode::SUCCESS;
+    }
+
+    if cmd == "recommendations" || cmd == "menu" {
+        print_full_recommendation_deck(&live_deck);
+        return ExitCode::SUCCESS;
+    }
+
+    if cmd == "help" {
+        print_interactive_help_and_single_recommendation(
+            &repo_root,
+            &cfg,
+            &priority_stage,
+            dead_candidates.len(),
+            next_unhardened_crate.as_deref(),
+            (hardened_done, hardened_total),
+            &clipboard_state,
+            &shopkeeper_plan,
+            &master_rep,
+        );
+        print_full_recommendation_deck(&live_deck);
+        return ExitCode::SUCCESS;
+    }
 
     if cmd == "next-bite" {
         println!("========================================================================");
@@ -667,41 +683,21 @@ fn main() -> ExitCode {
             mem_tel.effective_avail_mib, mem_tel.total_mib, mem_tel.shmem_mib
         );
         println!("========================================================================");
+        print_full_recommendation_deck(&live_deck);
         return ExitCode::SUCCESS;
     }
 
-    let scoreboard_snap = build_live_scoreboard_snapshot(
-        &cfg,
-        scanned_only.len(),
-        total_lines,
-        &seal_merkle,
-        &tree_merkle,
-        unverified_seal_reason.as_deref(),
-        existing_receipt.as_ref(),
-        &live_crate_merkles,
-        &hardening_ledger,
-        hardened_done,
-        hardened_total,
-        next_unhardened_crate.as_deref(),
-        &baton_snap,
-        discipline_rep.total_violations(),
-        ui_contract_rep.violations.len(),
-        doorknobs_wired,
-        cfg.enforced_doorknobs.len(),
-    );
-    let scoreboard_extras =
-        build_v08_scoreboard_extras(&clipboard_state, &shopkeeper_plan, &live_recommended);
-
     if cmd == "sync-scoreboard" {
-        match sync_sandbox_cloud_scoreboard_v09(
+        match sync_sandbox_cloud_scoreboard_v16(
             &repo_root,
             &scoreboard_snap,
             &scoreboard_extras,
             Some(&master_rep),
+            Some(&live_deck_html),
         ) {
             Ok(paths) => {
                 println!(
-                    "CRAFT-RIG v0.9 CLOUD BUILD SCOREBOARD SYNCED ({} file(s)) | progress={} | recommended=[Slot {}] {}",
+                    "CRAFT-RIG v1.6 CLOUD BUILD SCOREBOARD & ALL-CHOICES DECK SYNCED ({} file(s)) | progress={} | recommended=[Slot {}] {}",
                     paths.len(),
                     master_rep.completion_percent_display(),
                     live_recommended.slot,
@@ -931,11 +927,12 @@ fn main() -> ExitCode {
                             doorknobs_wired,
                             cfg.enforced_doorknobs.len(),
                         );
-                        let _ = sync_sandbox_cloud_scoreboard_v09(
+                        let _ = sync_sandbox_cloud_scoreboard_v16(
                             &repo_root,
                             &partial_snap,
                             &scoreboard_extras,
                             Some(&master_rep),
+                            Some(&live_deck_html),
                         );
                         // Loophole 2 Fixed: NEVER exit 0 on an incomplete time-slice!
                         eprintln!(
@@ -1009,21 +1006,17 @@ fn main() -> ExitCode {
             } else {
                 RigStageSummary::ConvergedGreen
             };
-            let post_recommended = recommend_next_stage_v08(
+            let base_post_rec = recommend_next_stage_v08(
                 &post_stage,
                 next_unhardened_crate.as_deref(),
                 (hardened_done, hardened_total),
                 &clipboard_state,
                 Some(&shopkeeper_plan),
             );
+            let post_recommended =
+                elevate_slot0_when_deep_logic_pending(&repo_root, &cfg, base_post_rec);
             let post_extras =
                 build_v08_scoreboard_extras(&clipboard_state, &shopkeeper_plan, &post_recommended);
-            let _ = sync_sandbox_cloud_scoreboard_v09(
-                &repo_root,
-                &post_snap,
-                &post_extras,
-                Some(&post_master),
-            );
             let post_mem = read_linux_memory_and_cgroup_headroom();
             let now_elapsed = read_or_init_elapsed_secs();
             let _ = write_master_ledger_and_hourly_session_report(
@@ -1034,6 +1027,31 @@ fn main() -> ExitCode {
                 post_mem.effective_avail_mib.max(0.0) as usize,
                 post_mem.total_mib.max(0.0) as usize,
                 &recently_peeled,
+            );
+            let (_, post_deck_html) = build_and_sync_always_on_recommendation_deck(
+                &repo_root,
+                &cfg,
+                &raw_only,
+                &post_stage,
+                dead_candidates.len(),
+                next_unhardened_crate.as_deref(),
+                (hardened_done, hardened_total),
+                &clipboard_state,
+                &shopkeeper_plan,
+                &post_master,
+                &post_recommended,
+                if only_step_filter.is_some() {
+                    unverified_seal_reason.as_deref()
+                } else {
+                    None
+                },
+            );
+            let _ = sync_sandbox_cloud_scoreboard_v16(
+                &repo_root,
+                &post_snap,
+                &post_extras,
+                Some(&post_master),
+                Some(&post_deck_html),
             );
 
             // Loophole 4 Fixed: never print `CRAFT_RIG_CONVERGED_GREEN` if any GUI manifest was skipped!
@@ -1066,11 +1084,12 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         _ => {
-            let _ = sync_sandbox_cloud_scoreboard_v09(
+            let _ = sync_sandbox_cloud_scoreboard_v16(
                 &repo_root,
                 &scoreboard_snap,
                 &scoreboard_extras,
                 Some(&master_rep),
+                Some(&live_deck_html),
             );
             print_status_overview_header(
                 &repo_root,

@@ -243,7 +243,15 @@ pub fn analyze_module_for_challenge(rel_path: &str, raw_src: &str) -> ModuleChal
         split_prod_and_inline_test(raw_src)
     };
     let pub_signatures = extract_pub_signatures_from_prod_lines(prod_part);
-    let escapes = extract_escape_hatches_from_prod_tokens(prod_part);
+    let mut escapes = extract_escape_hatches_from_prod_tokens(prod_part);
+    if is_dedicated_test_file
+        || rel_path.ends_with("/tests.rs")
+        || rel_path == "tests.rs"
+        || rel_path.contains("_tests_")
+        || rel_path.contains("/tests_")
+    {
+        escapes.prod_unwrap_or_expect = 0;
+    }
     let (inline_test_assertion_count, inline_test_assertions_sha256) =
         fingerprint_inline_test_assertions(test_part);
 

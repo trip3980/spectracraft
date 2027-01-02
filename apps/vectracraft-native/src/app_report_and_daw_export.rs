@@ -226,7 +226,6 @@ impl VectraCraftGpuiApp {
 
     /// Generate a strictly blind Before/After technical report and write the report atomically to PDF or Markdown.
     #[cfg(test)]
-    #[cfg(test)]
     pub fn export_technical_report_to_path(&mut self, out_path: &std::path::Path) {
         if let Err(err) = self
             .session
@@ -294,7 +293,6 @@ impl VectraCraftGpuiApp {
 
     /// Export verified generated stems (never opening original PCM) into a universal DAW interchange bundle.
     /// Uses producing metadata snapshot (Audit H04) and protected staged export (Audit H02).
-    #[cfg(test)]
     #[cfg(test)]
     pub fn export_daw_bundle_to_dir(&mut self, out_dir: &std::path::Path) {
         let Some(dry) = self.session.dry.as_ref() else {

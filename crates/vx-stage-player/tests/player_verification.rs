@@ -378,3 +378,127 @@ fn ltc_bounds_lr4_crossover_bezier_and_aes67_hostile_inputs_stay_finite() -> Res
     assert!((unpacked[3] + 0.5).abs() < 2e-7);
     Ok(())
 }
+
+#[test]
+fn qms_vrr_ceiling_fractional_multiples_and_missed_sync_ltc_rate_stability() -> Result<(), SyncError>
+{
+    let dur = 3_600 * FLICKS_PER_SECOND;
+
+    // 1. 23.976 fps on 120.00 Hz and 240.00 Hz VRR TVs must recommend 119.88 Hz and 239.76 Hz
+    //    exact 5x/10x multiples rather than integer 120/240 Hz (which causes 1001-frame drift).
+    let p_23976_120 = negotiate_display_sync(
+        dur,
+        None,
+        FrameRateSpec::FILM_23_976,
+        dur,
+        None,
+        FrameRateSpec::TV_HFR_120,
+        true,
+        0,
+        false,
+    )?;
+    assert_eq!(
+        p_23976_120.cadence,
+        TvRefreshCadence::RecommendQmsVrrTarget {
+            optimal_vrr_hz: FrameRateSpec::HFR_119_88_NDF,
+        }
+    );
+
+    let p_23976_240 = negotiate_display_sync(
+        dur,
+        None,
+        FrameRateSpec::FILM_23_976,
+        dur,
+        None,
+        FrameRateSpec::TV_240,
+        true,
+        0,
+        false,
+    )?;
+    assert_eq!(
+        p_23976_240.cadence,
+        TvRefreshCadence::RecommendQmsVrrTarget {
+            optimal_vrr_hz: FrameRateSpec::TV_239_76,
+        }
+    );
+
+    // 2. 48 fps on 120 Hz VRR TV must recommend 96 Hz (2x 48), and PAL 50 fps on 60 Hz VRR TV
+    //    must recommend 50 Hz (<= 60 Hz panel ceiling, never 100 Hz).
+    let p_48_120 = negotiate_display_sync(
+        dur,
+        None,
+        FrameRateSpec::DCI_HFR_48,
+        dur,
+        None,
+        FrameRateSpec::TV_HFR_120,
+        true,
+        0,
+        false,
+    )?;
+    assert_eq!(
+        p_48_120.cadence,
+        TvRefreshCadence::RecommendQmsVrrTarget {
+            optimal_vrr_hz: FrameRateSpec::DCI_HFR_96,
+        }
+    );
+
+    let p_pal50_60 = negotiate_display_sync(
+        dur,
+        None,
+        FrameRateSpec::PAL_HFR_50,
+        dur,
+        None,
+        FrameRateSpec::HFR_60,
+        true,
+        0,
+        false,
+    )?;
+    assert_eq!(
+        p_pal50_60.cadence,
+        TvRefreshCadence::RecommendQmsVrrTarget {
+            optimal_vrr_hz: FrameRateSpec::PAL_HFR_50,
+        }
+    );
+
+    // 3. 30 fps on a 50 Hz VRR panel has no >= 48 Hz integer multiple <= 50 Hz, so negotiation
+    //    must fall back to asymmetric pulldown rather than exceeding the 50 Hz panel ceiling.
+    let p_30_50 = negotiate_display_sync(
+        dur,
+        None,
+        FrameRateSpec::BROADCAST_30,
+        dur,
+        None,
+        FrameRateSpec::PAL_HFR_50,
+        true,
+        0,
+        false,
+    )?;
+    assert!(matches!(
+        p_30_50.cadence,
+        TvRefreshCadence::AsymmetricPulldownFallback { .. }
+    ));
+
+    // 4. Corrupted LTC sync word across one dropped frame must not poison 24.000 vs 23.976 fps
+    //    automatic rate classification.
+    let rate = FrameRateSpec::DCI_24;
+    let mut enc = LtcBiphaseEncoder::new(48_000)?;
+    let mut dec = LtcBiphaseDecoder::new(48_000)?;
+    let mut pcm = Vec::new();
+    for f in 0..12 {
+        let tc = SmpteTimecode::from_total_frames(1_000 + f, rate)?;
+        let before_len = pcm.len();
+        enc.encode_frame(&tc, rate, &mut pcm)?;
+        if f == 5 {
+            // Zero out the trailing sync-word region of frame 5 to simulate a tape sync dropout.
+            let wipe_start = pcm.len().saturating_sub((pcm.len() - before_len) / 5);
+            for slot in &mut pcm[wipe_start..] {
+                *slot = 0.0;
+            }
+        }
+    }
+    enc.flush_tail(&mut pcm);
+    let events = dec.push_samples(&pcm);
+    let final_event = events.last().ok_or(SyncError::EmptyPtsTable)?;
+    assert_eq!(final_event.detected_rate, Some(FrameRateSpec::DCI_24));
+    Ok(())
+}

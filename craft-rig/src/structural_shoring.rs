@@ -590,12 +590,17 @@ pub fn analyze_workspace_structural_shoring(
             }
         }
 
+        let exec_code_lines =
+            crate::causal_bundle_and_repair_guards::measure_code_and_comment_lines(
+                rel_path, raw_src,
+            )
+            .prod_executable_code_lines;
         let tier = if split.is_standalone_test_or_bench {
             StructuralTier::ZeroLoadTestSuite
-        } else if split.prod_lines <= soft_warn_lines {
+        } else if exec_code_lines <= soft_warn_lines {
             StructuralTier::ProductionCleanWithBottomTests
         } else if mut_self_count == 0
-            || split.prod_lines <= soft_warn_lines.saturating_add(BORDERLINE_PROD_MARGIN_LINES)
+            || exec_code_lines <= soft_warn_lines.saturating_add(BORDERLINE_PROD_MARGIN_LINES)
         {
             StructuralTier::CertifiedStatelessOrBorderlineSound
         } else {

@@ -437,6 +437,22 @@ pub fn compact_patrol_checkpoints_and_refresh_verified(
         repo_root,
         &cfg.superseded_orphan_assets,
     );
+    let _ = crate::onboarding_and_workspace_diet::apply_agnostic_onboarding_optimizations(
+        repo_root, cfg, "",
+    );
+    let sb_path = repo_root.join("craft-rig/CLOUD_BUILD_SCOREBOARD.html");
+    if let Ok(sb_raw) = fs::read_to_string(&sb_path)
+        && !sb_raw.contains(crate::causal_bundle_and_repair_guards::PURE_NATIVE_NO_BROWSER_TOKEN)
+        && let Some(nl) = sb_raw.find('\n')
+    {
+        let patched_sb = format!(
+            "{}\n{}{}",
+            &sb_raw[..nl],
+            crate::causal_bundle_and_repair_guards::PURE_NATIVE_NO_BROWSER_HTML_COMMENT,
+            &sb_raw[nl..]
+        );
+        let _ = fs::write(&sb_path, patched_sb.as_bytes());
+    }
     let mut pruned_closed_baton_cards = 0_usize;
     let mut baton_refreshed_files = 0_usize;
     if refresh_verified_baton && !existing_baton.is_empty() {
@@ -448,6 +464,7 @@ pub fn compact_patrol_checkpoints_and_refresh_verified(
             || needs_close
             || had_stale_flag
             || baton_file_count != digest_map.len()
+            || existing_baton.contains("Verified 400-line source room")
         {
             sync_clipboard_walk_room_spans(repo_root, &digest_map);
             let out = reconcile_live_fleet_baton_with_verified_policy(

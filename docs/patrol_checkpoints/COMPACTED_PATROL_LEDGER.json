@@ -8,7 +8,7 @@
   "stale_or_deleted_block_reports_pruned": 1186,
   "verified_patrolled_files": 408,
   "verified_patrolled_blocks": 783,
-  "territory_merkle_sha256": "384e52836ffba7f26cdb48ca749f757dae432c80fd060b190a38594e70b32d19",
+  "territory_merkle_sha256": "f977a9f94e90d4d2439cc82c245477cfa789824f3a64479bad11df9c8f5af2a1",
   "closed_card_ids": [
     "V4-T1_PEON-ACOUSTICS_OFFAXIS_AND_FDN-L21",
     "V4-T1_PEON-ACOUSTICS_PREAMP_AND_LOUDNESS-L155",

@@ -115,6 +115,17 @@ pub fn render_cloud_build_scoreboard_html_v09(
     extras: &SandboxScoreboardExtrasV08,
     master_opt: Option<&MasterCompletionReport>,
 ) -> String {
+    render_cloud_build_scoreboard_html_v16(snap, extras, master_opt, None)
+}
+
+/// Renders the self-contained `v1.6` static HTML5 scoreboard embedding the live Recommendation Deck
+/// (all 7 stage choices and per-run CraftRig recommendations) when provided.
+pub fn render_cloud_build_scoreboard_html_v16(
+    snap: &SandboxScoreboardSnapshot,
+    extras: &SandboxScoreboardExtrasV08,
+    master_opt: Option<&MasterCompletionReport>,
+    deck_html_opt: Option<&str>,
+) -> String {
     let truly_full_native_green =
         snap.seal_verified_at_head && snap.deferred_gui_manifests.is_empty();
     let (seal_badge_bg, seal_badge_border, seal_badge_label) = if truly_full_native_green {
@@ -217,6 +228,7 @@ pub fn render_cloud_build_scoreboard_html_v09(
 
     format!(
         r#"<!doctype html>
+{no_browser_banner}
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -363,6 +375,55 @@ pub fn render_cloud_build_scoreboard_html_v09(
       font-weight: 700;
       letter-spacing: 0.04em;
     }}
+    .deck-wrap {{ margin: 22px 0; }}
+    .deck-h2 {{ margin: 18px 0 10px; font-size: 16px; letter-spacing: -0.01em; color: #f8fafc; }}
+    .choice-list {{ display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }}
+    .choice-card {{
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px 14px;
+    }}
+    .choice-rec {{
+      background: #0f2544;
+      border: 1px solid #38bdf8;
+    }}
+    .choice-head {{
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+    }}
+    .choice-badge {{ font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }}
+    .choice-prompt {{ margin-top: 8px; font-size: 12px; color: #cbd5e1; }}
+    .choice-prompt summary {{ cursor: pointer; color: #7dd3fc; font-weight: 600; }}
+    .choice-prompt pre {{
+      margin: 8px 0 0;
+      padding: 10px;
+      background: #020617;
+      border: 1px solid #1e293b;
+      border-radius: 6px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-x: auto;
+    }}
+    .run-grid {{
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 14px;
+    }}
+    .run-card {{
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }}
+    .run-title {{ font-size: 14px; font-weight: 700; color: #38bdf8; }}
+    .run-scope {{ font-size: 12px; color: var(--muted); margin: 2px 0 10px; }}
+    .run-ul {{ margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 9px; font-size: 12.5px; color: #e2e8f0; }}
+    .run-cmd {{ margin-top: 4px; color: #7dd3fc; word-break: break-word; }}
     .footer-meta {{ margin-top: 18px; font-size: 12px; color: var(--muted); }}
   </style>
 </head>
@@ -419,6 +480,7 @@ pub fn render_cloud_build_scoreboard_html_v09(
       <strong>Shopkeeper One-Aisle Shift [Slot 3]:</strong> <code>{shopkeeper}</code>
     </section>
 
+{deck_html}
     <table>
       <thead>
         <tr>
@@ -438,6 +500,8 @@ pub fn render_cloud_build_scoreboard_html_v09(
 </body>
 </html>
 "#,
+        no_browser_banner =
+            crate::causal_bundle_and_repair_guards::PURE_NATIVE_NO_BROWSER_HTML_COMMENT,
         project = html_escape(&snap.project_name),
         thermo = thermometer_html,
         seal_bg = seal_badge_bg,
@@ -473,6 +537,7 @@ pub fn render_cloud_build_scoreboard_html_v09(
         clip_scope = html_escape(&extras.clipboard_scope),
         clip_tickets = extras.clipboard_tickets_logged,
         shopkeeper = html_escape(&extras.shopkeeper_next_aisle_summary),
+        deck_html = deck_html_opt.unwrap_or(""),
         rows = rows_html,
         profile = html_escape(&snap.discipline_profile_id),
         clutch = html_escape(&clutch_summary),
@@ -518,7 +583,17 @@ pub fn sync_sandbox_cloud_scoreboard_v09(
     extras: &SandboxScoreboardExtrasV08,
     master_opt: Option<&MasterCompletionReport>,
 ) -> Result<Vec<PathBuf>, String> {
-    let html = render_cloud_build_scoreboard_html_v09(snap, extras, master_opt);
+    sync_sandbox_cloud_scoreboard_v16(repo_root, snap, extras, master_opt, None)
+}
+
+pub fn sync_sandbox_cloud_scoreboard_v16(
+    repo_root: &Path,
+    snap: &SandboxScoreboardSnapshot,
+    extras: &SandboxScoreboardExtrasV08,
+    master_opt: Option<&MasterCompletionReport>,
+    deck_html_opt: Option<&str>,
+) -> Result<Vec<PathBuf>, String> {
+    let html = render_cloud_build_scoreboard_html_v16(snap, extras, master_opt, deck_html_opt);
     let targets = discover_preview_html_targets(repo_root);
     let mut written = Vec::with_capacity(targets.len());
     for target in targets {

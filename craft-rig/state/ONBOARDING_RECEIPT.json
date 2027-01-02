@@ -1,0 +1,10 @@
+{
+  "schema_version": "craftrig.onboarding_receipt.v1",
+  "project_name": "vectracraft-vx",
+  "core_source_files_modified": 0,
+  "aiexclude_rel": ".aiexclude",
+  "shielded_non_code_blobs": 24,
+  "shielded_non_code_bytes": 13615280,
+  "rnd_snapshot_rel": "craft-rig/state/RND_REPO_SNAPSHOT.json",
+  "rs_tree_merkle_sha256": "ec3f07c1d51868e14ff9b00222fe378b72f003db02d5d5a68ba00fde65c1ad57"
+}

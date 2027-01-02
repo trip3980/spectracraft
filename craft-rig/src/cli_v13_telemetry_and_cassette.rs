@@ -120,6 +120,25 @@ pub fn run_monitored_streaming_gate(
             .env("CARGO_PROFILE_TEST_DEBUG", "0")
             .env("CARGO_TARGET_DIR", tdir);
     }
+    let _ = crate::command_hygiene_and_toolchain_diet::evacuate_tmp_rustup_onto_var_tmp(
+        mem_before.total_mib,
+        Path::new(crate::command_hygiene_and_toolchain_diet::TMP_RAM_RUSTUP_ROOT),
+        Path::new(crate::command_hygiene_and_toolchain_diet::DEFAULT_DISK_RUSTUP_ROOT),
+    );
+    let (cargo_home_ov, rustup_home_ov, _) =
+        crate::command_hygiene_and_toolchain_diet::resolve_safe_disk_backed_toolchain_homes(
+            std::env::var("CARGO_HOME").ok().as_deref(),
+            std::env::var("RUSTUP_HOME").ok().as_deref(),
+            mem_before.total_mib,
+            Path::new("/var/tmp"),
+        );
+    if let Some(ch) = &cargo_home_ov {
+        let _ = crate::command_hygiene_and_toolchain_diet::heal_torn_cargo_registry_src_dirs(ch);
+        cmd.env("CARGO_HOME", ch);
+    }
+    if let Some(rh) = &rustup_home_ov {
+        cmd.env("RUSTUP_HOME", rh);
+    }
 
     let mut child = match cmd.spawn() {
         Ok(c) => c,
@@ -203,7 +222,9 @@ pub fn run_monitored_streaming_gate(
             summary.error_count,
             &summary.fp_strict_hex,
         );
-        let referenced_file = extract_first_rs_path(&combined)
+        let explicit_rs = extract_first_rs_path(&combined);
+        let explicit_rs_matched = explicit_rs.is_some();
+        let referenced_file = explicit_rs
             .and_then(|rel| {
                 fs::read_to_string(repo_root.join(&rel))
                     .ok()
@@ -211,12 +232,26 @@ pub fn run_monitored_streaming_gate(
             })
             .unwrap_or(hazard_file);
 
+        let classified_non_oom =
+            crate::command_hygiene_and_toolchain_diet::classify_non_oom_gate_failure_kind(
+                &combined,
+                explicit_rs_matched,
+                referenced_file.cliff_zone != ByteCliffZone::GreenSafe,
+            );
+        if classified_non_oom == "TORN_CARGO_REGISTRY_SRC"
+            && let Some(ch) = cargo_home_ov.clone().or_else(|| {
+                std::env::var("CARGO_HOME")
+                    .ok()
+                    .map(std::path::PathBuf::from)
+            })
+        {
+            let _ =
+                crate::command_hygiene_and_toolchain_diet::heal_torn_cargo_registry_src_dirs(&ch);
+        }
         let base_kind = if exit_opt == Some(137) || exit_opt.is_none() {
             "SUBPROCESS_SIGNAL_OR_OOM".to_string()
-        } else if referenced_file.cliff_zone != ByteCliffZone::GreenSafe {
-            "VIEWER_BYTE_CLIFF_SUSPECT".to_string()
         } else {
-            "GATE_COMPILE_OR_TEST_FAILURE".to_string()
+            classified_non_oom.to_string()
         };
         let final_kind = verdict.kind_override.unwrap_or(base_kind);
         let probe_text = format!("{final_kind} {}", summary.primary_line);

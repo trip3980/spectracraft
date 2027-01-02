@@ -2,7 +2,7 @@
 
 [![License: VCSAL-1.0](https://img.shields.io/badge/License-VCSAL--1.0-blue.svg)](./LICENSE)
 
-> **VectraCraft is a native Rust program only; no web or TypeScript surface is supported.** (See [`.agents/AGENTS.md`](./.agents/AGENTS.md) and [`docs/MATH_SPEC.md`](./docs/MATH_SPEC.md).)
+> **VectraCraft is a native Rust program only; no web or TypeScript surface is supported.** (See [`.agents/AGENTS.md`](./.agents/AGENTS.md), [`docs/MATH_SPEC.md`](./docs/MATH_SPEC.md), and [`craft-rig/CASSETTE_RND_PROTOCOL.md`](./craft-rig/CASSETTE_RND_PROTOCOL.md).)
 
 **Start Here:** [User Guide & Studio Reference](docs/HELP.md) · [About VectraCraft & Scientific Lineage](docs/ABOUT.md)
 

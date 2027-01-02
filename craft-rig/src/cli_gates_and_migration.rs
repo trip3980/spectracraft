@@ -222,15 +222,47 @@ pub fn execute_fmt_workspace(
     check_only: bool,
     require_full_native: bool,
 ) -> Result<(), String> {
+    use craft_rig::command_hygiene_and_toolchain_diet::{
+        FormatterBackend, probe_available_rust_formatter, should_auto_format_before_check,
+    };
+    let aug_path = augmented_path_with_cargo_bin();
+    let backend = probe_available_rust_formatter(aug_path.as_deref());
+    if backend == FormatterBackend::MissingFormatter {
+        if !require_full_native && env::var("CI").is_err() {
+            println!(
+                "  [FMT ADVISORY] cargo-fmt and rustfmt absent on container toolchain; install on disk-backed `/var/tmp/rustup` (`RUSTUP_HOME=/var/tmp/rustup CARGO_HOME=/var/tmp/rustup/cargo rustup component add rustfmt`)"
+            );
+            return Ok(());
+        }
+        return Err(
+            "rustfmt / cargo-fmt component is not installed on active toolchain".to_string(),
+        );
+    }
+    let is_ci = env::var("CI").is_ok_and(|v| !v.trim().is_empty() && v != "0" && v != "false");
+    if should_auto_format_before_check(check_only, is_ci) {
+        execute_fmt_workspace_single_pass(repo_root, cfg, false, require_full_native, backend)?;
+    }
+    execute_fmt_workspace_single_pass(repo_root, cfg, check_only, require_full_native, backend)
+}
+
+fn execute_fmt_workspace_single_pass(
+    repo_root: &Path,
+    cfg: &CraftRigRepoConfig,
+    check_only: bool,
+    require_full_native: bool,
+    backend: craft_rig::command_hygiene_and_toolchain_diet::FormatterBackend,
+) -> Result<(), String> {
     let mem = read_linux_memory_and_cgroup_headroom();
     let ordered = order_manifests_heavy_git_last(repo_root, &cfg.required_compile_manifests);
     for manifest_rel in &ordered {
         if !repo_root.join(manifest_rel).exists() {
             continue;
         }
-        let use_direct = !require_full_native
-            && mem.total_mib < 6144.0
-            && is_heavy_git_ui_manifest(repo_root, manifest_rel);
+        let use_direct = backend
+            == craft_rig::command_hygiene_and_toolchain_diet::FormatterBackend::StandaloneRustfmt
+            || (!require_full_native
+                && mem.total_mib < 6144.0
+                && is_heavy_git_ui_manifest(repo_root, manifest_rel));
         if use_direct {
             run_direct_rustfmt_on_manifest_sources(repo_root, manifest_rel, check_only)?;
         } else {

@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "verified_tree_merkle_sha256": "034c9af42e3310291943d4e1706dc2874d7e8f83450a1d37e9cd6ff0b6782f8f",
-  "in_progress_tree_merkle_sha256": "034c9af42e3310291943d4e1706dc2874d7e8f83450a1d37e9cd6ff0b6782f8f",
+  "verified_tree_merkle_sha256": "",
+  "in_progress_tree_merkle_sha256": "73537f5dc8ff18d620c5ee1e2dc685b33dfc77eb7cbb889e60f49319e3b67880",
   "verification_tier": "FULL_NATIVE_HOST_SEAL",
-  "completed_gate_steps": ["ffi:vectracraft-mono", "manifest:Cargo.toml", "manifest:apps/vectracraft-native/Cargo.toml", "manifest:craft-rig/Cargo.toml", "manifest:research/vectracraft-causal-lab/Cargo.toml", "node-verifiers", "sub:Cargo.toml:clippy-all-targets (Cargo.toml)", "sub:Cargo.toml:clippy-no-default-features (Cargo.toml)", "sub:apps/vectracraft-native/Cargo.toml:clippy-shipping-lib-bins (apps/vectracraft-native/Cargo.toml)", "sub:apps/vectracraft-native/Cargo.toml:clippy-unit-tests (apps/vectracraft-native/Cargo.toml)", "sub:apps/vectracraft-native/Cargo.toml:egui-kittest-and-unit-tests (apps/vectracraft-native/Cargo.toml)"],
+  "completed_gate_steps": ["manifest:craft-rig/Cargo.toml", "sub:Cargo.toml:clippy-all-targets (Cargo.toml)", "sub:Cargo.toml:clippy-no-default-features (Cargo.toml)", "manifest:Cargo.toml", "manifest:research/vectracraft-causal-lab/Cargo.toml", "sub:apps/vectracraft-native/Cargo.toml:clippy-shipping-lib-bins (apps/vectracraft-native/Cargo.toml)", "sub:apps/vectracraft-native/Cargo.toml:clippy-unit-tests (apps/vectracraft-native/Cargo.toml)", "sub:apps/vectracraft-native/Cargo.toml:egui-kittest-and-unit-tests (apps/vectracraft-native/Cargo.toml)", "manifest:apps/vectracraft-native/Cargo.toml"],
   "headless_clutch_manifests": [],
   "deferred_native_gui_manifests": [],
   "checked_manifests_count": 4,
   "cargo_deny_verified": false,
-  "node_verifiers_count": 4
+  "node_verifiers_count": 0
 }

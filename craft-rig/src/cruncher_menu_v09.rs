@@ -25,7 +25,7 @@ pub fn build_prompt_menu_v09(
 ) -> [PromptMenuEntry; 6] {
     let pfx = progress_header.map(|h| format!("{h} ")).unwrap_or_default();
 
-    let continuous_hour_tail = "CONTINUOUS 1-HOUR (< 4 GiB RAM) MACHINE PROTOCOL: Run Cargo with `CARGO_BUILD_JOBS=1` to stay strictly under 4 GiB RAM. Do NOT quit early at 25-30 minutes after finishing a single task! After completing the primary objective below, run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- next-bite` to check elapsed clock time and remaining debt; while `elapsed < 47m` (reserving ~8m before the 55m-60m target for final verification), `EffectiveAvail >= 1800 MiB`, and `remaining_debt > 0`, keep chaining consecutive RAM-safe backlog bites (`twin-drift sync`, `>1200L leaf-spoke peel + ratchet-budget`, `open FLEET_BATON ticket`, or `record-crate-hardened`). Only when `elapsed >= 47m`, `EffectiveAvail < 1800 MiB`, or `remaining_debt == 0`, run `craft-rig fmt-workspace`, `craft-rig reseal-hashes`, `craft-rig verify-green` (NOTE: exit code `75` means `PARTIAL_SLICE_CHECKPOINTED`—re-run `verify-green` immediately until exit code `0` prints `CRAFT_RIG_CONVERGED_GREEN`; NEVER claim green on exit `75` or `PARTIAL_SANDBOX_SEAL`!), and `craft-rig session-report`, then present the end-of-hour progress report!";
+    let continuous_hour_tail = "LAWS 22-24 PRE-COMPACTION SINGLE-BUNDLE & HYGIENE PROTOCOL (`< 4 GiB` RAM): Run Cargo with `CARGO_BUILD_JOBS=1`, check `craft-rig continuity` first, keep disk-backed `/var/tmp` `cargo/git/db` intact (shielded for multi-lockfile `git+` builds), NEVER shave comments (executable-code ceiling is `1,200L` + `+120L` repair cushion = `1,320L`), and obey `PURE_NATIVE_RUST_EGUI_NO_BROWSER_VERIFICATION` (NEVER launch headless Chromium or Playwright on static `CLOUD_BUILD_SCOREBOARD.html`). Finish ONE self-contained Causal-Thread Bundle (`<= 4` files) or Scan Leg in `~16..22` minutes BEFORE `~25m` context compaction, record `craft-rig leg-checkpoint --summary '<completed_and_next>'` (consult `craft-rig next-bite` strictly for lightweight outer-rim chores while `EffectiveAvail >= 2200 MiB`), and seal via `craft-rig fmt-workspace`, `craft-rig reseal-hashes`, `craft-rig verify-green` (re-run on exit `75` until exit `0`), and `craft-rig session-report`!";
 
     let monolith_target = match next_monolith_hint {
         Some(m) => format!(" (starting with `{m}`)"),
@@ -46,7 +46,7 @@ pub fn build_prompt_menu_v09(
     );
 
     let full_seal_prompt = format!(
-        "{pfx}SHIFT OBJECTIVE (FULL NATIVE RUST + EGUI 0.36 VERIFICATION & HOURLY REPORT SEAL): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, read `AGENTS.md` and `craft-rig/DOCTRINE.md` ({}), run `craft-rig fmt-workspace --check` and `craft-rig verify-green` (re-running `verify-green` immediately whenever exit code `75` checkpoints at `210s` until exit code `0` prints `CRAFT_RIG_CONVERGED_GREEN`). Fix any compiler, Clippy, `egui_kittest`, UI contract, or oracle failure, run `craft-rig session-report`, and if time remains under 47m chain `craft-rig next-bite`!",
+        "{pfx}SHIFT OBJECTIVE (MANIFEST-SLICED NATIVE RUST + EGUI 0.36 VERIFICATION SEAL LEG): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` and `craft-rig continuity`, read `AGENTS.md` and `craft-rig/DOCTRINE.md` ({}), and run `craft-rig fmt-workspace --check` + `craft-rig verify-green` (re-running `verify-green` on exit code `75` `210s` slices until exit code `0` prints `CRAFT_RIG_CONVERGED_GREEN`). Fix any compiler, Clippy, `egui_kittest`, UI contract, or oracle failure, record handoff state via `craft-rig leg-checkpoint`, run `craft-rig session-report`, and chain `craft-rig next-bite` only if memory and context remain fresh!",
         CapabilityRung::Rung4Sealer.cli_flag()
     );
 
@@ -54,14 +54,14 @@ pub fn build_prompt_menu_v09(
     let crate_label = next_unhardened_crate.unwrap_or("next-unhardened-crate");
     let hardening_headline = match next_unhardened_crate {
         Some(cr) => format!(
-            "Deep Crate Edge-Case Hardening on `{cr}` ({hard_done}/{hard_total} crates hardened at HEAD, {dead_count} dead, {split_backlog_count} >1200L files)"
+            "Single-File Deep Logic Falsification & Hardening on `{cr}` ({hard_done}/{hard_total} crates, Law-23 Four-Vector Proof)"
         ),
         None => format!(
-            "Deep Single-Crate Audit & Edge-Case Hardening ({hard_done}/{hard_total} crates hardened, {dead_count} dead)"
+            "Single-File Deep Logic Falsification Leg (`craft-rig next-deep-audit`, 3..5 Risk-Ranked Prod Modules/Leg, {hard_done}/{hard_total} crates)"
         ),
     };
     let hardening_prompt = format!(
-        "{pfx}SHIFT OBJECTIVE (VERIFIED CRATE EDGE-CASE HARDENING ON `{crate_label}`): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, read `AGENTS.md` and `craft-rig/DOCTRINE.md` ({}), inspect `{crate_label}` for NaN/Inf/subnormal/8k-384k/zero-len/overflow defects, write concrete `>=12-char` regression tests, apply minimal panic-free fixes, and run `cargo run --manifest-path craft-rig/Cargo.toml -- record-crate-hardened --crate {crate_label}` (which executes real `cargo test` verification before stamping the ledger!). {continuous_hour_tail}",
+        "{pfx}SHIFT OBJECTIVE (LAWS 23-24 SINGLE CAUSAL-THREAD BUNDLE DEEP LOGIC FALSIFICATION ON `{crate_label}`): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` and `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- next-deep-audit` ({}). Audit and repair **ONLY the 1 printed Causal-Thread Bundle** (`1` primary file + auto-detected signature twins + top callers, `<= 4` files total, syncing any attached twin in lockstep and finishing in `~16..22m` BEFORE context compaction!): (1) enumerate ALL sibling entry points / enum variants for clickwrap, auth, and `session_epoch` symmetry; (2) trace lookahead delay startup, multi-segment rollover carry, and `finalize`/`Drop` tail draining; (3) verify encode/decode scaling symmetry, peak headroom preservation, and hardware/panel refresh ceilings; (4) fix uncovered defects with real `#[test]` proofs WITHOUT shaving doc comments, stamp `craft-rig record-deep-audit --file <PATH> --symmetry '...' --tail-drain '...' --bounds '...' --proof <TEST_FN_OR_TICKET>`, and when `{crate_label}` completes run `cargo run --manifest-path craft-rig/Cargo.toml -- record-crate-hardened --crate {crate_label}`. {continuous_hour_tail}",
         CapabilityRung::Rung4Sealer.cli_flag()
     );
 
@@ -248,7 +248,7 @@ pub fn build_prompt_menu_v09(
         badge: "STAGE 2: ON-DEMAND CLIPBOARD WALK (MODEL-AGNOSTIC TICKET SCOUT)",
         headline: clipboard_headline,
         copy_paste_prompt: format!(
-            "[READ-ONLY SCOUT RECALL MODE — COMPLETION SCORE HIDDEN TO PREVENT BUG SUPPRESSION: inspect every line thoroughly and file all genuine >=12-char breaking_input defects!] SHIFT OBJECTIVE (MODEL-AGNOSTIC ON-DEMAND CLIPBOARD WALK): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` and `{clipboard_cmd_step}` ({}), inspect the printed `<= 8` 400-line rooms (`<= 3,200` lines) line-by-line via `view_file` regardless of prior room hashes, and file concrete >=12-char `breaking_input` tickets into `docs/FLEET_BATON.json` classified cleanly as `TIER_1` (Easy), `TIER_2` (Medium), or `TIER_3` (Hard) WITHOUT editing `.rs` source files or jumping into Pass 2 ticket repairs mid-walk! Finish 100% of Pass 1 rooms first via `craft-rig clipboard-next --advance 8 --tickets-added <COUNT>` while `elapsed < 50m` so Pass 2 drains the complete logged list cleanly, and run `craft-rig session-report` at shift end!",
+            "[READ-ONLY SCOUT RECALL MODE — COMPLETION SCORE HIDDEN TO PREVENT BUG SUPPRESSION; LAW-22 BREATHING-ROOM SCAN LEG (`<= 560 KiB` / `6..7` BITES PER LEG)] SHIFT OBJECTIVE (ZERO-AMNESIA BREATHING-ROOM SURFACE SCAN LEG): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, `craft-rig continuity`, and `{clipboard_cmd_step}` ({}). Acknowledge the printed `FULL SCANS DONE` count and `Files 1..K of Total` status, inspect each printed bite of `<= 8` 400-line rooms via `view_file`, and file concrete >=12-char `breaking_input` tickets into `docs/FLEET_BATON.json` (`TIER_1` / `TIER_2` / `TIER_3`) WITHOUT editing `.rs` source files or jumping into Pass-2 repairs mid-scan! Advance via `craft-rig clipboard-next --advance 8 --tickets-added <COUNT>` through ONE comfortable `<= 560 KiB` Scan Leg (`~45..56` rooms, `~18..22` min), then checkpoint `craft-rig/state/CONTINUITY_BATON.json` via `craft-rig leg-checkpoint` and `craft-rig session-report`!",
             CapabilityRung::Rung1Scout.cli_flag()
         ),
     };
@@ -295,7 +295,7 @@ pub fn build_prompt_menu_v09(
                 "Bookmark Schedule & Complete One New R&D Feature End-to-End + Chain Next Bite"
                     .to_string(),
             copy_paste_prompt: format!(
-                "{pfx}SHIFT OBJECTIVE (NEW R&D FEATURE + REMAINING-HOUR BACKLOG CRUNCH): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start`, implement, wire UI doorknobs, and test the requested R&D feature end-to-end: [DESCRIBE IDEA OR DISCIPLINE RULE]. If the feature finishes before minute 47, DO NOT STOP—chain `craft-rig next-bite` for the remainder of the 1-hour (< 4 GiB RAM) shift before sealing `verify-green` and `session-report`! {continuous_hour_tail}"
+                "{pfx}SHIFT OBJECTIVE (NEW R&D FEATURE BREATHING-ROOM LEG): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` and `craft-rig continuity`, implement, wire UI doorknobs, and test the requested R&D feature end-to-end: [DESCRIBE IDEA OR DISCIPLINE RULE]. Once verified, checkpoint `CONTINUITY_BATON.json` via `craft-rig leg-checkpoint` and chain `craft-rig next-bite` only while memory and context remain fresh! {continuous_hour_tail}"
             ),
         },
     ]

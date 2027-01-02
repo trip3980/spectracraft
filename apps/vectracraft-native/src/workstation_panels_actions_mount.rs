@@ -25,6 +25,14 @@ use vectracraft_mono::vx_codec::{
 impl VectraCraftGpuiApp {
     /// Mounts a loose `.wav` / `.sfz` sample folder with zero retained file descriptors (`Laws 45–47`).
     pub fn mount_folder_zero_copy(&mut self, folder: &Path) {
+        if !self.is_clickwrap_eula_accepted() {
+            self.error_banner = Some(
+                "Affirmative VCSAL-1.0 license acceptance required: click 'I Agree to VCSAL-1.0 Terms' before mounting sample folders."
+                    .to_owned(),
+            );
+            self.request_repaint();
+            return;
+        }
         let fd_before = count_open_file_descriptors();
         match mount_loose_wav_folder_zero_handle(folder) {
             Ok((mut discovered, scanned_bytes)) => {
@@ -63,6 +71,14 @@ impl VectraCraftGpuiApp {
     /// Mounts a `STORE` + `DEFLATE` PKZIP `.dslibrary` archive via `EOCD` Central Directory scan
     /// without extracting files to disk or retaining open file descriptors (`Law 47`).
     pub fn mount_dslibrary_archive_zero_copy(&mut self, archive_path: &Path) {
+        if !self.is_clickwrap_eula_accepted() {
+            self.error_banner = Some(
+                "Affirmative VCSAL-1.0 license acceptance required: click 'I Agree to VCSAL-1.0 Terms' before mounting .dslibrary archives."
+                    .to_owned(),
+            );
+            self.request_repaint();
+            return;
+        }
         let fd_before = count_open_file_descriptors();
         match mount_pkzip_dslibrary_zero_handle(archive_path) {
             Ok(mut discovered) => {
@@ -103,12 +119,28 @@ impl VectraCraftGpuiApp {
     }
 
     pub fn trigger_mount_loose_folder_zero_copy(&mut self) {
+        if !self.is_clickwrap_eula_accepted() {
+            self.error_banner = Some(
+                "Affirmative VCSAL-1.0 license acceptance required: click 'I Agree to VCSAL-1.0 Terms' before mounting sample folders."
+                    .to_owned(),
+            );
+            self.request_repaint();
+            return;
+        }
         if let Some(dir) = crate::app::host_dialogs::pick_export_folder() {
             self.mount_folder_zero_copy(&dir);
         }
     }
 
     pub fn trigger_mount_dslibrary_zero_copy(&mut self) {
+        if !self.is_clickwrap_eula_accepted() {
+            self.error_banner = Some(
+                "Affirmative VCSAL-1.0 license acceptance required: click 'I Agree to VCSAL-1.0 Terms' before mounting .dslibrary archives."
+                    .to_owned(),
+            );
+            self.request_repaint();
+            return;
+        }
         if let Some(path) = crate::app::host_dialogs::pick_sampler_or_library_file() {
             self.mount_dslibrary_archive_zero_copy(&path);
         }
@@ -410,6 +442,23 @@ impl VectraCraftGpuiApp {
     /// Exports a locked Two-Take `24-Bit` stereo A/B `.wav` (`Take 1 = Untouched Raw`,
     /// `Take 2 = Equal-Depth 24-Bit Re-Record`, aligned at playable onset frame `n0`).
     pub fn export_locked_two_take_ab_to_path(&mut self, dest_path: &Path) {
+        if !self.is_clickwrap_eula_accepted() {
+            self.error_banner = Some(
+                "Affirmative VCSAL-1.0 license acceptance required: click 'I Agree to VCSAL-1.0 Terms' before exporting audio."
+                    .to_owned(),
+            );
+            self.request_repaint();
+            return;
+        }
+        let target_buf = dest_path.to_path_buf();
+        if let Err(err) = self
+            .session
+            .preflight_export_paths(std::slice::from_ref(&target_buf))
+        {
+            self.error_banner = Some(err);
+            self.request_repaint();
+            return;
+        }
         if self.hub.equal_depth_result.is_none() || self.hub.equal_depth_raw_wav.is_none() {
             self.run_equal_depth_studio_rerecord();
         }
@@ -443,6 +492,14 @@ impl VectraCraftGpuiApp {
     }
 
     pub fn trigger_locked_two_take_ab_export_dialog(&mut self) {
+        if !self.is_clickwrap_eula_accepted() {
+            self.error_banner = Some(
+                "Affirmative VCSAL-1.0 license acceptance required: click 'I Agree to VCSAL-1.0 Terms' before exporting audio."
+                    .to_owned(),
+            );
+            self.request_repaint();
+            return;
+        }
         let stem =
             sanitize_export_filename_stem(self.session.source_name.as_deref(), "vectracraft_take");
         let default_name = format!("{stem}_take1_raw_vs_take2_equal_depth_24bit.wav");
@@ -454,6 +511,23 @@ impl VectraCraftGpuiApp {
     /// Exports the active take to `dest_path` using the chosen 5-Container Dual-Codec carrier
     /// (`.wav`, `.bw64`, `.flac`, `.aiff`, `.m4a`, `.vxpack`) and 3-Tier DRM-Free `ExportTier`.
     pub fn export_dual_codec_to_path(&mut self, dest_path: &Path) {
+        if !self.is_clickwrap_eula_accepted() {
+            self.error_banner = Some(
+                "Affirmative VCSAL-1.0 license acceptance required: click 'I Agree to VCSAL-1.0 Terms' before exporting audio."
+                    .to_owned(),
+            );
+            self.request_repaint();
+            return;
+        }
+        let target_buf = dest_path.to_path_buf();
+        if let Err(err) = self
+            .session
+            .preflight_export_paths(std::slice::from_ref(&target_buf))
+        {
+            self.error_banner = Some(err);
+            self.request_repaint();
+            return;
+        }
         let Some(art) = self
             .session
             .capture
@@ -510,6 +584,14 @@ impl VectraCraftGpuiApp {
     }
 
     pub fn trigger_dual_codec_export_dialog(&mut self) {
+        if !self.is_clickwrap_eula_accepted() {
+            self.error_banner = Some(
+                "Affirmative VCSAL-1.0 license acceptance required: click 'I Agree to VCSAL-1.0 Terms' before exporting audio."
+                    .to_owned(),
+            );
+            self.request_repaint();
+            return;
+        }
         if let Some(dir) = crate::app::host_dialogs::pick_export_folder() {
             let ext = self.hub.export_container.extension();
             let stem = sanitize_export_filename_stem(

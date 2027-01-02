@@ -1,0 +1,38 @@
+# Managed agnostically by CraftRig Law 20 (`craft-rig onboard --apply` / `compact-patrol`).
+# Shields background AI context indexers from build caches, lockfiles, internal state ledgers,
+# and >= 64 KiB non-code data/media blobs while leaving all disk files intact for `rustc`.
+target/
+.craftrig-target/
+node_modules/
+craft-rig/.runtime-telemetry/
+**/Cargo.lock
+docs/FLEET_BATON.json
+docs/patrol_checkpoints/COMPACTED_PATROL_LEDGER.json
+craft-rig/*.json
+craft-rig/*.jsonl
+craft-rig/*.html
+craft-rig/state/*.json
+!craft-rig/state/RND_REPO_SNAPSHOT.json
+.playwright-cli/r1-scoreboard-desktop.png
+Cargo.lock
+STATE.json
+apps/vectracraft-native/Cargo.lock
+assets/vx_voice_foundation_oem_kit_v3_2/charts/VX_Voice_DollarBill_Comparison_Female.png
+assets/vx_voice_foundation_oem_kit_v3_2/charts/VX_Voice_DollarBill_Comparison_Male.png
+craft-rig/CHALLENGE_COMPARATOR_LOCK.json
+craft-rig/ROCK_PILE_STRATA.json
+docs/checkpoints/checkpoint9/FOUR_WAY_EVALUATOR_AND_ENGINE_ATTRIBUTION.json
+docs/checkpoints/checkpoint9/canonical-22-checkpoint9-a0.json
+docs/checkpoints/checkpoint9/canonical-22-checkpoint9-a1.json
+docs/checkpoints/checkpoint9/clean-reference-checkpoint8-baseline-a0.json
+docs/checkpoints/checkpoint9/clean-reference-checkpoint9-a0.json
+docs/checkpoints/checkpoint9/clean-reference-checkpoint9-a1.json
+docs/checkpoints/checkpoint9/clean-reference-rendered-frequency-comparison.json
+docs/research/EXPERIMENT_REGISTRY.json
+vectracraft-mono/capture-reference/mic-archive-972.json
+vectracraft-mono/capture-reference/source-profiles-138.json
+vectracraft-mono/source-qualification/clean-reference-manifest-v1.1.json
+vectracraft-mono/source-qualification/clean-reference-manifest.json
+vectracraft-mono/source-qualification/coverage-matrix.json
+vectracraft-mono/source-qualification/references/GuitarSet_00_BN1-129-Eb_solo.jams
+vectracraft-mono/source-qualification/references/GuitarSet_04_Jazz1-200-B_solo.jams

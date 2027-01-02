@@ -272,7 +272,7 @@
         "apps/vectracraft-native/src/audio_canvas.rs": "dc52a7cfa409e944dab65af8a45ab5859f0cf6922ed390c678e00359838b21ac",
         "apps/vectracraft-native/src/audio_canvas_lane_painter.rs": "4105cca1f0543094b09530aeea1ae0fc82d8008df0b339a9e21ea7eb86a84c64",
         "apps/vectracraft-native/src/transport.rs": "3eafa9b21c10757273cf60c7a392dd26d0b4aacd8e6614eca769c4c62e2acbfd",
-        "apps/vectracraft-native/src/bridge.rs": "b6e33fc2a3be452c6db86f2b0a80975da83cc56fddc9234dd9aa1ca7ae224f12",
+        "apps/vectracraft-native/src/bridge.rs": "94dfa60fc890dc7725419d0e4db8da581423ec0a7ced430ee20d844b2ed57c9d",
         "apps/vectracraft-native/src/help_about.rs": "aa72ce923d03b0aed579b78688a4172b3e6de3921c2de94777f883596427ab4d"
       },
       "proof_test_symbols": [

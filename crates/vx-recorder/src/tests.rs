@@ -572,3 +572,125 @@ fn test_11_cushion_hermite_session_wav_and_punch_latch_guards() {
     ));
     assert!(t.snapshot().is_recording);
 }
+
+#[test]
+fn test_12_stage0_hermite_zero_shift_rollover_short_take_and_pcm24_headroom() {
+    let std_fs = StdAtomicTakeFs::new();
+
+    // 1. Unclipped multi-segment rollover under Stage0UniversalHermiteDeclip must be 100%
+    //    sample-aligned and bit-identical in Float32Le (zero leading zeros, zero dropped tail,
+    //    zero rollover silence gap across segment boundaries).
+    let dir_rollover = temp_test_dir("hermite_rollover_align");
+    let mut cfg_roll = VxRecordSessionConfig::new(&dir_rollover, 11, "Stage0 Roll", 1, 48_000, 2)
+        .unwrap_or_else(|e| panic!("{e}"));
+    cfg_roll.bit_depth = RecordBitDepth::Float32Le;
+    cfg_roll.conditioning_mode = VxInputConditioningMode::Stage0UniversalHermiteDeclip;
+    cfg_roll.max_frames_per_segment = 400;
+
+    let frames_total = 1_050_usize;
+    let mut clean_stereo = Vec::with_capacity(frames_total * 2);
+    for f in 0..frames_total {
+        let t = (f as f32) / 48_000.0;
+        let l = 0.72 * (2.0 * PI * 330.0 * t + 0.35).cos();
+        let r = 0.68 * (2.0 * PI * 440.0 * t + 0.20).sin();
+        clean_stereo.push(l);
+        clean_stereo.push(r);
+    }
+
+    let mut sess_roll = VxStreamingTakeSession::new(cfg_roll);
+    sess_roll
+        .write_interleaved_frames(&clean_stereo, &std_fs)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let takes_roll = sess_roll.finish(&std_fs).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(takes_roll.len(), 3);
+    assert_eq!(takes_roll[0].frame_count, 400);
+    assert_eq!(takes_roll[1].frame_count, 400);
+    assert_eq!(takes_roll[2].frame_count, 250);
+
+    let mut stitched = Vec::with_capacity(clean_stereo.len());
+    for seg in &takes_roll {
+        assert_eq!(seg.vxd1.clipped_plateau_count, 0);
+        let bytes = fs::read(&seg.file_path).unwrap_or_else(|e| panic!("{e}"));
+        let dec = decode_vxd1_smart_wav(&bytes).unwrap_or_else(|e| panic!("{e}"));
+        stitched.extend_from_slice(&dec.interleaved_samples);
+    }
+    assert_eq!(stitched.len(), clean_stereo.len());
+    assert_eq!(stitched, clean_stereo);
+    let _ = fs::remove_dir_all(&dir_rollover);
+
+    // 2. Short take (< 128 frames) under Stage0UniversalHermiteDeclip preserves exact frame count
+    //    and sample values without startup zero padding.
+    let dir_short = temp_test_dir("hermite_short_take");
+    let mut cfg_short = VxRecordSessionConfig::new(&dir_short, 12, "Short Cue", 1, 48_000, 1)
+        .unwrap_or_else(|e| panic!("{e}"));
+    cfg_short.bit_depth = RecordBitDepth::Float32Le;
+    cfg_short.conditioning_mode = VxInputConditioningMode::Stage0UniversalHermiteDeclip;
+
+    let short_mono: Vec<f32> = (0..64)
+        .map(|i| 0.55 * (2.0 * PI * 500.0 * (i as f32) / 48_000.0 + 0.4).sin())
+        .collect();
+    let mut sess_short = VxStreamingTakeSession::new(cfg_short);
+    sess_short
+        .write_interleaved_frames(&short_mono, &std_fs)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let takes_short = sess_short.finish(&std_fs).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(takes_short.len(), 1);
+    assert_eq!(takes_short[0].frame_count, 64);
+    let dec_short = decode_vxd1_smart_wav(
+        &fs::read(&takes_short[0].file_path).unwrap_or_else(|e| panic!("{e}")),
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(dec_short.interleaved_samples, short_mono);
+    let _ = fs::remove_dir_all(&dir_short);
+
+    // 3. Hard-clipped (+/-1.0) take recorded in default Pcm24Le under Stage0UniversalHermiteDeclip
+    //    headroom-trims restored crests > 1.0 instead of flat-chopping the restored arch back to 1.0.
+    let dir_pcm24 = temp_test_dir("hermite_pcm24_headroom");
+    let mut cfg_pcm24 = VxRecordSessionConfig::new(&dir_pcm24, 13, "Hot Preamp", 1, 48_000, 1)
+        .unwrap_or_else(|e| panic!("{e}"));
+    cfg_pcm24.bit_depth = RecordBitDepth::Pcm24Le;
+    cfg_pcm24.conditioning_mode = VxInputConditioningMode::Stage0UniversalHermiteDeclip;
+
+    let clipped_mono: Vec<f32> = (0..1_024)
+        .map(|n| {
+            let t = (n as f32) / 48_000.0;
+            (1.38 * (2.0 * PI * 440.0 * t).sin()).clamp(-1.0, 1.0)
+        })
+        .collect();
+    let input_rail_hits = clipped_mono.iter().filter(|&&s| s.abs() >= 0.999).count();
+    assert!(input_rail_hits > 60);
+
+    let mut sess_pcm24 = VxStreamingTakeSession::new(cfg_pcm24);
+    sess_pcm24
+        .write_interleaved_frames(&clipped_mono, &std_fs)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let takes_pcm24 = sess_pcm24.finish(&std_fs).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(takes_pcm24.len(), 1);
+    assert!(takes_pcm24[0].vxd1.clipped_plateau_count > 6);
+    assert!(takes_pcm24[0].vxd1.recommended_headroom_gain < 0.985);
+
+    let dec_pcm24 = decode_vxd1_smart_wav(
+        &fs::read(&takes_pcm24[0].file_path).unwrap_or_else(|e| panic!("{e}")),
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(dec_pcm24.interleaved_samples.len(), clipped_mono.len());
+    let output_rail_hits = dec_pcm24
+        .interleaved_samples
+        .iter()
+        .filter(|&&s| s.abs() >= 0.995)
+        .count();
+    assert_eq!(
+        output_rail_hits, 0,
+        "headroom-trimmed Pcm24Le must not re-clip restored Hermite crests at +/-1.0"
+    );
+    let max_out = dec_pcm24
+        .interleaved_samples
+        .iter()
+        .map(|s| s.abs())
+        .fold(0.0_f32, f32::max);
+    assert!(
+        (max_out - 0.985).abs() < 0.015,
+        "expected trimmed peak near 0.985, got {max_out}"
+    );
+    let _ = fs::remove_dir_all(&dir_pcm24);
+}

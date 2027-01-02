@@ -11,3 +11,16 @@ description = "Project-agnostic Four-Station Model Factory, Pre-Ingest 24 KiB Ca
 resolver = "2"
 
 [dependencies]
+
+# CraftRig Law 20 Zero-DWARF sandbox profile (< 4 GiB RAM protection).
+[profile.dev]
+debug = 0
+strip = "none"
+incremental = true
+lto = false
+
+[profile.test]
+debug = 0
+strip = "none"
+incremental = true
+lto = false

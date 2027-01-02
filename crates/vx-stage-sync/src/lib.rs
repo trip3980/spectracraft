@@ -27,11 +27,7 @@ use std::fmt;
 /// Master rational clock ticks per second (`2^9 * 3^2 * 5^5 * 7^2 = 705,600,000`).
 pub const FLICKS_PER_SECOND: u64 = 705_600_000;
 
-/// SMPTE 12M forward 16-bit sync word (`bits 64..80`: `0011_1111_1111_1101` LSB-first -> `0xBFFC` wire / `0x3FFD` canonical).
-/// In LSB-first 80-bit shift order (`bit 64` at bit 0 of the 16-bit sync register),
-/// the canonical SMPTE sync pattern `0011 1111 1111 1101` (left-to-right bits 64..=79)
-/// places `0,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1` into bits `0..16`, which equals `0xBFFC`.
-/// Reversed tape/shuttle playback reverses bit arrival order to `0x3FFD`.
+/// SMPTE 12M forward (`0xBFFC` LSB-first) and reverse (`0x3FFD`) 16-bit sync words (`bits 64..80`).
 pub const LTC_SYNC_FORWARD_LSB_FIRST: u16 = 0xBFFC;
 pub const LTC_SYNC_REVERSE_LSB_FIRST: u16 = 0x3FFD;
 
@@ -852,10 +848,14 @@ impl LtcBiphaseDecoder {
         let now_sample = self.total_samples_seen;
         if let Some(prev_sync) = self.last_sync_sample {
             let delta = now_sample.saturating_sub(prev_sync);
-            self.frame_intervals[self.interval_cursor] = delta;
-            self.interval_cursor = (self.interval_cursor + 1) % self.frame_intervals.len();
-            if self.interval_count < self.frame_intervals.len() {
-                self.interval_count += 1;
+            let delta_f64 = delta as f64;
+            if delta_f64 >= 56.0 * self.est_bit_samples && delta_f64 <= 108.0 * self.est_bit_samples
+            {
+                self.frame_intervals[self.interval_cursor] = delta;
+                self.interval_cursor = (self.interval_cursor + 1) % self.frame_intervals.len();
+                if self.interval_count < self.frame_intervals.len() {
+                    self.interval_count += 1;
+                }
             }
         }
         self.last_sync_sample = Some(now_sample);
@@ -963,6 +963,31 @@ pub struct DisplaySyncPlan {
     pub audio_delay_offset_flicks: u64,
 }
 
+fn select_optimal_qms_vrr_target(content_df: u64, panel_df: u64) -> Option<FrameRateSpec> {
+    if content_df == 0 || panel_df == 0 {
+        return None;
+    }
+    let mut best: Option<(u64, FrameRateSpec)> = None;
+    for &cand in FrameRateSpec::ALL_KNOWN {
+        if cand.drop_frame || cand.nominal_fps() < 48 {
+            continue;
+        }
+        let Ok(cand_df) = cand.frame_duration_flicks() else {
+            continue;
+        };
+        if cand_df == 0 || cand_df < panel_df || content_df < cand_df {
+            continue;
+        }
+        if !content_df.is_multiple_of(cand_df) {
+            continue;
+        }
+        if best.is_none_or(|(best_df, _)| cand_df < best_df) {
+            best = Some((cand_df, cand));
+        }
+    }
+    best.map(|(_, spec)| spec)
+}
+
 /// Negotiates optimal cadence, timeline speed strategy, and lip-sync delay compensation
 /// for any combination of movie content rate and modern TV / projector refresh rate.
 #[allow(clippy::too_many_arguments)]
@@ -981,32 +1006,19 @@ pub fn negotiate_display_sync(
     let panel_df = panel_refresh_hz.frame_duration_flicks()?;
 
     // 1. Determine TV / Projector refresh cadence
-    let cadence = if panel_df > 0 && content_df >= panel_df && (content_df % panel_df) == 0 {
+    let cadence = if panel_df > 0 && content_df >= panel_df && content_df.is_multiple_of(panel_df) {
         TvRefreshCadence::ExactIntegerPulldown {
             repeats_per_frame: (content_df / panel_df) as u32,
         }
-    } else if panel_supports_qms_vrr {
-        // Pick exact integer-multiple VRR refresh ceiling <= panel's max refresh capability
-        let panel_max = panel_refresh_hz.nominal_fps();
-        let optimal_vrr_hz = if content_rate.is_pal_family() {
-            if panel_max >= 200 {
-                FrameRateSpec::PAL_VRR_200
-            } else {
-                FrameRateSpec::PAL_VRR_100
-            }
-        } else if content_rate.nominal_fps() == 48 && (144..240).contains(&panel_max) {
-            FrameRateSpec::DISPLAY_144 // 144 Hz = 3 x 48 fps exact!
-        } else if panel_max >= 240 {
-            FrameRateSpec::TV_240
-        } else {
-            FrameRateSpec::TV_HFR_120
-        };
+    } else if panel_supports_qms_vrr
+        && let Some(optimal_vrr_hz) = select_optimal_qms_vrr_target(content_df, panel_df)
+    {
         TvRefreshCadence::RecommendQmsVrrTarget { optimal_vrr_hz }
     } else {
-        let min_rep = (content_df / panel_df.max(1)).max(1) as u32;
+        let min_rep = (content_df / panel_df.max(1)) as u32;
         TvRefreshCadence::AsymmetricPulldownFallback {
             min_repeats: min_rep,
-            max_repeats: min_rep + 1,
+            max_repeats: min_rep.saturating_add(1),
         }
     };
 
