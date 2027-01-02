@@ -791,7 +791,10 @@ pub(crate) fn print_interactive_help_and_single_recommendation(
     );
     let deep_cov =
         craft_rig::deep_logic_audit_ledger::evaluate_deep_audit_coverage_for_repo(repo_root, cfg);
-    let top_deep_file = deep_cov.next_leg_targets.first().map(|t| t.rel_path.as_str());
+    let top_deep_file = deep_cov
+        .next_leg_targets
+        .first()
+        .map(|t| t.rel_path.as_str());
     let bundle_line = match top_deep_file {
         Some(top) => format_causal_bundle_files(top, raw_files, cfg).0,
         None => "all production modules falsified (0 pending)".to_string(),
@@ -838,6 +841,20 @@ pub(crate) fn print_interactive_help_and_single_recommendation(
     println!("  WHY                 : {}", recommended.rationale);
     println!("  PROMPT              : \"{sniper_prompt}\"");
     println!("------------------------------------------------------------------------");
+    let blind_rep =
+        craft_rig::adversarial_smoke_and_odometer::scan_workspace_untested_pub_fn_blind_spots(
+            raw_files,
+        );
+    let odom_ledger =
+        craft_rig::adversarial_smoke_and_odometer::load_or_seed_odometer_ledger(repo_root);
+    println!(
+        "  LAW-25/26 ODOMETER  : Cycle #{} [{}] | Tested Controls={}/{} ({} dark; `craft-rig three-ring` / `salt-mine`)",
+        odom_ledger.cycle_number,
+        odom_ledger.active_stage,
+        blind_rep.tested_pub_fns,
+        blind_rep.total_pub_fns,
+        blind_rep.untested_pub_fns
+    );
     println!(
         "  ZERO-AMNESIA & TIER : {} surface scan(s) | Tier-B Deep Logic {}/{} prod modules (`craft-rig next-deep-audit`)",
         cont_ledger.completed_full_system_scans,

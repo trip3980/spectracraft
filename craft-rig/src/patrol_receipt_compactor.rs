@@ -440,6 +440,8 @@ pub fn compact_patrol_checkpoints_and_refresh_verified(
     let _ = crate::onboarding_and_workspace_diet::apply_agnostic_onboarding_optimizations(
         repo_root, cfg, "",
     );
+    let odom = crate::adversarial_smoke_and_odometer::load_or_seed_odometer_ledger(repo_root);
+    let _ = crate::adversarial_smoke_and_odometer::save_odometer_ledger(repo_root, &odom);
     let sb_path = repo_root.join("craft-rig/CLOUD_BUILD_SCOREBOARD.html");
     if let Ok(sb_raw) = fs::read_to_string(&sb_path)
         && !sb_raw.contains(crate::causal_bundle_and_repair_guards::PURE_NATIVE_NO_BROWSER_TOKEN)

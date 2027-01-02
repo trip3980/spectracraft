@@ -361,3 +361,69 @@ fn test_spine_09_cold_start_trimmed_guitar_clip_locks_from_trailing_pause_at_fra
         "Expected > 30 dB frame-0 hum cancellation on cold-start trimmed clip, got {gain_db:.2} dB"
     );
 }
+
+#[test]
+fn test_spine_10_golden_flight_recorder_five_crate_seam_torture_roundtrip() {
+    use vx_recorder::{
+        RecordBitDepth, StdAtomicTakeFs, VxInputConditioningMode, VxRecordSessionConfig,
+        VxStreamingTakeSession,
+    };
+
+    let fs = 48_000_u32;
+    let odd_frames = 4_099_usize;
+    let mut raw_clip = Vec::with_capacity(odd_frames);
+    for n in 0..odd_frames {
+        if n == 777 {
+            raw_clip.push(f32::NAN);
+            continue;
+        }
+        let t = (n as f32) / (fs as f32);
+        let hum = 0.012 * (2.0 * PI * 60.0 * t).sin();
+        let note = 1.24 * (2.0 * PI * 220.0 * t).sin() + 0.18 * (2.0 * PI * 440.0 * t).sin();
+        raw_clip.push((note + hum).clamp(-0.9999, 0.9999));
+    }
+
+    let cap_cfg = VxUniversalCaptureConfig::musician_xlr_hiz_interface_default(fs, true);
+    let cond = condition_imported_engine_clip_latency_aligned(&raw_clip, 1, cap_cfg)
+        .unwrap_or_else(|e| panic!("capture seam failed: {e}"));
+    assert_eq!(cond.aligned_samples.len(), odd_frames);
+    assert!(cond.aligned_samples.iter().all(|x| x.is_finite()));
+
+    let tmp_dir =
+        std::env::temp_dir().join(format!("vx_flight_recorder_seam10_{}", std::process::id()));
+    let _ = fs::remove_dir_all(&tmp_dir);
+    let _ = fs::create_dir_all(&tmp_dir);
+    let mut rec_cfg = VxRecordSessionConfig::new(&tmp_dir, 1, "FlightSeam", 1, fs, 1)
+        .unwrap_or_else(|e| panic!("{e}"));
+    rec_cfg.bit_depth = RecordBitDepth::Pcm24Le;
+    rec_cfg.max_frames_per_segment = 1_500;
+    rec_cfg.conditioning_mode = VxInputConditioningMode::Stage0UniversalHermiteDeclip;
+
+    let atomic_fs = StdAtomicTakeFs::new();
+    let mut session = VxStreamingTakeSession::new(rec_cfg);
+    session
+        .write_interleaved_frames(&cond.aligned_samples[..2_000], &atomic_fs)
+        .unwrap_or_else(|e| panic!("{e}"));
+    session
+        .write_interleaved_frames(&cond.aligned_samples[2_000..], &atomic_fs)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let takes = session.finish(&atomic_fs).unwrap_or_else(|e| panic!("{e}"));
+    assert!(takes.len() >= 3);
+
+    let mut decoded_all = Vec::new();
+    for seg in &takes {
+        let raw_wav = fs::read(&seg.file_path).unwrap_or_else(|e| panic!("{e}"));
+        let dec = decode_vxd1_smart_wav(&raw_wav).unwrap_or_else(|e| panic!("{e}"));
+        decoded_all.extend_from_slice(&dec.interleaved_samples);
+    }
+    assert_eq!(decoded_all.len(), odd_frames);
+    assert!(decoded_all.iter().all(|x| x.is_finite()));
+
+    let drv_cfg =
+        VxUniversalDriverConfig::from_bucket(VxSpeakerSizeBucket::CompactLaptopOrMobile112Hz, fs);
+    let drv_preview = preview_speaker_driver_clip_latency_aligned(&decoded_all, 1, drv_cfg)
+        .unwrap_or_else(|e| panic!("driver seam failed: {e}"));
+    assert_eq!(drv_preview.len(), odd_frames);
+    assert!(drv_preview.iter().all(|x| x.is_finite()));
+    let _ = fs::remove_dir_all(&tmp_dir);
+}

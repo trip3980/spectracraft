@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: LicenseRef-VectraCraft-Source-Available-1.0
 
 use crate::{
-    AudioExportFormat, ByteSource, CapillaryMeterBank, CascadingMenuEntry, EMBEDDED_EMBLEM_HEIGHT,
-    EMBEDDED_EMBLEM_WIDTH, FLICKS_PER_SECOND, LoopRepeatMode, PLAYER_APP_NAME,
-    PLAYER_LABEL_UNIVERSAL_HERMITE_DECLIP, PlaybackSpeedPreset, PlayerControlId, PlayerError,
-    PlayerFormFactor, PlayerModalDialog, PlaylistEntry, RustUiBackend, SimpleImportedAsset,
-    SimpleImportedAudioSummary, SimpleImportedPcmClip, SpeakerLayout, StageVisualizationMode,
-    SyncDisplayMode, TopMenuCategory, TopSubmenuId, UiRect, VxPlayerRealtimeDeclipBank,
-    VxStagePlayer, WarmClusterSolidTheme, import_simple_audio_bytes, speaker_channel_labels,
+    AudioExportFormat, ByteSource, CapillaryMeterBank, CascadingMenuEntry,
+    ClickwrapEulaGateDecision, EMBEDDED_EMBLEM_HEIGHT, EMBEDDED_EMBLEM_WIDTH, FLICKS_PER_SECOND,
+    LoopRepeatMode, PLAYER_APP_NAME, PLAYER_LABEL_UNIVERSAL_HERMITE_DECLIP, PlaybackSpeedPreset,
+    PlayerControlId, PlayerError, PlayerFormFactor, PlayerModalDialog, PlaylistEntry,
+    RustUiBackend, SimpleImportedAsset, SimpleImportedAudioSummary, SimpleImportedPcmClip,
+    SpeakerLayout, StageVisualizationMode, SyncDisplayMode, TopMenuCategory, TopSubmenuId, UiRect,
+    VxPlayerRealtimeDeclipBank, VxStagePlayer, WarmClusterSolidTheme,
+    evaluate_player_clickwrap_eula_gate, import_simple_audio_bytes, speaker_channel_labels,
     speaker_layout_badge,
 };
 
@@ -640,6 +641,7 @@ impl<S: ByteSource> NativeVxPlayerApp<S> {
                 self.active_media_title = None;
                 self.current_playlist_index = None;
                 self.realtime_declip.reset();
+                self.meters = CapillaryMeterBank::new(self.player.sample_rate_hz);
                 self.player.seek_to_flicks(0)?;
             }
             PlayerControlId::SelectPlaylistIndex(idx) => {
@@ -673,7 +675,12 @@ impl<S: ByteSource> NativeVxPlayerApp<S> {
                     .seek_to_flicks(cur.saturating_sub(10 * FLICKS_PER_SECOND))?;
             }
             PlayerControlId::PlayPauseToggle => {
-                if self.media_loaded {
+                if evaluate_player_clickwrap_eula_gate(self.clickwrap_eula_accepted, true)
+                    != ClickwrapEulaGateDecision::AllowSession
+                {
+                    self.playing = false;
+                    self.active_modal = Some(PlayerModalDialog::LegalVcsalAndEulaNotices);
+                } else if self.media_loaded {
                     self.playing = !self.playing;
                 }
             }
@@ -683,6 +690,7 @@ impl<S: ByteSource> NativeVxPlayerApp<S> {
                     clip.cursor_frame = 0;
                 }
                 self.realtime_declip.reset();
+                self.meters = CapillaryMeterBank::new(self.player.sample_rate_hz);
                 self.player.seek_to_flicks(0)?;
             }
             PlayerControlId::PreviousTrack => {
@@ -711,11 +719,21 @@ impl<S: ByteSource> NativeVxPlayerApp<S> {
                 self.vis_mode = vm;
             }
             PlayerControlId::VolumeUp => {
-                self.volume_gain = (self.volume_gain + 0.05).min(1.25);
+                let base = if self.volume_gain.is_finite() {
+                    self.volume_gain
+                } else {
+                    1.0
+                };
+                self.volume_gain = (base + 0.05).clamp(0.0, 1.25);
                 self.muted = false;
             }
             PlayerControlId::VolumeDown => {
-                self.volume_gain = (self.volume_gain - 0.05).max(0.0);
+                let base = if self.volume_gain.is_finite() {
+                    self.volume_gain
+                } else {
+                    1.0
+                };
+                self.volume_gain = (base - 0.05).clamp(0.0, 1.25);
             }
             PlayerControlId::ToggleMute => {
                 self.muted = !self.muted;
@@ -750,11 +768,18 @@ impl<S: ByteSource> NativeVxPlayerApp<S> {
 
     pub fn step_audio_block(&mut self, interleaved_out: &mut [f32]) -> Result<(), PlayerError> {
         let out_ch = self.player.speaker_layout().channel_count().max(1);
-        if !self.playing || self.muted || !self.media_loaded {
+        let eula_allowed = evaluate_player_clickwrap_eula_gate(self.clickwrap_eula_accepted, true)
+            == ClickwrapEulaGateDecision::AllowSession;
+        if !self.playing || self.muted || !self.media_loaded || !eula_allowed {
             interleaved_out.fill(0.0);
             self.meters.observe_interleaved(interleaved_out, out_ch);
             return Ok(());
         }
+        let effective_gain = if self.volume_gain.is_finite() {
+            self.volume_gain.clamp(0.0, 1.25)
+        } else {
+            0.0
+        };
 
         if let Some(clip) = &mut self.imported_pcm_clip {
             let src_ch = (clip.summary.channels as usize).max(1);
@@ -772,21 +797,29 @@ impl<S: ByteSource> NativeVxPlayerApp<S> {
                         .get(base + (c % src_ch))
                         .copied()
                         .unwrap_or(0.0);
-                    *sample_slot = src_val;
+                    *sample_slot = if src_val.is_finite() { src_val } else { 0.0 };
                 }
                 clip.cursor_frame = (clip.cursor_frame + 1) % total_frames;
             }
             self.realtime_declip
                 .process_interleaved_in_place(interleaved_out, out_ch);
             for s in interleaved_out.iter_mut() {
-                *s *= self.volume_gain;
+                *s = if s.is_finite() {
+                    *s * effective_gain
+                } else {
+                    0.0
+                };
             }
         } else {
             self.player.render_interleaved_block(interleaved_out)?;
             self.realtime_declip
                 .process_interleaved_in_place(interleaved_out, out_ch);
             for s in interleaved_out.iter_mut() {
-                *s *= self.volume_gain;
+                *s = if s.is_finite() {
+                    *s * effective_gain
+                } else {
+                    0.0
+                };
             }
         }
 

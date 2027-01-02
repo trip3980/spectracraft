@@ -112,86 +112,9 @@ impl VxVoiceFoundationUiState {
     }
 }
 
-/// Panic-free RIFF WAVE mono PCM (`16-bit` or `24-bit` signed little-endian) reader used to
-/// load the three deterministic 24-bit Foundation Lab listening reels with zero async seek race.
-fn decode_mono_pcm_riff_wav_f32(bytes: &[u8]) -> Result<(u32, u16, Vec<f32>), String> {
-    if bytes.len() < 44 || &bytes[0..4] != b"RIFF" || &bytes[8..12] != b"WAVE" {
-        return Err("Invalid RIFF WAVE header on listening reel.".to_owned());
-    }
-    let mut offset = 12_usize;
-    let mut format_tag = 0_u16;
-    let mut channels = 0_u16;
-    let mut sample_rate = 0_u32;
-    let mut bits_per_sample = 0_u16;
-    let mut pcm_slice: Option<&[u8]> = None;
-
-    while offset.saturating_add(8) <= bytes.len() {
-        let chunk_id = &bytes[offset..offset + 4];
-        let chunk_len = u32::from_le_bytes([
-            bytes[offset + 4],
-            bytes[offset + 5],
-            bytes[offset + 6],
-            bytes[offset + 7],
-        ]) as usize;
-        let body_start = offset + 8;
-        let body_end = body_start.saturating_add(chunk_len).min(bytes.len());
-        let body = &bytes[body_start..body_end];
-        if chunk_id == b"fmt " && body.len() >= 16 {
-            format_tag = u16::from_le_bytes([body[0], body[1]]);
-            channels = u16::from_le_bytes([body[2], body[3]]);
-            sample_rate = u32::from_le_bytes([body[4], body[5], body[6], body[7]]);
-            bits_per_sample = u16::from_le_bytes([body[14], body[15]]);
-        } else if chunk_id == b"data" {
-            pcm_slice = Some(body);
-            break;
-        }
-        let padded = chunk_len.saturating_add(chunk_len & 1);
-        offset = body_start.saturating_add(padded);
-    }
-
-    if format_tag != 1 || channels == 0 || !(8_000..=96_000).contains(&sample_rate) {
-        return Err(format!(
-            "Unsupported WAV format (tag={format_tag}, ch={channels}, sr={sample_rate})."
-        ));
-    }
-    let Some(data) = pcm_slice else {
-        return Err("Missing RIFF data chunk in listening reel.".to_owned());
-    };
-    let ch = usize::from(channels);
-    let mut out = Vec::new();
-    match bits_per_sample {
-        24 => {
-            let frame_bytes = 3_usize.saturating_mul(ch);
-            for frame in data.chunks_exact(frame_bytes) {
-                let raw_i32 = (i32::from(frame[0])
-                    | (i32::from(frame[1]) << 8)
-                    | (i32::from(frame[2]) << 16))
-                    << 8
-                    >> 8;
-                let s = (raw_i32 as f32) / 8_388_608.0_f32;
-                out.push(if s.is_finite() {
-                    s.clamp(-1.0, 1.0)
-                } else {
-                    0.0
-                });
-            }
-        }
-        16 => {
-            let frame_bytes = 2_usize.saturating_mul(ch);
-            for frame in data.chunks_exact(frame_bytes) {
-                let raw_i16 = i16::from_le_bytes([frame[0], frame[1]]);
-                out.push(f32::from(raw_i16) / 32_768.0_f32);
-            }
-        }
-        other => {
-            return Err(format!("Unsupported PCM bit depth {other}-bit."));
-        }
-    }
-    if out.is_empty() {
-        return Err("Decoded WAV reel contains zero audio frames.".to_owned());
-    }
-    Ok((sample_rate, bits_per_sample, out))
-}
+/// Panic-free RIFF WAVE mono PCM (`16-bit` / `24-bit`, standard `0x0001` & `WAVE_FORMAT_EXTENSIBLE`
+/// `0xFFFE`, `1..=64`-channel `1/C` mono mixdown) re-exported from zero-dep Ring-1 `vx-voice-oem` (`Law 26`).
+pub use vx_voice_oem::decode_mono_pcm_riff_wav_f32;
 
 impl VectraCraftGpuiApp {
     /// Opens the `VX-Voice Foundation Lab` modal on `tab` (`vx.foundation.open_voice_lab`) and

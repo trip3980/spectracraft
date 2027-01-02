@@ -52,6 +52,11 @@ pub fn build_prompt_menu_v09(
 
     let (hard_done, hard_total) = hardened_progress;
     let crate_label = next_unhardened_crate.unwrap_or("next-unhardened-crate");
+    let crate_root_rel = crate_label
+        .split_once("/src/")
+        .map_or(crate_label, |(p, _)| p);
+    let crate_slug =
+        crate::adversarial_smoke_and_odometer::resolve_crate_name_for_path(crate_label);
     let hardening_headline = match next_unhardened_crate {
         Some(cr) => format!(
             "Single-File Deep Logic Falsification & Hardening on `{cr}` ({hard_done}/{hard_total} crates, Law-23 Four-Vector Proof)"
@@ -61,7 +66,7 @@ pub fn build_prompt_menu_v09(
         ),
     };
     let hardening_prompt = format!(
-        "{pfx}SHIFT OBJECTIVE (LAWS 23-24 SINGLE CAUSAL-THREAD BUNDLE DEEP LOGIC FALSIFICATION ON `{crate_label}`): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` and `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- next-deep-audit` ({}). Audit and repair **ONLY the 1 printed Causal-Thread Bundle** (`1` primary file + auto-detected signature twins + top callers, `<= 4` files total, syncing any attached twin in lockstep and finishing in `~16..22m` BEFORE context compaction!): (1) enumerate ALL sibling entry points / enum variants for clickwrap, auth, and `session_epoch` symmetry; (2) trace lookahead delay startup, multi-segment rollover carry, and `finalize`/`Drop` tail draining; (3) verify encode/decode scaling symmetry, peak headroom preservation, and hardware/panel refresh ceilings; (4) fix uncovered defects with real `#[test]` proofs WITHOUT shaving doc comments, stamp `craft-rig record-deep-audit --file <PATH> --symmetry '...' --tail-drain '...' --bounds '...' --proof <TEST_FN_OR_TICKET>`, and when `{crate_label}` completes run `cargo run --manifest-path craft-rig/Cargo.toml -- record-crate-hardened --crate {crate_label}`. {continuous_hour_tail}",
+        "{pfx}SHIFT OBJECTIVE (LAWS 23-24 SINGLE CAUSAL-THREAD BUNDLE DEEP LOGIC FALSIFICATION ON `{crate_label}`): Run `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- session-start` and `cargo run --quiet --manifest-path craft-rig/Cargo.toml -- next-deep-audit` ({}). Audit and repair **ONLY the 1 printed Causal-Thread Bundle** (`1` primary file + auto-detected signature twins + top callers, `<= 4` files total, syncing any attached twin in lockstep and finishing in `~16..22m` BEFORE context compaction!): (1) enumerate ALL sibling entry points / enum variants for clickwrap, auth, and `session_epoch` symmetry; (2) trace lookahead delay startup, multi-segment rollover carry, and `finalize`/`Drop` tail draining; (3) verify encode/decode scaling symmetry, peak headroom preservation, and hardware/panel refresh ceilings; (4) fix uncovered defects with real `#[test]` proofs WITHOUT shaving doc comments, stamp `craft-rig record-deep-audit --file <PATH> --symmetry '...' --tail-drain '...' --bounds '...' --proof <TEST_FN_OR_TICKET>`, run `craft-rig salt-mine --crate {crate_slug}` (or `craft-rig three-ring` for Peel-on-Repair of stranded pure kernels; skip thin `<=10L` UI repaint wires and NEVER chop files to 400L!), and when `{crate_root_rel}` completes run `cargo run --manifest-path craft-rig/Cargo.toml -- record-crate-hardened --crate {crate_root_rel}` (report dry odometer counts only — NEVER claim the project is finished while pending modules or blind spots remain!). {continuous_hour_tail}",
         CapabilityRung::Rung4Sealer.cli_flag()
     );
 

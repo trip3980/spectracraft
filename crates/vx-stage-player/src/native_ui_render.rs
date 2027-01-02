@@ -311,24 +311,46 @@ impl<S: ByteSource> NativeVxPlayerApp<S> {
 
                                 let mut sub_y = row_y + 5.0;
                                 for child in children {
-                                    if let CascadingMenuEntry::Action {
-                                        label: c_lbl,
-                                        control_id: c_id,
-                                        checked: c_chk,
-                                        ..
-                                    } = child
-                                    {
-                                        let c_rect =
-                                            UiRect::new(sub_x + 5.0, sub_y, sub_w - 10.0, 23.0);
-                                        backend.draw_text(
-                                            (sub_x + 14.0, sub_y + 5.0),
-                                            &c_lbl,
-                                            11.5,
-                                            if c_chk { t.gold_luminous } else { t.ink_vellum },
-                                            c_chk,
-                                        );
-                                        backend.register_hit_box(c_id, c_rect);
-                                        sub_y += 25.0;
+                                    match child {
+                                        CascadingMenuEntry::Separator => {
+                                            let sep = UiRect::new(
+                                                sub_x + 8.0,
+                                                sub_y + 5.0,
+                                                sub_w - 16.0,
+                                                1.0,
+                                            );
+                                            backend.fill_rounded_rect(sep, 0.0, t.border_subtle);
+                                            sub_y += 12.0;
+                                        }
+                                        CascadingMenuEntry::DisabledInfo(txt) => {
+                                            backend.draw_text(
+                                                (sub_x + 14.0, sub_y + 6.0),
+                                                txt,
+                                                11.5,
+                                                t.ink_muted,
+                                                false,
+                                            );
+                                            sub_y += 24.0;
+                                        }
+                                        CascadingMenuEntry::Action {
+                                            label: c_lbl,
+                                            control_id: c_id,
+                                            checked: c_chk,
+                                            ..
+                                        } => {
+                                            let c_rect =
+                                                UiRect::new(sub_x + 5.0, sub_y, sub_w - 10.0, 23.0);
+                                            backend.draw_text(
+                                                (sub_x + 14.0, sub_y + 5.0),
+                                                &c_lbl,
+                                                11.5,
+                                                if c_chk { t.gold_luminous } else { t.ink_vellum },
+                                                c_chk,
+                                            );
+                                            backend.register_hit_box(c_id, c_rect);
+                                            sub_y += 25.0;
+                                        }
+                                        CascadingMenuEntry::Submenu { .. } => {}
                                     }
                                 }
                             }

@@ -1060,8 +1060,8 @@
     },
     "apps/vectracraft-native/src/vx_voice_foundation.rs": {
       "role": "production_module",
-      "lines": 755,
-      "sha256": "ee97d26c2f8cae43d6b873ac321fafaa7829e1c2a263e5696b71bb8d5a2f6f2b",
+      "lines": 678,
+      "sha256": "354772f96560ffb4b4113b68265273e35d001e284efdfbc49684ab1575117d02",
       "blocks": [
         {
           "block_index": 0,
@@ -1072,18 +1072,18 @@
             "use crate::app::{ActiveWorkstationModal, VectraCraftGpuiApp, short_sha_prefix};",
             "use std::fs;"
           ],
-          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `apps/vectracraft-native/src/vx_voice_foundation.rs` block 0 (lines 1..=400, sha256 ee97d26c2f8c)."
+          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `apps/vectracraft-native/src/vx_voice_foundation.rs` block 0 (lines 1..=400, sha256 354772f96560)."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 755,
+          "end_line": 678,
           "patrolled": true,
           "anchors": [
             "pub fn trigger_export_vx_voice_oem_kit_zip(&mut self) {",
             "pub fn apply_or_toggle_vocal_stroke_rescue(&mut self) {"
           ],
-          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `apps/vectracraft-native/src/vx_voice_foundation.rs` block 1 (lines 401..=755, sha256 ee97d26c2f8c)."
+          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `apps/vectracraft-native/src/vx_voice_foundation.rs` block 1 (lines 401..=678, sha256 354772f96560)."
         }
       ]
     },
@@ -1166,7 +1166,7 @@
     "apps/vectracraft-native/src/workstation_panels.rs": {
       "role": "production_module",
       "lines": 1012,
-      "sha256": "2bd5ecff12bb25142ec3c4b7a48b11e9eef7b1fa268052250683e715618c13d4",
+      "sha256": "d42979737f3338f2b416f13d88b8063d983558b7e2f96205ec35a56434329a40",
       "blocks": [
         {
           "block_index": 0,
@@ -1174,12 +1174,10 @@
           "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "ActiveWorkstationModal",
-            "ExportContainerChoice",
-            "TriangulationLayerFocus",
-            "WorkstationHubState"
+            "use crate::app::VectraCraftGpuiApp;",
+            "use std::path::PathBuf;"
           ],
-          "note": "Checked Phase-4 modal enum variants, 7-container export metadata, and WorkstationHubState field initialization in block 0."
+          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `apps/vectracraft-native/src/workstation_panels.rs` block 0 (lines 1..=400, sha256 d42979737f33)."
         },
         {
           "block_index": 1,
@@ -1187,12 +1185,10 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "sync_and_clamp_mic_pagination",
-            "sanitize_export_filename_stem",
-            "execute_batch_stem_pass",
-            "build_live_canvas_layers"
+            "pub fn filtered_mics(&self) -> Vec<(usize, &MicEntry)> {",
+            "pub fn sync_and_clamp_mic_pagination(&mut self, page_size: usize) -> usize {"
           ],
-          "note": "Checked 972-mic filter pagination clamping, path-traversal filename stem sanitization, batch stem healer invocation, and live canvas layer builder."
+          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `apps/vectracraft-native/src/workstation_panels.rs` block 1 (lines 401..=800, sha256 d42979737f33)."
         },
         {
           "block_index": 2,
@@ -1200,11 +1196,10 @@
           "end_line": 1012,
           "patrolled": true,
           "anchors": [
-            "clear_source_derived_audio_caches",
-            "embed_vcs1_in_riff_wav",
-            "mic_pagination_resets_and_clamps_and_flatten_duration_and_export_stem_sanitize"
+            "impl WorkstationHubState {",
+            "pub fn clear_source_derived_audio_caches(&mut self) {"
           ],
-          "note": "Checked CRC-32 self-probe verification across all 7 dual-codec export containers, clear_source_derived_audio_caches reset coverage, and unit assertions."
+          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `apps/vectracraft-native/src/workstation_panels.rs` block 2 (lines 801..=1012, sha256 d42979737f33)."
         }
       ]
     },
@@ -4154,8 +4149,8 @@
     },
     "crates/vx-recorder/src/clock_and_ring.rs": {
       "role": "production_module",
-      "lines": 634,
-      "sha256": "51c738e7d9d727475fff9bc7926eabd8d393a4e535d305f3406cc9e35a66e139",
+      "lines": 650,
+      "sha256": "a7d11ab697d7b64a8ffd7739ab65dde779780d0fd1430c5174a218a768147e5b",
       "blocks": [
         {
           "block_index": 0,
@@ -4166,18 +4161,18 @@
             "use std::fmt;",
             "use std::path::PathBuf;"
           ],
-          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `crates/vx-recorder/src/clock_and_ring.rs` block 0 (lines 1..=400, sha256 51c738e7d9d7)."
+          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `crates/vx-recorder/src/clock_and_ring.rs` block 0 (lines 1..=400, sha256 a7d11ab697d7)."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 634,
+          "end_line": 650,
           "patrolled": true,
           "anchors": [
             "pub fn pull_monitor_interleaved(&mut self, out: &mut [f32]) {",
             "pub struct VxAudioCallbackProducer {"
           ],
-          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `crates/vx-recorder/src/clock_and_ring.rs` block 1 (lines 401..=634, sha256 51c738e7d9d7)."
+          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `crates/vx-recorder/src/clock_and_ring.rs` block 1 (lines 401..=650, sha256 a7d11ab697d7)."
         }
       ]
     },
@@ -4242,8 +4237,8 @@
     },
     "crates/vx-recorder/src/tests.rs": {
       "role": "production_module",
-      "lines": 696,
-      "sha256": "68adf9351c8c0a3146c2c1a391a8cd89ec7ca18977a18cadf8e674fa0e288f80",
+      "lines": 731,
+      "sha256": "47b6c258ca25d0bce082fa743511d297b3f8016c7aed01e3a09aae6ea9c19b53",
       "blocks": [
         {
           "block_index": 0,
@@ -4254,18 +4249,18 @@
             "use std::f32::consts::PI;",
             "use std::fs::{self, File};"
           ],
-          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `crates/vx-recorder/src/tests.rs` block 0 (lines 1..=400, sha256 68adf9351c8c)."
+          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `crates/vx-recorder/src/tests.rs` block 0 (lines 1..=400, sha256 47b6c258ca25)."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 696,
+          "end_line": 731,
           "patrolled": true,
           "anchors": [
             "#[test]",
             "fn test_09_corrupted_vxd1_crc_is_rejected_by_decoder() {"
           ],
-          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `crates/vx-recorder/src/tests.rs` block 1 (lines 401..=696, sha256 68adf9351c8c)."
+          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `crates/vx-recorder/src/tests.rs` block 1 (lines 401..=731, sha256 47b6c258ca25)."
         }
       ]
     },
@@ -5330,8 +5325,8 @@
     },
     "crates/vx-stage-player/src/menus_and_modals.rs": {
       "role": "production_module",
-      "lines": 887,
-      "sha256": "be231623bb5d44e138408a2cdbcc23a8988fb27d1df62d28726ccfb8aea8d361",
+      "lines": 1207,
+      "sha256": "aabd42206bca9f824b4edc8d8dfa36ea73f63aa875566a8ed3b703fa67059b0e",
       "blocks": [
         {
           "block_index": 0,
@@ -5342,7 +5337,7 @@
             "use crate::{",
             "#[derive(Debug, Clone, Copy, PartialEq, Eq)]"
           ],
-          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `crates/vx-stage-player/src/menus_and_modals.rs` block 0 (lines 1..=400, sha256 be231623bb5d)."
+          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `crates/vx-stage-player/src/menus_and_modals.rs` block 0 (lines 1..=400, sha256 aabd42206bca)."
         },
         {
           "block_index": 1,
@@ -5350,21 +5345,32 @@
           "end_line": 800,
           "patrolled": true,
           "anchors": [
-            "#[derive(Debug, Clone, Copy, PartialEq, Eq)]",
-            "pub enum SyncDisplayMode {"
+            "#[derive(Debug, Clone, PartialEq, Eq)]",
+            "pub enum CascadingMenuEntry {"
           ],
-          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `crates/vx-stage-player/src/menus_and_modals.rs` block 1 (lines 401..=800, sha256 be231623bb5d)."
+          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `crates/vx-stage-player/src/menus_and_modals.rs` block 1 (lines 401..=800, sha256 aabd42206bca)."
         },
         {
           "block_index": 2,
           "start_line": 801,
-          "end_line": 887,
+          "end_line": 1200,
           "patrolled": true,
           "anchors": [
-            "(\"P / N\", String::from(\"Previous / Next Track\")),",
-            "(\"Left / Right\", String::from(\"Jump -10s / +10s\")),"
+            "#[cfg(test)]",
+            "mod tests {"
           ],
-          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `crates/vx-stage-player/src/menus_and_modals.rs` block 2 (lines 801..=887, sha256 be231623bb5d)."
+          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `crates/vx-stage-player/src/menus_and_modals.rs` block 2 (lines 801..=1200, sha256 aabd42206bca)."
+        },
+        {
+          "block_index": 3,
+          "start_line": 1201,
+          "end_line": 1207,
+          "patrolled": true,
+          "anchors": [
+            "assert!(c.summary.has_vxd1_smart_wav);",
+            "crate::SimpleImportedAsset::VxStageContainer(_) => return Err(PlayerError::BadMagic),"
+          ],
+          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `crates/vx-stage-player/src/menus_and_modals.rs` block 3 (lines 1201..=1207, sha256 aabd42206bca)."
         }
       ]
     },
@@ -5410,8 +5416,8 @@
     },
     "crates/vx-stage-player/src/native_ui.rs": {
       "role": "production_module",
-      "lines": 799,
-      "sha256": "9cce74f7eaec865c2437aa7241bdbe8d870f10ea5d9925cf803e5902565fe6c0",
+      "lines": 832,
+      "sha256": "7faee6691f9a921648001a966e86beaa19ca3356f904c97c1f352fe5c1c33514",
       "blocks": [
         {
           "block_index": 0,
@@ -5422,36 +5428,47 @@
             "use crate::{",
             "pub struct NativeVxPlayerApp<S: ByteSource> {"
           ],
-          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `crates/vx-stage-player/src/native_ui.rs` block 0 (lines 1..=400, sha256 9cce74f7eaec)."
+          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `crates/vx-stage-player/src/native_ui.rs` block 0 (lines 1..=400, sha256 7faee6691f9a)."
         },
         {
           "block_index": 1,
           "start_line": 401,
-          "end_line": 799,
+          "end_line": 800,
           "patrolled": true,
           "anchors": [
             "pub fn handle_control_action(&mut self, action: PlayerControlId) -> Result<(), PlayerError> {",
             "pub fn step_audio_block(&mut self, interleaved_out: &mut [f32]) -> Result<(), PlayerError> {"
           ],
-          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `crates/vx-stage-player/src/native_ui.rs` block 1 (lines 401..=799, sha256 9cce74f7eaec)."
+          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `crates/vx-stage-player/src/native_ui.rs` block 1 (lines 401..=800, sha256 7faee6691f9a)."
+        },
+        {
+          "block_index": 2,
+          "start_line": 801,
+          "end_line": 832,
+          "patrolled": true,
+          "anchors": [
+            "#[path = \"native_ui_render.rs\"]",
+            "mod render;"
+          ],
+          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `crates/vx-stage-player/src/native_ui.rs` block 2 (lines 801..=832, sha256 7faee6691f9a)."
         }
       ]
     },
     "crates/vx-stage-player/src/native_ui_render.rs": {
       "role": "production_module",
-      "lines": 373,
-      "sha256": "45a2f50d32245a963740e86e33c5b546f2da5929c38a97f26f103408f0fdeeaf",
+      "lines": 395,
+      "sha256": "944f1de5489712cb797cf53231251670c8ee09d76cc4316672463b948bdf6766",
       "blocks": [
         {
           "block_index": 0,
           "start_line": 1,
-          "end_line": 373,
+          "end_line": 395,
           "patrolled": true,
           "anchors": [
             "use super::*;",
             "pub fn render_native_ui<B: RustUiBackend>(&self, backend: &mut B) {"
           ],
-          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `crates/vx-stage-player/src/native_ui_render.rs` block 0 (lines 1..=373, sha256 45a2f50d3224)."
+          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `crates/vx-stage-player/src/native_ui_render.rs` block 0 (lines 1..=395, sha256 944f1de54897)."
         }
       ]
     },
@@ -5672,19 +5689,30 @@
     },
     "crates/vx-stage-sync/src/tests.rs": {
       "role": "production_module",
-      "lines": 358,
-      "sha256": "68dd4eff39c7741e80ce30e4a58de0852143daa2afcb44b561dfaabe2a9f2dea",
+      "lines": 419,
+      "sha256": "aee8f07c74f5d18ac34436025e5872d25c090e4014652069b8360dabc29934f8",
       "blocks": [
         {
           "block_index": 0,
           "start_line": 1,
-          "end_line": 358,
+          "end_line": 400,
           "patrolled": true,
           "anchors": [
             "use super::*;",
             "#[test]"
           ],
-          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `crates/vx-stage-sync/src/tests.rs` block 0 (lines 1..=358, sha256 68dd4eff39c7)."
+          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `crates/vx-stage-sync/src/tests.rs` block 0 (lines 1..=400, sha256 aee8f07c74f5)."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 419,
+          "patrolled": true,
+          "anchors": [
+            "seconds: 0,",
+            "frame: 24,"
+          ],
+          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `crates/vx-stage-sync/src/tests.rs` block 1 (lines 401..=419, sha256 aee8f07c74f5)."
         }
       ]
     },
@@ -5769,21 +5797,31 @@
       ]
     },
     "crates/vx-system-spine/src/tests.rs": {
-      "role": "test_or_example",
-      "lines": 363,
-      "sha256": "2f93fc5f6697b6c1809b7b9a0b93c55559222df6e660c5c6937647137893152c",
+      "role": "production_module",
+      "lines": 429,
+      "sha256": "bc49041b69abe4a5ea250f06a466b8d056437506ca6f212cc1a0f9bb84f4a1c2",
       "blocks": [
         {
           "block_index": 0,
           "start_line": 1,
-          "end_line": 363,
+          "end_line": 400,
           "patrolled": true,
           "anchors": [
-            "fn test_spine_01_living_c99_headers_and_rust_cores_are_100_pct_synchronized() {",
-            "fn test_spine_08_unified_whitepaper_laws_1_to_70_and_speaker_preview_sync_across_all_4_kits() {",
-            "fn test_spine_09_cold_start_trimmed_guitar_clip_locks_from_trailing_pause_at_frame_0() {"
+            "use super::*;",
+            "use core::f32::consts::PI;"
           ],
-          "note": "Block 0 of vx-system-spine tests.rs verified: all 9 cross-crate spine tests including cold-start trimmed guitar trailing-pause tomography and Living 4-Kit CRC-32 sync pass."
+          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `crates/vx-system-spine/src/tests.rs` block 0 (lines 1..=400, sha256 bc49041b69ab)."
+        },
+        {
+          "block_index": 1,
+          "start_line": 401,
+          "end_line": 429,
+          "patrolled": true,
+          "anchors": [
+            "let atomic_fs = StdAtomicTakeFs::new();",
+            "let mut session = VxStreamingTakeSession::new(rec_cfg);"
+          ],
+          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `crates/vx-system-spine/src/tests.rs` block 1 (lines 401..=429, sha256 bc49041b69ab)."
         }
       ]
     },
@@ -6118,19 +6156,19 @@
     },
     "crates/vx-voice-oem/src/foundation_lab.rs": {
       "role": "production_module",
-      "lines": 246,
-      "sha256": "af4c8db9494694ec20c57047329fc212a883135fee0153eb928a15fa9c7497b5",
+      "lines": 342,
+      "sha256": "c7755eb108d3a1fc161cddfeed4533847e809026be2489fd54df70d99c9b3a3e",
       "blocks": [
         {
           "block_index": 0,
           "start_line": 1,
-          "end_line": 246,
+          "end_line": 342,
           "patrolled": true,
           "anchors": [
-            "pub const EMBEDDED_OEM_RUST_NO_STD_SOURCE: &str = concat!(",
-            "pub const fn evaluate_foundation_download_gate("
+            "pub const CMD_OPEN_VX_VOICE_LAB: &str = \"vx.foundation.open_voice_lab\";",
+            "pub const CMD_EXPORT_VX_VOICE_OEM_KIT: &str = \"vx.foundation.export_voice_oem_kit\";"
           ],
-          "note": "Verified vx-voice-oem foundation_lab.rs block 0 single-source-of-truth concat! no_std OEM source assembly, listening reel cues, and dual-track download license gate."
+          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `crates/vx-voice-oem/src/foundation_lab.rs` block 0 (lines 1..=342, sha256 c7755eb108d3)."
         }
       ]
     },
@@ -6165,19 +6203,19 @@
     },
     "crates/vx-voice-oem/src/lib.rs": {
       "role": "production_module",
-      "lines": 284,
-      "sha256": "c0629bffc0f35e399a452a5d2c587a912c3ef8947a922b69dbc457bbac5dab3f",
+      "lines": 329,
+      "sha256": "774bf214175d9a6849e77d8e2c3921bf8dc6db381b609ed5120c2323a286bc3f",
       "blocks": [
         {
           "block_index": 0,
           "start_line": 1,
-          "end_line": 284,
+          "end_line": 329,
           "patrolled": true,
           "anchors": [
             "pub mod engine_primitives;",
             "pub mod foundation_lab;"
           ],
-          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `crates/vx-voice-oem/src/lib.rs` block 0 (lines 1..=284, sha256 c0629bffc0f3)."
+          "note": "Surface-hygiene room walk recorded (Tier-B deep logic tracked in DEEP_LOGIC_AUDIT_LEDGER) `crates/vx-voice-oem/src/lib.rs` block 0 (lines 1..=329, sha256 774bf214175d)."
         }
       ]
     },

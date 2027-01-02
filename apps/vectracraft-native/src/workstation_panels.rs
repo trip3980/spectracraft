@@ -815,7 +815,7 @@ pub fn build_dual_codec_or_tier_bytes(
             format!(
                 "{} ({} frames, DRM-Free) · {}",
                 tier.label(),
-                max_n,
+                swatch_n,
                 band_summary
             ),
         ));

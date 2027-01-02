@@ -244,3 +244,99 @@ pub const fn evaluate_foundation_download_gate(
         },
     }
 }
+
+/// Panic-free RIFF WAVE PCM (`16-bit` or `24-bit` signed little-endian, standard `0x0001` or
+/// `WAVE_FORMAT_EXTENSIBLE` `0xFFFE` with PCM sub-format `0x0001`, `1..=64` channels at
+/// `8_000..=384_000 Hz`) reader producing an energy-consistent `1/C` mono `f32` mixdown.
+pub fn decode_mono_pcm_riff_wav_f32(bytes: &[u8]) -> Result<(u32, u16, Vec<f32>), String> {
+    if bytes.len() < 44 || &bytes[0..4] != b"RIFF" || &bytes[8..12] != b"WAVE" {
+        return Err("Invalid RIFF WAVE header on listening reel.".to_owned());
+    }
+    let mut offset = 12_usize;
+    let mut format_tag = 0_u16;
+    let mut extensible_subtag = 0_u16;
+    let mut channels = 0_u16;
+    let mut sample_rate = 0_u32;
+    let mut bits_per_sample = 0_u16;
+    let mut pcm_slice: Option<&[u8]> = None;
+
+    while offset.saturating_add(8) <= bytes.len() {
+        let chunk_id = &bytes[offset..offset + 4];
+        let chunk_len = u32::from_le_bytes([
+            bytes[offset + 4],
+            bytes[offset + 5],
+            bytes[offset + 6],
+            bytes[offset + 7],
+        ]) as usize;
+        let body_start = offset + 8;
+        let body_end = body_start.saturating_add(chunk_len).min(bytes.len());
+        let body = &bytes[body_start..body_end];
+        if chunk_id == b"fmt " && body.len() >= 16 {
+            format_tag = u16::from_le_bytes([body[0], body[1]]);
+            channels = u16::from_le_bytes([body[2], body[3]]);
+            sample_rate = u32::from_le_bytes([body[4], body[5], body[6], body[7]]);
+            bits_per_sample = u16::from_le_bytes([body[14], body[15]]);
+            if format_tag == 0xFFFE && body.len() >= 26 {
+                extensible_subtag = u16::from_le_bytes([body[24], body[25]]);
+            }
+        } else if chunk_id == b"data" {
+            pcm_slice = Some(body);
+            break;
+        }
+        let padded = chunk_len.saturating_add(chunk_len & 1);
+        offset = body_start.saturating_add(padded);
+    }
+
+    let is_pcm_tag = format_tag == 1 || (format_tag == 0xFFFE && extensible_subtag == 1);
+    if !is_pcm_tag || channels == 0 || channels > 64 || !(8_000..=384_000).contains(&sample_rate) {
+        return Err(format!(
+            "Unsupported WAV format (tag=0x{format_tag:04X}, ch={channels}, sr={sample_rate})."
+        ));
+    }
+    let Some(data) = pcm_slice else {
+        return Err("Missing RIFF data chunk in listening reel.".to_owned());
+    };
+    let ch = usize::from(channels);
+    let inv_ch = 1.0_f32 / (ch as f32);
+    let mut out = Vec::new();
+    match bits_per_sample {
+        24 => {
+            let frame_bytes = 3_usize.saturating_mul(ch);
+            for frame in data.chunks_exact(frame_bytes) {
+                let mut acc = 0.0_f32;
+                for c in 0..ch {
+                    let b = c * 3;
+                    let raw_i32 = (i32::from(frame[b])
+                        | (i32::from(frame[b + 1]) << 8)
+                        | (i32::from(frame[b + 2]) << 16))
+                        << 8
+                        >> 8;
+                    let s = (raw_i32 as f32) / 8_388_608.0_f32;
+                    if s.is_finite() {
+                        acc += s.clamp(-1.0, 1.0);
+                    }
+                }
+                out.push((acc * inv_ch).clamp(-1.0, 1.0));
+            }
+        }
+        16 => {
+            let frame_bytes = 2_usize.saturating_mul(ch);
+            for frame in data.chunks_exact(frame_bytes) {
+                let mut acc = 0.0_f32;
+                for c in 0..ch {
+                    let b = c * 2;
+                    let raw_i16 = i16::from_le_bytes([frame[b], frame[b + 1]]);
+                    acc += f32::from(raw_i16) / 32_768.0_f32;
+                }
+                out.push((acc * inv_ch).clamp(-1.0, 1.0));
+            }
+        }
+        other => {
+            return Err(format!("Unsupported PCM bit depth {other}-bit."));
+        }
+    }
+    if out.is_empty() {
+        return Err("Decoded WAV reel contains zero audio frames.".to_owned());
+    }
+    Ok((sample_rate, bits_per_sample, out))
+}

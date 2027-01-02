@@ -354,6 +354,7 @@ pub struct ClockDriftMonitorCushion {
     pub(crate) integral_err: f64,
     pub(crate) last_ratio: f64,
     pub(crate) primed: bool,
+    pub(crate) has_lookbehind: bool,
 }
 
 impl ClockDriftMonitorCushion {
@@ -374,6 +375,7 @@ impl ClockDriftMonitorCushion {
             integral_err: 0.0,
             last_ratio: 1.0,
             primed: false,
+            has_lookbehind: false,
         }
     }
 
@@ -391,6 +393,7 @@ impl ClockDriftMonitorCushion {
             if self.available_frames >= self.capacity_frames - 4 {
                 self.read_frame_base = (self.read_frame_base + 1) % self.capacity_frames;
                 self.available_frames -= 1;
+                self.has_lookbehind = true;
             }
             let dst_base = self.write_frame * self.channels;
             let src_base = f * self.channels;
@@ -426,11 +429,16 @@ impl ClockDriftMonitorCushion {
             if self.available_frames < 5 {
                 out[f * self.channels..].fill(0.0);
                 self.primed = false;
+                self.frac_pos = 0.0;
                 break;
             }
-            let mu = self.frac_pos;
-            let idx_m1 = (self.read_frame_base + self.capacity_frames - 1) % self.capacity_frames;
+            let mu = self.frac_pos.clamp(0.0, 1.0);
             let idx_0 = self.read_frame_base;
+            let idx_m1 = if self.has_lookbehind {
+                (self.read_frame_base + self.capacity_frames - 1) % self.capacity_frames
+            } else {
+                idx_0
+            };
             let idx_1 = (self.read_frame_base + 1) % self.capacity_frames;
             let idx_2 = (self.read_frame_base + 2) % self.capacity_frames;
 
@@ -456,6 +464,14 @@ impl ClockDriftMonitorCushion {
                 self.frac_pos -= 1.0;
                 self.read_frame_base = (self.read_frame_base + 1) % self.capacity_frames;
                 self.available_frames -= 1;
+                self.has_lookbehind = true;
+            }
+            if self.frac_pos >= 1.0 {
+                self.read_frame_base = (self.read_frame_base + 1) % self.capacity_frames;
+                self.available_frames = self.available_frames.saturating_sub(1);
+                self.has_lookbehind = true;
+                self.frac_pos = 0.0;
+                self.primed = false;
             }
         }
     }

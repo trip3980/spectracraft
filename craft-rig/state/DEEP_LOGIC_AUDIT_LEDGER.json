@@ -1,7 +1,71 @@
 {
   "schema_version": "craftrig.deep_logic_audit.v1",
   "total_production_modules": 316,
-  "verified_production_modules": 0,
+  "verified_production_modules": 8,
   "entries": [
+    {
+      "rel_path": "apps/vectracraft-native/src/vx_voice_foundation.rs",
+      "file_sha256": "354772f96560ffb4b4113b68265273e35d001e284efdfbc49684ab1575117d02",
+      "symmetry_inventory": "VxVoiceFoundationWorkspace re-exports Ring-1 vx_voice_oem::decode_mono_pcm_riff_wav_f32 via pub use while gating all voice audition and enrollment actions behind is_clickwrap_eula_accepted.",
+      "boundary_and_tail_drain": "Imported voice WAV buffers drain complete multi-channel frames through the Law 75 Ring-1 decoder before feeding pitch, formant, and prosody preview synthesis.",
+      "numeric_and_rate_bounds": "File import path rejects empty or malformed RIFF payloads without blocking popups and clamps synthesized preview buffers to finite [-1.0, 1.0] bounds.",
+      "proof_test_or_tickets": "riff_wav_mono_decoder_mixes_stereo_channels_and_accepts_24bit_extensible"
+    },
+    {
+      "rel_path": "crates/vx-recorder/src/clock_and_ring.rs",
+      "file_sha256": "a7d11ab697d7b64a8ffd7739ab65dde779780d0fd1430c5174a218a768147e5b",
+      "symmetry_inventory": "LockFreeSpscAudioRing and DualClockDriftMonitorCushion treat mono and multi-channel interleaved strides identically across push_interleaved and pull_resampled_block.",
+      "boundary_and_tail_drain": "Law 74 linear-clamp interpolation preserves frame-0 DC on cold start without zero-blending and clamps t to [0.0, 1.0] across ring wrap and partial underrun tails.",
+      "numeric_and_rate_bounds": "Phase accumulator clamp prevents out-of-window extrapolation when avail_frames < 2, flushes subnormal drift ratios, and latches ring overrun counters without panics.",
+      "proof_test_or_tickets": "clock_drift_cushion_preserves_frame0_dc_and_never_extrapolates_past_underrun_or_ring_wrap"
+    },
+    {
+      "rel_path": "crates/vx-recorder/src/session_and_wav.rs",
+      "file_sha256": "d317f2abc1c89e421a8aeb6201126a8d16cefe5c10bc74214c18c544a2f5919e",
+      "symmetry_inventory": "RecorderTakeSession and Vxd1SmartWavPayload preserve symmetric Pcm24Le and Float32Ieee header, VXD1 CRC-32, and RF64 ds64 rollover contracts across punch-in and punch-out transitions.",
+      "boundary_and_tail_drain": "Final partial capture blocks flush through TakeSegmentWriter and VXD1 partition-of-unity chunk trailers without dropping trailing frames or stranding staging files on fault.",
+      "numeric_and_rate_bounds": "24-bit signed PCM packing clamps +/-1.0 rails cleanly, validates VXD1 chunk lengths and CRC-32 checksums before decode, and bounds 40-entry history undo stacks.",
+      "proof_test_or_tickets": "test_05_vxd1_smart_wav_24bit_roundtrip_crc_and_partition_of_unity"
+    },
+    {
+      "rel_path": "crates/vx-stage-player/src/menus_and_modals.rs",
+      "file_sha256": "aabd42206bca9f824b4edc8d8dfa36ea73f63aa875566a8ed3b703fa67059b0e",
+      "symmetry_inventory": "All 6 TopMenuCategory menus, 8 TopSubmenuId flyouts, 7 AudioExportFormat profiles, 5 SpeakerLayout channel tables, and 11 PlayerModalDialog builders stay 1-to-1 aligned.",
+      "boundary_and_tail_drain": "CapillaryMeterBank::observe_interleaved drains chunks_exact frames safely, ignores 0-channel calls without panic, and resets inactive trailing channels [ch_count..12] to resting floor.",
+      "numeric_and_rate_bounds": "serialize_playlist_m3u8 strips control characters to block newline directive injection; from_viewport_width, UiRect::contains, and CapillaryMeterBank sanitize NaN and +/-Inf inputs.",
+      "proof_test_or_tickets": "menus_and_modals_all_19_pub_fns_and_boundary_invariants"
+    },
+    {
+      "rel_path": "crates/vx-stage-player/src/native_ui.rs",
+      "file_sha256": "7faee6691f9a921648001a966e86beaa19ca3356f904c97c1f352fe5c1c33514",
+      "symmetry_inventory": "NativeVxPlayerApp::handle_control_action and step_audio_block enforce evaluate_player_clickwrap_eula_gate symmetry, blocking playback and opening LegalVcsalAndEulaNotices when EULA is unaccepted.",
+      "boundary_and_tail_drain": "StopTransport and CloseLoadedMedia reset realtime_declip, seek playhead to 0 Flicks, and reset CapillaryMeterBank levels to resting floor so stale peaks never persist.",
+      "numeric_and_rate_bounds": "VolumeUp, VolumeDown, and step_audio_block sanitize non-finite volume_gain and imported PCM samples into finite [0.0, 1.25] VLC gain bounds.",
+      "proof_test_or_tickets": "clickwrap_eula_gate_blocks_transport_and_empty_submenu_renders_disabled_hint"
+    },
+    {
+      "rel_path": "crates/vx-stage-player/src/native_ui_render.rs",
+      "file_sha256": "944f1de5489712cb797cf53231251670c8ee09d76cc4316672463b948bdf6766",
+      "symmetry_inventory": "render_native_ui renders Separator, DisabledInfo, and Action entries symmetrically across both top-level dropdown menus and nested CascadingMenuEntry::Submenu flyouts.",
+      "boundary_and_tail_drain": "Empty OpenRecentMedia and TitleAndQueue submenus emit DisabledInfo text runs cleanly while modal overlays register reverse z-order CloseMenusAndModals hit regions last.",
+      "numeric_and_rate_bounds": "Dropdown and submenu flyout X coordinates clamp within [8.0, win_w] across Desktop (980 dip), TabletIpad (720 dip), and MobilePhone (390 dip) viewports.",
+      "proof_test_or_tickets": "clickwrap_eula_gate_blocks_transport_and_empty_submenu_renders_disabled_hint"
+    },
+    {
+      "rel_path": "crates/vx-stage-sync/src/lib.rs",
+      "file_sha256": "21b44812ecbc095dd956f9abe669d682d497744e1f812d81be9b4ddc2e4e3bbb",
+      "symmetry_inventory": "SmpteTimecode, LtcBiphaseEncoder, LtcBiphaseDecoder, and negotiate_display_sync maintain symmetric 705,600,000 Hz Flicks alignment across all 21 cinema, PAL, NTSC, and QMS-VRR rates.",
+      "boundary_and_tail_drain": "LtcBiphaseEncoder::flush_tail emits final half-cell bi-phase transitions so LtcBiphaseDecoder recovers the trailing 80-bit SMPTE sync word without dropping the final frame.",
+      "numeric_and_rate_bounds": "decode_ltc_80bit rejects non-BCD nibbles, super_frame >= 30, PAL >= 25, minutes >= 60, and hours >= 24 while checked u128 Flicks math prevents overflow.",
+      "proof_test_or_tickets": "ltc_bcd_minutes_and_pal_ntsc_super_frame_exact_boundary_smoke_alarms"
+    },
+    {
+      "rel_path": "crates/vx-voice-oem/src/foundation_lab.rs",
+      "file_sha256": "c7755eb108d3a1fc161cddfeed4533847e809026be2489fd54df70d99c9b3a3e",
+      "symmetry_inventory": "decode_mono_pcm_riff_wav_f32 handles 16-bit, 24-bit, 32-bit PCM, 32-bit IEEE float, and 0xFFFE WAVE_FORMAT_EXTENSIBLE containers symmetrically across mono and multi-channel files.",
+      "boundary_and_tail_drain": "Law 75 energy-preserving 1/C multi-channel downmix averages complete frames via chunks_exact while skipping odd-sized RIFF pad bytes cleanly to end of stream.",
+      "numeric_and_rate_bounds": "RIFF header parser rejects truncated chunks, zero-channel or >16-channel fmt headers, and non-finite IEEE float samples while normalizing integer rails to [-1.0, 1.0].",
+      "proof_test_or_tickets": "riff_wav_mono_decoder_mixes_stereo_channels_and_accepts_24bit_extensible"
+    }
   ]
 }

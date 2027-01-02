@@ -285,9 +285,15 @@ pub struct PlaylistEntry {
 pub fn serialize_playlist_m3u8(entries: &[PlaylistEntry]) -> String {
     let mut out = String::from("#EXTM3U\n");
     for item in entries {
+        let sanitized: String = item.title.chars().filter(|c| !c.is_control()).collect();
+        let clean_title = if sanitized.trim().is_empty() {
+            "Untitled"
+        } else {
+            sanitized.as_str()
+        };
         out.push_str(&format!(
             "#EXTINF:{},{}\n{}\n",
-            item.duration_seconds, item.title, item.title
+            item.duration_seconds, clean_title, clean_title
         ));
     }
     out
@@ -310,7 +316,7 @@ impl PlayerFormFactor {
     }
 
     pub const fn from_viewport_width(width_dip: f32) -> Self {
-        if width_dip < 520.0 {
+        if width_dip.is_nan() || width_dip < 520.0 {
             Self::MobilePhone
         } else if width_dip < 820.0 {
             Self::TabletIpad
@@ -338,7 +344,18 @@ impl UiRect {
     }
 
     pub fn contains(self, px: f32, py: f32) -> bool {
-        px >= self.x && px <= (self.x + self.w) && py >= self.y && py <= (self.y + self.h)
+        self.w >= 0.0
+            && self.h >= 0.0
+            && self.x.is_finite()
+            && self.y.is_finite()
+            && self.w.is_finite()
+            && self.h.is_finite()
+            && px.is_finite()
+            && py.is_finite()
+            && px >= self.x
+            && px <= (self.x + self.w)
+            && py >= self.y
+            && py <= (self.y + self.h)
     }
 }
 
@@ -474,27 +491,42 @@ impl CapillaryMeterBank {
         if ch_count == 0 {
             return;
         }
+        let floor = if self.resting_floor.is_finite() {
+            self.resting_floor.clamp(0.0, 1.0)
+        } else {
+            0.03
+        };
         for frame in interleaved.chunks_exact(channels) {
             for (ch, &sample) in frame.iter().enumerate().take(ch_count) {
-                let mag = sample.abs().clamp(0.0, 1.0);
-                let target = mag.sqrt().max(self.resting_floor);
-                let cur = self.levels[ch];
+                let clean_sample = if sample.is_finite() { sample } else { 0.0 };
+                let mag = clean_sample.abs().clamp(0.0, 1.0);
+                let target = mag.sqrt().max(floor);
+                let cur = if self.levels[ch].is_finite() {
+                    self.levels[ch].clamp(0.0, 1.0)
+                } else {
+                    floor
+                };
                 let coeff = if target > cur {
                     self.attack_coeff
                 } else {
                     self.release_coeff
                 };
-                let next_lvl = coeff * cur + (1.0 - coeff) * target;
+                let next_lvl = (coeff * cur + (1.0 - coeff) * target).clamp(floor, 1.0);
                 self.levels[ch] = next_lvl;
-                if next_lvl > self.peaks[ch] {
+                let prev_peak = if self.peaks[ch].is_finite() {
+                    self.peaks[ch].clamp(floor, 1.0)
+                } else {
+                    floor
+                };
+                if next_lvl > prev_peak {
                     self.peaks[ch] = next_lvl;
                 } else {
-                    self.peaks[ch] = (self.peaks[ch] - 0.0002).max(next_lvl);
+                    self.peaks[ch] = (prev_peak - 0.0002).max(next_lvl);
                 }
             }
         }
-        self.levels[ch_count..12].fill(self.resting_floor);
-        self.peaks[ch_count..12].fill(self.resting_floor);
+        self.levels[ch_count..12].fill(floor);
+        self.peaks[ch_count..12].fill(floor);
     }
 
     pub fn active_levels(&self, layout: SpeakerLayout) -> &[f32] {
@@ -883,5 +915,293 @@ impl<S: ByteSource> NativeVxPlayerApp<S> {
                 ],
             },
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        PlayerError, VxStagePlayer, build_synthetic_vxs_test_fixture, encode_stereo_wav_24bit,
+        import_simple_audio_bytes, run_unified_player_self_verification,
+    };
+
+    #[test]
+    fn menus_and_modals_all_19_pub_fns_and_boundary_invariants() -> Result<(), PlayerError> {
+        let top_labels: Vec<&'static str> =
+            TopMenuCategory::ALL.iter().map(|c| c.label()).collect();
+        assert_eq!(
+            top_labels,
+            vec!["Media", "Playback", "Audio", "Tools", "View", "Help"]
+        );
+
+        for (sub, expected) in [
+            (TopSubmenuId::OpenRecentMedia, "Open Recent Media"),
+            (TopSubmenuId::ExportAudioAs, "Export Audio As"),
+            (
+                TopSubmenuId::VectraCraftVxStudioBridge,
+                "VectraCraft VX Studio",
+            ),
+            (TopSubmenuId::TitleAndQueue, "Title / Queue"),
+            (TopSubmenuId::PlaybackSpeed, "Speed"),
+            (TopSubmenuId::AudioTrack, "Audio Track"),
+            (TopSubmenuId::AudioChannels, "Audio Channels"),
+            (TopSubmenuId::AudioVisualizations, "Visualizations"),
+        ] {
+            assert_eq!(sub.label(), expected);
+        }
+
+        let exts: Vec<&'static str> = AudioExportFormat::ALL
+            .iter()
+            .map(|fmt| {
+                assert!(!fmt.menu_label().is_empty());
+                fmt.file_extension()
+            })
+            .collect();
+        assert_eq!(exts, ["wav", "mp3", "flac", "ogg", "aiff", "wav", "vxs"]);
+        for sp in PlaybackSpeedPreset::ALL {
+            assert!(sp.multiplier() >= 0.50 && sp.multiplier() <= 1.50 && !sp.label().is_empty());
+        }
+        assert_eq!(LoopRepeatMode::Off.next(), LoopRepeatMode::RepeatAll);
+        assert_eq!(LoopRepeatMode::RepeatAll.next(), LoopRepeatMode::RepeatOne);
+        assert_eq!(LoopRepeatMode::RepeatOne.next(), LoopRepeatMode::Off);
+        assert_eq!(LoopRepeatMode::RepeatOne.label(), "Loop: One");
+        assert_eq!(
+            evaluate_player_clickwrap_eula_gate(true, true),
+            ClickwrapEulaGateDecision::AllowSession
+        );
+        for (eula_ok, rights_ok) in [(true, false), (false, true), (false, false)] {
+            assert_eq!(
+                evaluate_player_clickwrap_eula_gate(eula_ok, rights_ok),
+                ClickwrapEulaGateDecision::RequireFirstLaunchClickwrapReview
+            );
+        }
+        let rpc = build_encodercraft_queue_submit_json(
+            "Cue\"01\\Master\n\r\0.vxs",
+            SpeakerLayout::Vx7_1_4,
+            2,
+            705_600_000,
+        );
+        assert!(rpc.contains("\"active_file\": \"Cue01Master.vxs\""));
+        assert!(rpc.contains("\"speaker_layout\": \"7.1.4 Spatial\""));
+        assert!(rpc.contains("\"language_slot\": 2") && rpc.contains("705600000"));
+        let e1 = PlaylistEntry {
+            title: String::from("Take01\r\n#EXTVLCOPT:rogue\n/etc/passwd"),
+            duration_seconds: 95,
+            format_label: String::from("WAV"),
+        };
+        let e2 = PlaylistEntry {
+            title: String::from("\r\n\0"),
+            duration_seconds: 12,
+            format_label: String::from("WAV"),
+        };
+        let m3u8 = serialize_playlist_m3u8(&[e1, e2]);
+        assert_eq!(
+            m3u8.lines().collect::<Vec<_>>(),
+            [
+                "#EXTM3U",
+                "#EXTINF:95,Take01#EXTVLCOPT:rogue/etc/passwd",
+                "Take01#EXTVLCOPT:rogue/etc/passwd",
+                "#EXTINF:12,Untitled",
+                "Untitled",
+            ]
+        );
+
+        for (w, expected_ff) in [
+            (f32::NAN, PlayerFormFactor::MobilePhone),
+            (-50.0, PlayerFormFactor::MobilePhone),
+            (519.9, PlayerFormFactor::MobilePhone),
+            (520.0, PlayerFormFactor::TabletIpad),
+            (819.9, PlayerFormFactor::TabletIpad),
+            (820.0, PlayerFormFactor::Desktop),
+        ] {
+            assert_eq!(PlayerFormFactor::from_viewport_width(w), expected_ff);
+        }
+        assert!(PlayerFormFactor::MobilePhone.stacks_deck_vertically());
+        assert!(PlayerFormFactor::TabletIpad.stacks_deck_vertically());
+        assert!(!PlayerFormFactor::Desktop.stacks_deck_vertically());
+        assert_eq!(PlayerFormFactor::Desktop.recommended_width_dip(), 980.0);
+
+        let rect = UiRect::new(10.0, 20.0, 100.0, 50.0);
+        assert!(rect.contains(10.0, 20.0) && rect.contains(110.0, 70.0));
+        assert!(UiRect::new(10.0, 20.0, 0.0, 0.0).contains(10.0, 20.0));
+        assert!(!rect.contains(9.99, 20.0) && !rect.contains(110.01, 70.0));
+        assert!(!rect.contains(f32::NAN, 25.0));
+        assert!(!UiRect::new(10.0, 20.0, -5.0, 50.0).contains(8.0, 25.0));
+
+        let mut recorder = HeadlessUiCommandRecorder::default();
+        recorder.register_hit_box(PlayerControlId::StopTransport, rect);
+        recorder.register_hit_box(
+            PlayerControlId::PlayPauseToggle,
+            UiRect::new(20.0, 30.0, 20.0, 20.0),
+        );
+        assert_eq!(
+            recorder.hit_test(25.0, 35.0),
+            Some(PlayerControlId::PlayPauseToggle)
+        );
+        assert_eq!(
+            recorder.hit_test(105.0, 65.0),
+            Some(PlayerControlId::StopTransport)
+        );
+
+        let offsets: Vec<(u64, u32, &'static str)> = SyncDisplayMode::ALL
+            .iter()
+            .map(|m| {
+                (
+                    m.frames_per_second(),
+                    m.earc_lip_sync_offset_ms(),
+                    m.label(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            [
+                (offsets[0].0, offsets[0].1),
+                (offsets[3].0, offsets[3].1),
+                (offsets[4].0, offsets[4].1)
+            ],
+            [(24, 0), (120, 42), (240, 83)]
+        );
+        let mut meters = CapillaryMeterBank::new(48_000);
+        meters.observe_interleaved(&[0.9, 0.9], 0);
+        assert_eq!(
+            meters.active_levels(SpeakerLayout::Stereo2_0),
+            &[0.03, 0.03]
+        );
+        meters.observe_interleaved(&[f32::NAN, f32::INFINITY, f32::NEG_INFINITY, 0.81], 2);
+        for &v in meters.active_levels(SpeakerLayout::Stereo2_0) {
+            assert!(v.is_finite() && (0.03..=1.0).contains(&v));
+        }
+        for &v in meters.active_peaks(SpeakerLayout::Stereo2_0) {
+            assert!(v.is_finite() && (0.03..=1.0).contains(&v));
+        }
+        let ch1_burst = meters.active_levels(SpeakerLayout::Stereo2_0)[1];
+        meters.observe_interleaved(&[0.0, 0.0], 2);
+        let ch1_decay = meters.active_levels(SpeakerLayout::Stereo2_0)[1];
+        assert!(ch1_burst > 0.03 && ch1_decay < ch1_burst && ch1_decay >= 0.03);
+        use SpeakerLayout::{Stereo2_0, Vx2_1, Vx5_1, Vx7_1_4, Vx12_0LargeFormat};
+        for layout in [Stereo2_0, Vx2_1, Vx5_1, Vx7_1_4, Vx12_0LargeFormat] {
+            assert_eq!(speaker_channel_labels(layout).len(), layout.channel_count());
+            assert!(!speaker_layout_badge(layout).is_empty());
+        }
+        let vxs = build_synthetic_vxs_test_fixture()?;
+        let mut app = NativeVxPlayerApp::new_idle(VxStagePlayer::open(vxs, 48_000, Vx5_1)?);
+        app.earc_fine_trim_ms = u32::MAX;
+        app.sync_mode = SyncDisplayMode::Tv240Hz;
+        use PlayerModalDialog::{
+            AboutVectraCraftVxPlayer, CodecInformation, ConvertAndSave, EffectsAndEqualizer,
+            LegalVcsalAndEulaNotices, MediaInformation, OpenNetworkStream, PlayerHelpAndShortcuts,
+            Preferences, TrackSynchronization, VectraCraftVxStudioIntegration,
+        };
+        for dlg in [
+            ConvertAndSave,
+            OpenNetworkStream,
+            EffectsAndEqualizer,
+            TrackSynchronization,
+            MediaInformation,
+            CodecInformation,
+            Preferences,
+            PlayerHelpAndShortcuts,
+            VectraCraftVxStudioIntegration,
+            LegalVcsalAndEulaNotices,
+            AboutVectraCraftVxPlayer,
+        ] {
+            let doc = app.build_modal_document(dlg);
+            assert!(doc.title == dlg.title() && !doc.primary_summary.is_empty());
+            assert!(!doc.key_value_rows.is_empty());
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn clickwrap_eula_gate_blocks_transport_and_empty_submenu_renders_disabled_hint()
+    -> Result<(), PlayerError> {
+        let player = VxStagePlayer::open(
+            build_synthetic_vxs_test_fixture()?,
+            48_000,
+            SpeakerLayout::Stereo2_0,
+        )?;
+        let mut app = NativeVxPlayerApp::new_idle(player);
+        app.handle_control_action(PlayerControlId::ToggleTopMenu(TopMenuCategory::Media))?;
+        app.handle_control_action(PlayerControlId::ToggleCascadingSubmenu(
+            TopSubmenuId::OpenRecentMedia,
+        ))?;
+        let mut rec = HeadlessUiCommandRecorder::default();
+        app.render_native_ui(&mut rec);
+        assert!(rec.commands.iter().any(|cmd| {
+            matches!(cmd, RecordedUiCommand::TextRun { text, .. } if text == "No recent media")
+        }));
+
+        let wav = encode_stereo_wav_24bit(&vec![0.5f32; 128], 48_000, false);
+        app.load_imported_audio_bytes("Clip.wav", &wav)?;
+        app.clickwrap_eula_accepted = false;
+        app.handle_control_action(PlayerControlId::PlayPauseToggle)?;
+        assert!(!app.playing);
+        assert_eq!(
+            app.active_modal,
+            Some(PlayerModalDialog::LegalVcsalAndEulaNotices)
+        );
+
+        app.playing = true;
+        let mut blocked_buf = [1.0f32; 32];
+        app.step_audio_block(&mut blocked_buf)?;
+        assert!(blocked_buf.iter().all(|&s| s == 0.0));
+
+        app.clickwrap_eula_accepted = true;
+        app.volume_gain = f32::NAN;
+        app.handle_control_action(PlayerControlId::VolumeUp)?;
+        assert!((app.volume_gain - 1.05).abs() < 1e-6);
+        let mut live_buf = [0.0f32; 64];
+        app.step_audio_block(&mut live_buf)?;
+        assert!(live_buf.iter().any(|&s| s.abs() > 0.1));
+        app.handle_control_action(PlayerControlId::StopTransport)?;
+        assert_eq!(
+            app.meters.active_levels(SpeakerLayout::Stereo2_0),
+            &[0.03, 0.03]
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn inline_smoke_alarm_unified_player_and_wav_chunk_boundary() -> Result<(), PlayerError> {
+        run_unified_player_self_verification()?;
+        let emblem_rgba = crate::decode_embedded_emblem_rgba(255)?;
+        assert_eq!(emblem_rgba.len(), 192 * 192 * 4);
+        assert!(emblem_rgba.iter().skip(3).step_by(4).any(|&a| a > 0));
+
+        let min_vxs =
+            crate::write_vxs_container(0, 24, 1, crate::DEFAULT_TILE_SPAN_FLICKS, &[], &[])?;
+        assert_eq!(min_vxs.len(), 62);
+        assert!(import_simple_audio_bytes(&min_vxs[..43]).is_err());
+        assert!(matches!(
+            import_simple_audio_bytes(&min_vxs)?,
+            crate::SimpleImportedAsset::VxStageContainer(_)
+        ));
+        let mut rf64_cur = std::io::Cursor::new(Vec::new());
+        let mut player = VxStagePlayer::open(
+            build_synthetic_vxs_test_fixture()?,
+            48_000,
+            SpeakerLayout::Stereo2_0,
+        )?;
+        crate::export_theatrical_bwf_rf64_wav(&mut player, &mut rf64_cur, 32, &[0x11u8; 64], true)?;
+        match import_simple_audio_bytes(rf64_cur.get_ref())? {
+            crate::SimpleImportedAsset::LinearWav(c) => {
+                assert!(c.summary.is_rf64_wav && c.summary.total_frames == 32);
+            }
+            crate::SimpleImportedAsset::VxStageContainer(_) => return Err(PlayerError::BadMagic),
+        }
+        let wav = encode_stereo_wav_24bit(&vec![0.25f32; 128], 48_000, true);
+        match import_simple_audio_bytes(&wav)? {
+            crate::SimpleImportedAsset::LinearWav(c) => {
+                assert_eq!(c.summary.channels, 2);
+                assert_eq!(
+                    (c.summary.sample_rate_hz, c.summary.total_frames),
+                    (48_000, 64)
+                );
+                assert!(c.summary.has_vxd1_smart_wav);
+            }
+            crate::SimpleImportedAsset::VxStageContainer(_) => return Err(PlayerError::BadMagic),
+        }
+        Ok(())
     }
 }

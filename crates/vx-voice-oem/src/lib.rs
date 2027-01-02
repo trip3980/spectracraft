@@ -19,10 +19,10 @@ pub use engine_primitives::{
     VX_UNIVERSAL_DECLIP_LOOKAHEAD_SAMPLES,
 };
 pub use foundation_lab::{
-    evaluate_foundation_download_gate, VxFoundationDownloadTrack, VxFoundationGateDecision,
-    VxFoundationLabTab, VxLegalDocPreview, VxListeningReelSpec, VxReelCuePoint,
-    CHART_FEMALE_REL_PATH, CHART_MALE_REL_PATH, CMD_EXPORT_VX_VOICE_OEM_KIT, CMD_OPEN_VX_VOICE_LAB,
-    CMD_TOGGLE_UNIVERSAL_HERMITE_DECLIP, CMD_TOGGLE_VOCAL_STROKE_RESCUE,
+    decode_mono_pcm_riff_wav_f32, evaluate_foundation_download_gate, VxFoundationDownloadTrack,
+    VxFoundationGateDecision, VxFoundationLabTab, VxLegalDocPreview, VxListeningReelSpec,
+    VxReelCuePoint, CHART_FEMALE_REL_PATH, CHART_MALE_REL_PATH, CMD_EXPORT_VX_VOICE_OEM_KIT,
+    CMD_OPEN_VX_VOICE_LAB, CMD_TOGGLE_UNIVERSAL_HERMITE_DECLIP, CMD_TOGGLE_VOCAL_STROKE_RESCUE,
     EMBEDDED_LICENSE_COMMERCIAL, EMBEDDED_LICENSE_VCSAL_1_0, EMBEDDED_OEM_C99_HEADER,
     EMBEDDED_OEM_RUST_NO_STD_SOURCE, EMBEDDED_PERIPHERAL_NOTICE, EMBEDDED_PRIOR_ART_LEDGER,
     EMBEDDED_README_START_HERE, EMBEDDED_WHITEPAPER_V3_2, REEL_1_CUES, REEL_2_CUES, REEL_3_CUES,
@@ -55,6 +55,51 @@ mod foundation_integration_tests {
     #[test]
     fn crc32_matches_ieee_standard_check_value() {
         assert_eq!(vx_crc32_ieee(b"123456789"), 0xCBF4_3926);
+    }
+
+    #[test]
+    fn riff_wav_mono_decoder_mixes_stereo_channels_and_accepts_24bit_extensible() {
+        // Build a 192 kHz, 2-channel, 24-bit WAVE_FORMAT_EXTENSIBLE (`0xFFFE`) buffer with
+        // L = +0.25 (`+2,097,152`) and R = +0.75 (`+6,291,456`) -> mono mixdown MUST equal +0.50!
+        let mut wav = Vec::new();
+        let data_bytes = 6_u32; // 1 stereo 24-bit frame
+        let fmt_len = 40_u32;
+        let riff_len = 4 + (8 + fmt_len) + (8 + data_bytes);
+        wav.extend_from_slice(b"RIFF");
+        wav.extend_from_slice(&riff_len.to_le_bytes());
+        wav.extend_from_slice(b"WAVEfmt ");
+        wav.extend_from_slice(&fmt_len.to_le_bytes());
+        wav.extend_from_slice(&0xFFFE_u16.to_le_bytes()); // WAVE_FORMAT_EXTENSIBLE
+        wav.extend_from_slice(&2_u16.to_le_bytes()); // 2 channels (stereo)
+        wav.extend_from_slice(&192_000_u32.to_le_bytes()); // 192 kHz archival studio rate
+        wav.extend_from_slice(&(192_000_u32 * 6).to_le_bytes());
+        wav.extend_from_slice(&6_u16.to_le_bytes());
+        wav.extend_from_slice(&24_u16.to_le_bytes()); // 24-bit
+        wav.extend_from_slice(&22_u16.to_le_bytes()); // cbSize = 22
+        wav.extend_from_slice(&24_u16.to_le_bytes()); // wValidBitsPerSample
+        wav.extend_from_slice(&3_u32.to_le_bytes()); // dwChannelMask = FL | FR
+                                                     // KSDATAFORMAT_SUBTYPE_PCM GUID (`00000001-0000-0010-8000-00AA00389B71`)
+        wav.extend_from_slice(&[
+            0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10, 0x00, 0x80, 0x00, 0x00, 0xAA, 0x00, 0x38,
+            0x9B, 0x71,
+        ]);
+        wav.extend_from_slice(b"data");
+        wav.extend_from_slice(&data_bytes.to_le_bytes());
+        let l_i32 = 2_097_152_i32; // +0.25
+        let r_i32 = 6_291_456_i32; // +0.75
+        wav.extend_from_slice(&l_i32.to_le_bytes()[..3]);
+        wav.extend_from_slice(&r_i32.to_le_bytes()[..3]);
+
+        let (sr, bits, mono) =
+            decode_mono_pcm_riff_wav_f32(&wav).expect("decode extensible stereo");
+        assert_eq!(sr, 192_000);
+        assert_eq!(bits, 24);
+        assert_eq!(mono.len(), 1);
+        assert!(
+            (mono[0] - 0.50).abs() < 1.0e-5,
+            "expected stereo L=0.25 + R=0.75 mono mixdown 0.50, got {}",
+            mono[0]
+        );
     }
 
     #[test]

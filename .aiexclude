@@ -13,10 +13,12 @@ craft-rig/*.jsonl
 craft-rig/*.html
 craft-rig/state/*.json
 !craft-rig/state/RND_REPO_SNAPSHOT.json
-.playwright-cli/r1-scoreboard-desktop.png
 Cargo.lock
 STATE.json
 apps/vectracraft-native/Cargo.lock
+assets/vx_voice_foundation_oem_kit_v3_2/audio/VX_Voice_Test1_Male_Shipboard_1_StudioRef_2_NoisyRadio_3_Restored_24Bit.wav
+assets/vx_voice_foundation_oem_kit_v3_2/audio/VX_Voice_Test2_Female_ATC_1_StudioRef_2_NoisyRadio_3_Restored_24Bit.wav
+assets/vx_voice_foundation_oem_kit_v3_2/audio/VX_Voice_Test3_AlertChime_And_ShipboardBroadcast_1_Before_2_Restored_24Bit.wav
 assets/vx_voice_foundation_oem_kit_v3_2/charts/VX_Voice_DollarBill_Comparison_Female.png
 assets/vx_voice_foundation_oem_kit_v3_2/charts/VX_Voice_DollarBill_Comparison_Male.png
 craft-rig/CHALLENGE_COMPARATOR_LOCK.json

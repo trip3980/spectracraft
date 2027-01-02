@@ -1,0 +1,11 @@
+{
+  "schema_version": "craftrig.odometer_cycle.v1",
+  "cycle_number": 1,
+  "active_stage": "STAGE_3_CARBON_FIXER_AND_DEEP_CLEAN",
+  "last_smoke_crate": "vx-stage-player",
+  "last_smoke_salted": 8,
+  "last_smoke_caught": 4,
+  "last_smoke_survivors": 4,
+  "bugs_fixed_this_cycle": 6,
+  "last_leg_note": "Cycle #1 leg: repaired 6 domain defects across vx-recorder (Law 74 linear-clamp drift cushion), vx-voice-oem + vectracraft-native (Law 75 multi-channel WAV downmix and swatch_n receipt), and vx-stage-player (clickwrap EULA transport gate, empty submenu DisabledInfo rendering, m3u8 control-char sanitization, and NaN viewport/rect/meter bounds); vx-stage-player smoke-alarm catch ratio rose from 1/8 to 4/8 and 19/19 menus_and_modals pub fns are now exercised in inline unit tests."
+}

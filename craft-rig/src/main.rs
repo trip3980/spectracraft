@@ -101,7 +101,7 @@ fn read_or_init_elapsed_secs() -> u64 {
     if let Ok(raw) = fs::read_to_string(&p)
         && let Ok(started) = raw.trim().parse::<u64>()
         && now >= started
-        && (now - started) < 6 * 3600
+        && (now - started) < 25 * 60
     {
         return now - started;
     }
@@ -609,28 +609,27 @@ fn main() -> ExitCode {
         !read_only_view,
     );
 
-    let make_scoreboard_snap =
-        |reason: Option<&str>, rec_opt: Option<&VerificationGateReceipt>| {
-            build_live_scoreboard_snapshot(
-                &cfg,
-                scanned_only.len(),
-                total_lines,
-                &seal_merkle,
-                &tree_merkle,
-                reason,
-                rec_opt,
-                &live_crate_merkles,
-                &hardening_ledger,
-                hardened_done,
-                hardened_total,
-                next_unhardened_crate.as_deref(),
-                &baton_snap,
-                discipline_rep.total_violations(),
-                ui_contract_rep.violations.len(),
-                doorknobs_wired,
-                cfg.enforced_doorknobs.len(),
-            )
-        };
+    let make_scoreboard_snap = |reason: Option<&str>, rec_opt: Option<&VerificationGateReceipt>| {
+        build_live_scoreboard_snapshot(
+            &cfg,
+            scanned_only.len(),
+            total_lines,
+            &seal_merkle,
+            &tree_merkle,
+            reason,
+            rec_opt,
+            &live_crate_merkles,
+            &hardening_ledger,
+            hardened_done,
+            hardened_total,
+            next_unhardened_crate.as_deref(),
+            &baton_snap,
+            discipline_rep.total_violations(),
+            ui_contract_rep.violations.len(),
+            doorknobs_wired,
+            cfg.enforced_doorknobs.len(),
+        )
+    };
     let scoreboard_snap =
         make_scoreboard_snap(unverified_seal_reason.as_deref(), existing_receipt.as_ref());
     let scoreboard_extras =

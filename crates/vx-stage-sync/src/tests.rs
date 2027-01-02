@@ -356,3 +356,64 @@ fn qms_vrr_ceiling_fractional_multiples_and_missed_sync_ltc_rate_stability() -> 
     assert_eq!(final_event.detected_rate, Some(FrameRateSpec::DCI_24));
     Ok(())
 }
+
+#[test]
+fn ltc_bcd_minutes_and_pal_ntsc_super_frame_exact_boundary_smoke_alarms() -> Result<(), SyncError> {
+    assert!(LtcBiphaseDecoder::new(0).is_err());
+
+    let valid_ntsc_29 = SmpteTimecode {
+        hours: 23,
+        minutes: 59,
+        seconds: 59,
+        frame: 29,
+        drop_frame: false,
+        color_frame: false,
+        user_payload_24: 0,
+    };
+    let w_ntsc = valid_ntsc_29.encode_ltc_80bit(FrameRateSpec::BROADCAST_30)?;
+    let (dec_ntsc, _, _) = SmpteTimecode::decode_ltc_80bit(w_ntsc)?;
+    assert_eq!(dec_ntsc.minutes, 59);
+    assert_eq!(dec_ntsc.frame, 29);
+
+    let bad_m_units = (w_ntsc & !(0x0F_u128 << 32)) | (10_u128 << 32);
+    assert!(matches!(
+        SmpteTimecode::decode_ltc_80bit(bad_m_units),
+        Err(SyncError::InvalidTimecodeField {
+            field: "minutes_units_bcd",
+            value: 10,
+            max: 9
+        })
+    ));
+
+    let bad_min_60 = (w_ntsc & !((0x07_u128 << 40) | (0x0F_u128 << 32))) | (6_u128 << 40);
+    assert!(matches!(
+        SmpteTimecode::decode_ltc_80bit(bad_min_60),
+        Err(SyncError::InvalidTimecodeField {
+            field: "minutes",
+            value: 60,
+            max: 59
+        })
+    ));
+
+    let valid_pal_24 = SmpteTimecode {
+        hours: 0,
+        minutes: 0,
+        seconds: 0,
+        frame: 24,
+        drop_frame: false,
+        color_frame: false,
+        user_payload_24: 0,
+    };
+    let w_pal = valid_pal_24.encode_ltc_80bit(FrameRateSpec::PAL_25)?;
+    assert_eq!(SmpteTimecode::decode_ltc_80bit(w_pal)?.0.frame, 24);
+    let bad_pal_25 = (w_pal & !((0x03_u128 << 8) | 0x0F_u128)) | (2_u128 << 8) | 5_u128;
+    assert!(matches!(
+        SmpteTimecode::decode_ltc_80bit(bad_pal_25),
+        Err(SyncError::InvalidTimecodeField {
+            field: "frame",
+            value: 25,
+            max: 24
+        })
+    ));
+    Ok(())
+}

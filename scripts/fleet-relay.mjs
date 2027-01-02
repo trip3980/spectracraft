@@ -535,11 +535,34 @@ function decideActiveModel(baton, staleHashFiles, ratchetMismatches) {
     };
   }
 
+  const deepLedgerPath = path.join(root, 'craft-rig', 'state', 'DEEP_LOGIC_AUDIT_LEDGER.json');
+  if (fs.existsSync(deepLedgerPath)) {
+    try {
+      const dl = JSON.parse(fs.readFileSync(deepLedgerPath, 'utf8'));
+      const totalProd = Number(dl.total_production_modules || 316);
+      const verifiedProd = Array.isArray(dl.entries)
+        ? dl.entries.length
+        : Number(dl.verified_production_modules || 0);
+      if (verifiedProd < totalProd) {
+        return {
+          rung: '5C',
+          active_baton_model:
+            'GEMINI CARBON (LAWS 25-26 MECHANICAL ODOMETER & THREE-RING FAST-LANE)',
+          reason: `Tier-A surface hygiene clean (${stats.totalFiles} files), NOT FINISHED: ${verifiedProd}/${totalProd} production modules deep-falsified (${totalProd - verifiedProd} remaining; run \`craft-rig odometer\`, \`craft-rig three-ring\`, \`craft-rig salt-mine\`, and \`craft-rig next-deep-audit\`).`,
+          stop_when:
+            'Complete ONE 16..22m Breaker/Fixer leg (smoke-alarm tests + real bug fixes + `record-deep-audit`), then report dry odometer mileage without claiming completion.',
+        };
+      }
+    } catch {
+      // Fall through only if ledger is unreadable
+    }
+  }
+
   return {
     rung: '6',
     active_baton_model: 'CLEAN_ENGINE_BASELINE_RESTORED',
     reason: `100% of ${stats.totalLines} lines across ${stats.totalFiles} .rs files patrolled, 0 Tier-1/2/3 defects, 0 ratchet mismatches, and 100% green verification gates sealed`,
-    stop_when: 'CLEAN ENGINE BASELINE RESTORED — READY FOR ROBERT.',
+    stop_when: 'Surface & Tier-B ledgers complete — hand off dry receipt for human sign-off.',
   };
 }
 

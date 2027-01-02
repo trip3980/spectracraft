@@ -694,3 +694,38 @@ fn test_12_stage0_hermite_zero_shift_rollover_short_take_and_pcm24_headroom() {
     );
     let _ = fs::remove_dir_all(&dir_pcm24);
 }
+
+#[test]
+fn clock_drift_cushion_preserves_frame0_dc_and_never_extrapolates_past_underrun_or_ring_wrap() {
+    assert!(SampleRange::new(10, 10).unwrap().is_empty());
+    assert!(!SampleRange::new(10, 11).unwrap().is_empty());
+
+    let mut cushion = ClockDriftMonitorCushion::new(1, 128);
+    cushion.push_input_interleaved(&vec![0.75_f32; 128]);
+    cushion.frac_pos = 0.5;
+    let mut first_out = [0.0_f32; 1];
+    cushion.pull_monitor_interleaved(&mut first_out);
+    assert!(
+        (first_out[0] - 0.75).abs() < 1.0e-5,
+        "frame-0 DC pull must equal 0.75 without unwritten lookbehind overshoot, got {}",
+        first_out[0]
+    );
+
+    cushion.push_input_interleaved(&vec![0.75_f32; 600]);
+    assert_eq!(cushion.available_frames(), cushion.capacity_frames - 4);
+
+    let mut drain_buf = vec![0.0_f32; 503];
+    cushion.pull_monitor_interleaved(&mut drain_buf);
+    cushion.available_frames = 6;
+    cushion.integral_err = 0.0035;
+    cushion.primed = true;
+    cushion.frac_pos = 0.999;
+    let mut edge_out = [0.0_f32; 4];
+    cushion.pull_monitor_interleaved(&mut edge_out);
+    assert!(
+        cushion.frac_pos >= 0.0 && cushion.frac_pos < 1.0,
+        "fractional phase must remain strictly inside [0.0, 1.0) after underrun, got {}",
+        cushion.frac_pos
+    );
+    assert!(!cushion.primed);
+}

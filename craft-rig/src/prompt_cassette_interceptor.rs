@@ -237,6 +237,9 @@ impl CassetteOperation {
                         .join(crate::deep_logic_audit_ledger::DEEP_LOGIC_AUDIT_LEDGER_REL)
                         .is_file()
                     || !repo_root
+                        .join(crate::adversarial_smoke_and_odometer::ODOMETER_CYCLE_LEDGER_REL)
+                        .is_file()
+                    || !repo_root
                         .join(crate::onboarding_and_workspace_diet::AIEXCLUDE_REL)
                         .is_file()
                 {

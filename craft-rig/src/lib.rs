@@ -5,6 +5,7 @@
 //! Live Patrol Baton & Hardening Reconciler, Proactive Upstream GitHub Scout, Doorway-Locked Shell
 //! QoL Gate, Stateless Oversized-Prompt Cassette Interceptor, & Durable Friction Telemetry.
 
+pub mod adversarial_smoke_and_odometer;
 pub mod asset_bank_sharder;
 pub mod autopilot_gearbox;
 pub mod autopilot_runner;
@@ -51,6 +52,7 @@ pub mod sandbox_scoreboard;
 pub mod sha256;
 pub mod shopkeeper_and_clipboard;
 pub mod structural_shoring;
+pub mod three_ring_fast_lane;
 pub mod ui_contract_referee;
 pub mod upstream_qol_scout;
 
@@ -82,3 +84,5 @@ mod tests_v19_patrol_compaction;
 mod tests_v20_greenfield_rnd;
 #[cfg(test)]
 mod tests_v21_recommendations;
+#[cfg(test)]
+mod tests_v22_adversarial_odometer;

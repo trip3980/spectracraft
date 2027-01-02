@@ -488,6 +488,20 @@ pub fn try_dispatch_v12_intake_and_qol_subcommand(
                 }
             }
         }
+        "odometer" | "blind-spots" | "salt-mine" | "three-ring" => {
+            match crate::adversarial_smoke_and_odometer::execute_law25_cli_subcommand(
+                cmd, args, repo_root, cfg,
+            ) {
+                Ok(msg) => {
+                    print!("{msg}");
+                    Some(ExitCode::SUCCESS)
+                }
+                Err(err) => {
+                    eprintln!("{cmd} failed: {err}");
+                    Some(ExitCode::from(1))
+                }
+            }
+        }
         _ => None,
     }
 }
